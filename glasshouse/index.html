@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Glasshouse — Miniature Moss Terrarium</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='11' y='3' width='10' height='5' rx='1.5' fill='%23a67c52'/%3E%3Cpath d='M9 9 C6 12 6 26 9 29 L23 29 C26 26 26 12 23 9 Z' fill='%23253528' stroke='%23cfe0d2' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='21' r='4' fill='%2390c97e'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="jar-canvas"></canvas>
+
+  <header class="hud-top">
+    <div class="brand">
+      <h1>Glasshouse</h1>
+      <span class="subtitle">tend a miniature moss jar &middot; click inside the glass to plant or mist</span>
+    </div>
+    <div class="meter-pill" id="env-pill">Humidity 68% &middot; Night</div>
+  </header>
+
+  <nav class="toolbar" aria-label="Terrarium Tools">
+    <div class="tool-group" role="group" aria-label="Planting tools">
+      <button class="tool-btn active" data-tool="moss" title="Plant velvet moss">Moss</button>
+      <button class="tool-btn" data-tool="fern" title="Plant a curling fern">Fern</button>
+      <button class="tool-btn" data-tool="mushroom" title="Plant glowing Mycena mushrooms">Mushroom</button>
+      <button class="tool-btn" data-tool="stone" title="Place a river pebble">Stone</button>
+      <button class="tool-btn" data-tool="mist" title="Mist the glass &amp; boost humidity">Mist</button>
+      <button class="tool-btn" data-tool="critter" title="Release an isopod or firefly">Critter</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="tool-group">
+      <button class="action-btn" id="btn-light" title="Cycle Night / Dusk / Daylight">Light: Night</button>
+      <button class="action-btn" id="btn-reset" title="Reset starter terrarium">Reset</button>
+      <button class="action-btn primary" id="btn-save" title="Save terrarium PNG">Save</button>
+    </div>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="terrarium.js"></script>
+</body>
+</html>

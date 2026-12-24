@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nightband — Nocturnal Shortwave Receiver</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='6' width='28' height='20' rx='4' fill='%231d1917' stroke='%23c8a45d' stroke-width='2'/%3E%3Crect x='6' y='10' width='20' height='6' rx='1' fill='%23f2b84b' opacity='0.85'/%3E%3Ccircle cx='22' cy='21' r='3' fill='%23c8a45d'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="desk">
+    <section class="radio-chassis" aria-label="Nightband Shortwave Receiver">
+      <div class="chassis-top">
+        <div class="plate">
+          <span class="brand-name">NIGHTBAND</span>
+          <span class="model-no">MODEL MK-III &middot; SHORTWAVE</span>
+        </div>
+        <div class="power-wrap">
+          <span class="led" id="power-led"></span>
+          <button class="power-btn" id="btn-power" aria-pressed="false">POWER</button>
+        </div>
+      </div>
+
+      <!-- Backlit Glass Tuning Dial -->
+      <div class="dial-window" id="dial-window" title="Click or drag along the dial to tune">
+        <div class="dial-glow"></div>
+        <div class="dial-scale" id="dial-scale"></div>
+        <div class="dial-needle" id="dial-needle"></div>
+        <div class="dial-glass-sheen"></div>
+      </div>
+
+      <!-- Readout & Phosphor Scope Row -->
+      <div class="instruments">
+        <div class="meter-box">
+          <div class="meter-label">SIGNAL</div>
+          <canvas id="signal-meter" width="170" height="72"></canvas>
+        </div>
+
+        <div class="scope-box">
+          <div class="scope-header">
+            <span class="freq-readout" id="freq-readout">88.0 MHz</span>
+            <span class="station-tag" id="station-tag">STANDBY</span>
+          </div>
+          <canvas id="scope-canvas" width="320" height="62"></canvas>
+          <div class="decoder-bar" id="decoder-bar">Power on to scan the midnight band...</div>
+        </div>
+      </div>
+
+      <!-- Knobs & Speaker Grille -->
+      <div class="controls-row">
+        <div class="speaker-grille" aria-hidden="true">
+          <div class="grille-mesh"></div>
+        </div>
+
+        <div class="knob-cluster">
+          <div class="knob-unit">
+            <div class="knob small" id="volume-knob" tabindex="0" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70">
+              <div class="knob-indicator"></div>
+            </div>
+            <span class="knob-label">VOL</span>
+          </div>
+
+          <div class="knob-unit">
+            <div class="knob large" id="tuning-knob" tabindex="0" role="slider" aria-label="Tuning Frequency" aria-valuemin="88.0" aria-valuemax="108.0" aria-valuenow="88.0">
+              <div class="knob-indicator"></div>
+            </div>
+            <span class="knob-label">TUNING</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Station Log -->
+    <section class="station-log" aria-label="Discovered Transmissions">
+      <div class="log-header">
+        <h2>Midnight Band Log</h2>
+        <span class="log-hint">scroll wheel, drag dial, or use &larr;/&rarr; keys &middot; <span id="found-count">0/5</span> tuned</span>
+      </div>
+      <div class="log-slots" id="log-slots"></div>
+    </section>
+  </main>
+
+  <script src="radio-audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

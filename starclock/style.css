@@ -1,0 +1,163 @@
+:root {
+  --bg: #0a0c14;
+  --panel: rgba(18, 21, 32, 0.82);
+  --border: rgba(236, 222, 194, 0.16);
+  --text: #f0e6d2;
+  --muted: rgba(240, 230, 210, 0.6);
+  --amber: #f2b84b;
+  --moss: #8fc483;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Georgia", serif;
+  user-select: none;
+}
+
+#sky {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  cursor: pointer;
+}
+
+.hud-top {
+  position: fixed;
+  top: 18px;
+  left: 22px;
+  right: 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.brand h1 {
+  font-size: 1.35rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.brand .subtitle {
+  display: block;
+  margin-top: 3px;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.pill {
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 0.75rem;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+}
+
+.toolbar {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+  z-index: 10;
+  white-space: nowrap;
+}
+
+.presets {
+  display: flex;
+  gap: 4px;
+}
+
+.divider {
+  width: 1px;
+  height: 18px;
+  background: var(--border);
+}
+
+button {
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 0.78rem;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+button:hover {
+  background: rgba(240, 230, 210, 0.09);
+}
+
+.preset-btn.active {
+  background: rgba(143, 196, 131, 0.16);
+  border-color: rgba(143, 196, 131, 0.45);
+  color: #d6f0cf;
+}
+
+.btn {
+  border-color: rgba(240, 230, 210, 0.14);
+}
+
+.btn.primary {
+  background: rgba(242, 184, 75, 0.22);
+  border-color: rgba(242, 184, 75, 0.55);
+  color: #fff0c6;
+  min-width: 66px;
+}
+
+.btn.primary.playing {
+  background: rgba(143, 196, 131, 0.22);
+  border-color: rgba(143, 196, 131, 0.55);
+  color: #dcfae0;
+}
+
+.tempo-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 0.72rem;
+  color: var(--muted);
+  padding: 0 4px;
+}
+
+.tempo-wrap input {
+  width: 72px;
+  accent-color: var(--amber);
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .toolbar {
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 18px;
+    max-width: calc(100vw - 20px);
+  }
+  .divider { display: none; }
+}

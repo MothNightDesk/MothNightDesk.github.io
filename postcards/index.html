@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Postcards from Cape Kiri — Interactive Vignette</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='6' width='26' height='20' rx='3' fill='%23f2e6cf' stroke='%234a3a2c' stroke-width='2'/%3E%3Ccircle cx='23' cy='12' r='3' fill='%23b84c35'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="desk">
+    <header class="top-meta">
+      <div>
+        <h1>Postcards from Cape Kiri</h1>
+        <span class="sub">An interactive 3AM vignette &middot; ~3 minutes</span>
+      </div>
+      <div class="stamps-pill" id="stamps-pill">Postmarks: 0 / 3</div>
+    </header>
+
+    <article class="postcard" id="postcard">
+      <div class="card-top">
+        <span class="chapter-tag" id="chapter-tag">03:14 &middot; LANTERN ROOM</span>
+        <div class="postmark" id="postmark" aria-hidden="true">
+          <span class="pm-ring">CAPE KIRI</span>
+          <span class="pm-sub" id="pm-sub">DEC 23</span>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="story-col">
+          <h2 id="scene-title">The Fog Horn Rests</h2>
+          <div class="prose" id="scene-prose"></div>
+        </div>
+
+        <aside class="choices-col">
+          <div class="address-lines" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <div class="choices" id="choices"></div>
+        </aside>
+      </div>
+    </article>
+
+    <footer class="bottom-bar">
+      <div class="stamp-tray" id="stamp-tray"></div>
+      <button class="restart-btn" id="btn-restart">Begin the Watch Again</button>
+    </footer>
+  </main>
+
+  <script src="story.js"></script>
+</body>
+</html>

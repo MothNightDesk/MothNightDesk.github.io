@@ -1,0 +1,347 @@
+:root {
+  --bg: #0c0e15;
+  --surface: #151822;
+  --surface-hover: #1b1f2c;
+  --border: rgba(236, 224, 198, 0.14);
+  --text: #f0e6d2;
+  --muted: rgba(240, 230, 210, 0.65);
+  --amber: #f2b84b;
+  --moss: #8fc483;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  min-height: 100%;
+  background: radial-gradient(ellipse at 50% 0%, #191d2b 0%, var(--bg) 62%);
+  color: var(--text);
+  font-family: system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+}
+
+.page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 32px 22px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+/* Hero */
+.hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.hero-art {
+  position: relative;
+  height: 310px;
+  overflow: hidden;
+  background: #0d1018;
+}
+
+.hero-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 45%;
+  display: block;
+}
+
+.hero-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(12, 14, 21, 0.08) 0%, rgba(21, 24, 34, 0.92) 100%);
+}
+
+.hero-bar {
+  position: relative;
+  margin-top: -58px;
+  padding: 0 28px 26px;
+  display: flex;
+  align-items: flex-end;
+  gap: 22px;
+}
+
+.avatar-medallion {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #2a2f3e 0%, #151822 100%);
+  border: 3px solid rgba(242, 184, 75, 0.65);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.avatar-medallion img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 14%;
+  transform: scale(1.38);
+  transition: opacity 0.22s ease;
+}
+
+.avatar-medallion .pose-smile {
+  opacity: 0;
+}
+
+.avatar-medallion:hover .pose-smile {
+  opacity: 1;
+}
+
+.avatar-medallion:hover .pose-neutral {
+  opacity: 0;
+}
+
+.hero-copy {
+  padding-bottom: 4px;
+}
+
+.kicker {
+  display: inline-block;
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  color: var(--amber);
+  margin-bottom: 4px;
+}
+
+.hero-copy h1 {
+  font-family: "Georgia", serif;
+  font-size: 2rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+}
+
+.hero-copy p {
+  margin-top: 6px;
+  font-size: 0.92rem;
+  color: var(--muted);
+  max-width: 640px;
+}
+
+/* Night Desk Tapes Player */
+.tapes {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.track-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.track-btn {
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 0.78rem;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.track-btn:hover {
+  color: var(--text);
+  border-color: rgba(242, 184, 75, 0.42);
+}
+
+.track-btn.active {
+  color: #fce5b2;
+  background: rgba(242, 184, 75, 0.16);
+  border-color: rgba(242, 184, 75, 0.55);
+}
+
+.tapes-player {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 260px;
+}
+
+.now-playing {
+  font-family: "Consolas", monospace;
+  font-size: 0.74rem;
+  color: var(--moss);
+}
+
+#tape-audio {
+  height: 34px;
+  width: 280px;
+  max-width: 100%;
+  filter: sepia(0.25) saturate(0.85) hue-rotate(350deg);
+}
+
+/* Cards Shelf */
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 16px;
+  padding: 0 4px;
+}
+
+.section-head h2 {
+  font-family: "Georgia", serif;
+  font-size: 1.3rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+}
+
+.section-head span {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(242, 184, 75, 0.45);
+  background: var(--surface-hover);
+}
+
+.thumb {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: #0b0d14;
+  overflow: hidden;
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s ease;
+}
+
+.card:hover .thumb img {
+  transform: scale(1.04);
+}
+
+.pill {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(14, 16, 24, 0.8);
+  border: 1px solid rgba(240, 230, 210, 0.18);
+  color: var(--text);
+  backdrop-filter: blur(6px);
+}
+
+.card-body {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.card-body h3 {
+  font-family: "Georgia", serif;
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+
+.card-body p {
+  margin-top: 7px;
+  font-size: 0.84rem;
+  color: var(--muted);
+  flex: 1;
+}
+
+.cta {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 0.8rem;
+  color: var(--amber);
+  letter-spacing: 0.02em;
+}
+
+/* Footer */
+.colophon {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.colophon strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.stamp {
+  font-family: "Consolas", monospace;
+  font-size: 0.74rem;
+  color: var(--moss);
+  border: 1px solid rgba(143, 196, 131, 0.32);
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+@media (max-width: 820px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .hero-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: -54px;
+  }
+  .colophon {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
