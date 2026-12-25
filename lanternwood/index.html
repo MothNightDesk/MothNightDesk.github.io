@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lanternwood — A Nocturnal Hex-Tile Game</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23121a25' stroke='%23f2be66' stroke-width='2'/><circle cx='16' cy='16' r='6' fill='%23ffe599'/></svg>" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-glyph" aria-hidden="true">✦</span>
+        <div>
+          <h1>Lanternwood</h1>
+          <p class="subtitle">Place nocturnal tiles · match edges · summon rare moths</p>
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat">
+          <span class="stat-label">Score</span>
+          <span class="stat-val" id="scoreVal">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Satchel</span>
+          <span class="stat-val" id="tilesLeftVal">24</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Moths</span>
+          <span class="stat-val" id="mothsCountVal">0 / 6</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Best</span>
+          <span class="stat-val" id="bestScoreVal">0</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn icon-btn" id="btnFolio" title="Moth Specimen Folio (F)">Folio</button>
+        <button class="btn icon-btn" id="btnSound" title="Toggle Sound (M)">Sound: On</button>
+        <button class="btn icon-btn" id="btnCenter" title="Center Camera (C)">Center</button>
+        <button class="btn icon-btn" id="btnPostcard" title="Save Postcard PNG">Postcard</button>
+        <button class="btn icon-btn" id="btnNew" title="New Meadow">New</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="gameCanvas" aria-label="Lanternwood hex board"></canvas>
+
+      <!-- Floating toast for moth discoveries / perfect fits -->
+      <div id="toast" class="toast" aria-live="polite"></div>
+
+      <!-- Compact bottom HUD: current tile, rotate, next preview, hints -->
+      <div class="hud-dock" id="hudDock">
+        <div class="tile-card current-card">
+          <div class="card-label">Current Tile</div>
+          <canvas id="currentPreview" width="112" height="112"></canvas>
+          <div class="tile-feature-tag" id="currentFeatureTag">Open Clearing</div>
+        </div>
+
+        <div class="dock-controls">
+          <button class="btn primary-btn" id="btnRotate" title="Rotate 60° (R or Right-Click)">
+            ↻ Rotate <span class="kbd">R</span>
+          </button>
+          <div class="dock-hint" id="dockHint">
+            Hover a glowing hex · Click to place · Right-click or <b>R</b> to rotate · Drag to pan
+          </div>
+          <div class="legend-row">
+            <span class="leg"><i class="dot woods"></i>Woods</span>
+            <span class="leg"><i class="dot meadow"></i>Meadow</span>
+            <span class="leg"><i class="dot water"></i>Water</span>
+            <span class="leg"><i class="dot path"></i>Path</span>
+          </div>
+        </div>
+
+        <div class="tile-card next-card">
+          <div class="card-label">Up Next</div>
+          <canvas id="nextPreview" width="84" height="84"></canvas>
+          <div class="tile-feature-tag small" id="nextFeatureTag">—</div>
+        </div>
+      </div>
+
+      <!-- Slide-over Moth Specimen Folio -->
+      <aside class="folio-panel" id="folioPanel" aria-hidden="true">
+        <div class="folio-header">
+          <div>
+            <h2>Moth Specimen Folio</h2>
+            <p class="folio-sub">Build each habitat to summon the moth (+50 pts, +2 tiles)</p>
+          </div>
+          <button class="btn icon-btn" id="btnCloseFolio" aria-label="Close Folio">✕</button>
+        </div>
+        <div class="folio-list" id="folioList"></div>
+      </aside>
+
+      <!-- End-of-game summary modal -->
+      <div class="modal-backdrop" id="endModal" aria-hidden="true">
+        <div class="modal-card">
+          <div class="modal-eyebrow">SATCHEL EMPTY · 3:00 AM</div>
+          <h2 id="endTitle">A Quiet Meadow</h2>
+          <p class="modal-desc" id="endDesc">Your lanterns glow softly across the hillside.</p>
+
+          <div class="end-stats">
+            <div class="end-stat">
+              <span class="end-num" id="endScore">0</span>
+              <span class="end-lbl">Final Score</span>
+            </div>
+            <div class="end-stat">
+              <span class="end-num" id="endMoths">0 / 6</span>
+              <span class="end-lbl">Moths Summoned</span>
+            </div>
+            <div class="end-stat">
+              <span class="end-num" id="endPerfects">0</span>
+              <span class="end-lbl">Perfect Fits</span>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button class="btn primary-btn" id="btnSavePostcard">Save Postcard (PNG)</button>
+            <button class="btn" id="btnKeepViewing">Admire Meadow</button>
+            <button class="btn accent-btn" id="btnPlayAgain">Play Again</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
