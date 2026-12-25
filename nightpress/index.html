@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nightpress — Nocturnal Woodblock Print Studio</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='4' y='4' width='24' height='24' rx='4' fill='%23182030' stroke='%23e8b55a' stroke-width='2'/><rect x='9' y='9' width='14' height='14' fill='%23c44b3c'/></svg>" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="seal-mark" aria-hidden="true">印</span>
+        <div>
+          <h1>Nightpress</h1>
+          <p class="subtitle">Carve three woodblock plates · ink in nocturnal palettes · pull a washi print</p>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <select id="templateSelect" class="select-ctrl" title="Load a carved starter block">
+          <option value="moth">Starter: Luna Moth</option>
+          <option value="lighthouse">Starter: Cape Kiri Lighthouse</option>
+          <option value="moonpine">Starter: Crescent &amp; Pine</option>
+          <option value="blank">Starter: Fresh Blank Block</option>
+        </select>
+        <button class="btn primary-btn" id="btnPull" title="Press plates onto washi paper (Enter)">Pull Print</button>
+        <button class="btn accent-btn" id="btnSave" title="Download high-res woodblock PNG">Save PNG</button>
+      </div>
+    </header>
+
+    <main class="studio">
+      <!-- Left: Carving Controls -->
+      <aside class="sidebar">
+        <section class="panel-group">
+          <div class="group-title">Active Ink Plate</div>
+          <div class="plate-tabs" id="plateTabs">
+            <button class="plate-btn active" data-plate="0">
+              <span class="swatch" id="swatch0"></span>
+              <span>1 · Keyblock</span>
+            </button>
+            <button class="plate-btn" data-plate="1">
+              <span class="swatch" id="swatch1"></span>
+              <span>2 · Midtone</span>
+            </button>
+            <button class="plate-btn" data-plate="2">
+              <span class="swatch" id="swatch2"></span>
+              <span>3 · Highlight</span>
+            </button>
+          </div>
+          <div class="plate-vis">
+            <label><input type="checkbox" id="vis0" checked /> Show 1</label>
+            <label><input type="checkbox" id="vis1" checked /> Show 2</label>
+            <label><input type="checkbox" id="vis2" checked /> Show 3</label>
+          </div>
+        </section>
+
+        <section class="panel-group">
+          <div class="group-title">Carving Tool</div>
+          <div class="tool-grid">
+            <button class="tool-btn active" data-tool="ink">Ink (Add)</button>
+            <button class="tool-btn" data-tool="carve">Gouge (Carve)</button>
+          </div>
+          <div class="slider-row">
+            <label for="brushSize">Gouge Width <span id="brushSizeVal">10 px</span></label>
+            <input type="range" id="brushSize" min="2" max="36" value="10" />
+          </div>
+          <div class="toggle-row">
+            <label class="chk-pill"><input type="checkbox" id="chkSymmetry" checked /> Vertical Symmetry</label>
+            <label class="chk-pill"><input type="checkbox" id="chkSeal" checked /> Studio Seal</label>
+          </div>
+          <div class="mini-actions">
+            <button class="btn sm" id="btnUndo">Undo</button>
+            <button class="btn sm" id="btnInvert">Invert Plate</button>
+            <button class="btn sm" id="btnClearPlate">Clear Plate</button>
+          </div>
+        </section>
+
+        <section class="panel-group">
+          <div class="group-title">Woodblock Palette</div>
+          <div class="palette-list" id="paletteList"></div>
+        </section>
+
+        <section class="panel-group">
+          <div class="group-title">Press &amp; Washi Paper</div>
+          <div class="slider-row">
+            <label for="regSlider">Misregistration <span id="regVal">3 px</span></label>
+            <input type="range" id="regSlider" min="0" max="10" value="3" />
+          </div>
+          <div class="slider-row">
+            <label for="grainSlider">Woodgrain Bite <span id="grainVal">45%</span></label>
+            <input type="range" id="grainSlider" min="0" max="100" value="45" />
+          </div>
+        </section>
+      </aside>
+
+      <!-- Right: Carving Block + Live Washi Print Preview -->
+      <section class="bench">
+        <div class="canvas-col">
+          <div class="col-head">
+            <span class="col-title">Carving Block <small id="activePlateHint">(Plate 1 · Keyblock)</small></span>
+            <span class="col-sub">Left-drag to paint/carve · Right-drag to gouge away</span>
+          </div>
+          <div class="frame-box">
+            <canvas id="carveCanvas" width="480" height="600"></canvas>
+          </div>
+        </div>
+
+        <div class="canvas-col">
+          <div class="col-head">
+            <span class="col-title">Pulled Washi Print</span>
+            <span class="col-sub" id="printStatus">Press "Pull Print" for fresh woodgrain &amp; baren texture</span>
+          </div>
+          <div class="frame-box print-frame">
+            <canvas id="printCanvas" width="480" height="600"></canvas>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
