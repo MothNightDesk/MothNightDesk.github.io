@@ -12,10 +12,10 @@
     <header class="top-bar">
       <div class="title-block">
         <h1>Lanternworks</h1>
-        <p id="level-hint">Click brass mirrors and glass prisms to guide lamplight to every lantern.</p>
+        <p id="level-hint">Place brass mirrors and glass prisms onto the garden grid to light every lantern.</p>
       </div>
       <div class="meta-pills">
-        <span class="pill" id="level-pill">Puzzle 1 / 8</span>
+        <span class="pill" id="level-pill">Puzzle 1 / 12</span>
         <span class="pill" id="moves-pill">Moves: 0</span>
       </div>
     </header>
@@ -26,6 +26,22 @@
         <span class="win-text">All lanterns lit</span>
         <button class="btn primary" id="btn-next">Next Puzzle &rarr;</button>
       </div>
+    </div>
+
+    <div class="tray" aria-label="Optical pieces tray">
+      <div class="tray-tools">
+        <button class="tool-btn active" id="tool-mirror" type="button">
+          <span class="tool-swatch mirror-swatch"></span>
+          <span>Brass Mirror</span>
+          <span class="tool-count" id="count-mirror">2</span>
+        </button>
+        <button class="tool-btn" id="tool-prism" type="button">
+          <span class="tool-swatch prism-swatch"></span>
+          <span>Glass Prism</span>
+          <span class="tool-count" id="count-prism">0</span>
+        </button>
+      </div>
+      <span class="tray-tip">Click: place &rarr; rotate &rarr; pick up &middot; Right-click: remove</span>
     </div>
 
     <footer class="controls">

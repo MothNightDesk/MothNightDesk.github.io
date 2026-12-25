@@ -15,7 +15,7 @@
   const FINAL_PUZZLES = [
     {
       name: "First Spark",
-      hint: "Click brass mirrors to rotate them and guide lamplight to the lantern.",
+      hint: "Place two brass mirrors onto the grid to bounce lamplight around the stone.",
       sources: [{ r: 4, c: 0, dir: 1 }],
       lanterns: [{ r: 1, c: 5 }],
       stones: [{ r: 4, c: 4 }],
@@ -209,6 +209,12 @@
   const btnReset = document.getElementById("btn-reset");
   const btnPrev = document.getElementById("btn-prev");
   const btnSkip = document.getElementById("btn-skip");
+  const toolMirrorBtn = document.getElementById("tool-mirror");
+  const toolPrismBtn = document.getElementById("tool-prism");
+  const countMirrorEl = document.getElementById("count-mirror");
+  const countPrismEl = document.getElementById("count-prism");
+
+  let selectedTool = "mirror";
 
   let audioCtx = null;
   function playTone(freq, dur = 0.14, vol = 0.06) {
@@ -251,9 +257,41 @@
       sources: p.sources.map((o) => ({ ...o })),
       lanterns: p.lanterns.map((o) => ({ ...o })),
       stones: p.stones.map((o) => ({ ...o })),
-      mirrors: p.mirrors.map((o) => ({ ...o })),
-      prisms: p.prisms.map((o) => ({ ...o })),
+      mirrors: [],
+      prisms: [],
+      mirrorBudget: p.mirrors.length,
+      prismBudget: p.prisms.length,
     };
+  }
+
+  function mirrorsLeft() {
+    return state.mirrorBudget - state.mirrors.length;
+  }
+
+  function prismsLeft() {
+    return state.prismBudget - state.prisms.length;
+  }
+
+  function isCellBlocked(r, c) {
+    return (
+      state.sources.some((o) => o.r === r && o.c === c) ||
+      state.lanterns.some((o) => o.r === r && o.c === c) ||
+      state.stones.some((o) => o.r === r && o.c === c)
+    );
+  }
+
+  function syncTray() {
+    const mLeft = mirrorsLeft();
+    const pLeft = prismsLeft();
+    if (selectedTool === "mirror" && mLeft === 0 && pLeft > 0) selectedTool = "prism";
+    if (selectedTool === "prism" && pLeft === 0 && mLeft > 0) selectedTool = "mirror";
+
+    countMirrorEl.textContent = String(mLeft);
+    countPrismEl.textContent = String(pLeft);
+    toolMirrorBtn.classList.toggle("active", selectedTool === "mirror" && mLeft > 0);
+    toolPrismBtn.classList.toggle("active", selectedTool === "prism" && pLeft > 0);
+    toolMirrorBtn.classList.toggle("empty", mLeft === 0);
+    toolPrismBtn.classList.toggle("empty", pLeft === 0);
   }
 
   function traceBeams() {
@@ -336,9 +374,11 @@
     levelIdx = (idx + FINAL_PUZZLES.length) % FINAL_PUZZLES.length;
     state = cloneLevel(levelIdx);
     moves = 0;
+    selectedTool = state.mirrorBudget > 0 ? "mirror" : "prism";
     levelPill.textContent = `Puzzle ${levelIdx + 1} / ${FINAL_PUZZLES.length}`;
     movesPill.textContent = `Moves: ${moves}`;
     levelHint.textContent = `${state.name} — ${state.hint}`;
+    syncTray();
     renderDots();
     traceBeams();
   }
@@ -369,14 +409,36 @@
       }
     }
 
-    // Hover highlight on rotatable tiles
+    // Hover highlight & ghost placement preview
     if (hoverCell) {
+      const hr = hoverCell.r;
+      const hc = hoverCell.c;
       const rotTile =
-        state.mirrors.find((o) => o.r === hoverCell.r && o.c === hoverCell.c) ||
-        state.prisms.find((o) => o.r === hoverCell.r && o.c === hoverCell.c);
+        state.mirrors.find((o) => o.r === hr && o.c === hc) ||
+        state.prisms.find((o) => o.r === hr && o.c === hc);
       if (rotTile) {
-        ctx.fillStyle = "rgba(242, 184, 75, 0.1)";
-        ctx.fillRect(hoverCell.c * cell + 3, hoverCell.r * cell + 3, cell - 6, cell - 6);
+        ctx.fillStyle = "rgba(242, 184, 75, 0.12)";
+        ctx.fillRect(hc * cell + 3, hr * cell + 3, cell - 6, cell - 6);
+      } else if (!isCellBlocked(hr, hc)) {
+        const canMirror = selectedTool === "mirror" && mirrorsLeft() > 0;
+        const canPrism = selectedTool === "prism" && prismsLeft() > 0;
+        if (canMirror || canPrism) {
+          ctx.fillStyle = canMirror ? "rgba(242, 184, 75, 0.07)" : "rgba(143, 212, 198, 0.07)";
+          ctx.fillRect(hc * cell + 3, hr * cell + 3, cell - 6, cell - 6);
+          const cx = (hc + 0.5) * cell;
+          const cy = (hr + 0.5) * cell;
+          const len = cell * 0.28;
+          ctx.save();
+          ctx.strokeStyle = canMirror ? "rgba(242, 184, 75, 0.35)" : "rgba(143, 212, 198, 0.38)";
+          ctx.lineWidth = 5;
+          ctx.lineCap = "round";
+          if (canPrism) ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.moveTo(cx - len, cy + len);
+          ctx.lineTo(cx + len, cy - len);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
     }
 
@@ -561,19 +623,119 @@
     hoverCell = null;
   });
 
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
   canvas.addEventListener("pointerdown", (e) => {
     const cell = cellFromEvent(e);
     if (!cell) return;
-    const target =
-      state.mirrors.find((o) => o.r === cell.r && o.c === cell.c) ||
-      state.prisms.find((o) => o.r === cell.r && o.c === cell.c);
-    if (!target) return;
+    const { r, c } = cell;
 
-    target.rot = target.rot === 0 ? 1 : 0;
-    moves++;
-    movesPill.textContent = `Moves: ${moves}`;
-    playTone(target.rot === 0 ? 392 : 440, 0.08, 0.04);
-    traceBeams();
+    const mIdx = state.mirrors.findIndex((o) => o.r === r && o.c === c);
+    const pIdx = state.prisms.findIndex((o) => o.r === r && o.c === c);
+
+    // Right-click removes any placed piece immediately
+    if (e.button === 2) {
+      if (mIdx !== -1) {
+        state.mirrors.splice(mIdx, 1);
+        selectedTool = "mirror";
+        moves++;
+        movesPill.textContent = `Moves: ${moves}`;
+        playTone(280, 0.07, 0.04);
+        syncTray();
+        traceBeams();
+      } else if (pIdx !== -1) {
+        state.prisms.splice(pIdx, 1);
+        selectedTool = "prism";
+        moves++;
+        movesPill.textContent = `Moves: ${moves}`;
+        playTone(280, 0.07, 0.04);
+        syncTray();
+        traceBeams();
+      }
+      return;
+    }
+
+    if (e.button !== 0) return;
+
+    // Left-click on existing piece: / -> \ -> pick up
+    if (mIdx !== -1) {
+      if (state.mirrors[mIdx].rot === 0) {
+        state.mirrors[mIdx].rot = 1;
+        playTone(440, 0.08, 0.04);
+      } else {
+        state.mirrors.splice(mIdx, 1);
+        selectedTool = "mirror";
+        playTone(280, 0.07, 0.04);
+      }
+      moves++;
+      movesPill.textContent = `Moves: ${moves}`;
+      syncTray();
+      traceBeams();
+      return;
+    }
+
+    if (pIdx !== -1) {
+      if (state.prisms[pIdx].rot === 0) {
+        state.prisms[pIdx].rot = 1;
+        playTone(493.88, 0.08, 0.04);
+      } else {
+        state.prisms.splice(pIdx, 1);
+        selectedTool = "prism";
+        playTone(280, 0.07, 0.04);
+      }
+      moves++;
+      movesPill.textContent = `Moves: ${moves}`;
+      syncTray();
+      traceBeams();
+      return;
+    }
+
+    // Empty tile: place selected tool (if available)
+    if (isCellBlocked(r, c)) return;
+
+    if (selectedTool === "mirror" && mirrorsLeft() > 0) {
+      state.mirrors.push({ r, c, rot: 0 });
+      moves++;
+      movesPill.textContent = `Moves: ${moves}`;
+      playTone(392, 0.08, 0.045);
+      syncTray();
+      traceBeams();
+    } else if (selectedTool === "prism" && prismsLeft() > 0) {
+      state.prisms.push({ r, c, rot: 0 });
+      moves++;
+      movesPill.textContent = `Moves: ${moves}`;
+      playTone(466.16, 0.08, 0.045);
+      syncTray();
+      traceBeams();
+    } else {
+      playTone(185, 0.06, 0.03);
+    }
+  });
+
+  toolMirrorBtn.addEventListener("click", () => {
+    if (mirrorsLeft() > 0) {
+      selectedTool = "mirror";
+      syncTray();
+    }
+  });
+
+  toolPrismBtn.addEventListener("click", () => {
+    if (prismsLeft() > 0) {
+      selectedTool = "prism";
+      syncTray();
+    }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "1" && mirrorsLeft() > 0) {
+      selectedTool = "mirror";
+      syncTray();
+    } else if (e.key === "2" && prismsLeft() > 0) {
+      selectedTool = "prism";
+      syncTray();
+    } else if (e.key === "r" || e.key === "R") {
+      loadLevel(levelIdx);
+    }
   });
 
   btnNext.addEventListener("click", () => loadLevel(levelIdx + 1));

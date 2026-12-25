@@ -22,16 +22,16 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 18px;
+  padding: 10px 14px;
   user-select: none;
 }
 
 .layout {
-  width: 600px;
-  max-width: 100%;
+  width: min(520px, calc(100vh - 175px), 100%);
+  min-width: 320px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 9px;
 }
 
 .top-bar {
@@ -73,8 +73,8 @@ html, body {
   position: relative;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 14px;
+  border-radius: 14px;
+  padding: 10px;
   box-shadow: 0 22px 54px rgba(0, 0, 0, 0.58);
 }
 
@@ -119,6 +119,81 @@ html, body {
   letter-spacing: 0.03em;
 }
 
+.tray {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 9px 12px;
+}
+
+.tray-tools {
+  display: flex;
+  gap: 8px;
+}
+
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tool-btn:hover:not(.empty) {
+  border-color: rgba(242, 184, 75, 0.5);
+}
+
+.tool-btn.active {
+  border-color: var(--amber);
+  background: rgba(242, 184, 75, 0.16);
+  color: #fff0c8;
+}
+
+.tool-btn.empty {
+  opacity: 0.42;
+}
+
+.tool-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.mirror-swatch {
+  background: linear-gradient(135deg, #fff2cb 0%, #c8a45d 60%, #7f632e 100%);
+}
+
+.prism-swatch {
+  background: linear-gradient(135deg, #d7f7f0 0%, #8fd4c6 65%, #4a8c80 100%);
+}
+
+.tool-count {
+  font-weight: 600;
+  font-size: 0.75rem;
+  min-width: 18px;
+  text-align: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.tray-tip {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
 .controls {
   display: flex;
   justify-content: space-between;
@@ -129,7 +204,8 @@ html, body {
 
 .level-dots {
   display: flex;
-  gap: 6px;
+  gap: 5px;
+  flex-wrap: wrap;
 }
 
 .dot {
