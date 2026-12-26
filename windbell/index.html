@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Windbell — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23141826'/%3E%3Cpath d='M16 7 C11 7 9 12 9 16 L23 16 C23 12 21 7 16 7 Z' fill='%23f2b84b'/%3E%3Crect x='14' y='19' width='4' height='7' rx='1' fill='%23efe5d1'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e18;
+      --panel: rgba(16, 20, 32, 0.82);
+      --border: rgba(238, 226, 200, 0.16);
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.64);
+      --amber: #f2b84b;
+      --moss: #a8d48c;
+      --cyan: #7fd4e6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+
+    .header {
+      position: fixed;
+      top: 14px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      padding: 8px 15px;
+      border-radius: 999px;
+      pointer-events: auto;
+    }
+    .brand h1 {
+      font-family: "Georgia", serif;
+      font-size: 1.05rem;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      color: var(--amber);
+    }
+    .brand span {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: border-color 0.18s, color 0.18s, background 0.18s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { border-color: var(--amber); color: var(--amber); }
+    .btn.active {
+      background: rgba(242, 184, 75, 0.18);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .inspector {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: rgba(16, 20, 32, 0.9);
+      border: 1px solid rgba(242, 184, 75, 0.38);
+      backdrop-filter: blur(12px);
+      padding: 7px 14px;
+      border-radius: 999px;
+      z-index: 12;
+      font-size: 0.75rem;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    }
+    .inspector.visible { display: flex; }
+    .inspector-label {
+      color: var(--amber);
+      font-family: "Georgia", serif;
+      margin-right: 4px;
+    }
+    .chip {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--amber); color: var(--amber); }
+    .chip.active {
+      background: rgba(242, 184, 75, 0.2);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+    .chip.danger:hover { border-color: #e67e7e; color: #e67e7e; }
+
+    .dock {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      padding: 9px 14px;
+      border-radius: 16px;
+      max-width: calc(100vw - 24px);
+      z-index: 10;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+    .group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding-right: 9px;
+      border-right: 1px solid rgba(238, 226, 200, 0.12);
+    }
+    .group:last-child { border-right: none; padding-right: 0; }
+    .group-label {
+      font-size: 0.67rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+    select {
+      background: rgba(10, 13, 22, 0.85);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.74rem;
+      outline: none;
+      cursor: pointer;
+    }
+    select:hover { border-color: var(--amber); }
+
+    .hint {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.74rem;
+      color: rgba(239, 229, 209, 0.55);
+      pointer-events: none;
+      letter-spacing: 0.02em;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.8);
+      transition: opacity 0.5s;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <header class="header">
+    <div class="brand">
+      <h1>Windbell</h1>
+      <span>Nocturnal Eaves Chime Studio</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn active" id="sound-btn" title="Toggle WebAudio sound">Sound: On</button>
+      <button class="btn" id="gust-btn" title="Send a coastal breeze">Send Gust</button>
+      <button class="btn" id="save-btn" title="Save eaves postcard as PNG">Save PNG</button>
+      <a class="btn" href="../index.html">&larr; Night Desk</a>
+    </div>
+  </header>
+
+  <div class="inspector" id="inspector">
+    <span class="inspector-label" id="insp-title">Chime</span>
+    <button class="chip" data-mat="glass">Glass</button>
+    <button class="chip" data-mat="brass">Brass</button>
+    <button class="chip" data-mat="porcelain">Porcelain</button>
+    <button class="chip" data-mat="cedar">Cedar</button>
+    <span style="opacity:0.3">|</span>
+    <button class="chip" id="pitch-down">Pitch &minus;</button>
+    <span id="insp-note" style="min-width:34px;text-align:center;color:var(--moss);font-family:Consolas,monospace;">D5</span>
+    <button class="chip" id="pitch-up">Pitch +</button>
+    <span style="opacity:0.3">|</span>
+    <button class="chip danger" id="remove-chime">Remove</button>
+  </div>
+
+  <div class="hint" id="hint">Swipe across the eaves to stir the wind &middot; Click any bell to ring or customize &middot; Drag knots to arrange</div>
+
+  <div class="dock">
+    <div class="group">
+      <span class="group-label">Preset</span>
+      <select id="preset-select">
+        <option value="porch">Cape Kiri Porch</option>
+        <option value="teahouse">Tea House Drizzle</option>
+        <option value="temple">Cedar Temple</option>
+        <option value="squall">Winter Squall</option>
+      </select>
+    </div>
+    <div class="group">
+      <span class="group-label">Scale</span>
+      <select id="scale-select">
+        <option value="hirajoshi">Hirajoshi</option>
+        <option value="insen">In-Sen</option>
+        <option value="yo">Yo Nocturne</option>
+        <option value="moon">Moon Pentatonic</option>
+      </select>
+    </div>
+    <div class="group">
+      <span class="group-label">Wind</span>
+      <button class="chip" data-wind="calm">Calm</button>
+      <button class="chip active" data-wind="breeze">Breeze</button>
+      <button class="chip" data-wind="squall">Squall</button>
+    </div>
+    <div class="group">
+      <span class="group-label">Sky</span>
+      <button class="chip active" data-sky="drizzle">Drizzle</button>
+      <button class="chip" data-sky="snow">Snow</button>
+      <button class="chip" data-sky="clear">Clear</button>
+    </div>
+    <div class="group">
+      <button class="chip" id="add-chime">+ Hang Bell</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("scene");
+    const ctx = canvas.getContext("2d");
+
+    let W = 1280, H = 720, DPR = Math.min(window.devicePixelRatio || 1, 2);
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.floor(W * DPR);
+      canvas.height = Math.floor(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    // Musical scales (MIDI note numbers)
+    const SCALES = {
+      hirajoshi: [62, 64, 65, 69, 70, 74, 76, 77, 81, 82, 86], // D E F A Bb
+      insen:     [62, 63, 67, 69, 72, 74, 75, 79, 81, 84, 86], // D Eb G A C
+      yo:        [62, 64, 67, 69, 71, 74, 76, 79, 81, 83, 86], // D E G A B
+      moon:      [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84]  // C D E G A
+    };
+    const NOTE_NAMES = ["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
+    function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+    function midiToName(m) { return NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1); }
+
+    const TANZAKU_WORDS = ["KIRI", "MOON", "TIDE", "MOTH", "PINE", "RAIN", "SNOW", "LAMP", "MIST", "STAR"];
+    const GLASS_TINTS = [
+      { fill: "rgba(116, 206, 232, 0.34)", stroke: "#9be6fa", paper: "#f2ead8", ink: "#24354a" },
+      { fill: "rgba(242, 184, 75, 0.30)",  stroke: "#f7cf7c", paper: "#f4e7d0", ink: "#4a2c1d" },
+      { fill: "rgba(168, 212, 140, 0.30)", stroke: "#b9e69e", paper: "#e8efe0", ink: "#253b2c" },
+      { fill: "rgba(218, 152, 186, 0.30)", stroke: "#edb6d3", paper: "#f4e6ec", ink: "#472537" }
+    ];
+
+    // State
+    let currentScale = "hirajoshi";
+    let windMode = "breeze"; // calm, breeze, squall
+    let skyMode = "drizzle"; // drizzle, snow, clear
+    let soundOn = true;
+    let selectedId = null;
+    let draggingId = null;
+    let nextId = 1;
+    let time = 0;
+
+    // Wind field
+    let baseWind = 0.25;
+    let gustImpulse = 0;
+    let pointerDown = false;
+    let lastPointer = null;
+    const windTrails = [];
+    const ripples = [];
+
+    // Background particles
+    const stars = Array.from({ length: 85 }, (_, i) => {
+      const h1 = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+      const h2 = Math.sin(i * 269.5 + 183.3) * 43758.5453;
+      return {
+        x: h1 - Math.floor(h1),
+        y: (h2 - Math.floor(h2)) * 0.62,
+        r: 0.6 + (i % 3) * 0.55,
+        phase: i * 1.7
+      };
+    });
+    const drops = Array.from({ length: 110 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      speed: 0.5 + Math.random() * 0.9,
+      size: 0.8 + Math.random() * 1.6,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    // Porch lantern state
+    const porchLantern = { angle: 0.04, vel: 0 };
+
+    // Chimes array
+    let chimes = [];
+    function makeChime({ xNorm, material, degree, tintIdx, word, cordLen }) {
+      return {
+        id: nextId++,
+        xNorm,
+        material: material || "glass",
+        degree: degree ?? 4,
+        tintIdx: tintIdx ?? (nextId % GLASS_TINTS.length),
+        word: word || TANZAKU_WORDS[(nextId - 1) % TANZAKU_WORDS.length],
+        cordLen: cordLen || (78 + (nextId % 4) * 20),
+        angle: (Math.random() - 0.5) * 0.08,
+        vel: 0,
+        clapperAngle: 0,
+        clapperVel: 0,
+        lastRing: -10,
+        glow: 0,
+        ribbonPhase: Math.random() * Math.PI * 2
+      };
+    }
+
+    function loadPreset(name) {
+      chimes = [];
+      selectedId = null;
+      updateInspector();
+      if (name === "porch") {
+        currentScale = "hirajoshi";
+        windMode = "breeze";
+        skyMode = "drizzle";
+        chimes = [
+          makeChime({ xNorm: 0.26, material: "glass",     degree: 2, tintIdx: 0, word: "KIRI", cordLen: 88 }),
+          makeChime({ xNorm: 0.38, material: "brass",     degree: 4, tintIdx: 1, word: "LAMP", cordLen: 114 }),
+          makeChime({ xNorm: 0.51, material: "porcelain", degree: 5, tintIdx: 2, word: "MOON", cordLen: 76 }),
+          makeChime({ xNorm: 0.64, material: "glass",     degree: 7, tintIdx: 1, word: "MOTH", cordLen: 102 }),
+          makeChime({ xNorm: 0.77, material: "brass",     degree: 9, tintIdx: 0, word: "TIDE", cordLen: 86 })
+        ];
+      } else if (name === "teahouse") {
+        currentScale = "insen";
+        windMode = "calm";
+        skyMode = "drizzle";
+        chimes = [
+          makeChime({ xNorm: 0.28, material: "porcelain", degree: 1, tintIdx: 2, word: "RAIN", cordLen: 96 }),
+          makeChime({ xNorm: 0.42, material: "cedar",     degree: 3, tintIdx: 1, word: "PINE", cordLen: 118 }),
+          makeChime({ xNorm: 0.57, material: "porcelain", degree: 6, tintIdx: 0, word: "MIST", cordLen: 84 }),
+          makeChime({ xNorm: 0.72, material: "glass",     degree: 8, tintIdx: 2, word: "MOON", cordLen: 104 })
+        ];
+      } else if (name === "temple") {
+        currentScale = "yo";
+        windMode = "breeze";
+        skyMode = "clear";
+        chimes = [
+          makeChime({ xNorm: 0.22, material: "cedar", degree: 0, tintIdx: 1, word: "PINE", cordLen: 108 }),
+          makeChime({ xNorm: 0.35, material: "brass", degree: 2, tintIdx: 1, word: "STAR", cordLen: 90 }),
+          makeChime({ xNorm: 0.48, material: "brass", degree: 5, tintIdx: 1, word: "LAMP", cordLen: 122 }),
+          makeChime({ xNorm: 0.62, material: "cedar", degree: 7, tintIdx: 1, word: "MOTH", cordLen: 96 }),
+          makeChime({ xNorm: 0.76, material: "brass", degree: 9, tintIdx: 1, word: "KIRI", cordLen: 82 })
+        ];
+      } else if (name === "squall") {
+        currentScale = "moon";
+        windMode = "squall";
+        skyMode = "snow";
+        chimes = [
+          makeChime({ xNorm: 0.24, material: "glass",     degree: 1, tintIdx: 0, word: "SNOW", cordLen: 82 }),
+          makeChime({ xNorm: 0.36, material: "glass",     degree: 3, tintIdx: 3, word: "KIRI", cordLen: 106 }),
+          makeChime({ xNorm: 0.49, material: "brass",     degree: 5, tintIdx: 1, word: "TIDE", cordLen: 92 }),
+          makeChime({ xNorm: 0.61, material: "porcelain", degree: 7, tintIdx: 0, word: "STAR", cordLen: 112 }),
+          makeChime({ xNorm: 0.74, material: "glass",     degree: 8, tintIdx: 2, word: "MOON", cordLen: 78 }),
+          makeChime({ xNorm: 0.84, material: "brass",     degree: 10, tintIdx: 1, word: "MIST", cordLen: 98 })
+        ];
+      }
+      syncControls();
+    }
+
+    // WebAudio engine
+    let audioCtx = null;
+    let rainGain = null;
+    function ensureAudio() {
+      if (!soundOn) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+        // Soft rain ambience node
+        const bufSize = audioCtx.sampleRate * 2;
+        const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufSize; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + w * 0.029;
+          b1 = 0.985 * b1 + w * 0.032;
+          b2 = 0.950 * b2 + w * 0.048;
+          data[i] = (b0 + b1 + b2 + w * 0.015) * 0.45;
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buf;
+        noise.loop = true;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = 1150;
+        filter.Q.value = 0.6;
+        rainGain = audioCtx.createGain();
+        rainGain.gain.value = 0.0001;
+        noise.connect(filter);
+        filter.connect(rainGain);
+        rainGain.connect(audioCtx.destination);
+        noise.start();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function updateRainAmbience() {
+      if (!audioCtx || !rainGain) return;
+      const target = (soundOn && skyMode === "drizzle") ? 0.045 : 0.0001;
+      rainGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.35);
+    }
+
+    function ringChime(c, strength = 0.7) {
+      c.lastRing = time;
+      c.glow = Math.min(1, c.glow + 0.75 * strength);
+      const pos = chimeBellPos(c);
+      ripples.push({
+        x: pos.x,
+        y: pos.y,
+        r: 12,
+        maxR: 64 + strength * 46,
+        alpha: 0.55 * strength,
+        color: c.material === "glass" ? "#9be6fa" : c.material === "porcelain" ? "#c9ebc0" : "#f2b84b"
+      });
+
+      const ac = ensureAudio();
+      if (!ac) return;
+      const scale = SCALES[currentScale] || SCALES.hirajoshi;
+      const midi = scale[Math.max(0, Math.min(scale.length - 1, c.degree))];
+      const freq = midiToFreq(midi);
+      const now = ac.currentTime;
+      const vel = Math.max(0.18, Math.min(1.0, strength));
+
+      const master = ac.createGain();
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.linearRampToValueAtTime(0.14 * vel, now + 0.006);
+      master.connect(ac.destination);
+
+      if (c.material === "glass") {
+        // Shimmering furin glass partials
+        const ratios = [1, 2.756, 5.404];
+        const decays = [2.4, 1.25, 0.55];
+        const amps   = [1.0, 0.34, 0.14];
+        ratios.forEach((r, i) => {
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq * r, now);
+          g.gain.setValueAtTime(amps[i], now);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + decays[i]);
+          osc.connect(g);
+          g.connect(master);
+          osc.start(now);
+          osc.stop(now + decays[i] + 0.05);
+        });
+        master.gain.exponentialRampToValueAtTime(0.0008, now + 2.5);
+      } else if (c.material === "brass") {
+        // Warm tubular brass resonance
+        const ratios = [1, 2.002, 2.996, 4.18];
+        const decays = [3.1, 1.9, 1.1, 0.5];
+        const amps   = [1.0, 0.42, 0.18, 0.08];
+        ratios.forEach((r, i) => {
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = i === 0 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(freq * 0.5 * r, now);
+          g.gain.setValueAtTime(amps[i], now);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + decays[i]);
+          osc.connect(g);
+          g.connect(master);
+          osc.start(now);
+          osc.stop(now + decays[i] + 0.05);
+        });
+        master.gain.exponentialRampToValueAtTime(0.0008, now + 3.2);
+      } else if (c.material === "porcelain") {
+        // Pure ceramic cup tone
+        const ratios = [1, 2.38];
+        const decays = [1.85, 0.72];
+        const amps   = [1.0, 0.25];
+        ratios.forEach((r, i) => {
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq * r, now);
+          g.gain.setValueAtTime(amps[i], now);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + decays[i]);
+          osc.connect(g);
+          g.connect(master);
+          osc.start(now);
+          osc.stop(now + decays[i] + 0.05);
+        });
+        master.gain.exponentialRampToValueAtTime(0.0008, now + 1.9);
+      } else {
+        // Cedar temple woodblock
+        const ratios = [1, 1.58];
+        const decays = [0.42, 0.18];
+        const amps   = [1.0, 0.35];
+        ratios.forEach((r, i) => {
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq * 0.5 * r, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.485 * r, now + decays[i]);
+          g.gain.setValueAtTime(amps[i], now);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + decays[i]);
+          osc.connect(g);
+          g.connect(master);
+          osc.start(now);
+          osc.stop(now + decays[i] + 0.04);
+        });
+        master.gain.exponentialRampToValueAtTime(0.0008, now + 0.48);
+      }
+    }
+
+    function beamY() { return Math.max(76, Math.min(108, H * 0.13)); }
+    function chimeAnchor(c) {
+      return { x: c.xNorm * W, y: beamY() + 10 };
+    }
+    function chimeBellPos(c) {
+      const a = chimeAnchor(c);
+      return {
+        x: a.x + Math.sin(c.angle) * c.cordLen,
+        y: a.y + Math.cos(c.angle) * c.cordLen
+      };
+    }
+
+    // Physics update
+    let lastTs = performance.now();
+    function step(now) {
+      const dt = Math.min(0.04, (now - lastTs) / 1000);
+      lastTs = now;
+      time += dt;
+
+      // Natural wind modulation
+      const targetBase = windMode === "calm" ? 0.08 : windMode === "breeze" ? 0.30 : 0.72;
+      baseWind += (targetBase - baseWind) * dt * 1.5;
+      gustImpulse *= Math.exp(-dt * 1.35);
+
+      const wave =
+        Math.sin(time * 0.75) * 0.45 +
+        Math.sin(time * 1.85 + 1.4) * 0.30 +
+        Math.sin(time * 0.27) * 0.25;
+      const windForce = baseWind * (0.6 + 0.85 * wave) + gustImpulse;
+
+      // Occasional spontaneous breeze puff
+      if (windMode !== "calm" && Math.random() < (windMode === "squall" ? 0.022 : 0.007)) {
+        gustImpulse += (0.35 + Math.random() * 0.55) * (windMode === "squall" ? 1.4 : 0.85);
+      }
+
+      // Porch lantern gentle sway
+      const lAcc = -4.2 * Math.sin(porchLantern.angle) + windForce * 0.45 - porchLantern.vel * 0.85;
+      porchLantern.vel += lAcc * dt;
+      porchLantern.angle += porchLantern.vel * dt;
+
+      // Update chimes
+      for (const c of chimes) {
+        const localWind = windForce + Math.sin(time * 2.3 + c.xNorm * 8.0) * baseWind * 0.45;
+        const gravityK = 10.5 / (c.cordLen / 95);
+        const acc = -gravityK * Math.sin(c.angle) + localWind * 1.45 - c.vel * 0.92;
+        c.vel += acc * dt;
+        c.angle += c.vel * dt;
+        c.angle = Math.max(-0.85, Math.min(0.85, c.angle));
+
+        // Inner clapper lags behind bell and strikes rim
+        const cAcc = -16.0 * Math.sin(c.clapperAngle - c.angle * 0.35) + localWind * 2.2 - c.clapperVel * 1.35;
+        c.clapperVel += cAcc * dt;
+        c.clapperAngle += c.clapperVel * dt;
+
+        const diff = c.clapperAngle - c.angle;
+        const strikeThresh = 0.20;
+        if (Math.abs(diff) > strikeThresh) {
+          const impact = Math.abs(c.clapperVel - c.vel);
+          c.clapperAngle = c.angle + Math.sign(diff) * strikeThresh;
+          c.clapperVel = c.vel - (c.clapperVel - c.vel) * 0.48;
+          if (impact > 0.38 && time - c.lastRing > 0.22) {
+            ringChime(c, Math.min(1, impact * 0.42));
+          }
+        }
+
+        // Occasional gentle raindrop tap in drizzle mode
+        if (skyMode === "drizzle" && Math.random() < 0.00055 && time - c.lastRing > 1.2) {
+          c.vel += (Math.random() - 0.5) * 0.4;
+          ringChime(c, 0.32);
+        }
+
+        c.glow = Math.max(0, c.glow - dt * 0.95);
+      }
+
+      // Update ripples
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const r = ripples[i];
+        r.r += dt * 78;
+        r.alpha -= dt * 0.52;
+        if (r.alpha <= 0 || r.r >= r.maxR) ripples.splice(i, 1);
+      }
+
+      // Update wind trails
+      for (let i = windTrails.length - 1; i >= 0; i--) {
+        windTrails[i].life -= dt * 1.8;
+        if (windTrails[i].life <= 0) windTrails.splice(i, 1);
+      }
+
+      // Update sky particles
+      const windDrift = (0.12 + windForce * 0.45);
+      for (const d of drops) {
+        if (skyMode === "drizzle") {
+          d.y += dt * (0.65 + d.speed * 0.55);
+          d.x += dt * windDrift * 0.35;
+        } else if (skyMode === "snow") {
+          d.y += dt * (0.07 + d.speed * 0.08);
+          d.x += dt * (windDrift * 0.16 + Math.sin(time * 1.3 + d.phase) * 0.025);
+        }
+        if (d.y > 1.05) { d.y = -0.05; d.x = Math.random(); }
+        if (d.x > 1.05) d.x -= 1.1;
+        if (d.x < -0.05) d.x += 1.1;
+      }
+
+      updateRainAmbience();
+      draw(windForce);
+      requestAnimationFrame(step);
+    }
+
+    function draw(windForce) {
+      // 1. Night sky gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+      skyGrad.addColorStop(0, "#090d1a");
+      skyGrad.addColorStop(0.55, "#121a2f");
+      skyGrad.addColorStop(1, "#182238");
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Stars
+      for (const s of stars) {
+        const tw = 0.42 + 0.58 * Math.sin(time * 1.4 + s.phase);
+        ctx.fillStyle = `rgba(239, 229, 209, ${tw * (skyMode === "clear" ? 0.72 : 0.38)})`;
+        ctx.beginPath();
+        ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3. Crescent Moon
+      const mx = W * 0.82, my = H * 0.25;
+      const moonHalo = ctx.createRadialGradient(mx, my, 8, mx, my, 120);
+      moonHalo.addColorStop(0, "rgba(244, 230, 192, 0.22)");
+      moonHalo.addColorStop(1, "rgba(244, 230, 192, 0)");
+      ctx.fillStyle = moonHalo;
+      ctx.beginPath();
+      ctx.arc(mx, my, 120, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.fillStyle = "#f4e6c0";
+      ctx.beginPath();
+      ctx.arc(mx, my, 24, 0.32 * Math.PI, 1.62 * Math.PI, false);
+      ctx.quadraticCurveTo(mx - 6, my + 2, mx + 24 * Math.cos(0.32 * Math.PI), my + 24 * Math.sin(0.32 * Math.PI));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 4. Distant misty ridges & Cape Kiri sea horizon
+      const seaY = H * 0.76;
+      // Far headland
+      ctx.fillStyle = "#0d1324";
+      ctx.beginPath();
+      ctx.moveTo(0, seaY);
+      ctx.quadraticCurveTo(W * 0.18, seaY - 78, W * 0.38, seaY - 34);
+      ctx.quadraticCurveTo(W * 0.58, seaY - 5, W * 0.76, seaY - 52);
+      ctx.quadraticCurveTo(W * 0.90, seaY - 82, W, seaY - 38);
+      ctx.lineTo(W, H);
+      ctx.lineTo(0, H);
+      ctx.closePath();
+      ctx.fill();
+
+      // Distant winking Cape Kiri lighthouse on right headland
+      const lhx = W * 0.87, lhy = seaY - 68;
+      const wink = Math.pow(Math.max(0, Math.sin(time * 0.9)), 6);
+      if (wink > 0.02) {
+        const lg = ctx.createRadialGradient(lhx, lhy, 1, lhx, lhy, 28 + wink * 22);
+        lg.addColorStop(0, `rgba(242, 184, 75, ${0.85 * wink})`);
+        lg.addColorStop(1, "rgba(242, 184, 75, 0)");
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.arc(lhx, lhy, 50, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = `rgba(255, 232, 168, ${0.35 + 0.65 * wink})`;
+      ctx.beginPath();
+      ctx.arc(lhx, lhy, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Calm midnight sea strip
+      const seaGrad = ctx.createLinearGradient(0, seaY, 0, H);
+      seaGrad.addColorStop(0, "#101a2e");
+      seaGrad.addColorStop(1, "#090d16");
+      ctx.fillStyle = seaGrad;
+      ctx.fillRect(0, seaY, W, H - seaY);
+
+      // Moon reflection shimmer on water
+      for (let i = 0; i < 9; i++) {
+        const ry = seaY + 10 + i * 11;
+        const rw = 26 + i * 7 + Math.sin(time * 2 + i) * 6;
+        ctx.fillStyle = `rgba(244, 230, 192, ${0.14 - i * 0.012})`;
+        ctx.fillRect(mx - rw * 0.5, ry, rw, 2);
+      }
+
+      // Near pine silhouettes at bottom corners
+      ctx.fillStyle = "#080b13";
+      for (let i = 0; i < 16; i++) {
+        const px = (i / 15) * W;
+        const edgeBoost = (px < W * 0.22 || px > W * 0.78) ? 55 : 14;
+        const ph = 42 + edgeBoost + ((i * 37) % 28);
+        ctx.beginPath();
+        ctx.moveTo(px - 32, H);
+        ctx.lineTo(px, H - ph);
+        ctx.lineTo(px + 32, H);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 5. Warm porch lantern on left side
+      drawPorchLantern();
+
+      // 6. Cedar Eaves Beam across top
+      const by = beamY();
+      const beamGrad = ctx.createLinearGradient(0, 0, 0, by + 16);
+      beamGrad.addColorStop(0, "#16110e");
+      beamGrad.addColorStop(0.75, "#261b14");
+      beamGrad.addColorStop(1, "#19120d");
+      ctx.fillStyle = beamGrad;
+      ctx.fillRect(0, 0, W, by + 12);
+      // Warm rim light on bottom edge of beam
+      ctx.fillStyle = "rgba(242, 184, 75, 0.22)";
+      ctx.fillRect(0, by + 10, W, 2);
+
+      // 7. Sound ripples
+      for (const r of ripples) {
+        ctx.strokeStyle = r.color;
+        ctx.globalAlpha = Math.max(0, r.alpha);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      // 8. Chimes
+      for (const c of chimes) {
+        drawChime(c, windForce);
+      }
+
+      // 9. Interactive wind swipe ribbons
+      for (const t of windTrails) {
+        ctx.strokeStyle = `rgba(176, 226, 245, ${t.life * 0.48})`;
+        ctx.lineWidth = 2.2 * t.life;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(t.x1, t.y1);
+        ctx.lineTo(t.x2, t.y2);
+        ctx.stroke();
+      }
+
+      // 10. Drizzle or Snow overlay
+      if (skyMode === "drizzle") {
+        ctx.strokeStyle = "rgba(182, 212, 238, 0.24)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (const d of drops) {
+          const x = d.x * W, y = d.y * H;
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + windForce * 6 + 2, y + 14 + d.speed * 8);
+        }
+        ctx.stroke();
+      } else if (skyMode === "snow") {
+        ctx.fillStyle = "rgba(242, 246, 255, 0.65)";
+        for (const d of drops) {
+          ctx.beginPath();
+          ctx.arc(d.x * W, d.y * H, d.size * 1.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawPorchLantern() {
+      const ax = Math.max(54, W * 0.085);
+      const ay = beamY() + 10;
+      const len = 72;
+      const lx = ax + Math.sin(porchLantern.angle) * len;
+      const ly = ay + Math.cos(porchLantern.angle) * len;
+
+      // Warm ambient spill
+      const spill = ctx.createRadialGradient(lx, ly + 22, 8, lx, ly + 22, 260);
+      spill.addColorStop(0, "rgba(242, 184, 75, 0.24)");
+      spill.addColorStop(0.45, "rgba(242, 160, 62, 0.07)");
+      spill.addColorStop(1, "rgba(242, 160, 62, 0)");
+      ctx.fillStyle = spill;
+      ctx.beginPath();
+      ctx.arc(lx, ly + 22, 260, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cord
+      ctx.strokeStyle = "rgba(239, 229, 209, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(lx, ly);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(lx, ly);
+      ctx.rotate(-porchLantern.angle * 0.85);
+      // Cap
+      ctx.fillStyle = "#2b1f18";
+      ctx.fillRect(-14, 0, 28, 6);
+      // Paper globe
+      const g = ctx.createRadialGradient(0, 24, 3, 0, 24, 24);
+      g.addColorStop(0, "#fff4cf");
+      g.addColorStop(0.55, "#f2b84b");
+      g.addColorStop(1, "#c7742c");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(0, 24, 19, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Ribs
+      ctx.strokeStyle = "rgba(80, 42, 18, 0.3)";
+      ctx.lineWidth = 1;
+      for (const ry of [14, 24, 34]) {
+        ctx.beginPath();
+        ctx.moveTo(-17, ry);
+        ctx.quadraticCurveTo(0, ry + 3, 17, ry);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#2b1f18";
+      ctx.fillRect(-11, 43, 22, 5);
+      ctx.restore();
+    }
+
+    function drawChime(c, windForce) {
+      const a = chimeAnchor(c);
+      const b = chimeBellPos(c);
+      const tint = GLASS_TINTS[c.tintIdx % GLASS_TINTS.length];
+      const isSelected = c.id === selectedId;
+
+      // Brass hook / knot on beam
+      ctx.fillStyle = isSelected ? "#f2b84b" : "#9c7c48";
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, isSelected ? 5.5 : 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Silk suspension cord
+      ctx.strokeStyle = isSelected ? "rgba(242, 184, 75, 0.85)" : "rgba(239, 229, 209, 0.45)";
+      ctx.lineWidth = isSelected ? 1.8 : 1.25;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      // Soft glow aura when ringing
+      if (c.glow > 0.02 || isSelected) {
+        const rad = 46 + c.glow * 26;
+        const glowCol = c.material === "glass" ? "155, 230, 250" : "242, 184, 75";
+        const grd = ctx.createRadialGradient(b.x, b.y + 18, 4, b.x, b.y + 18, rad);
+        grd.addColorStop(0, `rgba(${glowCol}, ${Math.max(c.glow * 0.36, isSelected ? 0.16 : 0)})`);
+        grd.addColorStop(1, `rgba(${glowCol}, 0)`);
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y + 18, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Draw bell body
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(-c.angle);
+
+      let bottomOffset = 34;
+      if (c.material === "glass") {
+        // Hand-blown furin glass dome
+        ctx.fillStyle = tint.fill;
+        ctx.strokeStyle = tint.stroke;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-21, 29);
+        ctx.bezierCurveTo(-23, 8, -14, 0, 0, 0);
+        ctx.bezierCurveTo(14, 0, 23, 8, 21, 29);
+        ctx.quadraticCurveTo(0, 34, -21, 29);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Specular highlight
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-11, 8);
+        ctx.quadraticCurveTo(-15, 16, -13, 24);
+        ctx.stroke();
+        bottomOffset = 32;
+      } else if (c.material === "brass") {
+        // Burnished brass tube (length varies by pitch)
+        const h = 44 + (10 - c.degree) * 3.5;
+        const bg = ctx.createLinearGradient(-9, 0, 9, 0);
+        bg.addColorStop(0, "#8f6928");
+        bg.addColorStop(0.35, "#f5cc74");
+        bg.addColorStop(0.7, "#c9963c");
+        bg.addColorStop(1, "#6b4c1b");
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = "rgba(255, 238, 190, 0.45)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(-8, 0, 16, h, 4);
+        ctx.fill();
+        ctx.stroke();
+        bottomOffset = h + 2;
+      } else if (c.material === "porcelain") {
+        // Glazed celadon/ivory ceramic bell
+        const pg = ctx.createLinearGradient(-16, 0, 16, 0);
+        pg.addColorStop(0, "#9ab3a6");
+        pg.addColorStop(0.4, "#e6efe8");
+        pg.addColorStop(1, "#7c968b");
+        ctx.fillStyle = pg;
+        ctx.strokeStyle = "#d9e6dc";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-17, 34);
+        ctx.quadraticCurveTo(-16, 8, 0, 0);
+        ctx.quadraticCurveTo(16, 8, 17, 34);
+        ctx.quadraticCurveTo(0, 38, -17, 34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Indigo painted wave band
+        ctx.strokeStyle = "#31496e";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-14, 24);
+        ctx.quadraticCurveTo(-7, 20, 0, 24);
+        ctx.quadraticCurveTo(7, 28, 14, 24);
+        ctx.stroke();
+        bottomOffset = 36;
+      } else {
+        // Cedar temple woodblock
+        const wg = ctx.createLinearGradient(-14, 0, 14, 0);
+        wg.addColorStop(0, "#4c2c1c");
+        wg.addColorStop(0.45, "#875234");
+        wg.addColorStop(1, "#3d2215");
+        ctx.fillStyle = wg;
+        ctx.strokeStyle = "#c99a6b";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(-14, 2, 28, 36, 6);
+        ctx.fill();
+        ctx.stroke();
+        // Carved slot
+        ctx.fillStyle = "#22120b";
+        ctx.fillRect(-9, 22, 18, 5);
+        bottomOffset = 40;
+      }
+
+      // Clapper bead inside/below bell
+      const clapSwing = (c.clapperAngle - c.angle) * 26;
+      ctx.strokeStyle = "rgba(239, 229, 209, 0.55)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, 10);
+      ctx.lineTo(clapSwing, bottomOffset + 10);
+      ctx.stroke();
+      ctx.fillStyle = "#f2b84b";
+      ctx.beginPath();
+      ctx.arc(clapSwing, bottomOffset + 10, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Fluttering Tanzaku paper strip hanging below clapper
+      const startX = b.x - Math.sin(c.angle) * (bottomOffset + 14);
+      const startY = b.y + Math.cos(c.angle) * (bottomOffset + 14);
+      const stripLen = 88;
+      const stripW = 20;
+      const sway = windForce * 38 + Math.sin(time * 2.6 + c.ribbonPhase) * (6 + Math.abs(windForce) * 14) + c.vel * 22;
+
+      ctx.save();
+      ctx.translate(startX, startY);
+      // String to paper
+      ctx.strokeStyle = "rgba(239, 229, 209, 0.4)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(sway * 0.14, 14);
+      ctx.stroke();
+
+      // Paper quad with gentle curve
+      const px0 = sway * 0.14, py0 = 14;
+      const px1 = sway * 0.95, py1 = 14 + stripLen;
+      const cx = sway * 0.42, cy = 14 + stripLen * 0.5;
+
+      ctx.fillStyle = tint.paper;
+      ctx.strokeStyle = isSelected ? "#f2b84b" : "rgba(40, 35, 30, 0.35)";
+      ctx.lineWidth = isSelected ? 1.5 : 0.9;
+      ctx.beginPath();
+      ctx.moveTo(px0 - stripW / 2, py0);
+      ctx.quadraticCurveTo(cx - stripW / 2, cy, px1 - stripW / 2, py1);
+      ctx.lineTo(px1 + stripW / 2, py1);
+      ctx.quadraticCurveTo(cx + stripW / 2, cy, px0 + stripW / 2, py0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Vertical poetic stamp letters
+      ctx.fillStyle = tint.ink;
+      ctx.font = "600 9.5px Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const letters = c.word.split("");
+      letters.forEach((ch, idx) => {
+        const t = (idx + 1) / (letters.length + 1);
+        const lx = (1 - t) * (1 - t) * px0 + 2 * (1 - t) * t * cx + t * t * px1;
+        const ly = (1 - t) * (1 - t) * py0 + 2 * (1 - t) * t * cy + t * t * py1;
+        ctx.fillText(ch, lx, ly);
+      });
+      ctx.restore();
+    }
+
+    // Pointer interaction: swipe wind, tap bell, or drag beam knot
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      ensureAudio();
+      document.getElementById("hint").style.opacity = "0";
+      const p = getPos(e);
+      pointerDown = true;
+      lastPointer = p;
+
+      // Check beam knot first (for horizontal rearrangement)
+      for (const c of chimes) {
+        const a = chimeAnchor(c);
+        if (Math.hypot(p.x - a.x, p.y - a.y) < 18) {
+          draggingId = c.id;
+          selectedId = c.id;
+          updateInspector();
+          return;
+        }
+      }
+      // Check bell body click (tap + select)
+      for (const c of chimes) {
+        const b = chimeBellPos(c);
+        if (Math.hypot(p.x - b.x, p.y - (b.y + 20)) < 36) {
+          selectedId = c.id;
+          c.vel += (Math.random() > 0.5 ? 1 : -1) * 1.4;
+          c.clapperVel -= Math.sign(c.vel) * 2.2;
+          ringChime(c, 0.85);
+          updateInspector();
+          return;
+        }
+      }
+      selectedId = null;
+      updateInspector();
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      const p = getPos(e);
+      if (draggingId !== null) {
+        const c = chimes.find((x) => x.id === draggingId);
+        if (c) {
+          c.xNorm = Math.max(0.16, Math.min(0.92, p.x / W));
+        }
+        lastPointer = p;
+        return;
+      }
+      if (lastPointer) {
+        const dx = p.x - lastPointer.x;
+        const dy = p.y - lastPointer.y;
+        const speed = Math.hypot(dx, dy);
+        if (speed > 2.5 && (pointerDown || p.y > beamY())) {
+          if (pointerDown) {
+            windTrails.push({ x1: lastPointer.x, y1: lastPointer.y, x2: p.x, y2: p.y, life: 1 });
+          }
+          // Apply local wind impulse to nearby chimes
+          for (const c of chimes) {
+            const b = chimeBellPos(c);
+            const dist = Math.hypot(p.x - b.x, p.y - (b.y + 45));
+            if (dist < 115) {
+              const factor = (1 - dist / 115) * (pointerDown ? 0.095 : 0.032);
+              c.vel += dx * factor;
+              c.clapperVel += dx * factor * 1.45;
+            }
+          }
+          // Porch lantern also reacts
+          const lx = Math.max(54, W * 0.085);
+          if (Math.hypot(p.x - lx, p.y - (beamY() + 90)) < 110) {
+            porchLantern.vel += dx * 0.015;
+          }
+        }
+      }
+      lastPointer = p;
+    });
+
+    window.addEventListener("pointerup", () => {
+      pointerDown = false;
+      draggingId = null;
+    });
+
+    // Inspector UI
+    const inspector = document.getElementById("inspector");
+    const inspNote = document.getElementById("insp-note");
+    function updateInspector() {
+      const c = chimes.find((x) => x.id === selectedId);
+      if (!c) {
+        inspector.classList.remove("visible");
+        return;
+      }
+      inspector.classList.add("visible");
+      const scale = SCALES[currentScale];
+      inspNote.textContent = midiToName(scale[Math.max(0, Math.min(scale.length - 1, c.degree))]);
+      inspector.querySelectorAll("[data-mat]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mat === c.material);
+      });
+    }
+
+    inspector.querySelectorAll("[data-mat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const c = chimes.find((x) => x.id === selectedId);
+        if (!c) return;
+        c.material = btn.dataset.mat;
+        ringChime(c, 0.8);
+        updateInspector();
+      });
+    });
+
+    document.getElementById("pitch-down").addEventListener("click", () => {
+      const c = chimes.find((x) => x.id === selectedId);
+      if (!c) return;
+      c.degree = Math.max(0, c.degree - 1);
+      ringChime(c, 0.8);
+      updateInspector();
+    });
+
+    document.getElementById("pitch-up").addEventListener("click", () => {
+      const c = chimes.find((x) => x.id === selectedId);
+      if (!c) return;
+      c.degree = Math.min(SCALES[currentScale].length - 1, c.degree + 1);
+      ringChime(c, 0.8);
+      updateInspector();
+    });
+
+    document.getElementById("remove-chime").addEventListener("click", () => {
+      if (chimes.length <= 1) return;
+      chimes = chimes.filter((x) => x.id !== selectedId);
+      selectedId = null;
+      updateInspector();
+    });
+
+    // Dock controls
+    const presetSel = document.getElementById("preset-select");
+    const scaleSel = document.getElementById("scale-select");
+    function syncControls() {
+      scaleSel.value = currentScale;
+      document.querySelectorAll("[data-wind]").forEach((b) => b.classList.toggle("active", b.dataset.wind === windMode));
+      document.querySelectorAll("[data-sky]").forEach((b) => b.classList.toggle("active", b.dataset.sky === skyMode));
+      updateInspector();
+    }
+
+    presetSel.addEventListener("change", () => {
+      ensureAudio();
+      loadPreset(presetSel.value);
+      gustImpulse = 0.65;
+    });
+    scaleSel.addEventListener("change", () => {
+      currentScale = scaleSel.value;
+      updateInspector();
+    });
+    document.querySelectorAll("[data-wind]").forEach((b) => {
+      b.addEventListener("click", () => {
+        ensureAudio();
+        windMode = b.dataset.wind;
+        if (windMode === "squall") gustImpulse = 1.0;
+        syncControls();
+      });
+    });
+    document.querySelectorAll("[data-sky]").forEach((b) => {
+      b.addEventListener("click", () => {
+        ensureAudio();
+        skyMode = b.dataset.sky;
+        syncControls();
+      });
+    });
+    document.getElementById("add-chime").addEventListener("click", () => {
+      ensureAudio();
+      if (chimes.length >= 8) return;
+      const mats = ["glass", "brass", "porcelain", "cedar"];
+      const c = makeChime({
+        xNorm: 0.22 + Math.random() * 0.64,
+        material: mats[chimes.length % mats.length],
+        degree: Math.floor(Math.random() * SCALES[currentScale].length),
+        cordLen: 78 + Math.floor(Math.random() * 44)
+      });
+      chimes.push(c);
+      selectedId = c.id;
+      ringChime(c, 0.85);
+      updateInspector();
+    });
+    document.getElementById("gust-btn").addEventListener("click", () => {
+      ensureAudio();
+      gustImpulse += 1.05;
+      chimes.forEach((c, idx) => {
+        setTimeout(() => {
+          c.vel += 0.95 + Math.random() * 0.4;
+          c.clapperVel -= 1.2;
+        }, idx * 85);
+      });
+    });
+    document.getElementById("sound-btn").addEventListener("click", (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? "Sound: On" : "Sound: Off";
+      e.target.classList.toggle("active", soundOn);
+      if (soundOn) ensureAudio();
+      updateRainAmbience();
+    });
+    document.getElementById("save-btn").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.download = "windbell-eaves-postcard.png";
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    });
+
+    loadPreset("porch");
+    requestAnimationFrame(step);
+  </script>
+</body>
+</html>
