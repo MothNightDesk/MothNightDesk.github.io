@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tidepool — Nocturnal Bioluminescent Sandbox</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307111a'/%3E%3Cpath d='M8 40 Q22 30 32 38 T56 36 L56 54 L8 54 Z' fill='%23164a66'/%3E%3Ccircle cx='24' cy='42' r='4' fill='%235ef2ff'/%3E%3Ccircle cx='38' cy='46' r='3' fill='%2378ffd6'/%3E%3Ccircle cx='46' cy='40' r='2.5' fill='%23f5c86b'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #070e16;
+    --panel: rgba(10, 19, 30, 0.9);
+    --border: rgba(126, 186, 206, 0.24);
+    --accent: #6ce8f5;
+    --brass: #e2bd72;
+    --text: #e9e4d6;
+    --muted: #8ea4b8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Georgia', 'Times New Roman', serif;
+  }
+
+  .app {
+    display: grid;
+    grid-template-rows: 52px 1fr 64px;
+    width: 100vw;
+    height: 100vh;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    z-index: 10;
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .brand h1 {
+    font-size: 1.08rem;
+    letter-spacing: 0.16em;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .brand span {
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    background: rgba(18, 32, 48, 0.85);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 11px;
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.73rem;
+    cursor: pointer;
+    transition: border-color 0.18s, color 0.18s, background 0.18s;
+  }
+
+  .btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn.active {
+    background: rgba(108, 232, 245, 0.16);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Canvas Stage */
+  .stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 25%, #0e1e30 0%, #060c14 85%);
+    overflow: hidden;
+  }
+
+  #pool {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    border: 1px solid rgba(108, 232, 245, 0.22);
+    border-radius: 8px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 40px rgba(40, 145, 175, 0.12);
+    cursor: crosshair;
+    max-width: calc(100vw - 28px);
+    max-height: calc(100vh - 134px);
+    touch-action: none;
+  }
+
+  .hud-pill {
+    position: absolute;
+    top: 12px;
+    left: 16px;
+    background: rgba(8, 16, 26, 0.78);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .hud-pill b { color: var(--accent); }
+
+  /* Bottom Palette Bar */
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    gap: 12px;
+    z-index: 10;
+  }
+
+  .palette {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    overflow-x: auto;
+  }
+
+  .elem-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(16, 28, 42, 0.85);
+    border: 1px solid rgba(142, 164, 184, 0.24);
+    border-radius: 8px;
+    padding: 7px 11px;
+    color: var(--text);
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.74rem;
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.18s, background 0.18s;
+    white-space: nowrap;
+  }
+
+  .elem-btn:hover { border-color: var(--brass); }
+  .elem-btn:active { transform: translateY(1px); }
+
+  .elem-btn.active {
+    background: rgba(108, 232, 245, 0.16);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 12px rgba(108, 232, 245, 0.22);
+  }
+
+  .swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    display: inline-block;
+    border: 1px solid rgba(255,255,255,0.28);
+  }
+
+  .brush-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .size-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: rgba(18, 32, 48, 0.85);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.72rem;
+    cursor: pointer;
+  }
+
+  .size-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(108, 232, 245, 0.16);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>TIDEPOOL</h1>
+      <span>CAPE KIRI LOW-TIDE BIOLUMINESCENT SANDBOX</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn active" id="presetCove">Low Tide</button>
+      <button class="btn" id="presetGrotto">Grotto</button>
+      <button class="btn" id="presetBlank">Clear</button>
+      <button class="btn" id="pauseBtn">Pause</button>
+      <button class="btn" id="soundBtn">Sound: On</button>
+      <button class="btn" id="saveBtn">Save PNG</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="hud-pill" id="statusPill">Drag to pour · <b>Stir</b> water to ignite Noctiluca plankton</div>
+    <canvas id="pool"></canvas>
+  </main>
+
+  <footer>
+    <div class="palette" id="palette">
+      <button class="elem-btn active" data-tool="stir"><span class="swatch" style="background:#6ce8f5;box-shadow:0 0 6px #6ce8f5;"></span>Stir</button>
+      <button class="elem-btn" data-tool="noctiluca"><span class="swatch" style="background:#3cf0ff;"></span>Noctiluca</button>
+      <button class="elem-btn" data-tool="water"><span class="swatch" style="background:#1c5f85;"></span>Seawater</button>
+      <button class="elem-btn" data-tool="sand"><span class="swatch" style="background:#c4a774;"></span>Sand</button>
+      <button class="elem-btn" data-tool="basalt"><span class="swatch" style="background:#2f3a47;"></span>Basalt</button>
+      <button class="elem-btn" data-tool="kelp"><span class="swatch" style="background:#389968;"></span>Kelp</button>
+      <button class="elem-btn" data-tool="salt"><span class="swatch" style="background:#dcebf2;"></span>Moon-Salt</button>
+      <button class="elem-btn" data-tool="ember"><span class="swatch" style="background:#ff9f43;"></span>Ember</button>
+      <button class="elem-btn" data-tool="erase"><span class="swatch" style="background:#08101a;"></span>Erase</button>
+    </div>
+    <div class="brush-controls">
+      <span>Brush</span>
+      <button class="size-btn" data-size="2">S</button>
+      <button class="size-btn active" data-size="5">M</button>
+      <button class="size-btn" data-size="9">L</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  // Simulation grid dimensions (crisp retro pixel art scaled smoothly)
+  const GW = 240;
+  const GH = 136;
+
+  // Cell types
+  const EMPTY = 0;
+  const BASALT = 1;
+  const SAND = 2;
+  const WATER = 3;
+  const NOCTILUCA = 4; // Bioluminescent plankton suspended in water
+  const KELP = 5;
+  const SALT = 6;      // Moon-salt crystal
+  const EMBER = 7;     // Warm driftwood ember
+  const MIST = 8;      // Rising sea mist / steam
+
+  const grid = new Uint8Array(GW * GH);
+  const glow = new Uint8Array(GW * GH);  // Bioluminescence excitement 0..255
+  const shade = new Uint8Array(GW * GH); // Per-cell natural color variation 0..255
+  const life = new Uint8Array(GW * GH);  // Lifetime for mist/ember/kelp growth
+  const stamp = new Uint8Array(GW * GH); // Per-tick update marker
+
+  const canvas = document.getElementById('pool');
+  canvas.width = GW;
+  canvas.height = GH;
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const imgData = ctx.createImageData(GW, GH);
+  const px = imgData.data;
+
+  // Sizing canvas cleanly inside stage
+  function resizeDisplay() {
+    const stage = canvas.parentElement;
+    const availW = stage.clientWidth - 28;
+    const availH = stage.clientHeight - 24;
+    const scale = Math.max(1, Math.min(availW / GW, availH / GH));
+    canvas.style.width = `${Math.floor(GW * scale)}px`;
+    canvas.style.height = `${Math.floor(GH * scale)}px`;
+  }
+  window.addEventListener('resize', resizeDisplay);
+  resizeDisplay();
+
+  // State
+  let currentTool = 'stir';
+  let brushRadius = 5;
+  let paused = false;
+  let soundOn = true;
+  let tick = 0;
+  let pointerDown = false;
+  let pointerX = 0, pointerY = 0;
+
+  // Subtle WebAudio sparkle chimes
+  let audioCtx = null;
+  let lastChime = 0;
+  function playSparkle(freq = 660, vol = 0.03) {
+    if (!soundOn) return;
+    const nowMs = performance.now();
+    if (nowMs - lastChime < 90) return;
+    lastChime = nowMs;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+    osc.connect(g).connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.3);
+  }
+
+  function idx(x, y) { return y * GW + x; }
+  function inBounds(x, y) { return x >= 0 && x < GW && y >= 0 && y < GH; }
+
+  function setCell(x, y, type, gl = 0, lf = 0) {
+    if (!inBounds(x, y)) return;
+    const i = idx(x, y);
+    grid[i] = type;
+    glow[i] = gl;
+    life[i] = lf;
+    shade[i] = (Math.random() * 255) | 0;
+  }
+
+  function swapCells(i1, i2) {
+    const t = grid[i1]; grid[i1] = grid[i2]; grid[i2] = t;
+    const g = glow[i1]; glow[i1] = glow[i2]; glow[i2] = g;
+    const s = shade[i1]; shade[i1] = shade[i2]; shade[i2] = s;
+    const l = life[i1]; life[i1] = life[i2]; life[i2] = l;
+  }
+
+  function clearPool() {
+    grid.fill(EMPTY);
+    glow.fill(0);
+    life.fill(0);
+    shade.fill(128);
+  }
+
+  // --- Curated Starter Rockpools ---
+  function loadLowTide() {
+    clearPool();
+    // Sculpt terraced basalt rockpool basin
+    for (let x = 0; x < GW; x++) {
+      const nx = x / GW;
+      // Left cliff, main deep tidepool, mid ridge, right shallow pool, right cliff
+      let h = 114;
+      if (nx < 0.14) h = 58 + Math.sin(nx * 24) * 6;
+      else if (nx < 0.56) h = 108 + Math.sin((nx - 0.14) * 7.5) * 14;
+      else if (nx < 0.68) h = 82 + Math.cos((nx - 0.56) * 20) * 5;
+      else if (nx < 0.88) h = 104 + Math.sin((nx - 0.68) * 12) * 8;
+      else h = 62 + Math.sin(nx * 28) * 5;
+      const topY = Math.floor(h);
+      for (let y = topY; y < GH; y++) {
+        setCell(x, y, BASALT);
+      }
+      // Sand bed in basins
+      if (topY > 94) {
+        const sandDepth = 4 + ((Math.sin(x * 0.25) + 1) * 3) | 0;
+        for (let y = topY - sandDepth; y < topY; y++) {
+          setCell(x, y, SAND);
+        }
+      }
+    }
+    // Fill main left basin with seawater & Noctiluca plankton
+    for (let y = 78; y < 118; y++) {
+      for (let x = 22; x < 145; x++) {
+        if (grid[idx(x, y)] === EMPTY) {
+          const isPlankton = Math.random() < 0.24;
+          setCell(x, y, isPlankton ? NOCTILUCA : WATER, isPlankton ? (90 + Math.random() * 140) | 0 : 0);
+        }
+      }
+    }
+    // Fill right shallow pool with seawater & Moon-Salt crystals
+    for (let y = 88; y < 114; y++) {
+      for (let x = 158; x < 214; x++) {
+        if (grid[idx(x, y)] === EMPTY) {
+          const isPlankton = Math.random() < 0.18;
+          setCell(x, y, isPlankton ? NOCTILUCA : WATER, isPlankton ? 150 : 0);
+        }
+      }
+    }
+    // Plant swaying kelp stalks rising from the top of the sand bed
+    [48, 66, 84, 114, 178, 194].forEach(kx => {
+      for (let y = 60; y < GH - 2; y++) {
+        if (grid[idx(kx, y)] === SAND || grid[idx(kx, y)] === BASALT) {
+          const height = 14 + ((Math.random() * 14) | 0);
+          for (let h = 1; h <= height; h++) {
+            const ky = y - h;
+            if (ky > 20 && (grid[idx(kx, ky)] === WATER || grid[idx(kx, ky)] === NOCTILUCA)) {
+              setCell(kx, ky, KELP, 0, 22);
+              if (h % 3 === 0 && inBounds(kx + 1, ky) && grid[idx(kx + 1, ky)] === WATER) {
+                setCell(kx + 1, ky, KELP, 0, 0);
+              }
+            }
+          }
+          break;
+        }
+      }
+    });
+    // Salt crust on the mid rock ridge
+    for (let x = 142; x < 160; x++) {
+      for (let y = 72; y < 90; y++) {
+        if (grid[idx(x, y)] === EMPTY && grid[idx(x, y + 1)] === BASALT && Math.random() < 0.65) {
+          setCell(x, y, SALT);
+        }
+      }
+    }
+  }
+
+  function loadGrotto() {
+    clearPool();
+    // Overhanging basalt sea-cave arch & deep glowing cavern pool
+    for (let y = 0; y < GH; y++) {
+      for (let x = 0; x < GW; x++) {
+        const dx = (x - GW * 0.5) / (GW * 0.44);
+        const dy = (y - GH * 0.56) / (GH * 0.44);
+        const cave = dx * dx + dy * dy + Math.sin(x * 0.11) * 0.08 + Math.cos(y * 0.14) * 0.07;
+        if (cave > 0.88 && (y > 26 || Math.abs(x - GW * 0.5) > 28)) {
+          setCell(x, y, BASALT);
+        }
+      }
+    }
+    // Deep bioluminescent pool in bottom half of grotto
+    for (let y = 72; y < GH; y++) {
+      for (let x = 0; x < GW; x++) {
+        if (grid[idx(x, y)] === EMPTY) {
+          const isPlankton = Math.random() < 0.34;
+          setCell(x, y, isPlankton ? NOCTILUCA : WATER, isPlankton ? (120 + Math.random() * 130) | 0 : 0);
+        }
+      }
+    }
+    // Hanging moon-salt stalactites
+    [76, 118, 162].forEach(sx => {
+      for (let y = 12; y < 48; y++) {
+        if (grid[idx(sx, y)] === EMPTY && grid[idx(sx, y - 1)] === BASALT) {
+          for (let k = 0; k < 7; k++) setCell(sx, y + k, SALT);
+          break;
+        }
+      }
+    });
+  }
+
+  // --- Cellular Automaton Step ---
+  function stepSim() {
+    tick++;
+    const mark = (tick & 127) + 1;
+
+    // Bottom-to-top scan for gravity elements; alternate X scan direction to avoid bias
+    for (let y = GH - 1; y >= 0; y--) {
+      const leftToRight = ((tick + y) & 1) === 0;
+      for (let xi = 0; xi < GW; xi++) {
+        const x = leftToRight ? xi : (GW - 1 - xi);
+        const i = idx(x, y);
+        const t = grid[i];
+        if (t === EMPTY || t === BASALT || stamp[i] === mark) continue;
+
+        if (t === SAND) {
+          // Falls through empty, water, noctiluca, mist
+          if (y + 1 < GH) {
+            const below = idx(x, y + 1);
+            const bt = grid[below];
+            if (bt === EMPTY || bt === WATER || bt === NOCTILUCA || bt === MIST) {
+              if (bt === NOCTILUCA) glow[below] = 255;
+              swapCells(i, below);
+              stamp[below] = mark;
+              continue;
+            }
+            const dir = Math.random() < 0.5 ? -1 : 1;
+            for (const d of [dir, -dir]) {
+              const nx = x + d;
+              if (nx >= 0 && nx < GW) {
+                const diag = idx(nx, y + 1);
+                const dt = grid[diag];
+                if (dt === EMPTY || dt === WATER || dt === NOCTILUCA) {
+                  if (dt === NOCTILUCA) glow[diag] = 255;
+                  swapCells(i, diag);
+                  stamp[diag] = mark;
+                  break;
+                }
+              }
+            }
+          }
+        } else if (t === WATER || t === NOCTILUCA) {
+          // Decay bioluminescence slowly so stirred ribbons linger vividly
+          if (t === NOCTILUCA && glow[i] > 38 && (tick & 1) === 0) {
+            glow[i] = Math.max(38, glow[i] - 1);
+          }
+
+          let moved = false;
+          if (y + 1 < GH) {
+            const below = idx(x, y + 1);
+            if (grid[below] === EMPTY || grid[below] === MIST) {
+              if (t === NOCTILUCA) glow[i] = Math.min(255, glow[i] + 55);
+              swapCells(i, below);
+              stamp[below] = mark;
+              moved = true;
+            } else {
+              const dir = Math.random() < 0.5 ? -1 : 1;
+              for (const d of [dir, -dir]) {
+                const nx = x + d;
+                if (nx >= 0 && nx < GW) {
+                  const diag = idx(nx, y + 1);
+                  if (grid[diag] === EMPTY) {
+                    if (t === NOCTILUCA) glow[i] = Math.min(255, glow[i] + 35);
+                    swapCells(i, diag);
+                    stamp[diag] = mark;
+                    moved = true;
+                    break;
+                  }
+                }
+              }
+            }
+          }
+          // Horizontal liquid dispersion
+          if (!moved) {
+            const dir = Math.random() < 0.5 ? -1 : 1;
+            const span = 1 + ((Math.random() * 2) | 0);
+            for (let s = 1; s <= span; s++) {
+              const nx = x + dir * s;
+              if (!inBounds(nx, y)) break;
+              const ni = idx(nx, y);
+              if (grid[ni] === EMPTY) {
+                if (t === NOCTILUCA) glow[i] = Math.min(255, glow[i] + 16);
+                swapCells(i, ni);
+                stamp[ni] = mark;
+                moved = true;
+                break;
+              } else if (t === NOCTILUCA && grid[ni] === WATER && Math.random() < 0.12) {
+                // Gentle plankton drift inside seawater
+                swapCells(i, ni);
+                stamp[ni] = mark;
+                moved = true;
+                break;
+              } else if (grid[ni] !== WATER && grid[ni] !== NOCTILUCA) {
+                break;
+              }
+            }
+          }
+          // Bioluminescent neighbor cascade (excited plankton softly lights neighbors)
+          if (t === NOCTILUCA && glow[i] > 180) {
+            const nx = x + (Math.random() < 0.5 ? -1 : 1);
+            const ny = y + (Math.random() < 0.5 ? -1 : 1);
+            if (inBounds(nx, ny)) {
+              const ni = idx(nx, ny);
+              if (grid[ni] === NOCTILUCA && glow[ni] < glow[i] - 30) {
+                glow[ni] = Math.min(255, glow[ni] + 24);
+              }
+            }
+          }
+        } else if (t === KELP) {
+          // Kelp grows slowly upward into seawater
+          if (life[i] > 0 && Math.random() < 0.015 && y > 18) {
+            const nx = x + ((Math.random() < 0.25) ? (Math.random() < 0.5 ? -1 : 1) : 0);
+            if (inBounds(nx, y - 1)) {
+              const up = idx(nx, y - 1);
+              if (grid[up] === WATER || grid[up] === NOCTILUCA) {
+                setCell(nx, y - 1, KELP, 0, life[i] - 1);
+                life[i] = 0; // tip moved up
+                stamp[up] = mark;
+              }
+            }
+          }
+        } else if (t === SALT) {
+          // Falls gently; crystallizes on basalt or dissolves shimmeringly in water
+          if (y + 1 < GH) {
+            const below = idx(x, y + 1);
+            if (grid[below] === EMPTY) {
+              swapCells(i, below);
+              stamp[below] = mark;
+            } else if ((grid[below] === WATER || grid[below] === NOCTILUCA) && Math.random() < 0.25) {
+              swapCells(i, below);
+              stamp[below] = mark;
+            }
+          }
+        } else if (t === EMBER) {
+          // Embers fall/drift; touching water creates glowing mist + excites plankton!
+          let extinguished = false;
+          for (let dy = -1; dy <= 1 && !extinguished; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              if (!inBounds(x + dx, y + dy)) continue;
+              const ni = idx(x + dx, y + dy);
+              if (grid[ni] === WATER || grid[ni] === NOCTILUCA) {
+                if (grid[ni] === NOCTILUCA) glow[ni] = 255;
+                setCell(x, y, MIST, 140, 48 + ((Math.random() * 40) | 0));
+                extinguished = true;
+                break;
+              }
+            }
+          }
+          if (!extinguished) {
+            if (life[i] <= 1) {
+              setCell(x, y, EMPTY);
+            } else {
+              life[i]--;
+              if (y + 1 < GH && grid[idx(x, y + 1)] === EMPTY) {
+                const nx = Math.max(0, Math.min(GW - 1, x + (Math.random() < 0.4 ? (Math.random() < 0.5 ? -1 : 1) : 0)));
+                const target = idx(nx, y + 1);
+                if (grid[target] === EMPTY) {
+                  swapCells(i, target);
+                  stamp[target] = mark;
+                }
+              }
+            }
+          }
+        } else if (t === MIST) {
+          // Rises and dissipates
+          if (life[i] <= 1 || y <= 1) {
+            setCell(x, y, EMPTY);
+          } else {
+            life[i]--;
+            const nx = Math.max(0, Math.min(GW - 1, x + ((Math.random() * 3) | 0) - 1));
+            const up = idx(nx, y - 1);
+            if (grid[up] === EMPTY) {
+              swapCells(i, up);
+              stamp[up] = mark;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // --- Rendering Pixel Buffer ---
+  function renderPool() {
+    for (let y = 0; y < GH; y++) {
+      // Subtle night sky backdrop gradient
+      const skyFrac = y / GH;
+      const bgR = 7 + skyFrac * 8;
+      const bgG = 14 + skyFrac * 14;
+      const bgB = 24 + skyFrac * 18;
+
+      for (let x = 0; x < GW; x++) {
+        const i = idx(x, y);
+        const t = grid[i];
+        const v = (shade[i] - 128) * 0.08;
+        let r = bgR, g = bgG, b = bgB;
+
+        if (t === EMPTY) {
+          // Subtle moon glow & scattered stars in upper sky
+          const mdx = x - 192, mdy = y - 24;
+          const md2 = mdx * mdx + mdy * mdy;
+          if (md2 < 78) {
+            r = 236; g = 242; b = 224;
+          } else if (md2 < 900) {
+            const halo = (1 - md2 / 900) * 32;
+            r += halo * 0.6; g += halo * 0.85; b += halo;
+          } else if (y < 68 && ((((x * 374761393 + y * 668265263) ^ (x * y * 127)) & 511) === 0)) {
+            const tw = 115 + Math.sin(tick * 0.05 + x) * 45;
+            r += tw * 0.7; g += tw * 0.85; b += tw;
+          }
+        } else if (t === BASALT) {
+          r = 34 + v * 1.4;
+          g = 44 + v * 1.5;
+          b = 56 + v * 1.6;
+        } else if (t === SAND) {
+          r = 186 + v * 2.2;
+          g = 156 + v * 2.0;
+          b = 108 + v * 1.6;
+        } else if (t === WATER) {
+          const shimmer = Math.sin(tick * 0.07 + x * 0.18 + y * 0.1) * 7;
+          r = 18 + shimmer * 0.4;
+          g = 74 + shimmer;
+          b = 112 + shimmer * 1.2;
+        } else if (t === NOCTILUCA) {
+          const e = glow[i] / 255;
+          r = 20 + e * 90;
+          g = 86 + e * 162;
+          b = 128 + e * 127;
+        } else if (t === KELP) {
+          const sway = Math.sin(tick * 0.06 + y * 0.25) * 10;
+          r = 38 + v;
+          g = 128 + sway + v * 2;
+          b = 84 + v;
+        } else if (t === SALT) {
+          r = 212 + v * 1.8;
+          g = 228 + v * 1.6;
+          b = 238 + v * 1.4;
+        } else if (t === EMBER) {
+          const flick = (Math.random() * 35) | 0;
+          r = 248;
+          g = 135 + flick;
+          b = 52;
+        } else if (t === MIST) {
+          const a = Math.min(1, life[i] / 55);
+          r = bgR + a * 110;
+          g = bgG + a * 145;
+          b = bgB + a * 155;
+        }
+
+        const p = i * 4;
+        px[p] = r < 0 ? 0 : r > 255 ? 255 : r;
+        px[p + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+        px[p + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+        px[p + 3] = 255;
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  // --- Brush / Stir Interaction ---
+  function applyTool(gx, gy) {
+    const r = brushRadius;
+    const r2 = r * r;
+    let litAny = false;
+
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (dx * dx + dy * dy > r2) continue;
+        const x = gx + dx, y = gy + dy;
+        if (!inBounds(x, y)) continue;
+        const i = idx(x, y);
+
+        if (currentTool === 'stir') {
+          if (grid[i] === NOCTILUCA) {
+            glow[i] = 255;
+            litAny = true;
+          } else if (grid[i] === WATER && Math.random() < 0.06) {
+            // Subtle swirl exchange
+            const nx = Math.max(0, Math.min(GW - 1, x + ((Math.random() * 3) | 0) - 1));
+            const ny = Math.max(0, Math.min(GH - 1, y + ((Math.random() * 3) | 0) - 1));
+            const ni = idx(nx, ny);
+            if (grid[ni] === WATER || grid[ni] === NOCTILUCA) {
+              swapCells(i, ni);
+              if (grid[i] === NOCTILUCA) { glow[i] = 255; litAny = true; }
+            }
+          }
+        } else if (currentTool === 'erase') {
+          setCell(x, y, EMPTY);
+        } else if (currentTool === 'basalt') {
+          setCell(x, y, BASALT);
+        } else if (currentTool === 'sand') {
+          if (grid[i] === EMPTY || grid[i] === WATER || grid[i] === NOCTILUCA) {
+            if (Math.random() < 0.65) setCell(x, y, SAND);
+          }
+        } else if (currentTool === 'water') {
+          if (grid[i] === EMPTY) setCell(x, y, WATER);
+        } else if (currentTool === 'noctiluca') {
+          if (grid[i] === EMPTY || grid[i] === WATER) {
+            if (Math.random() < 0.7) { setCell(x, y, NOCTILUCA, 255); litAny = true; }
+          }
+        } else if (currentTool === 'kelp') {
+          if (grid[i] === EMPTY || grid[i] === WATER || grid[i] === NOCTILUCA) {
+            if (Math.random() < 0.35) setCell(x, y, KELP, 0, 18);
+          }
+        } else if (currentTool === 'salt') {
+          if (grid[i] === EMPTY || grid[i] === WATER) {
+            if (Math.random() < 0.55) setCell(x, y, SALT);
+          }
+        } else if (currentTool === 'ember') {
+          if (grid[i] === EMPTY && Math.random() < 0.45) {
+            setCell(x, y, EMBER, 255, 65 + ((Math.random() * 55) | 0));
+          }
+        }
+      }
+    }
+
+    if (litAny) {
+      const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+      playSparkle(pentatonic[(Math.random() * pentatonic.length) | 0], 0.025);
+    }
+  }
+
+  function clientToGrid(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const gx = Math.floor(((clientX - rect.left) / rect.width) * GW);
+    const gy = Math.floor(((clientY - rect.top) / rect.height) * GH);
+    return [gx, gy];
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    pointerDown = true;
+    canvas.setPointerCapture(e.pointerId);
+    const [gx, gy] = clientToGrid(e.clientX, e.clientY);
+    pointerX = gx; pointerY = gy;
+    applyTool(gx, gy);
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    const [gx, gy] = clientToGrid(e.clientX, e.clientY);
+    pointerX = gx; pointerY = gy;
+    if (pointerDown) applyTool(gx, gy);
+  });
+
+  window.addEventListener('pointerup', () => { pointerDown = false; });
+
+  // UI Wiring
+  document.querySelectorAll('.elem-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.elem-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentTool = btn.dataset.tool;
+    });
+  });
+
+  document.querySelectorAll('.size-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      brushRadius = Number(btn.dataset.size);
+    });
+  });
+
+  const presetBtns = [
+    document.getElementById('presetCove'),
+    document.getElementById('presetGrotto'),
+    document.getElementById('presetBlank')
+  ];
+  function setPresetActive(btn) {
+    presetBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  document.getElementById('presetCove').addEventListener('click', e => { setPresetActive(e.target); loadLowTide(); });
+  document.getElementById('presetGrotto').addEventListener('click', e => { setPresetActive(e.target); loadGrotto(); });
+  document.getElementById('presetBlank').addEventListener('click', e => { setPresetActive(e.target); clearPool(); });
+
+  const pauseBtn = document.getElementById('pauseBtn');
+  pauseBtn.addEventListener('click', () => {
+    paused = !paused;
+    pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+    pauseBtn.classList.toggle('active', paused);
+  });
+
+  const soundBtn = document.getElementById('soundBtn');
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? 'Sound: On' : 'Sound: Off';
+  });
+
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    // Export upscaled crisp PNG (4x)
+    const exp = document.createElement('canvas');
+    exp.width = GW * 4;
+    exp.height = GH * 4;
+    const ectx = exp.getContext('2d');
+    ectx.imageSmoothingEnabled = false;
+    ectx.drawImage(canvas, 0, 0, exp.width, exp.height);
+    const a = document.createElement('a');
+    a.download = `tidepool-${Date.now()}.png`;
+    a.href = exp.toDataURL('image/png');
+    a.click();
+  });
+
+  // Main loop
+  function frame() {
+    if (pointerDown) applyTool(pointerX, pointerY);
+    if (!paused) {
+      stepSim();
+      stepSim(); // 2 sub-steps per frame for lively liquid flow
+    }
+    renderPool();
+    requestAnimationFrame(frame);
+  }
+
+  loadLowTide();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
