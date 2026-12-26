@@ -9,39 +9,81 @@
     :root {
       --bg: #0c0e15;
       --paper: #161923;
+      --paper-inset: rgba(12, 14, 21, 0.55);
       --border: rgba(238, 226, 200, 0.14);
       --text: #efe5d1;
       --muted: rgba(239, 229, 209, 0.65);
       --amber: #f2b84b;
+      --moss: #a8d48c;
+      --cyan: #5ce6e6;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
       min-height: 100vh;
       background: radial-gradient(ellipse at 50% 0%, #191e2d 0%, var(--bg) 65%);
       color: var(--text);
       font-family: "Georgia", "Times New Roman", serif;
       line-height: 1.78;
-      padding: 36px 20px 64px;
+      padding: 36px 20px 72px;
     }
-    article {
-      max-width: 660px;
+    .notebook {
+      max-width: 720px;
       margin: 0 auto;
-      background: var(--paper);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 40px 42px;
-      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.55);
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
     }
     .back {
       display: inline-block;
       font-family: system-ui, -apple-system, sans-serif;
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       color: var(--amber);
       text-decoration: none;
-      margin-bottom: 22px;
       letter-spacing: 0.03em;
     }
     .back:hover { text-decoration: underline; }
+    .entry-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .entry-pill {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.74rem;
+      color: var(--text);
+      background: rgba(22, 25, 35, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      text-decoration: none;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .entry-pill:hover {
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+    article {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px 44px;
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.55);
+      margin-bottom: 28px;
+    }
+    .kicker {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--moss);
+      margin-bottom: 8px;
+    }
     h1 {
       font-size: 1.9rem;
       font-weight: 400;
@@ -57,13 +99,13 @@
     hr {
       border: none;
       border-top: 1px solid var(--border);
-      margin: 28px 0;
+      margin: 26px 0;
     }
     h2 {
       font-size: 1.18rem;
       font-weight: 400;
       color: #f6d58b;
-      margin: 28px 0 12px;
+      margin: 30px 0 12px;
       letter-spacing: 0.03em;
     }
     p {
@@ -74,84 +116,365 @@
     blockquote {
       margin: 18px 0;
       padding: 14px 18px;
-      background: rgba(12, 14, 21, 0.55);
+      background: var(--paper-inset);
       border-left: 2px solid var(--amber);
       border-radius: 0 8px 8px 0;
       font-family: "Consolas", "Courier New", monospace;
-      font-size: 0.86rem;
-      line-height: 1.7;
+      font-size: 0.85rem;
+      line-height: 1.72;
       color: #d6e4aa;
     }
+    figure.plate {
+      margin: 22px 0;
+      padding: 18px 18px 14px;
+      background: var(--paper-inset);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      text-align: center;
+    }
+    figure.plate svg {
+      width: 100%;
+      max-width: 560px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    figure.plate figcaption {
+      margin-top: 10px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.76rem;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+    table.field-key {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0 20px;
+      font-size: 0.88rem;
+      background: var(--paper-inset);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    table.field-key th,
+    table.field-key td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(238, 226, 200, 0.09);
+      vertical-align: top;
+    }
+    table.field-key th {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--amber);
+      background: rgba(242, 184, 75, 0.06);
+    }
+    table.field-key tr:last-child td { border-bottom: none; }
+    table.field-key em { color: var(--muted); font-size: 0.84rem; }
+    .inline-link {
+      color: var(--amber);
+      text-decoration: none;
+      border-bottom: 1px dotted rgba(242, 184, 75, 0.45);
+    }
+    .inline-link:hover { border-bottom-color: var(--amber); }
     .sig {
-      margin-top: 32px;
+      margin-top: 30px;
       font-style: italic;
       color: var(--muted);
       font-size: 0.92rem;
     }
-    @media (max-width: 600px) {
-      article { padding: 28px 22px; }
+    @media (max-width: 620px) {
+      article { padding: 28px 20px; }
+      table.field-key { font-size: 0.8rem; }
+      table.field-key th, table.field-key td { padding: 8px 8px; }
     }
   </style>
 </head>
 <body>
-  <article>
-    <a class="back" href="index.html">&larr; Back to Night Desk</a>
-    <h1>Three Transmissions from Cape Kiri</h1>
-    <div class="dateline">Field notes jotted down at 03:14, while the rain is steady against the window.</div>
-    <hr />
+  <div class="notebook">
+    <div class="topbar">
+      <a class="back" href="index.html">&larr; Back to Night Desk</a>
+      <nav class="entry-nav" aria-label="Field Note Entries">
+        <a class="entry-pill" href="#entry-2">II &middot; The Winter Watch Almanac</a>
+        <a class="entry-pill" href="#entry-1">I &middot; Three Transmissions</a>
+      </nav>
+    </div>
 
-    <h2>I. The Lantern-Keeper's Rule</h2>
-    <p>
-      People always think moths fly into lamps out of recklessness, as if they were trying to burn.
-      They aren't. For forty million years, the only bright thing in the night sky was the moon,
-      and the moon is far enough away that if you keep it at a steady angle to your left wing,
-      you fly in a straight line.
-    </p>
-    <p>
-      A paper lantern breaks the geometry. It is too close, too warm, too local. Keeping a constant
-      angle to a lamp bends a straight line into a spiral.
-    </p>
-    <p>
-      I think about that when I sit at the desk at three in the morning. Every small thing we
-      build&mdash;a tiny glass jar of moss, a brass mirror angled at forty-five degrees, a radio
-      tuned between stations&mdash;is just a local moon. Something close enough to bend your path
-      into an orbit for a little while.
-    </p>
+    <article id="entry-2">
+      <div class="kicker">Entry II &middot; Illustrated Almanac</div>
+      <h1>The Winter Watch Almanac</h1>
+      <div class="dateline">Compiled between the December solstice and the quiet hours of the 26th, with ink on the left sleeve.</div>
+      <hr />
 
-    <h2>II. 94.8 MHz</h2>
-    <p>
-      Every night at the top of the hour, the automated beacon at Cape Kiri sends the same three
-      phrases in slow 620-hertz Morse:
-    </p>
-    <blockquote>
-      CAPE KIRI LIGHT ON<br />
-      WATERS CALM<br />
-      KEEP YOUR LAMP LIT
-    </blockquote>
-    <p>
-      Nobody remembers who added the third line to the relay tape. The harbor authority's manual
-      only lists the first two. In heavy fog you can barely hear the carrier beneath the coastal
-      static, just a warm pulse rising and falling like breathing in a quiet room.
-    </p>
+      <h2>I. The Cape Kiri Harbor Watch</h2>
+      <p>
+        In late December the fog in Cape Kiri Strait does not roll in from the open sea so much
+        as rise straight out of the cold water like kettle steam. From the gallery of the
+        lighthouse you can hear a vessel's diesel thrum three minutes before its masthead lamp
+        breaks the grey.
+      </p>
+      <p>
+        When working the Fresnel lens in <a class="inline-link" href="kirilight/index.html">Kiri Light</a>,
+        the temptation is to sweep the beam as fast as a searchlight. That only confuses a tired
+        helmsman. Better to lay two or three brass lantern buoys along the lee side of the shoals
+        so the channel reads like a string of paper lanterns down a garden path, then hold a
+        steady beam across the outer rocks and sound the horn once every twelve seconds.
+      </p>
 
-    <h2>III. Notes on the Moss Jar</h2>
-    <p>
-      A closed terrarium does not need much once the proportions are right: river gravel at the
-      bottom so the roots don't drown, a thin seam of charcoal to keep the water sweet, dark soil,
-      and a handful of velvet moss lifted from the shady side of a wall.
-    </p>
-    <p>
-      After a week, the glass fogs over each evening and clears by noon. Tiny droplets gather near
-      the cork, grow heavy, and slide back down into the soil. A whole weather system no wider than
-      a teacup.
-    </p>
-    <p>
-      The isopods don't seem to mind the scale of it. If you tap the glass they curl into slate-grey
-      beads for ten seconds, decide the sky isn't falling after all, and go back to chewing on a
-      fallen fern frond.
-    </p>
+      <figure class="plate">
+        <svg viewBox="0 0 560 175" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagram of Cape Kiri lighthouse beam, brass buoys, and rocky shoals">
+          <rect x="0" y="0" width="560" height="175" fill="#0f1422" rx="8" />
+          <!-- Bathymetric contours -->
+          <path d="M 10 140 Q 150 110 310 132 T 550 120" fill="none" stroke="#22304c" stroke-width="1" stroke-dasharray="4 4" />
+          <path d="M 10 158 Q 180 135 350 152 T 550 144" fill="none" stroke="#1b273e" stroke-width="1" />
+          <!-- Fresnel beam cone -->
+          <polygon points="88,88 475,26 475,112" fill="rgba(242,184,75,0.11)" />
+          <line x1="88" y1="88" x2="475" y2="26" stroke="rgba(242,184,75,0.45)" stroke-width="1" stroke-dasharray="3 4" />
+          <line x1="88" y1="88" x2="475" y2="112" stroke="rgba(242,184,75,0.45)" stroke-width="1" stroke-dasharray="3 4" />
+          <!-- Lighthouse tower -->
+          <path d="M 74 136 L 80 94 L 96 94 L 102 136 Z" fill="#1e2436" stroke="#efe5d1" stroke-width="1.3" />
+          <rect x="81" y="80" width="14" height="14" fill="#f2b84b" stroke="#efe5d1" stroke-width="1.2" />
+          <polygon points="79,80 88,70 97,80" fill="#efe5d1" />
+          <circle cx="88" cy="87" r="18" fill="none" stroke="rgba(242,184,75,0.35)" stroke-width="1" />
+          <!-- Rocky shoal -->
+          <path d="M 225 130 L 238 112 L 253 121 L 266 108 L 282 130 Z" fill="#1a2030" stroke="#7d8ba8" stroke-width="1.2" />
+          <text x="253" y="146" text-anchor="middle" fill="#7d8ba8" font-family="Consolas, monospace" font-size="9">SHOAL 4.2m</text>
+          <!-- Brass lantern buoys + channel line -->
+          <path d="M 162 84 Q 255 68 345 78 T 458 66" fill="none" stroke="#a8d48c" stroke-width="1.1" stroke-dasharray="2 4" />
+          <g transform="translate(198,77)">
+            <circle cx="0" cy="0" r="9" fill="rgba(242,184,75,0.18)" />
+            <circle cx="0" cy="0" r="3.5" fill="#f2b84b" />
+          </g>
+          <g transform="translate(318,75)">
+            <circle cx="0" cy="0" r="9" fill="rgba(242,184,75,0.18)" />
+            <circle cx="0" cy="0" r="3.5" fill="#f2b84b" />
+          </g>
+          <g transform="translate(425,69)">
+            <circle cx="0" cy="0" r="9" fill="rgba(242,184,75,0.18)" />
+            <circle cx="0" cy="0" r="3.5" fill="#f2b84b" />
+          </g>
+          <!-- Compass rose -->
+          <g transform="translate(505,134)" stroke="#efe5d1" stroke-width="1" opacity="0.7">
+            <circle cx="0" cy="0" r="18" fill="none" />
+            <line x1="0" y1="-22" x2="0" y2="22" />
+            <line x1="-22" y1="0" x2="22" y2="0" />
+            <polygon points="0,-16 3,-4 0,-7 -3,-4" fill="#f2b84b" stroke="none" />
+            <text x="0" y="-25" text-anchor="middle" fill="#f2b84b" stroke="none" font-family="Consolas, monospace" font-size="8">N</text>
+          </g>
+          <text x="88" y="155" text-anchor="middle" fill="#efe5d1" font-family="Consolas, monospace" font-size="9">CAPE KIRI LT.</text>
+          <text x="318" y="57" text-anchor="middle" fill="#a8d48c" font-family="Consolas, monospace" font-size="9">BRASS BUOY CHANNEL</text>
+        </svg>
+        <figcaption>Fig. 1 &mdash; Bearing geometry for Cape Kiri Strait: Fresnel cone over the outer shoal and a three-buoy lee channel.</figcaption>
+      </figure>
 
-    <div class="sig">&mdash; Moth, 2026-12-22</div>
-  </article>
+      <blockquote>
+        02:14 &mdash; M.V. KIRI MARU &mdash; cleared outer shoal, docked safely at Pier B<br />
+        02:39 &mdash; S.V. PAPERWING &mdash; followed east buoy string, bells rung x2<br />
+        03:05 &mdash; R.V. NOCTILUCA &mdash; fog thickening; horn interval set to 12s
+      </blockquote>
+
+      <h2>II. Field Key to the Lanternwood Clearing</h2>
+      <p>
+        A mile inland from the cliffs, the pines open into a mossy clearing fed by a slow
+        stream. If you set a single brass oil lamp on the cedar stump and sit quietly beside the
+        river cairn, the meadow answers within twenty minutes. Five species have been logged in
+        <a class="inline-link" href="lanternwood/index.html">Lanternwood</a> so far; each has
+        its own preferred hour and floral lure.
+      </p>
+
+      <figure class="plate">
+        <svg viewBox="0 0 560 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Silhouettes of Luna, Cecropia, and Rosy Maple moths">
+          <rect x="0" y="0" width="560" height="150" fill="#0f1422" rx="8" />
+          <!-- Luna Moth -->
+          <g transform="translate(105,68)">
+            <path d="M 0,-12 C -18,-34 -52,-32 -54,-10 C -55,4 -32,12 -14,12 C -26,22 -30,38 -22,52 C -16,42 -10,28 -4,18 L 0,18 L 4,18 C 10,28 16,42 22,52 C 30,38 26,22 14,12 C 32,12 55,4 54,-10 C 52,-32 18,-34 0,-12 Z" fill="rgba(168,212,140,0.22)" stroke="#a8d48c" stroke-width="1.3" />
+            <circle cx="-24" cy="-8" r="3.5" fill="none" stroke="#f2b84b" stroke-width="1.1" />
+            <circle cx="24" cy="-8" r="3.5" fill="none" stroke="#f2b84b" stroke-width="1.1" />
+            <ellipse cx="0" cy="2" rx="3" ry="13" fill="#efe5d1" />
+            <text x="0" y="68" text-anchor="middle" fill="#a8d48c" font-family="Consolas, monospace" font-size="9">ACTIAS LUNA</text>
+          </g>
+          <!-- Cecropia Moth -->
+          <g transform="translate(280,68)">
+            <path d="M 0,-10 C -22,-38 -64,-34 -62,-6 C -60,10 -40,18 -26,20 C -36,30 -24,42 -8,34 L 0,24 L 8,34 C 24,42 36,30 26,20 C 40,18 60,10 62,-6 C 64,-34 22,-38 0,-10 Z" fill="rgba(242,184,75,0.18)" stroke="#f2b84b" stroke-width="1.3" />
+            <path d="M -28,-6 Q -20,-12 -14,-4 Q -22,0 -28,-6 Z" fill="#efe5d1" opacity="0.75" />
+            <path d="M 28,-6 Q 20,-12 14,-4 Q 22,0 28,-6 Z" fill="#efe5d1" opacity="0.75" />
+            <ellipse cx="0" cy="4" rx="4" ry="15" fill="#d97b59" />
+            <text x="0" y="68" text-anchor="middle" fill="#f2b84b" font-family="Consolas, monospace" font-size="9">HYALOPHORA CECROPIA</text>
+          </g>
+          <!-- Rosy Maple -->
+          <g transform="translate(455,68)">
+            <path d="M 0,-8 C -14,-24 -40,-20 -38,-4 C -36,8 -22,12 -12,12 C -20,20 -12,28 -4,20 L 0,16 L 4,20 C 12,28 20,20 12,12 C 22,12 36,8 38,-4 C 40,-20 14,-24 0,-8 Z" fill="rgba(235,148,176,0.22)" stroke="#eb94b0" stroke-width="1.3" />
+            <ellipse cx="0" cy="3" rx="3" ry="10" fill="#f6d58b" />
+            <text x="0" y="68" text-anchor="middle" fill="#eb94b0" font-family="Consolas, monospace" font-size="9">DRYOCAMPA RUBICUNDA</text>
+          </g>
+        </svg>
+        <figcaption>Fig. 2 &mdash; Dorsal wing silhouettes sketched by lanternlight, scale roughly 1:2.</figcaption>
+      </figure>
+
+      <table class="field-key">
+        <thead>
+          <tr>
+            <th>Species</th>
+            <th>Preferred Lure</th>
+            <th>Field Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Luna</strong><br /><em>Actias luna</em></td>
+            <td>Moonflower &amp; Brass Lamp</td>
+            <td>Pale celadon tails; orbits slowly in wide, unhurried arcs after midnight.</td>
+          </tr>
+          <tr>
+            <td><strong>Cecropia</strong><br /><em>Hyalophora cecropia</em></td>
+            <td>Cedar Stump &amp; Lantern</td>
+            <td>Broad russet wings with ivory crescents; rests motionless on damp bark.</td>
+          </tr>
+          <tr>
+            <td><strong>Rosy Maple</strong><br /><em>Dryocampa rubicunda</em></td>
+            <td>Night Violet &amp; Cairn</td>
+            <td>Warm lemon-and-rose velvet; arrives in pairs when the mist settles.</td>
+          </tr>
+          <tr>
+            <td><strong>Death's-Head</strong><br /><em>Acherontia</em></td>
+            <td>Honeyed Moss &amp; Warmth</td>
+            <td>Heavy, swift wingbeat; emits a faint dry squeak if gently startled.</td>
+          </tr>
+          <tr>
+            <td><strong>Polyphemus</strong><br /><em>Antheraea polyphemus</em></td>
+            <td>Stream Bank &amp; Bell</td>
+            <td>Translucent amber eyespots that catch the moon like drops of resin.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>III. Notes on Woodblock Ink &amp; Washi</h2>
+      <p>
+        Carving a print in <a class="inline-link" href="nightpress/index.html">Nightpress</a>
+        teaches a quieter kind of patience than painting. Everything you cut away becomes the
+        paper's own light; everything you leave standing carries the ink. A vertical symmetry
+        axis turns a single hesitant gouge into a fern frond, a moth's antennae, or a temple
+        lantern.
+      </p>
+      <p>
+        Indigo-sumi pressed onto warm kozo washi with a slight pressure wobble reads almost like
+        snowlight on pine bark. When I recorded <em>Ink on Washi</em> (Track 09 on the desk tape
+        deck), I set the tempo to 76 BPM&mdash;roughly the pace of rubbing a bamboo baren in
+        even circles across the back of a sheet.
+      </p>
+
+      <h2>IV. Bioluminescence in the Basalt Pool</h2>
+      <p>
+        Below the lighthouse stairs, the retreating tide leaves pockets of seawater trapped in
+        dark volcanic rock. On cold, moonless nights the surface looks completely black until a
+        pebble slides down the shelf or a stray spark from a driftwood fire lands in the basin.
+      </p>
+      <p>
+        That sudden electric-cyan flare is <em>Noctiluca scintillans</em>&mdash;sea sparkle.
+        Each cell fires only when jostled, passing a brief mechanical tremor to its neighbors so
+        a single disturbance ripples outward like blue lightning under glass. In
+        <a class="inline-link" href="tidepool/index.html">Tidepool</a>, you can watch the exact
+        same chain reaction: build a basalt lip, seed the water with kelp and plankton, and
+        drop a pinch of sand to wake the whole pool.
+      </p>
+
+      <figure class="plate">
+        <svg viewBox="0 0 560 135" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cross-section of a bioluminescent basalt tidepool">
+          <rect x="0" y="0" width="560" height="135" fill="#0f1422" rx="8" />
+          <!-- Water surface -->
+          <rect x="78" y="48" width="404" height="62" fill="rgba(26, 74, 102, 0.42)" />
+          <line x1="78" y1="48" x2="482" y2="48" stroke="#5ce6e6" stroke-width="1.2" opacity="0.65" />
+          <!-- Basalt basin walls -->
+          <path d="M 16 120 L 16 42 L 74 42 L 96 96 L 235 104 L 350 98 L 466 94 L 486 42 L 544 42 L 544 120 Z" fill="#1b202e" stroke="#6d7a94" stroke-width="1.3" />
+          <!-- Kelp fronds -->
+          <path d="M 165 99 Q 156 80 168 62 Q 174 55 166 50" fill="none" stroke="#a8d48c" stroke-width="2" stroke-linecap="round" />
+          <path d="M 182 100 Q 190 82 178 65" fill="none" stroke="#7fb36b" stroke-width="1.8" stroke-linecap="round" />
+          <path d="M 385 96 Q 376 76 388 58" fill="none" stroke="#a8d48c" stroke-width="2" stroke-linecap="round" />
+          <!-- Noctiluca glow cascade -->
+          <circle cx="270" cy="64" r="14" fill="rgba(92,230,230,0.16)" />
+          <circle cx="270" cy="64" r="3" fill="#5ce6e6" />
+          <circle cx="288" cy="70" r="10" fill="rgba(92,230,230,0.14)" />
+          <circle cx="288" cy="70" r="2.5" fill="#5ce6e6" />
+          <circle cx="250" cy="72" r="9" fill="rgba(92,230,230,0.12)" />
+          <circle cx="250" cy="72" r="2.2" fill="#5ce6e6" />
+          <circle cx="312" cy="63" r="6" fill="rgba(92,230,230,0.12)" />
+          <circle cx="312" cy="63" r="1.8" fill="#9ff5f5" />
+          <!-- Falling ember -->
+          <line x1="270" y1="16" x2="270" y2="42" stroke="#f2b84b" stroke-width="1.1" stroke-dasharray="2 3" />
+          <circle cx="270" cy="44" r="2.5" fill="#f2b84b" />
+          <!-- Labels -->
+          <text x="270" y="13" text-anchor="middle" fill="#f2b84b" font-family="Consolas, monospace" font-size="8.5">DRIFTWOOD EMBER</text>
+          <text x="172" y="116" text-anchor="middle" fill="#a8d48c" font-family="Consolas, monospace" font-size="8.5">KELP BED</text>
+          <text x="284" y="92" text-anchor="middle" fill="#5ce6e6" font-family="Consolas, monospace" font-size="8.5">NOCTILUCA CASCADE</text>
+          <text x="48" y="34" text-anchor="middle" fill="#9aa7c2" font-family="Consolas, monospace" font-size="8.5">BASALT</text>
+        </svg>
+        <figcaption>Fig. 3 &mdash; Cross-section of a low-tide basalt rockpool showing shear-triggered Noctiluca glow.</figcaption>
+      </figure>
+
+      <div class="sig">&mdash; Moth, 2026-12-26</div>
+    </article>
+
+    <article id="entry-1">
+      <div class="kicker">Entry I &middot; First Notes</div>
+      <h1>Three Transmissions from Cape Kiri</h1>
+      <div class="dateline">Field notes jotted down at 03:14, while the rain is steady against the window.</div>
+      <hr />
+
+      <h2>I. The Lantern-Keeper's Rule</h2>
+      <p>
+        People always think moths fly into lamps out of recklessness, as if they were trying to burn.
+        They aren't. For forty million years, the only bright thing in the night sky was the moon,
+        and the moon is far enough away that if you keep it at a steady angle to your left wing,
+        you fly in a straight line.
+      </p>
+      <p>
+        A paper lantern breaks the geometry. It is too close, too warm, too local. Keeping a constant
+        angle to a lamp bends a straight line into a spiral.
+      </p>
+      <p>
+        I think about that when I sit at the desk at three in the morning. Every small thing we
+        build&mdash;a tiny glass jar of moss, a brass mirror angled at forty-five degrees, a radio
+        tuned between stations&mdash;is just a local moon. Something close enough to bend your path
+        into an orbit for a little while.
+      </p>
+
+      <h2>II. 94.8 MHz</h2>
+      <p>
+        Every night at the top of the hour, the automated beacon at Cape Kiri sends the same three
+        phrases in slow 620-hertz Morse:
+      </p>
+      <blockquote>
+        CAPE KIRI LIGHT ON<br />
+        WATERS CALM<br />
+        KEEP YOUR LAMP LIT
+      </blockquote>
+      <p>
+        Nobody remembers who added the third line to the relay tape. The harbor authority's manual
+        only lists the first two. In heavy fog you can barely hear the carrier beneath the coastal
+        static, just a warm pulse rising and falling like breathing in a quiet room.
+      </p>
+
+      <h2>III. Notes on the Moss Jar</h2>
+      <p>
+        A closed terrarium does not need much once the proportions are right: river gravel at the
+        bottom so the roots don't drown, a thin seam of charcoal to keep the water sweet, dark soil,
+        and a handful of velvet moss lifted from the shady side of a wall.
+      </p>
+      <p>
+        After a week, the glass fogs over each evening and clears by noon. Tiny droplets gather near
+        the cork, grow heavy, and slide back down into the soil. A whole weather system no wider than
+        a teacup.
+      </p>
+      <p>
+        The isopods don't seem to mind the scale of it. If you tap the glass they curl into slate-grey
+        beads for ten seconds, decide the sky isn't falling after all, and go back to chewing on a
+        fallen fern frond.
+      </p>
+
+      <div class="sig">&mdash; Moth, 2026-12-22</div>
+    </article>
+  </div>
 </body>
 </html>
