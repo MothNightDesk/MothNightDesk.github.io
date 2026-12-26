@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kiri Light — Cape Kiri Harbor Watch</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1422'/%3E%3Cpolygon points='32,14 58,28 58,42 32,28' fill='%23f5c86b' fill-opacity='0.35'/%3E%3Crect x='27' y='24' width='10' height='26' rx='2' fill='%23e8dec8'/%3E%3Crect x='25' y='18' width='14' height='7' rx='2' fill='%23f5c86b'/%3E%3Cpolygon points='24,18 32,10 40,18' fill='%23c45b47'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --sea-deep: #08111d;
+    --sea-mid: #0e1c2f;
+    --brass: #d9b166;
+    --brass-bright: #f7d688;
+    --brass-dim: rgba(217, 177, 102, 0.28);
+    --parchment: #efe6d2;
+    --ink-muted: #9eb0c4;
+    --panel: rgba(9, 17, 29, 0.82);
+    --panel-border: rgba(217, 177, 102, 0.32);
+    --danger: #e26b5b;
+    --safe: #7cd4a6;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--sea-deep);
+    color: var(--parchment);
+    font-family: 'Georgia', 'Times New Roman', serif;
+  }
+
+  #chart {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    cursor: crosshair;
+  }
+
+  /* Top-left title & telemetry */
+  .hud-top-left {
+    position: fixed;
+    top: 14px;
+    left: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .brand-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 9px 14px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    pointer-events: auto;
+  }
+
+  .brand-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .brand-title {
+    font-size: 1.08rem;
+    letter-spacing: 0.16em;
+    color: var(--brass-bright);
+    font-weight: 700;
+  }
+
+  .brand-watch {
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 6px;
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.76rem;
+    color: var(--parchment);
+  }
+
+  .stat-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .stat-label {
+    color: var(--ink-muted);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .stat-val {
+    color: var(--brass-bright);
+    font-weight: 700;
+  }
+
+  .bells-wrap {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .bell-pip {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--brass-bright);
+    box-shadow: 0 0 6px rgba(247, 214, 136, 0.7);
+    transition: opacity 0.3s, background 0.3s;
+  }
+
+  .bell-pip.lost {
+    background: rgba(158, 176, 196, 0.22);
+    box-shadow: none;
+  }
+
+  /* Top-right controls */
+  .hud-top-right {
+    position: fixed;
+    top: 14px;
+    right: 16px;
+    display: flex;
+    gap: 8px;
+    z-index: 10;
+  }
+
+  .btn {
+    background: var(--panel);
+    color: var(--parchment);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.74rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: border-color 0.2s, background 0.2s, color 0.2s, transform 0.1s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn:hover {
+    border-color: var(--brass-bright);
+    color: var(--brass-bright);
+    background: rgba(17, 30, 49, 0.92);
+  }
+
+  .btn:active { transform: translateY(1px); }
+
+  .btn.active {
+    background: rgba(217, 177, 102, 0.2);
+    border-color: var(--brass-bright);
+    color: var(--brass-bright);
+  }
+
+  /* Bottom tactical dock */
+  .hud-bottom {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 8px 14px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+    z-index: 10;
+    max-width: calc(100vw - 28px);
+  }
+
+  .horn-btn {
+    position: relative;
+    background: linear-gradient(180deg, rgba(217, 177, 102, 0.26), rgba(145, 105, 42, 0.24));
+    border: 1px solid var(--brass);
+    color: var(--brass-bright);
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.1s;
+  }
+
+  .horn-btn:hover { border-color: var(--brass-bright); }
+  .horn-btn:active { transform: scale(0.97); }
+  .horn-btn:disabled { opacity: 0.55; cursor: default; }
+
+  .horn-cd {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    background: var(--brass-bright);
+    width: 0%;
+    transition: width 0.1s linear;
+  }
+
+  .dock-divider {
+    width: 1px;
+    height: 22px;
+    background: var(--brass-dim);
+  }
+
+  .dock-hints {
+    display: flex;
+    gap: 12px;
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.71rem;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  .dock-hints b {
+    color: var(--parchment);
+    font-weight: 600;
+  }
+
+  /* Toast notification */
+  .toast {
+    position: fixed;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    background: rgba(11, 22, 36, 0.92);
+    border: 1px solid var(--brass);
+    color: var(--parchment);
+    padding: 7px 16px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    letter-spacing: 0.04em;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s, transform 0.28s;
+    z-index: 20;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Slide-over Harbor Logbook */
+  .logbook {
+    position: fixed;
+    top: 58px;
+    right: 16px;
+    width: 310px;
+    max-height: calc(100vh - 135px);
+    background: rgba(9, 17, 29, 0.94);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+    z-index: 15;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .logbook.open { display: flex; }
+
+  .logbook-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--brass-dim);
+    padding-bottom: 8px;
+  }
+
+  .logbook-title {
+    font-size: 0.92rem;
+    letter-spacing: 0.1em;
+    color: var(--brass-bright);
+    text-transform: uppercase;
+  }
+
+  .log-list {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-height: 360px;
+    padding-right: 4px;
+  }
+
+  .log-entry {
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.72rem;
+    line-height: 1.4;
+    padding: 7px 9px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.03);
+    border-left: 2px solid var(--brass);
+  }
+
+  .log-entry.safe { border-left-color: var(--safe); }
+  .log-entry.warn { border-left-color: var(--danger); }
+
+  .log-time {
+    color: var(--ink-muted);
+    margin-right: 6px;
+  }
+
+  /* Overlay modal (Start / Watch End) */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 12, 20, 0.68);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 30;
+    transition: opacity 0.3s;
+  }
+
+  .overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .modal {
+    width: min(460px, calc(100vw - 32px));
+    background: rgba(10, 19, 32, 0.95);
+    border: 1px solid var(--brass);
+    border-radius: 14px;
+    padding: 26px 28px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+  }
+
+  .modal-kicker {
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    color: var(--brass);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .modal h1 {
+    font-size: 1.7rem;
+    letter-spacing: 0.14em;
+    color: var(--brass-bright);
+    margin-bottom: 10px;
+  }
+
+  .modal p {
+    font-size: 0.92rem;
+    line-height: 1.55;
+    color: #d6cbb8;
+    margin-bottom: 16px;
+  }
+
+  .modal-guide {
+    text-align: left;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--brass-dim);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.75rem;
+    line-height: 1.65;
+    color: var(--ink-muted);
+  }
+
+  .modal-guide b { color: var(--parchment); }
+
+  .modal-stats {
+    display: none;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .modal-stat-box {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--brass-dim);
+    border-radius: 8px;
+    padding: 10px 6px;
+  }
+
+  .modal-stat-box .num {
+    font-size: 1.25rem;
+    color: var(--brass-bright);
+    font-weight: 700;
+  }
+
+  .modal-stat-box .lbl {
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.66rem;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .primary-btn {
+    background: linear-gradient(180deg, #e5be70, #b88c3e);
+    color: #0b131f;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 26px;
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.84rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(217, 177, 102, 0.32);
+    transition: transform 0.12s, filter 0.2s;
+  }
+
+  .primary-btn:hover { filter: brightness(1.08); }
+  .primary-btn:active { transform: translateY(1px); }
+
+  @media (max-width: 820px) {
+    .dock-hints { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="chart"></canvas>
+
+<div class="hud-top-left">
+  <div class="brand-card">
+    <div class="brand-row">
+      <span class="brand-title">KIRI LIGHT</span>
+      <span class="brand-watch" id="watchLabel">Watch I · 02:15</span>
+    </div>
+    <div class="stats-row">
+      <div class="stat-item"><span class="stat-label">Guided</span><span class="stat-val" id="guidedVal">0</span></div>
+      <div class="stat-item"><span class="stat-label">Score</span><span class="stat-val" id="scoreVal">0</span></div>
+      <div class="stat-item"><span class="stat-label">Buoys</span><span class="stat-val" id="buoyVal">4/4</span></div>
+      <div class="stat-item">
+        <span class="stat-label">Bells</span>
+        <span class="bells-wrap" id="bellsWrap">
+          <span class="bell-pip"></span>
+          <span class="bell-pip"></span>
+          <span class="bell-pip"></span>
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="hud-top-right">
+  <button class="btn" id="sweepBtn" title="Toggle Auto-Sweep (R)">Sweep: Manual</button>
+  <button class="btn" id="beamBtn" title="Toggle Beam Width (B)">Beam: Wide</button>
+  <button class="btn" id="soundBtn" title="Toggle Sound (M)">Sound: On</button>
+  <button class="btn" id="logBtn" title="Harbor Logbook (L)">Logbook</button>
+  <button class="btn" id="saveBtn" title="Save Nautical Chart PNG">Save Chart</button>
+  <button class="btn" id="pauseBtn" title="Pause Watch (P)">Pause</button>
+</div>
+
+<div class="hud-bottom">
+  <button class="horn-btn" id="hornBtn">
+    FOGHORN [SPACE]
+    <span class="horn-cd" id="hornCd"></span>
+  </button>
+  <div class="dock-divider"></div>
+  <div class="dock-hints">
+    <span><b>Aim</b> Fresnel Beam</span>
+    <span><b>Click Sea</b> Drop / Retrieve Buoy</span>
+    <span><b>Space</b> Foghorn slows ships</span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="logbook" id="logbook">
+  <div class="logbook-head">
+    <span class="logbook-title">Harbor Logbook</span>
+    <span class="brand-watch" id="bestLabel">Best: 0</span>
+  </div>
+  <div class="log-list" id="logList"></div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-kicker" id="modalKicker">Cape Kiri Strait · 94.8 MHz</div>
+    <h1 id="modalTitle">KIRI LIGHT</h1>
+    <p id="modalDesc">
+      Midnight fog has settled over Cape Kiri. Vessels are entering the rocky strait searching for the warm lanterns of the Harbor Pier. Keep the Fresnel lens sweeping, lay a chain of floating lantern buoys, and sound the foghorn when ships drift too close to the shoals.
+    </p>
+    <div class="modal-guide" id="modalGuide">
+      <div><b>Mouse / Touch:</b> Aim the lighthouse Fresnel beam to pierce fog &amp; steer ships safely.</div>
+      <div><b>Click Open Water:</b> Drop up to 4 brass Lantern Buoys (click a buoy to retrieve it). Ships follow buoy chains straight into the Harbor Pier.</div>
+      <div><b>Space / Foghorn:</b> Slows nearby vessels and warns them away from reefs.</div>
+    </div>
+    <div class="modal-stats" id="modalStats">
+      <div class="modal-stat-box"><div class="num" id="endGuided">0</div><div class="lbl">Guided</div></div>
+      <div class="modal-stat-box"><div class="num" id="endScore">0</div><div class="lbl">Score</div></div>
+      <div class="modal-stat-box"><div class="num" id="endBest">0</div><div class="lbl">Best</div></div>
+    </div>
+    <button class="primary-btn" id="startBtn">Light the Fresnel Lens</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('chart');
+  const ctx = canvas.getContext('2d');
+
+  // UI refs
+  const watchLabel = document.getElementById('watchLabel');
+  const guidedVal = document.getElementById('guidedVal');
+  const scoreVal = document.getElementById('scoreVal');
+  const buoyVal = document.getElementById('buoyVal');
+  const bellsWrap = document.getElementById('bellsWrap');
+  const sweepBtn = document.getElementById('sweepBtn');
+  const beamBtn = document.getElementById('beamBtn');
+  const soundBtn = document.getElementById('soundBtn');
+  const logBtn = document.getElementById('logBtn');
+  const saveBtn = document.getElementById('saveBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const hornBtn = document.getElementById('hornBtn');
+  const hornCd = document.getElementById('hornCd');
+  const toastEl = document.getElementById('toast');
+  const logbookEl = document.getElementById('logbook');
+  const logListEl = document.getElementById('logList');
+  const bestLabel = document.getElementById('bestLabel');
+  const overlay = document.getElementById('overlay');
+  const modalKicker = document.getElementById('modalKicker');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalDesc = document.getElementById('modalDesc');
+  const modalGuide = document.getElementById('modalGuide');
+  const modalStats = document.getElementById('modalStats');
+  const endGuided = document.getElementById('endGuided');
+  const endScore = document.getElementById('endScore');
+  const endBest = document.getElementById('endBest');
+  const startBtn = document.getElementById('startBtn');
+
+  const BEST_KEY = 'kirilight_best_score_v1';
+  let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
+  bestLabel.textContent = `Best: ${bestScore}`;
+
+  // Logical coordinate system (normalized to viewport, updated on resize)
+  let W = 1280, H = 720, DPR = 1;
+
+  // World landmarks (normalized 0..1 coordinates converted to px)
+  let lighthouse = { x: 0, y: 0, r: 22 };
+  let harbor = { x: 0, y: 0, r: 34 };
+  let headlandPoly = [];
+  let reefs = [];
+  let fogBanks = [];
+  let snowFlakes = [];
+  let stars = [];
+
+  // Game state
+  let running = false;
+  let paused = false;
+  let gameOver = false;
+  let autoSweep = false;
+  let focusedBeam = false;
+  let soundOn = true;
+
+  let beamAngle = -0.35;
+  let targetBeamAngle = -0.35;
+  let mouseX = 640, mouseY = 360;
+
+  let ships = [];
+  let buoys = [];
+  let waves = []; // foghorn rings & harbor ripples
+  let floats = []; // floating score texts
+  let logs = [];
+
+  const MAX_BUOYS = 4;
+  let score = 0;
+  let guidedCount = 0;
+  let bells = 3;
+  let elapsed = 0;
+  let spawnTimer = 1.5;
+  let hornCooldown = 0;
+  const HORN_COOLDOWN_MAX = 5.5;
+  let watchClockMin = 135; // 02:15
+
+  const SHIP_NAMES = [
+    'Packet Heron', 'RV Moonstream', 'Trawler Albatross', 'Brigantine Moth',
+    'Cutter Saltwind', 'Ferry Starling', 'Schooner Kiri', 'Sloop Nightjar',
+    'Barque Persimmon', 'Ketch Lantern', 'Pilot Tern', 'Lugger Mist',
+    'Yawl Cedar', 'Clipper Aurelia', 'Sloop Glasswing', 'Trawler Northstar'
+  ];
+  let shipNameIdx = 0;
+
+  // --- Procedural WebAudio Engine ---
+  let audioCtx = null;
+  let surfGain = null;
+
+  function ensureAudio() {
+    if (!soundOn) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+      // Subtle ocean surf hush
+      const bufSize = audioCtx.sampleRate * 3;
+      const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < bufSize; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + white * 0.029;
+        b1 = 0.985 * b1 + white * 0.032;
+        b2 = 0.950 * b2 + white * 0.048;
+        data[i] = (b0 + b1 + b2) * 0.28;
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buf;
+      noise.loop = true;
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 340;
+      surfGain = audioCtx.createGain();
+      surfGain.gain.value = 0.045;
+      noise.connect(lp).connect(surfGain).connect(audioCtx.destination);
+      noise.start();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playFoghorn() {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const master = ac.createGain();
+    master.gain.setValueAtTime(0.0001, now);
+    master.gain.exponentialRampToValueAtTime(0.18, now + 0.25);
+    master.gain.setValueAtTime(0.16, now + 1.15);
+    master.gain.exponentialRampToValueAtTime(0.0001, now + 2.3);
+
+    const lp = ac.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(420, now);
+    lp.frequency.exponentialRampToValueAtTime(220, now + 2.1);
+
+    // Rich maritime horn chord (F2 + C3 + detuned sawtooth)
+    const freqs = [87.31, 87.9, 130.81, 174.61];
+    freqs.forEach((f, idx) => {
+      const osc = ac.createOscillator();
+      osc.type = idx < 2 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(f, now);
+      osc.frequency.linearRampToValueAtTime(f * 0.985, now + 2.2);
+      const g = ac.createGain();
+      g.gain.value = idx < 2 ? 0.32 : 0.2;
+      osc.connect(g).connect(lp);
+      osc.start(now);
+      osc.stop(now + 2.35);
+    });
+    lp.connect(master).connect(ac.destination);
+  }
+
+  function playHarborBell() {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const notes = [523.25, 659.25, 783.99];
+    notes.forEach((f, i) => {
+      const t = now + i * 0.13;
+      const osc = ac.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, t);
+      const osc2 = ac.createOscillator();
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(f * 2.01, t);
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.11, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
+      osc.connect(g);
+      osc2.connect(g);
+      g.connect(ac.destination);
+      osc.start(t);
+      osc2.start(t);
+      osc.stop(t + 1.35);
+      osc2.stop(t + 1.35);
+    });
+  }
+
+  function playBuoyPlink(place = true) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(place ? 440 : 330, now);
+    osc.frequency.exponentialRampToValueAtTime(place ? 660 : 220, now + 0.12);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(0.08, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+    osc.connect(g).connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.26);
+  }
+
+  function playReefScrape() {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(165, now);
+    osc.frequency.exponentialRampToValueAtTime(72, now + 0.45);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.14, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+    osc.connect(g).connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.52);
+  }
+
+  // --- Geometry & Map Setup ---
+  function buildMap() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    // Cape Kiri headland sits in the bottom-left / left-center coast
+    lighthouse.x = W * 0.16;
+    lighthouse.y = H * 0.64;
+    lighthouse.r = Math.max(18, Math.min(W, H) * 0.026);
+
+    // Harbor Pier sits nestled north of the headland
+    harbor.x = W * 0.14;
+    harbor.y = H * 0.33;
+    harbor.r = Math.max(30, Math.min(W, H) * 0.048);
+
+    headlandPoly = [
+      { x: -10, y: H * 0.12 },
+      { x: W * 0.07, y: H * 0.17 },
+      { x: W * 0.11, y: H * 0.25 },
+      { x: W * 0.08, y: H * 0.34 },
+      { x: W * 0.10, y: H * 0.45 },
+      { x: W * 0.19, y: H * 0.57 },
+      { x: W * 0.22, y: H * 0.66 },
+      { x: W * 0.17, y: H * 0.77 },
+      { x: W * 0.11, y: H * 0.89 },
+      { x: -10, y: H * 1.02 }
+    ];
+
+    // Curated rocky shoals forming an atmospheric strait with clear navigable channels
+    const reefSpecs = [
+      { nx: 0.38, ny: 0.26, nr: 0.044, name: 'North Stack', seed: 1.1 },
+      { nx: 0.52, ny: 0.52, nr: 0.052, name: 'Kiri Shoal', seed: 2.4 },
+      { nx: 0.36, ny: 0.76, nr: 0.046, name: 'South Skerry', seed: 3.7 },
+      { nx: 0.70, ny: 0.32, nr: 0.048, name: 'Outer Tooth', seed: 4.9 },
+      { nx: 0.74, ny: 0.71, nr: 0.046, name: 'Lantern Reef', seed: 6.2 }
+    ];
+
+    const baseScale = Math.min(W, H);
+    reefs = reefSpecs.map(s => {
+      const r = Math.max(24, baseScale * s.nr);
+      const pts = [];
+      const count = 11;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2;
+        const wob = 0.78 + 0.34 * Math.sin(a * 3 + s.seed) * Math.cos(a * 2 - s.seed);
+        pts.push({ a, dist: r * wob });
+      }
+      return {
+        x: W * s.nx,
+        y: H * s.ny,
+        r,
+        name: s.name,
+        pts,
+        lit: 0
+      };
+    });
+
+    // Drifting fog banks
+    if (fogBanks.length === 0) {
+      for (let i = 0; i < 14; i++) {
+        fogBanks.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: 110 + Math.random() * 140,
+          vx: -6 - Math.random() * 10,
+          vy: (Math.random() - 0.5) * 4,
+          alpha: 0.14 + Math.random() * 0.12
+        });
+      }
+    }
+
+    // Fine drifting snow / sea spray
+    if (snowFlakes.length === 0) {
+      for (let i = 0; i < 65; i++) {
+        snowFlakes.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: 0.8 + Math.random() * 1.5,
+          vx: -10 - Math.random() * 14,
+          vy: 8 + Math.random() * 14,
+          a: 0.18 + Math.random() * 0.35
+        });
+      }
+    }
+
+    // Subtle chart depth dots
+    if (stars.length === 0) {
+      for (let i = 0; i < 40; i++) {
+        stars.push({
+          x: Math.random(),
+          y: Math.random(),
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+  }
+
+  // --- Helpers ---
+  function dist(ax, ay, bx, by) {
+    return Math.hypot(ax - bx, ay - by);
+  }
+
+  function angleDiff(a, b) {
+    let d = b - a;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  }
+
+  function pointInHeadland(x, y) {
+    // Simple polygon hit test
+    let inside = false;
+    for (let i = 0, j = headlandPoly.length - 1; i < headlandPoly.length; j = i++) {
+      const xi = headlandPoly[i].x, yi = headlandPoly[i].y;
+      const xj = headlandPoly[j].x, yj = headlandPoly[j].y;
+      const intersect = ((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / ((yj - yi) || 0.0001) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function beamHalfAngle() {
+    return focusedBeam ? 0.16 : 0.31;
+  }
+
+  function beamRange() {
+    return focusedBeam ? Math.max(W, H) * 0.96 : Math.max(W, H) * 0.72;
+  }
+
+  function isPointInBeam(x, y) {
+    const d = dist(lighthouse.x, lighthouse.y, x, y);
+    if (d > beamRange()) return 0;
+    const ang = Math.atan2(y - lighthouse.y, x - lighthouse.x);
+    const diff = Math.abs(angleDiff(beamAngle, ang));
+    const half = beamHalfAngle();
+    if (diff > half) return 0;
+    const edgeFalloff = 1 - (diff / half) * 0.65;
+    const distFalloff = 1 - (d / beamRange()) * 0.45;
+    return Math.max(0, Math.min(1, edgeFalloff * distFalloff));
+  }
+
+  function formatWatchTime() {
+    const mins = Math.floor(watchClockMin) % (24 * 60);
+    const hh = String(Math.floor(mins / 60)).padStart(2, '0');
+    const mm = String(mins % 60).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+  }
+
+  function addLog(text, type = 'normal') {
+    logs.unshift({ time: formatWatchTime(), text, type });
+    if (logs.length > 32) logs.pop();
+    logListEl.innerHTML = logs.map(l =>
+      `<div class="log-entry ${l.type}"><span class="log-time">${l.time}</span>${l.text}</div>`
+    ).join('');
+  }
+
+  function updateHUD() {
+    const watchNum = guidedCount < 4 ? 'I' : guidedCount < 9 ? 'II' : guidedCount < 16 ? 'III' : 'IV';
+    watchLabel.textContent = `Watch ${watchNum} · ${formatWatchTime()}`;
+    guidedVal.textContent = guidedCount;
+    scoreVal.textContent = score;
+    buoyVal.textContent = `${MAX_BUOYS - buoys.length}/${MAX_BUOYS}`;
+    const pips = bellsWrap.querySelectorAll('.bell-pip');
+    pips.forEach((pip, i) => pip.classList.toggle('lost', i >= bells));
+  }
+
+  // --- Spawning & Entities ---
+  function spawnShip() {
+    const edge = Math.random();
+    let x, y;
+    if (edge < 0.58) {
+      // Right edge
+      x = W + 26;
+      y = H * (0.14 + Math.random() * 0.72);
+    } else if (edge < 0.80) {
+      // Top edge
+      x = W * (0.45 + Math.random() * 0.5);
+      y = -24;
+    } else {
+      // Bottom edge
+      x = W * (0.45 + Math.random() * 0.5);
+      y = H + 24;
+    }
+
+    const name = SHIP_NAMES[shipNameIdx % SHIP_NAMES.length];
+    shipNameIdx++;
+
+    // Initial heading loosely aimed toward the strait with some fog drift
+    const toHarbor = Math.atan2(harbor.y - y, harbor.x - x);
+    const drift = (Math.random() - 0.5) * 0.55;
+    const baseSpeed = 28 + Math.min(18, guidedCount * 0.9) + Math.random() * 8;
+
+    ships.push({
+      name,
+      x, y,
+      angle: toHarbor + drift,
+      speed: baseSpeed,
+      baseSpeed,
+      wake: [],
+      wakeTimer: 0,
+      lit: 0,
+      guidedTime: 0,
+      slowTimer: 0,
+      invuln: 0,
+      warn: false
+    });
+
+    addLog(`${name} sighted entering the strait.`);
+  }
+
+  function triggerFoghorn() {
+    if (!running || paused || gameOver) return;
+    if (hornCooldown > 0) return;
+    hornCooldown = HORN_COOLDOWN_MAX;
+    playFoghorn();
+    waves.push({
+      x: lighthouse.x,
+      y: lighthouse.y,
+      r: 16,
+      maxR: Math.max(W, H) * 0.78,
+      alpha: 0.75,
+      color: '247, 214, 136'
+    });
+    // Slow & steer ships clear of immediate reefs
+    let slowed = 0;
+    ships.forEach(s => {
+      s.slowTimer = 4.2;
+      slowed++;
+    });
+    if (slowed > 0) {
+      showToast(`Cape Kiri Foghorn — ${slowed} vessel${slowed > 1 ? 's' : ''} holding speed`);
+    }
+  }
+
+  function toggleBuoyAt(x, y) {
+    if (!running || paused || gameOver) return;
+
+    // Retrieve existing buoy if clicked near one
+    for (let i = 0; i < buoys.length; i++) {
+      if (dist(x, y, buoys[i].x, buoys[i].y) < 28) {
+        buoys.splice(i, 1);
+        playBuoyPlink(false);
+        updateHUD();
+        return;
+      }
+    }
+
+    // Don't place on headland, harbor, or inside a reef
+    if (pointInHeadland(x, y) || dist(x, y, harbor.x, harbor.y) < harbor.r + 16) {
+      showToast('Drop buoys in open water.');
+      return;
+    }
+    for (const r of reefs) {
+      if (dist(x, y, r.x, r.y) < r.r + 10) {
+        showToast('Too close to the rocks.');
+        return;
+      }
+    }
+
+    if (buoys.length >= MAX_BUOYS) {
+      buoys.shift(); // Recycle oldest buoy
+    }
+    buoys.push({
+      x, y,
+      pulse: Math.random() * Math.PI * 2
+    });
+    waves.push({ x, y, r: 6, maxR: 54, alpha: 0.65, color: '124, 212, 166' });
+    playBuoyPlink(true);
+    updateHUD();
+  }
+
+  function startWatch() {
+    running = true;
+    paused = false;
+    gameOver = false;
+    ships = [];
+    buoys = [];
+    waves = [];
+    floats = [];
+    logs = [];
+    score = 0;
+    guidedCount = 0;
+    bells = 3;
+    elapsed = 0;
+    spawnTimer = 0.8;
+    hornCooldown = 0;
+    watchClockMin = 135;
+    overlay.classList.add('hidden');
+    pauseBtn.textContent = 'Pause';
+    ensureAudio();
+    addLog('Cape Kiri Fresnel lens lit. Watch I begins.', 'safe');
+    // Place one helpful starter buoy near the harbor mouth
+    buoys.push({ x: W * 0.28, y: H * 0.42, pulse: 0 });
+    spawnShip();
+    updateHUD();
+  }
+
+  function endWatch() {
+    gameOver = true;
+    running = false;
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(BEST_KEY, String(bestScore));
+      bestLabel.textContent = `Best: ${bestScore}`;
+    }
+    modalKicker.textContent = `Watch Concluded · ${formatWatchTime()}`;
+    modalTitle.textContent = 'HARBOR LOG CLOSED';
+    modalDesc.textContent = guidedCount > 0
+      ? `You guided ${guidedCount} vessel${guidedCount === 1 ? '' : 's'} safely past the shoals of Cape Kiri before the storm bells tolled.`
+      : 'The midnight fog was thick tonight. Drop a chain of brass buoys and sweep the beam to lead vessels home.';
+    modalGuide.style.display = 'none';
+    modalStats.style.display = 'grid';
+    endGuided.textContent = guidedCount;
+    endScore.textContent = score;
+    endBest.textContent = bestScore;
+    startBtn.textContent = 'Begin New Watch';
+    overlay.classList.remove('hidden');
+  }
+
+  // --- Simulation Step ---
+  function update(dt) {
+    if (!running || paused || gameOver) return;
+
+    elapsed += dt;
+    watchClockMin += dt * 0.9; // ~1 watch minute per second
+
+    if (hornCooldown > 0) {
+      hornCooldown = Math.max(0, hornCooldown - dt);
+      hornCd.style.width = `${(hornCooldown / HORN_COOLDOWN_MAX) * 100}%`;
+      hornBtn.disabled = hornCooldown > 0.05;
+    } else {
+      hornCd.style.width = '0%';
+      hornBtn.disabled = false;
+    }
+
+    // Beam movement
+    if (autoSweep) {
+      beamAngle += dt * (focusedBeam ? 0.52 : 0.42);
+    } else {
+      targetBeamAngle = Math.atan2(mouseY - lighthouse.y, mouseX - lighthouse.x);
+      beamAngle += angleDiff(beamAngle, targetBeamAngle) * Math.min(1, dt * 8.5);
+    }
+
+    // Drift fog & snow
+    fogBanks.forEach(f => {
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      if (f.x < -f.r) { f.x = W + f.r; f.y = Math.random() * H; }
+      if (f.y < -f.r) f.y = H + f.r;
+      if (f.y > H + f.r) f.y = -f.r;
+    });
+
+    snowFlakes.forEach(s => {
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      if (s.x < 0) s.x = W;
+      if (s.y > H) { s.y = 0; s.x = Math.random() * W; }
+    });
+
+    // Update reef illumination
+    reefs.forEach(r => {
+      let lit = isPointInBeam(r.x, r.y);
+      buoys.forEach(b => {
+        const d = dist(r.x, r.y, b.x, b.y);
+        if (d < 150) lit = Math.max(lit, 0.55 * (1 - d / 150));
+      });
+      r.lit += (lit - r.lit) * Math.min(1, dt * 6);
+    });
+
+    // Update buoys
+    buoys.forEach(b => { b.pulse += dt * 2.6; });
+
+    // Spawn pacing
+    spawnTimer -= dt;
+    const maxConcurrent = Math.min(6, 2 + Math.floor(guidedCount / 3));
+    if (spawnTimer <= 0 && ships.length < maxConcurrent) {
+      spawnShip();
+      spawnTimer = Math.max(3.6, 7.6 - guidedCount * 0.22);
+    }
+
+    // Update waves & floating scores
+    for (let i = waves.length - 1; i >= 0; i--) {
+      const w = waves[i];
+      w.r += dt * (w.maxR > 200 ? 290 : 85);
+      w.alpha *= Math.pow(0.28, dt);
+      if (w.r >= w.maxR || w.alpha < 0.02) waves.splice(i, 1);
+    }
+
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const fl = floats[i];
+      fl.y -= dt * 26;
+      fl.life -= dt;
+      if (fl.life <= 0) floats.splice(i, 1);
+    }
+
+    // Update ships
+    for (let i = ships.length - 1; i >= 0; i--) {
+      const s = ships[i];
+      if (s.invuln > 0) s.invuln -= dt;
+      if (s.slowTimer > 0) s.slowTimer -= dt;
+
+      const beamLit = isPointInBeam(s.x, s.y);
+      s.lit += (beamLit - s.lit) * Math.min(1, dt * 6);
+      if (beamLit > 0.25) s.guidedTime += dt;
+
+      const distToHarbor = dist(s.x, s.y, harbor.x, harbor.y);
+
+      // Desired target:
+      // 1. If close to Harbor Pier, steer straight in!
+      // 2. Else look for the best Lantern Buoy within 240px that brings the ship closer to the harbor.
+      // 3. If illuminated by the Fresnel Beam, steer cleanly toward harbor & avoid reefs strongly.
+      let targetX = null, targetY = null;
+      let steerStrength = 0.55;
+
+      if (distToHarbor < 155) {
+        targetX = harbor.x;
+        targetY = harbor.y;
+        steerStrength = 2.0;
+      } else {
+        let bestBuoy = null;
+        let bestProgress = distToHarbor - 24;
+        for (const b of buoys) {
+          const dShip = dist(s.x, s.y, b.x, b.y);
+          const dHarb = dist(b.x, b.y, harbor.x, harbor.y);
+          if (dShip < 250 && dShip > 18 && dHarb < bestProgress) {
+            bestProgress = dHarb;
+            bestBuoy = b;
+          }
+        }
+        if (bestBuoy) {
+          targetX = bestBuoy.x;
+          targetY = bestBuoy.y;
+          steerStrength = 1.55;
+        } else if (beamLit > 0.22) {
+          targetX = harbor.x;
+          targetY = harbor.y;
+          steerStrength = focusedBeam ? 1.45 : 1.05;
+        } else {
+          // Gently wander generally westward toward the coast
+          targetX = harbor.x + 80;
+          targetY = s.y + Math.sin(elapsed * 0.4 + i) * 60;
+          steerStrength = 0.24;
+        }
+      }
+
+      let desiredAngle = Math.atan2(targetY - s.y, targetX - s.x);
+
+      // Reef avoidance (stronger when ship or reef is lit, or when foghorn slowed the ship)
+      s.warn = false;
+      for (const r of reefs) {
+        const d = dist(s.x, s.y, r.x, r.y);
+        const dangerZone = r.r + 58;
+        if (d < dangerZone) {
+          s.warn = true;
+          const away = Math.atan2(s.y - r.y, s.x - r.x);
+          const awareness = Math.max(beamLit, r.lit, s.slowTimer > 0 ? 0.85 : 0.18);
+          const urgency = (1 - d / dangerZone) * (0.7 + awareness * 2.4);
+          desiredAngle += angleDiff(desiredAngle, away) * Math.min(1, urgency);
+          steerStrength = Math.max(steerStrength, 2.2);
+        }
+      }
+
+      // Avoid scraping the lighthouse headland below the harbor
+      if (s.x < W * 0.26 && s.y > H * 0.46) {
+        const awayCoast = Math.atan2(harbor.y - s.y, (W * 0.34) - s.x);
+        desiredAngle += angleDiff(desiredAngle, awayCoast) * 0.65;
+        steerStrength = Math.max(steerStrength, 1.6);
+      }
+
+      s.angle += angleDiff(s.angle, desiredAngle) * Math.min(1, dt * steerStrength);
+      const curSpeed = s.baseSpeed * (s.slowTimer > 0 ? 0.48 : 1.0);
+      s.x += Math.cos(s.angle) * curSpeed * dt;
+      s.y += Math.sin(s.angle) * curSpeed * dt;
+
+      // Wake trail
+      s.wakeTimer += dt;
+      if (s.wakeTimer > 0.14) {
+        s.wakeTimer = 0;
+        s.wake.push({ x: s.x, y: s.y, a: 0.45 });
+        if (s.wake.length > 18) s.wake.shift();
+      }
+      s.wake.forEach(w => { w.a *= Math.pow(0.45, dt); });
+
+      // Check safe arrival at Harbor Pier
+      if (distToHarbor < harbor.r + 6) {
+        guidedCount++;
+        const bonus = s.guidedTime > 1.2 ? 150 : 100;
+        score += bonus;
+        playHarborBell();
+        waves.push({ x: harbor.x, y: harbor.y, r: 10, maxR: 92, alpha: 0.8, color: '124, 212, 166' });
+        floats.push({ x: harbor.x + 26, y: harbor.y - 16, text: `+${bonus} ${s.name}`, color: '#7cd4a6', life: 2.0 });
+        addLog(`${s.name} docked safely at Cape Kiri Pier (+${bonus}).`, 'safe');
+        ships.splice(i, 1);
+        updateHUD();
+        continue;
+      }
+
+      // Check reef collision
+      if (s.invuln <= 0) {
+        let hitReef = null;
+        for (const r of reefs) {
+          if (dist(s.x, s.y, r.x, r.y) < r.r + 7) {
+            hitReef = r;
+            break;
+          }
+        }
+        if (hitReef) {
+          bells--;
+          s.invuln = 2.4;
+          const away = Math.atan2(s.y - hitReef.y, s.x - hitReef.x);
+          s.angle = away;
+          s.x = hitReef.x + Math.cos(away) * (hitReef.r + 14);
+          s.y = hitReef.y + Math.sin(away) * (hitReef.r + 14);
+          playReefScrape();
+          waves.push({ x: s.x, y: s.y, r: 8, maxR: 84, alpha: 0.9, color: '226, 107, 91' });
+          floats.push({ x: s.x, y: s.y - 16, text: `Reef Scrape!`, color: '#e26b5b', life: 1.8 });
+          addLog(`${s.name} scraped ${hitReef.name}!`, 'warn');
+          showToast(`${s.name} scraped ${hitReef.name} — Sound the Foghorn!`);
+          updateHUD();
+          if (bells <= 0) {
+            endWatch();
+            return;
+          }
+        }
+      }
+
+      // Remove if drifted far off-screen
+      if (s.x < -90 || s.x > W + 120 || s.y < -120 || s.y > H + 120) {
+        ships.splice(i, 1);
+      }
+    }
+
+    updateHUD();
+  }
+
+  // --- Rendering ---
+  function drawChartBackground() {
+    // Deep indigo maritime gradient
+    const g = ctx.createRadialGradient(lighthouse.x, lighthouse.y, 40, W * 0.55, H * 0.5, Math.max(W, H) * 0.9);
+    g.addColorStop(0, '#10233a');
+    g.addColorStop(0.55, '#0b1727');
+    g.addColorStop(1, '#060d18');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle vintage nautical chart rhumb lines & grid
+    ctx.save();
+    ctx.strokeStyle = 'rgba(217, 177, 102, 0.055)';
+    ctx.lineWidth = 1;
+    const step = 90;
+    for (let x = step; x < W; x += step) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = step; y < H; y += step) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    // Compass rose in bottom-right corner
+    const cx = W - 86, cy = H - 86, cr = 40;
+    ctx.strokeStyle = 'rgba(217, 177, 102, 0.14)';
+    ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, cr * 0.72, 0, Math.PI * 2); ctx.stroke();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      const len = i % 2 === 0 ? cr + 7 : cr * 0.85;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(217, 177, 102, 0.28)';
+    ctx.font = '10px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('N', cx, cy - cr - 10);
+
+    // Subtle wave glints
+    ctx.fillStyle = 'rgba(180, 210, 238, 0.07)';
+    stars.forEach(st => {
+      const sx = st.x * W;
+      const sy = st.y * H;
+      const w = 10 + 5 * Math.sin(elapsed * 1.4 + st.phase);
+      ctx.fillRect(sx, sy, w, 1.2);
+    });
+    ctx.restore();
+  }
+
+  function drawHeadlandAndHarbor() {
+    ctx.save();
+    // Bathymetric coastal shelf rings
+    ctx.strokeStyle = 'rgba(124, 178, 212, 0.12)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    headlandPoly.forEach((p, idx) => {
+      const ox = p.x + 22;
+      if (idx === 0) ctx.moveTo(ox, p.y);
+      else ctx.lineTo(ox, p.y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Headland landmass
+    ctx.fillStyle = '#141d26';
+    ctx.strokeStyle = 'rgba(217, 177, 102, 0.32)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    headlandPoly.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Harbor Pier glow & breakwater
+    const hg = ctx.createRadialGradient(harbor.x, harbor.y, 4, harbor.x, harbor.y, harbor.r * 1.9);
+    hg.addColorStop(0, 'rgba(124, 212, 166, 0.34)');
+    hg.addColorStop(0.55, 'rgba(247, 214, 136, 0.14)');
+    hg.addColorStop(1, 'rgba(124, 212, 166, 0)');
+    ctx.fillStyle = hg;
+    ctx.beginPath();
+    ctx.arc(harbor.x, harbor.y, harbor.r * 1.9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pier wooden arms
+    ctx.strokeStyle = '#c8a978';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(harbor.x - 26, harbor.y - 14);
+    ctx.lineTo(harbor.x + 12, harbor.y - 14);
+    ctx.moveTo(harbor.x - 26, harbor.y + 14);
+    ctx.lineTo(harbor.x + 12, harbor.y + 14);
+    ctx.stroke();
+
+    // Pulsing harbor entrance lanterns
+    const pulse = 0.72 + 0.28 * Math.sin(elapsed * 3.1);
+    ctx.fillStyle = `rgba(124, 212, 166, ${pulse})`;
+    ctx.beginPath(); ctx.arc(harbor.x + 12, harbor.y - 14, 4.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `rgba(247, 214, 136, ${pulse})`;
+    ctx.beginPath(); ctx.arc(harbor.x + 12, harbor.y + 14, 4.2, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = 'rgba(239, 230, 210, 0.78)';
+    ctx.font = '11px ui-monospace, Consolas, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('HARBOR PIER', harbor.x + 24, harbor.y + 4);
+
+    ctx.restore();
+  }
+
+  function drawReefs() {
+    reefs.forEach(r => {
+      ctx.save();
+      ctx.translate(r.x, r.y);
+
+      // Faint chart contour even in fog, brightens dramatically when lit
+      const vis = 0.22 + r.lit * 0.78;
+      const surfPulse = 1 + 0.05 * Math.sin(elapsed * 2.2 + r.x);
+
+      // Foaming surf ring
+      ctx.strokeStyle = `rgba(176, 216, 238, ${0.12 + r.lit * 0.42})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      r.pts.forEach((p, idx) => {
+        const px = Math.cos(p.a) * (p.dist + 7) * surfPulse;
+        const py = Math.sin(p.a) * (p.dist + 7) * surfPulse;
+        idx === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+      ctx.stroke();
+
+      // Rock mass
+      ctx.fillStyle = `rgba(28, 37, 48, ${vis})`;
+      ctx.strokeStyle = `rgba(226, 175, 110, ${0.15 + r.lit * 0.65})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      r.pts.forEach((p, idx) => {
+        const px = Math.cos(p.a) * p.dist;
+        const py = Math.sin(p.a) * p.dist;
+        idx === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle shoal label when illuminated
+      if (r.lit > 0.25) {
+        ctx.fillStyle = `rgba(239, 230, 210, ${r.lit * 0.72})`;
+        ctx.font = '10px ui-monospace, Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(r.name, 0, r.r + 18);
+      }
+
+      ctx.restore();
+    });
+  }
+
+  function drawBuoys() {
+    // Draw subtle guidance sightlines between buoys & harbor
+    if (buoys.length > 0) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(124, 212, 166, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 6]);
+      buoys.forEach(b => {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 120, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    buoys.forEach(b => {
+      const glowR = 34 + Math.sin(b.pulse) * 6;
+      const g = ctx.createRadialGradient(b.x, b.y, 2, b.x, b.y, glowR);
+      g.addColorStop(0, 'rgba(247, 214, 136, 0.52)');
+      g.addColorStop(0.5, 'rgba(124, 212, 166, 0.18)');
+      g.addColorStop(1, 'rgba(124, 212, 166, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, glowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Brass buoy ring + lantern core
+      ctx.strokeStyle = '#d9b166';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 7.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fff1c1';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function drawShips() {
+    ships.forEach(s => {
+      // Wake trail
+      for (let i = 1; i < s.wake.length; i++) {
+        const p0 = s.wake[i - 1], p1 = s.wake[i];
+        ctx.strokeStyle = `rgba(195, 224, 245, ${p1.a * 0.45})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+      }
+
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.angle);
+
+      // Ship lantern halo
+      const haloColor = s.warn
+        ? 'rgba(226, 107, 91, 0.45)'
+        : s.lit > 0.25
+          ? 'rgba(247, 214, 136, 0.42)'
+          : 'rgba(239, 230, 210, 0.22)';
+      const hg = ctx.createRadialGradient(0, 0, 2, 0, 0, 26);
+      hg.addColorStop(0, haloColor);
+      hg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hull silhouette
+      ctx.fillStyle = s.lit > 0.25 ? '#f5ead4' : '#aebbc9';
+      ctx.strokeStyle = '#09111d';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(13, 0);
+      ctx.quadraticCurveTo(4, 6.2, -10, 5);
+      ctx.lineTo(-12, 0);
+      ctx.lineTo(-10, -5);
+      ctx.quadraticCurveTo(4, -6.2, 13, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Masthead lamp
+      ctx.fillStyle = s.warn ? '#ff7c6b' : '#ffe394';
+      ctx.beginPath();
+      ctx.arc(2, 0, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // Ship name tag when lit or warned
+      if (s.lit > 0.18 || s.warn || s.slowTimer > 0) {
+        ctx.fillStyle = s.warn ? '#ff9d90' : 'rgba(239, 230, 210, 0.85)';
+        ctx.font = '10px ui-monospace, Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(s.name, s.x, s.y - 16);
+      }
+    });
+  }
+
+  function drawFogAndBeam() {
+    // Soft drifting fog banks
+    ctx.save();
+    fogBanks.forEach(f => {
+      const lit = isPointInBeam(f.x, f.y);
+      const a = f.alpha * (1 - lit * 0.55);
+      const g = ctx.createRadialGradient(f.x, f.y, 10, f.x, f.y, f.r);
+      g.addColorStop(0, `rgba(175, 198, 218, ${a})`);
+      g.addColorStop(1, 'rgba(175, 198, 218, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Volumetric Fresnel Light Beam (additive screen blend)
+    ctx.globalCompositeOperation = 'screen';
+    const range = beamRange();
+    const half = beamHalfAngle();
+    const bg = ctx.createRadialGradient(lighthouse.x, lighthouse.y, 8, lighthouse.x, lighthouse.y, range);
+    bg.addColorStop(0, 'rgba(255, 224, 146, 0.52)');
+    bg.addColorStop(0.32, 'rgba(247, 206, 122, 0.24)');
+    bg.addColorStop(0.75, 'rgba(232, 186, 98, 0.08)');
+    bg.addColorStop(1, 'rgba(232, 186, 98, 0)');
+
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.moveTo(lighthouse.x, lighthouse.y);
+    ctx.arc(lighthouse.x, lighthouse.y, range, beamAngle - half, beamAngle + half);
+    ctx.closePath();
+    ctx.fill();
+
+    // Inner bright core ray
+    const cg = ctx.createRadialGradient(lighthouse.x, lighthouse.y, 4, lighthouse.x, lighthouse.y, range * 0.72);
+    cg.addColorStop(0, 'rgba(255, 245, 206, 0.55)');
+    cg.addColorStop(0.5, 'rgba(255, 224, 146, 0.14)');
+    cg.addColorStop(1, 'rgba(255, 224, 146, 0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.moveTo(lighthouse.x, lighthouse.y);
+    ctx.arc(lighthouse.x, lighthouse.y, range * 0.72, beamAngle - half * 0.42, beamAngle + half * 0.42);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Lighthouse tower icon on top
+    ctx.save();
+    ctx.translate(lighthouse.x, lighthouse.y);
+    ctx.fillStyle = '#202b36';
+    ctx.strokeStyle = '#d9b166';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fff0b8';
+    ctx.shadowColor = '#f7d688';
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = 'rgba(239, 230, 210, 0.8)';
+    ctx.font = '10px ui-monospace, Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('CAPE KIRI LIGHT', 0, 28);
+    ctx.restore();
+  }
+
+  function drawEffects() {
+    // Acoustic & splash rings
+    waves.forEach(w => {
+      ctx.strokeStyle = `rgba(${w.color}, ${w.alpha})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+
+    // Drifting snow / sea spray
+    ctx.fillStyle = 'rgba(225, 236, 248, 0.45)';
+    snowFlakes.forEach(s => {
+      ctx.globalAlpha = s.a;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // Floating score / status callouts
+    floats.forEach(fl => {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, fl.life);
+      ctx.fillStyle = fl.color;
+      ctx.font = 'bold 12px ui-monospace, Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(fl.text, fl.x, fl.y);
+      ctx.restore();
+    });
+  }
+
+  function render() {
+    drawChartBackground();
+    drawHeadlandAndHarbor();
+    drawReefs();
+    drawBuoys();
+    drawShips();
+    drawFogAndBeam();
+    drawEffects();
+  }
+
+  // --- Loop ---
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    if (!running) {
+      // Gentle idle rotation on title screen
+      beamAngle += dt * 0.32;
+      elapsed += dt;
+    } else {
+      update(dt);
+    }
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // --- Input & Controls ---
+  canvas.addEventListener('mousemove', e => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+  });
+
+  canvas.addEventListener('click', e => {
+    toggleBuoyAt(e.clientX, e.clientY);
+  });
+
+  canvas.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    if (!t) return;
+    mouseX = t.clientX;
+    mouseY = t.clientY;
+    toggleBuoyAt(t.clientX, t.clientY);
+  }, { passive: true });
+
+  canvas.addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    if (!t) return;
+    mouseX = t.clientX;
+    mouseY = t.clientY;
+  }, { passive: true });
+
+  startBtn.addEventListener('click', startWatch);
+  hornBtn.addEventListener('click', triggerFoghorn);
+
+  sweepBtn.addEventListener('click', () => {
+    autoSweep = !autoSweep;
+    sweepBtn.textContent = autoSweep ? 'Sweep: Auto' : 'Sweep: Manual';
+    sweepBtn.classList.toggle('active', autoSweep);
+  });
+
+  beamBtn.addEventListener('click', () => {
+    focusedBeam = !focusedBeam;
+    beamBtn.textContent = focusedBeam ? 'Beam: Focused' : 'Beam: Wide';
+    beamBtn.classList.toggle('active', focusedBeam);
+  });
+
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? 'Sound: On' : 'Sound: Off';
+    if (surfGain) surfGain.gain.value = soundOn ? 0.045 : 0;
+  });
+
+  logBtn.addEventListener('click', () => {
+    const open = logbookEl.classList.toggle('open');
+    logBtn.classList.toggle('active', open);
+  });
+
+  pauseBtn.addEventListener('click', () => {
+    if (!running) return;
+    paused = !paused;
+    pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+    pauseBtn.classList.toggle('active', paused);
+  });
+
+  saveBtn.addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = `kiri-light-chart-${Date.now()}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+    showToast('Saved Cape Kiri Nautical Chart PNG');
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); triggerFoghorn(); }
+    if (e.key === 'r' || e.key === 'R') sweepBtn.click();
+    if (e.key === 'b' || e.key === 'B') beamBtn.click();
+    if (e.key === 'm' || e.key === 'M') soundBtn.click();
+    if (e.key === 'l' || e.key === 'L') logBtn.click();
+    if (e.key === 'p' || e.key === 'P') pauseBtn.click();
+  });
+
+  window.addEventListener('resize', buildMap);
+
+  buildMap();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
