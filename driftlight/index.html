@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Driftlight — Nocturnal Lantern Stream</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1524'/%3E%3Crect x='8' y='8' width='16' height='16' rx='3' fill='%23ffd78a' stroke='%23b87028' stroke-width='2'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #080c14;
+    --panel: rgba(12, 17, 27, 0.84);
+    --border: rgba(235, 198, 134, 0.22);
+    --ink: #efe6d5;
+    --muted: #98a3b8;
+    --gold: #f0be6b;
+    --gold-soft: rgba(240, 190, 107, 0.16);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Georgia", "Times New Roman", serif;
+  }
+  canvas#stream {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: crosshair;
+  }
+
+  /* Top header */
+  .hud-top {
+    position: fixed; top: 14px; left: 16px; right: 16px;
+    display: flex; align-items: flex-start; justify-content: space-between;
+    pointer-events: none; z-index: 10; gap: 12px;
+  }
+  .title-card {
+    pointer-events: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+  }
+  .title-row { display: flex; align-items: baseline; gap: 10px; }
+  .title-card h1 {
+    font-size: 18px; letter-spacing: 0.12em; font-weight: normal;
+    color: var(--gold); text-transform: uppercase;
+  }
+  .title-card .sub {
+    font-size: 11px; color: var(--muted); letter-spacing: 0.08em;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .title-card .hint {
+    margin-top: 4px; font-size: 11.5px; color: rgba(239, 230, 213, 0.72);
+    font-style: italic;
+  }
+
+  .top-actions {
+    pointer-events: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .pill {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 11.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: border-color 0.15s, background 0.15s, color 0.15s, transform 0.1s;
+  }
+  .pill:hover { border-color: rgba(240, 190, 107, 0.55); background: rgba(24, 31, 46, 0.92); }
+  .pill:active { transform: translateY(1px); }
+  .pill.active {
+    background: var(--gold-soft);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .pill.back-link { text-decoration: none; color: var(--muted); }
+  .pill.back-link:hover { color: var(--ink); }
+
+  /* Bottom workbench dock */
+  .dock {
+    position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+    max-width: calc(100vw - 24px);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 7px 11px;
+    display: flex; align-items: center; gap: 9px; flex-wrap: nowrap; justify-content: center;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 12px 36px rgba(0,0,0,0.55);
+    z-index: 10;
+  }
+  .group {
+    display: flex; align-items: center; gap: 4px;
+  }
+  .group-label {
+    font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--muted); margin-right: 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .sep {
+    width: 1px; height: 20px; background: rgba(235, 198, 134, 0.16);
+  }
+  .btn {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--ink);
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 10.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    cursor: pointer;
+    transition: all 0.14s;
+    display: inline-flex; align-items: center; gap: 4px;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: rgba(240, 190, 107, 0.48); background: rgba(255,255,255,0.07); }
+  .btn.active {
+    background: var(--gold-soft);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .swatch {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.28);
+    cursor: pointer; padding: 0;
+    transition: transform 0.14s, box-shadow 0.14s, border-color 0.14s;
+  }
+  .swatch:hover { transform: scale(1.12); }
+  .swatch.active {
+    border-color: #fff;
+    transform: scale(1.16);
+    box-shadow: 0 0 10px currentColor;
+  }
+  .stat-badge {
+    font-size: 10.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--muted);
+    padding: 0 4px;
+    white-space: nowrap;
+  }
+  .stat-badge b { color: var(--gold); font-weight: normal; }
+
+  /* Toast */
+  .toast {
+    position: fixed; top: 76px; left: 50%; transform: translateX(-50%) translateY(-6px);
+    background: rgba(12, 17, 27, 0.92);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+    z-index: 20;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 1120px) {
+    .sep { display: none; }
+    .dock { flex-wrap: wrap; gap: 7px; padding: 7px 10px; }
+    .title-card .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stream"></canvas>
+
+<div class="hud-top">
+  <div class="title-card">
+    <div class="title-row">
+      <h1>Driftlight</h1>
+      <span class="sub">CAPE KIRI CANAL · 03:18</span>
+    </div>
+    <div class="hint" id="modeHint">Click the dark water to set a glowing paper lantern afloat.</div>
+  </div>
+  <div class="top-actions">
+    <a class="pill back-link" href="../index.html">← Night Desk</a>
+    <button class="pill" id="btnFleet" title="Release a drifting fleet of 6 lanterns">✦ Release Fleet</button>
+    <button class="pill" id="btnWeather" title="Cycle night atmosphere">Sky: Firefly Mist</button>
+    <button class="pill" id="btnAudio" title="Toggle procedural brook & koto chimes">♪ Sound: Off</button>
+    <button class="pill" id="btnClear" title="Clear lanterns and stones">Clear</button>
+    <button class="pill" id="btnSave" title="Save postcard PNG">Save PNG</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="dock">
+  <div class="group" id="toolGroup">
+    <span class="group-label">Tool</span>
+    <button class="btn active" data-tool="lantern">Lantern</button>
+    <button class="btn" data-tool="stone">Basalt Stone</button>
+    <button class="btn" data-tool="stir">Stir Water</button>
+    <button class="btn" data-tool="reeds">Bank Reeds</button>
+  </div>
+  <div class="sep"></div>
+  <div class="group" id="shapeGroup">
+    <span class="group-label">Craft</span>
+    <button class="btn active" data-shape="washi">Washi Cube</button>
+    <button class="btn" data-shape="lotus">Lotus</button>
+    <button class="btn" data-shape="boat">Paper Boat</button>
+    <button class="btn" data-shape="star">Star Barge</button>
+  </div>
+  <div class="sep"></div>
+  <div class="group" id="colorGroup">
+    <span class="group-label">Glow</span>
+    <button class="swatch active" data-color="amber" style="background:#ffbe5c;color:#ffbe5c" title="Warm Amber"></button>
+    <button class="swatch" data-color="persimmon" style="background:#ff7b54;color:#ff7b54" title="Persimmon"></button>
+    <button class="swatch" data-color="cream" style="background:#fff0c9;color:#fff0c9" title="Moon Cream"></button>
+    <button class="swatch" data-color="cyan" style="background:#6ee7e0;color:#6ee7e0" title="Sea Sparkle"></button>
+    <button class="swatch" data-color="plum" style="background:#e595d0;color:#e595d0" title="Wisteria Plum"></button>
+  </div>
+  <div class="sep"></div>
+  <div class="group">
+    <span class="group-label">Current</span>
+    <button class="btn" id="btnFlow">Gentle</button>
+  </div>
+  <div class="sep"></div>
+  <div class="stat-badge">Afloat <b id="countLanterns">0</b> · Passed <b id="countPassed">0</b></div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('stream');
+  const ctx = canvas.getContext('2d');
+
+  // --- State ---
+  let W = 1280, H = 720, DPR = Math.min(window.devicePixelRatio || 1, 2);
+  let tool = 'lantern';
+  let shape = 'washi';
+  let colorKey = 'amber';
+  let weatherIdx = 0; // 0: Firefly Mist, 1: Light Snow, 2: Clear Starlight
+  const WEATHERS = ['Firefly Mist', 'Light Snow', 'Clear Starlight'];
+  let flowIdx = 1; // 0: Still, 1: Gentle, 2: Brisk
+  const FLOWS = [
+    { name: 'Still', speed: 16 },
+    { name: 'Gentle', speed: 34 },
+    { name: 'Brisk', speed: 58 }
+  ];
+
+  const PALETTES = {
+    amber:     { paper: '#ffd78a', core: '#fff5d6', glow: [255, 186, 84],  rim: '#b87028' },
+    persimmon: { paper: '#ff9d73', core: '#ffe5cc', glow: [255, 118, 72],  rim: '#a63e24' },
+    cream:     { paper: '#fff3d6', core: '#ffffff', glow: [248, 232, 184], rim: '#b8a27c' },
+    cyan:      { paper: '#9df5ee', core: '#e6fffc', glow: [96, 232, 224],  rim: '#2d8b8c' },
+    plum:      { paper: '#f2b8e2', core: '#fff0fb', glow: [228, 136, 206], rim: '#8f477e' }
+  };
+  const COLOR_KEYS = Object.keys(PALETTES);
+  const SHAPES = ['washi', 'lotus', 'boat', 'star'];
+  const GLYPHS = ['灯', '月', '潮', '星', '風', '霧', '蛾', '舟'];
+
+  const HINTS = {
+    lantern: 'Click or drag on the dark water to set a glowing paper lantern afloat.',
+    stone: 'Click in the stream to place a smooth basalt stone that splits the current. Right-click to remove.',
+    stir: 'Drag across the water to swirl eddies, ripples, and guide drifting lanterns.',
+    reeds: 'Click near the top or bottom banks to plant swaying reeds and glowing fireflies.'
+  };
+
+  let lanterns = [];
+  let stones = [];
+  let ripples = [];
+  let vortices = [];
+  let reeds = [];
+  let fireflies = [];
+  let snowflakes = [];
+  let leaves = [];
+  let stars = [];
+  let streamLines = [];
+  let passedCount = 0;
+  let time = 0;
+  let bridgeX = 0.72; // fraction of width
+
+  // Pointer tracking
+  let isDown = false;
+  let pointer = { x: 0, y: 0, px: 0, py: 0, downX: 0, downY: 0 };
+
+  // --- Procedural WebAudio ---
+  let audioCtx = null;
+  let audioEnabled = false;
+  let brookGain = null;
+  const SCALE_HZ = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99]; // C major / Yo pentatonic
+
+  function initAudio() {
+    if (audioCtx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+
+    // Soft bubbling brook noise
+    const bufSize = audioCtx.sampleRate * 3;
+    const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < bufSize; i++) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.04 * white) / 1.04;
+      data[i] = last * 2.2;
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buf;
+    noise.loop = true;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 540;
+    filter.Q.value = 0.9;
+
+    brookGain = audioCtx.createGain();
+    brookGain.gain.value = 0.0;
+
+    noise.connect(filter);
+    filter.connect(brookGain);
+    brookGain.connect(audioCtx.destination);
+    noise.start();
+  }
+
+  function setAudio(on) {
+    if (on) {
+      initAudio();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      if (brookGain && audioCtx) {
+        brookGain.gain.cancelScheduledValues(audioCtx.currentTime);
+        brookGain.gain.linearRampToValueAtTime(0.065, audioCtx.currentTime + 0.8);
+      }
+      audioEnabled = true;
+    } else {
+      if (brookGain && audioCtx) {
+        brookGain.gain.cancelScheduledValues(audioCtx.currentTime);
+        brookGain.gain.linearRampToValueAtTime(0.0, audioCtx.currentTime + 0.4);
+      }
+      audioEnabled = false;
+    }
+    document.getElementById('btnAudio').textContent = audioEnabled ? '♪ Sound: On' : '♪ Sound: Off';
+    document.getElementById('btnAudio').classList.toggle('active', audioEnabled);
+  }
+
+  function playKotoPluck(freqIdx, vol = 0.08) {
+    if (!audioEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const freq = SCALE_HZ[((freqIdx % SCALE_HZ.length) + SCALE_HZ.length) % SCALE_HZ.length];
+
+    const osc = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const filt = audioCtx.createBiquadFilter();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(freq * 2.002, now);
+
+    filt.type = 'lowpass';
+    filt.frequency.setValueAtTime(freq * 4.5, now);
+    filt.frequency.exponentialRampToValueAtTime(freq * 1.1, now + 1.8);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+
+    osc.connect(filt);
+    osc2.connect(filt);
+    filt.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + 2.5);
+    osc2.stop(now + 2.5);
+  }
+
+  function playWaterDrop(pitch = 620, vol = 0.045) {
+    if (!audioEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(pitch * 0.72, now);
+    osc.frequency.exponentialRampToValueAtTime(pitch * 1.42, now + 0.09);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+
+  // --- Geometry helpers ---
+  function bankTopY(x) {
+    const t = x / W;
+    return H * 0.13 + Math.sin(t * 4.2 + 0.5) * H * 0.032 + Math.cos(t * 8.1) * H * 0.012;
+  }
+  function bankBotY(x) {
+    const t = x / W;
+    return H * 0.87 + Math.sin(t * 3.8 + 2.1) * H * 0.032 + Math.cos(t * 7.4 + 1.0) * H * 0.012;
+  }
+  function inWater(x, y, pad = 12) {
+    return y > bankTopY(x) + pad && y < bankBotY(x) - pad;
+  }
+
+  // --- Flow Field ---
+  function sampleFlow(x, y) {
+    const baseSpeed = FLOWS[flowIdx].speed;
+    const topY = bankTopY(x);
+    const botY = bankBotY(x);
+    const midY = (topY + botY) * 0.5;
+    const halfH = Math.max(40, (botY - topY) * 0.5);
+    const normY = (y - midY) / halfH; // -1 to 1
+
+    // Faster in center, slower near mossy banks
+    const profile = Math.max(0.35, 1 - 0.52 * normY * normY);
+    let vx = baseSpeed * profile;
+    // Gentle meander matching bank slope
+    const slopeTop = (bankTopY(x + 8) - bankTopY(x - 8)) / 16;
+    const slopeBot = (bankBotY(x + 8) - bankBotY(x - 8)) / 16;
+    const meanSlope = slopeTop * (0.5 - 0.5 * normY) + slopeBot * (0.5 + 0.5 * normY);
+    let vy = vx * meanSlope + Math.sin(x * 0.006 + time * 0.4) * 5;
+
+    // Soft bank repulsion
+    if (y < topY + 34) vy += (topY + 34 - y) * 1.4;
+    if (y > botY - 34) vy -= (y - (botY - 34)) * 1.4;
+
+    // Obstacle deflection around basalt stones (smooth potential-like detour)
+    for (let i = 0; i < stones.length; i++) {
+      const s = stones[i];
+      const dx = x - s.x;
+      const dy = y - s.y;
+      const d2 = dx * dx + dy * dy;
+      const infl = s.r * 3.3;
+      if (d2 < infl * infl && d2 > 1) {
+        const d = Math.sqrt(d2);
+        const f = Math.pow(1 - d / infl, 2);
+        // Push radially out + split vertically around stone
+        const nx = dx / d;
+        const ny = dy / d;
+        vx += nx * f * baseSpeed * 1.35;
+        vy += ny * f * baseSpeed * 1.95;
+        // Slight tangential slip so nothing stalls upstream
+        const side = dy >= 0 ? 1 : -1;
+        vy += side * f * baseSpeed * 0.65;
+      }
+    }
+
+    // User-stirred vortices
+    for (let i = 0; i < vortices.length; i++) {
+      const v = vortices[i];
+      const dx = x - v.x;
+      const dy = y - v.y;
+      const d2 = dx * dx + dy * dy;
+      const r2 = v.r * v.r;
+      if (d2 < r2) {
+        const f = (1 - Math.sqrt(d2) / v.r) * (v.life / v.maxLife);
+        vx += v.vx * f * 1.6;
+        vy += v.vy * f * 1.6;
+      }
+    }
+
+    return { vx, vy };
+  }
+
+  // --- Spawners ---
+  function addRipple(x, y, maxR = 46, color = 'rgba(180,218,240,0.28)', speed = 28) {
+    ripples.push({ x, y, r: 4, maxR, color, speed, alpha: 1 });
+    if (ripples.length > 90) ripples.shift();
+  }
+
+  function spawnLantern(x, y, opts = {}) {
+    const sh = opts.shape || shape;
+    const ck = opts.colorKey || colorKey;
+    const clampedY = Math.max(bankTopY(x) + 20, Math.min(bankBotY(x) - 20, y));
+    const l = {
+      x, y: clampedY,
+      vx: opts.vx || 0,
+      vy: opts.vy || 0,
+      shape: sh,
+      colorKey: ck,
+      size: 13 + Math.random() * 4.5,
+      angle: (Math.random() - 0.5) * 0.35,
+      spin: (Math.random() - 0.5) * 0.18,
+      flickerPhase: Math.random() * Math.PI * 2,
+      glyph: GLYPHS[Math.floor(Math.random() * GLYPHS.length)],
+      age: 0,
+      wakeTimer: 0,
+      passedBridge: x > W * bridgeX,
+      chimeCooldown: 0
+    };
+    lanterns.push(l);
+    if (lanterns.length > 48) lanterns.shift();
+    const pal = PALETTES[ck];
+    addRipple(x, clampedY, 54, `rgba(${pal.glow[0]},${pal.glow[1]},${pal.glow[2]},0.36)`, 32);
+    playWaterDrop(520 + Math.random() * 180, 0.04);
+    playKotoPluck(COLOR_KEYS.indexOf(ck) + Math.floor(Math.random() * 3), 0.065);
+    updateStats();
+  }
+
+  function spawnStone(x, y) {
+    const r = 18 + Math.random() * 13;
+    const pts = [];
+    const n = 9;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const rad = r * (0.82 + Math.sin(i * 2.7 + x * 0.1) * 0.14 + Math.random() * 0.08);
+      pts.push({ x: Math.cos(a) * rad, y: Math.sin(a) * rad * 0.78 });
+    }
+    stones.push({ x, y, r, pts, mossAngle: Math.random() * Math.PI * 2 });
+    if (stones.length > 18) stones.shift();
+    addRipple(x, y, r * 2.5, 'rgba(170,210,235,0.34)', 36);
+    playWaterDrop(310 + Math.random() * 60, 0.06);
+  }
+
+  function spawnReeds(x, y) {
+    const topD = Math.abs(y - bankTopY(x));
+    const botD = Math.abs(y - bankBotY(x));
+    const isTop = topD < botD;
+    const baseY = isTop ? bankTopY(x) + 4 : bankBotY(x) - 4;
+    const count = 4 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < count; i++) {
+      reeds.push({
+        x: x + (Math.random() - 0.5) * 34,
+        y: baseY + (Math.random() - 0.5) * 10,
+        isTop,
+        len: 28 + Math.random() * 34,
+        lean: (Math.random() - 0.5) * 0.5 + 0.2,
+        phase: Math.random() * Math.PI * 2,
+        hasCattail: Math.random() < 0.35
+      });
+    }
+    if (reeds.length > 120) reeds.splice(0, reeds.length - 120);
+    // Also summon a firefly near the reeds
+    fireflies.push({
+      x: x + (Math.random() - 0.5) * 40,
+      y: baseY + (isTop ? 24 : -24),
+      vx: (Math.random() - 0.5) * 12,
+      vy: (Math.random() - 0.5) * 12,
+      phase: Math.random() * Math.PI * 2,
+      size: 1.8 + Math.random() * 1.4
+    });
+    playWaterDrop(740 + Math.random() * 140, 0.025);
+  }
+
+  function releaseFleet() {
+    for (let i = 0; i < 6; i++) {
+      const fx = W * (0.04 + i * 0.032) + Math.random() * 18;
+      const topY = bankTopY(fx) + 40;
+      const botY = bankBotY(fx) - 40;
+      const fy = topY + ((i + 0.5) / 6) * (botY - topY) + (Math.random() - 0.5) * 26;
+      const sh = SHAPES[i % SHAPES.length];
+      const ck = COLOR_KEYS[i % COLOR_KEYS.length];
+      spawnLantern(fx, fy, { shape: sh, colorKey: ck, vx: 12 });
+    }
+    showToast('Released a lantern fleet onto Cape Kiri Canal');
+  }
+
+  // --- Initial Scene Seeding ---
+  function seedScene() {
+    stones = [];
+    lanterns = [];
+    reeds = [];
+    fireflies = [];
+    snowflakes = [];
+    leaves = [];
+    stars = [];
+    streamLines = [];
+
+    // Reflected stars in the dark water
+    for (let i = 0; i < 65; i++) {
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 0.6 + Math.random() * 1.1,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    // Stream current shimmer filaments
+    for (let i = 0; i < 95; i++) {
+      const sx = Math.random() * W;
+      const ty = bankTopY(sx) + 14;
+      const by = bankBotY(sx) - 14;
+      streamLines.push({
+        x: sx,
+        y: ty + Math.random() * (by - ty),
+        len: 26 + Math.random() * 55,
+        alpha: 0.04 + Math.random() * 0.08,
+        speedMul: 0.8 + Math.random() * 0.45
+      });
+    }
+
+    // A few smooth basalt stones for natural eddies
+    spawnStone(W * 0.34, H * 0.44);
+    spawnStone(W * 0.54, H * 0.61);
+    spawnStone(W * 0.21, H * 0.67);
+
+    // Bank reeds along top and bottom
+    [0.09, 0.24, 0.45, 0.62, 0.85, 0.94].forEach(frac => {
+      spawnReeds(W * frac, bankTopY(W * frac));
+    });
+    [0.14, 0.33, 0.52, 0.78, 0.90].forEach(frac => {
+      spawnReeds(W * frac, bankBotY(W * frac));
+    });
+
+    // Fireflies
+    for (let i = 0; i < 24; i++) {
+      fireflies.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 14,
+        vy: (Math.random() - 0.5) * 14,
+        phase: Math.random() * Math.PI * 2,
+        size: 1.6 + Math.random() * 1.6
+      });
+    }
+
+    // Snowflakes
+    for (let i = 0; i < 75; i++) {
+      snowflakes.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 1.0 + Math.random() * 1.8,
+        vx: 10 + Math.random() * 14,
+        vy: 18 + Math.random() * 24,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    // Drifting autumn/cedar leaves
+    for (let i = 0; i < 12; i++) {
+      const lx = Math.random() * W;
+      leaves.push({
+        x: lx,
+        y: bankTopY(lx) + 30 + Math.random() * (bankBotY(lx) - bankTopY(lx) - 60),
+        angle: Math.random() * Math.PI * 2,
+        size: 4 + Math.random() * 3.5,
+        hue: Math.random() < 0.5 ? '#6d4034' : '#4a5c46'
+      });
+    }
+
+    // Starter lanterns already drifting peacefully
+    spawnLantern(W * 0.14, H * 0.48, { shape: 'washi', colorKey: 'amber' });
+    spawnLantern(W * 0.26, H * 0.36, { shape: 'lotus', colorKey: 'persimmon' });
+    spawnLantern(W * 0.42, H * 0.56, { shape: 'boat',  colorKey: 'cream' });
+    spawnLantern(W * 0.60, H * 0.42, { shape: 'star',  colorKey: 'cyan' });
+    spawnLantern(W * 0.81, H * 0.52, { shape: 'washi', colorKey: 'amber' });
+  }
+
+  // --- Resize ---
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', () => {
+    const oldW = W, oldH = H;
+    resize();
+    if (oldW > 0 && oldH > 0) {
+      const sx = W / oldW, sy = H / oldH;
+      stones.forEach(s => { s.x *= sx; s.y *= sy; });
+      lanterns.forEach(l => { l.x *= sx; l.y *= sy; });
+      reeds.forEach(r => { r.x *= sx; r.y = r.isTop ? bankTopY(r.x) + 4 : bankBotY(r.x) - 4; });
+    }
+  });
+
+  // --- UI Helpers ---
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function updateStats() {
+    document.getElementById('countLanterns').textContent = lanterns.length;
+    document.getElementById('countPassed').textContent = passedCount;
+  }
+
+  // Wire controls
+  document.querySelectorAll('#toolGroup .btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      tool = btn.dataset.tool;
+      document.querySelectorAll('#toolGroup .btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.getElementById('modeHint').textContent = HINTS[tool];
+    });
+  });
+
+  document.querySelectorAll('#shapeGroup .btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      shape = btn.dataset.shape;
+      document.querySelectorAll('#shapeGroup .btn').forEach(b => b.classList.toggle('active', b === btn));
+      if (tool !== 'lantern') {
+        tool = 'lantern';
+        document.querySelectorAll('#toolGroup .btn').forEach(b => b.classList.toggle('active', b.dataset.tool === 'lantern'));
+        document.getElementById('modeHint').textContent = HINTS.lantern;
+      }
+    });
+  });
+
+  document.querySelectorAll('#colorGroup .swatch').forEach(btn => {
+    btn.addEventListener('click', () => {
+      colorKey = btn.dataset.color;
+      document.querySelectorAll('#colorGroup .swatch').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  document.getElementById('btnFlow').addEventListener('click', () => {
+    flowIdx = (flowIdx + 1) % FLOWS.length;
+    document.getElementById('btnFlow').textContent = FLOWS[flowIdx].name;
+  });
+
+  document.getElementById('btnWeather').addEventListener('click', () => {
+    weatherIdx = (weatherIdx + 1) % WEATHERS.length;
+    document.getElementById('btnWeather').textContent = 'Sky: ' + WEATHERS[weatherIdx];
+  });
+
+  document.getElementById('btnAudio').addEventListener('click', () => setAudio(!audioEnabled));
+  document.getElementById('btnFleet').addEventListener('click', releaseFleet);
+
+  document.getElementById('btnClear').addEventListener('click', () => {
+    lanterns = [];
+    stones = [];
+    ripples = [];
+    vortices = [];
+    updateStats();
+    showToast('Cleared stream lanterns and stones');
+  });
+
+  document.getElementById('btnSave').addEventListener('click', () => {
+    const link = document.createElement('a');
+    link.download = `driftlight-cape-kiri-${Date.now()}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('Saved Driftlight postcard PNG');
+  });
+
+  // Pointer interaction on canvas
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  canvas.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    const p = getPos(e);
+    // Remove nearest stone within 36px
+    let best = -1, bestD = 38;
+    stones.forEach((s, i) => {
+      const d = Math.hypot(s.x - p.x, s.y - p.y);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    if (best >= 0) {
+      addRipple(stones[best].x, stones[best].y, 44, 'rgba(170,210,235,0.32)', 34);
+      stones.splice(best, 1);
+      playWaterDrop(440, 0.04);
+      showToast('Removed basalt stone');
+    }
+  });
+
+  canvas.addEventListener('pointerdown', e => {
+    if (e.button === 2) return;
+    const p = getPos(e);
+    isDown = true;
+    pointer.x = pointer.px = pointer.downX = p.x;
+    pointer.y = pointer.py = pointer.downY = p.y;
+
+    if (tool === 'stone') {
+      if (inWater(p.x, p.y, 14)) {
+        spawnStone(p.x, p.y);
+      } else {
+        showToast('Place basalt stones inside the dark stream');
+      }
+    } else if (tool === 'reeds') {
+      spawnReeds(p.x, p.y);
+    } else if (tool === 'stir') {
+      addRipple(p.x, p.y, 38, 'rgba(170,220,245,0.28)', 38);
+      playWaterDrop(680 + Math.random() * 140, 0.025);
+    }
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    const p = getPos(e);
+    pointer.px = pointer.x;
+    pointer.py = pointer.y;
+    pointer.x = p.x;
+    pointer.y = p.y;
+
+    if (!isDown) return;
+    if (tool === 'stir') {
+      const dvx = (pointer.x - pointer.px) * 4.5;
+      const dvy = (pointer.y - pointer.py) * 4.5;
+      if (Math.hypot(dvx, dvy) > 4) {
+        vortices.push({
+          x: p.x, y: p.y,
+          vx: Math.max(-140, Math.min(140, dvx)),
+          vy: Math.max(-140, Math.min(140, dvy)),
+          r: 86, life: 1.6, maxLife: 1.6
+        });
+        if (vortices.length > 26) vortices.shift();
+        if (Math.random() < 0.35) addRipple(p.x, p.y, 34, 'rgba(170,220,245,0.22)', 32);
+      }
+    }
+  });
+
+  window.addEventListener('pointerup', e => {
+    if (!isDown) return;
+    isDown = false;
+    if (tool === 'lantern' && e.target === canvas) {
+      const p = getPos(e);
+      const dx = p.x - pointer.downX;
+      const dy = p.y - pointer.downY;
+      const pushX = Math.max(-65, Math.min(65, dx * 0.45));
+      const pushY = Math.max(-65, Math.min(65, dy * 0.45));
+      spawnLantern(pointer.downX, pointer.downY, { vx: pushX, vy: pushY });
+    }
+  });
+
+  // --- Update Loop ---
+  function update(dt) {
+    time += dt;
+
+    // Update vortices
+    for (let i = vortices.length - 1; i >= 0; i--) {
+      vortices[i].life -= dt;
+      if (vortices[i].life <= 0) vortices.splice(i, 1);
+    }
+
+    // Update ripples
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const r = ripples[i];
+      r.r += r.speed * dt;
+      r.alpha = Math.max(0, 1 - r.r / r.maxR);
+      if (r.r >= r.maxR) ripples.splice(i, 1);
+    }
+
+    // Update stream filaments
+    const baseSpd = Math.max(12, FLOWS[flowIdx].speed);
+    for (let i = 0; i < streamLines.length; i++) {
+      const sl = streamLines[i];
+      const f = sampleFlow(sl.x, sl.y);
+      sl.x += f.vx * sl.speedMul * dt;
+      sl.y += f.vy * sl.speedMul * dt;
+      if (sl.x > W + 70) {
+        sl.x = -60 - Math.random() * 40;
+        const ty = bankTopY(0) + 16;
+        const by = bankBotY(0) - 16;
+        sl.y = ty + Math.random() * (by - ty);
+      }
+    }
+
+    // Update drifting leaves
+    for (let i = 0; i < leaves.length; i++) {
+      const lf = leaves[i];
+      const f = sampleFlow(lf.x, lf.y);
+      lf.x += f.vx * 0.72 * dt;
+      lf.y += f.vy * 0.72 * dt;
+      lf.angle += 0.35 * dt;
+      if (lf.x > W + 30) {
+        lf.x = -20;
+        lf.y = bankTopY(0) + 28 + Math.random() * (bankBotY(0) - bankTopY(0) - 56);
+      }
+    }
+
+    // Update lanterns
+    const bx = W * bridgeX;
+    for (let i = lanterns.length - 1; i >= 0; i--) {
+      const l = lanterns[i];
+      l.age += dt;
+      if (l.chimeCooldown > 0) l.chimeCooldown -= dt;
+
+      const f = sampleFlow(l.x, l.y);
+      l.vx += (f.vx - l.vx) * Math.min(1, dt * 2.2);
+      l.vy += (f.vy - l.vy) * Math.min(1, dt * 2.2);
+
+      // Gentle lantern-lantern buoyancy separation + harmonic chime when passing close
+      for (let j = i - 1; j >= 0; j--) {
+        const o = lanterns[j];
+        const dx = l.x - o.x;
+        const dy = l.y - o.y;
+        const d = Math.hypot(dx, dy);
+        const minDist = l.size + o.size + 8;
+        if (d < minDist && d > 0.1) {
+          const push = (minDist - d) * 1.8;
+          const nx = dx / d, ny = dy / d;
+          l.vx += nx * push * dt * 12;
+          l.vy += ny * push * dt * 12;
+          o.vx -= nx * push * dt * 12;
+          o.vy -= ny * push * dt * 12;
+          if (l.chimeCooldown <= 0 && o.chimeCooldown <= 0) {
+            playKotoPluck(i + j, 0.045);
+            l.chimeCooldown = 3.5;
+            o.chimeCooldown = 3.5;
+          }
+        }
+      }
+
+      // Hard stone collision safety
+      for (let sIdx = 0; sIdx < stones.length; sIdx++) {
+        const s = stones[sIdx];
+        const dx = l.x - s.x;
+        const dy = l.y - s.y;
+        const d = Math.hypot(dx, dy);
+        const minD = s.r + l.size + 4;
+        if (d < minD && d > 0.1) {
+          const nx = dx / d, ny = dy / d;
+          l.x = s.x + nx * minD;
+          l.y = s.y + ny * minD;
+          l.vx += nx * 18;
+          l.vy += ny * 18;
+        }
+      }
+
+      l.x += l.vx * dt;
+      l.y += l.vy * dt;
+      l.angle += l.spin * dt + Math.sin(time * 1.4 + l.flickerPhase) * 0.004;
+
+      // Keep in stream channel
+      const ty = bankTopY(l.x) + l.size + 4;
+      const by = bankBotY(l.x) - l.size - 4;
+      if (l.y < ty) { l.y = ty; l.vy = Math.abs(l.vy) * 0.4; }
+      if (l.y > by) { l.y = by; l.vy = -Math.abs(l.vy) * 0.4; }
+
+      // Trailing wake ripple
+      l.wakeTimer -= dt;
+      if (l.wakeTimer <= 0 && Math.hypot(l.vx, l.vy) > 10) {
+        l.wakeTimer = 0.65 + Math.random() * 0.5;
+        const pal = PALETTES[l.colorKey];
+        addRipple(l.x - 4, l.y, 26 + l.size * 0.9, `rgba(${pal.glow[0]},${pal.glow[1]},${pal.glow[2]},0.16)`, 18);
+      }
+
+      // Passing under the cedar footbridge plays a soft harmonic
+      if (!l.passedBridge && l.x >= bx) {
+        l.passedBridge = true;
+        playKotoPluck(COLOR_KEYS.indexOf(l.colorKey) + 4, 0.05);
+      }
+
+      // Exited right edge toward Cape Kiri bay
+      if (l.x > W + 45) {
+        lanterns.splice(i, 1);
+        passedCount++;
+        updateStats();
+      }
+    }
+
+    // Update fireflies
+    for (let i = 0; i < fireflies.length; i++) {
+      const ff = fireflies[i];
+      ff.vx += (Math.random() - 0.5) * 26 * dt;
+      ff.vy += (Math.random() - 0.5) * 26 * dt;
+      ff.vx *= 0.985;
+      ff.vy *= 0.985;
+      ff.x += ff.vx * dt;
+      ff.y += ff.vy * dt;
+      if (ff.x < -20) ff.x = W + 20;
+      if (ff.x > W + 20) ff.x = -20;
+      if (ff.y < -20) ff.y = H + 20;
+      if (ff.y > H + 20) ff.y = -20;
+    }
+
+    // Update snow
+    if (weatherIdx === 1) {
+      for (let i = 0; i < snowflakes.length; i++) {
+        const sn = snowflakes[i];
+        sn.x += (sn.vx + Math.sin(time * 1.1 + sn.phase) * 8) * dt;
+        sn.y += sn.vy * dt;
+        if (sn.y > H + 10) { sn.y = -10; sn.x = Math.random() * W; }
+        if (sn.x > W + 10) sn.x = -10;
+      }
+    }
+
+    // Subtle stone eddies
+    if (Math.random() < dt * 2.8 && stones.length > 0 && baseSpd > 15) {
+      const s = stones[Math.floor(Math.random() * stones.length)];
+      addRipple(s.x + s.r * 0.7, s.y + (Math.random() - 0.5) * s.r * 0.8, s.r * 1.9, 'rgba(170,210,235,0.16)', 20);
+    }
+  }
+
+  // --- Drawing Helpers ---
+  function drawWaterBackground() {
+    // Deep nocturnal canal water gradient
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0.0, '#070c16');
+    g.addColorStop(0.18, '#0b1524');
+    g.addColorStop(0.5, '#0e1d30');
+    g.addColorStop(0.82, '#0b1524');
+    g.addColorStop(1.0, '#070c16');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle moonlight sheen reflected down the middle of the canal
+    const moonGrad = ctx.createRadialGradient(W * 0.42, H * 0.46, 30, W * 0.48, H * 0.5, W * 0.55);
+    moonGrad.addColorStop(0, 'rgba(116, 158, 206, 0.11)');
+    moonGrad.addColorStop(0.55, 'rgba(62, 98, 145, 0.04)');
+    moonGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = moonGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Reflected stars shimmering in water
+    for (let i = 0; i < stars.length; i++) {
+      const st = stars[i];
+      if (!inWater(st.x, st.y, 6)) continue;
+      const tw = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(time * 1.8 + st.phase));
+      ctx.fillStyle = `rgba(215, 232, 255, ${tw * (weatherIdx === 2 ? 0.58 : 0.34)})`;
+      ctx.beginPath();
+      ctx.ellipse(st.x + Math.sin(time * 2 + st.phase) * 1.5, st.y, st.r * 1.6, st.r * 0.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Current filaments
+    ctx.lineCap = 'round';
+    for (let i = 0; i < streamLines.length; i++) {
+      const sl = streamLines[i];
+      ctx.strokeStyle = `rgba(145, 190, 228, ${sl.alpha})`;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(sl.x, sl.y);
+      ctx.quadraticCurveTo(
+        sl.x - sl.len * 0.5,
+        sl.y + Math.sin(sl.x * 0.02 + time) * 3,
+        sl.x - sl.len,
+        sl.y
+      );
+      ctx.stroke();
+    }
+  }
+
+  function drawBanks() {
+    // Top cedar/moss bank
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(W, 0);
+    for (let x = W; x >= 0; x -= 20) {
+      ctx.lineTo(x, bankTopY(x));
+    }
+    ctx.closePath();
+    const gTop = ctx.createLinearGradient(0, 0, 0, H * 0.2);
+    gTop.addColorStop(0, '#070a0f');
+    gTop.addColorStop(0.7, '#0f161b');
+    gTop.addColorStop(1, '#1a2624');
+    ctx.fillStyle = gTop;
+    ctx.fill();
+
+    // Soft shoreline highlight
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 16) {
+      const y = bankTopY(x);
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(130, 170, 175, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Bottom bank
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(W, H);
+    for (let x = W; x >= 0; x -= 20) {
+      ctx.lineTo(x, bankBotY(x));
+    }
+    ctx.closePath();
+    const gBot = ctx.createLinearGradient(0, H * 0.8, 0, H);
+    gBot.addColorStop(0, '#1a2624');
+    gBot.addColorStop(0.3, '#0f161b');
+    gBot.addColorStop(1, '#070a0f');
+    ctx.fillStyle = gBot;
+    ctx.fill();
+
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 16) {
+      const y = bankBotY(x);
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(130, 170, 175, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  function drawRipples() {
+    for (let i = 0; i < ripples.length; i++) {
+      const r = ripples[i];
+      ctx.save();
+      ctx.globalAlpha = r.alpha;
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.ellipse(r.x, r.y, r.r, r.r * 0.72, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawLeaves() {
+    for (let i = 0; i < leaves.length; i++) {
+      const lf = leaves[i];
+      ctx.save();
+      ctx.translate(lf.x, lf.y);
+      ctx.rotate(lf.angle);
+      ctx.fillStyle = lf.hue;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, lf.size, lf.size * 0.45, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawStones() {
+    for (let i = 0; i < stones.length; i++) {
+      const s = stones[i];
+      ctx.save();
+      ctx.translate(s.x, s.y);
+
+      // Underwater shadow & foaming wake
+      ctx.fillStyle = 'rgba(2, 6, 12, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(3, 5, s.r * 1.12, s.r * 0.88, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Upstream white water foam arc
+      ctx.strokeStyle = 'rgba(190, 224, 245, 0.28)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(-s.r * 0.25, 0, s.r * 0.95, Math.PI * 0.65, Math.PI * 1.35);
+      ctx.stroke();
+
+      // Basalt rock body
+      ctx.beginPath();
+      s.pts.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.closePath();
+      const rg = ctx.createRadialGradient(-s.r * 0.28, -s.r * 0.25, 2, 0, 0, s.r * 1.1);
+      rg.addColorStop(0, '#3a4654');
+      rg.addColorStop(0.55, '#1d2530');
+      rg.addColorStop(1, '#10151d');
+      ctx.fillStyle = rg;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(155, 185, 210, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Touch of velvety moss on top
+      ctx.fillStyle = 'rgba(72, 114, 86, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(-s.r * 0.18, -s.r * 0.18, s.r * 0.36, s.r * 0.22, s.mossAngle, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  function drawLanternReflections() {
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < lanterns.length; i++) {
+      const l = lanterns[i];
+      const pal = PALETTES[l.colorKey];
+      const flick = 0.88 + 0.12 * Math.sin(time * 7.5 + l.flickerPhase) + 0.05 * Math.sin(time * 15.2 + l.flickerPhase * 2);
+      const R = l.size * 5.2 * flick;
+
+      // Soft ambient glow on water
+      const g = ctx.createRadialGradient(l.x, l.y + 4, 2, l.x, l.y + 4, R);
+      g.addColorStop(0, `rgba(${pal.glow[0]},${pal.glow[1]},${pal.glow[2]},${0.36 * flick})`);
+      g.addColorStop(0.42, `rgba(${pal.glow[0]},${pal.glow[1]},${pal.glow[2]},${0.13 * flick})`);
+      g.addColorStop(1, `rgba(${pal.glow[0]},${pal.glow[1]},${pal.glow[2]},0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(l.x, l.y + 4, R, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Shimmering broken horizontal water-reflection bars beneath lantern
+      for (let k = 1; k <= 5; k++) {
+        const ry = l.y + l.size * 0.65 + k * 5.2;
+        const rw = (l.size * (1.25 - k * 0.15)) * flick;
+        const rx = l.x + Math.sin(time * 4.2 + k * 1.4 + l.flickerPhase) * (2.5 + k * 0.9);
+        ctx.fillStyle = `rgba(${pal.glow[0]},${pal.glow[1]},${pal.glow[2]},${(0.24 - k * 0.036) * flick})`;
+        ctx.beginPath();
+        ctx.ellipse(rx, ry, Math.max(2, rw), 1.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawLanterns() {
+    for (let i = 0; i < lanterns.length; i++) {
+      const l = lanterns[i];
+      const pal = PALETTES[l.colorKey];
+      const flick = 0.9 + 0.1 * Math.sin(time * 7.5 + l.flickerPhase);
+      const s = l.size;
+
+      ctx.save();
+      ctx.translate(l.x, l.y);
+      ctx.rotate(l.angle);
+
+      // Dark wooden base raft
+      ctx.fillStyle = '#2c1e16';
+      ctx.strokeStyle = 'rgba(240, 195, 130, 0.25)';
+      ctx.lineWidth = 1;
+
+      if (l.shape === 'washi') {
+        // Cedar base + glowing square washi lantern
+        ctx.beginPath();
+        ctx.roundRect(-s * 0.95, -s * 0.95, s * 1.9, s * 1.9, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        const pg = ctx.createRadialGradient(0, 0, 1, 0, 0, s * 0.9);
+        pg.addColorStop(0, pal.core);
+        pg.addColorStop(0.55, pal.paper);
+        pg.addColorStop(1, pal.rim);
+        ctx.fillStyle = pg;
+        ctx.beginPath();
+        ctx.roundRect(-s * 0.72, -s * 0.72, s * 1.44, s * 1.44, 2);
+        ctx.fill();
+
+        // Delicate ink glyph
+        ctx.fillStyle = 'rgba(42, 24, 14, 0.55)';
+        ctx.font = `${Math.round(s * 0.72)}px Georgia, serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(l.glyph, 0, 1);
+
+      } else if (l.shape === 'lotus') {
+        // 8-petal glowing paper lotus
+        const petals = 8;
+        for (let p = 0; p < petals; p++) {
+          ctx.save();
+          ctx.rotate((p / petals) * Math.PI * 2);
+          ctx.fillStyle = p % 2 === 0 ? pal.paper : pal.core;
+          ctx.strokeStyle = pal.rim;
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.ellipse(s * 0.48, 0, s * 0.56, s * 0.26, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.fillStyle = '#fff9e6';
+        ctx.beginPath();
+        ctx.arc(0, 0, s * 0.3 * flick, 0, Math.PI * 2);
+        ctx.fill();
+
+      } else if (l.shape === 'boat') {
+        // Origami paper boat with glowing candle center
+        ctx.fillStyle = pal.paper;
+        ctx.strokeStyle = pal.rim;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(s * 1.25, 0);
+        ctx.quadraticCurveTo(s * 0.4, s * 0.68, -s * 1.15, 0);
+        ctx.quadraticCurveTo(s * 0.4, -s * 0.68, s * 1.25, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Folded center keel
+        ctx.strokeStyle = 'rgba(60, 35, 20, 0.35)';
+        ctx.beginPath();
+        ctx.moveTo(-s * 1.0, 0);
+        ctx.lineTo(s * 1.1, 0);
+        ctx.stroke();
+
+        // Warm candle flame
+        ctx.fillStyle = pal.core;
+        ctx.beginPath();
+        ctx.arc(0, 0, s * 0.34 * flick, 0, Math.PI * 2);
+        ctx.fill();
+
+      } else {
+        // 6-pointed Star Barge
+        ctx.beginPath();
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 12) * Math.PI * 2;
+          const r = k % 2 === 0 ? s * 1.08 : s * 0.48;
+          const px = Math.cos(a) * r, py = Math.sin(a) * r;
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        const sg = ctx.createRadialGradient(0, 0, 1, 0, 0, s);
+        sg.addColorStop(0, pal.core);
+        sg.addColorStop(0.6, pal.paper);
+        sg.addColorStop(1, pal.rim);
+        ctx.fillStyle = sg;
+        ctx.fill();
+        ctx.strokeStyle = pal.rim;
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
+
+      // Bright candle pinpoint
+      ctx.fillStyle = `rgba(255, 255, 244, ${0.85 * flick})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.2 * flick, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  function drawFootbridge() {
+    // Low rustic cedar footbridge crossing the right third of the canal
+    const x = W * bridgeX;
+    const bw = 46;
+    const topY = bankTopY(x) - 18;
+    const botY = bankBotY(x) + 18;
+
+    // Soft cast shadow on water
+    ctx.fillStyle = 'rgba(3, 6, 12, 0.45)';
+    ctx.fillRect(x - bw * 0.5 + 10, topY + 14, bw, botY - topY - 28);
+
+    // Bridge deck planks
+    const plankCount = Math.floor((botY - topY) / 13);
+    for (let i = 0; i < plankCount; i++) {
+      const py = topY + i * 13;
+      const shade = 26 + ((i * 7) % 10);
+      ctx.fillStyle = `rgb(${shade + 12}, ${shade + 4}, ${shade - 4})`;
+      ctx.fillRect(x - bw * 0.5, py, bw, 11);
+      ctx.strokeStyle = 'rgba(10, 8, 6, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x - bw * 0.5, py, bw, 11);
+    }
+
+    // Cedar side rails
+    ctx.fillStyle = '#38261b';
+    ctx.fillRect(x - bw * 0.5 - 3, topY - 4, 5, botY - topY + 8);
+    ctx.fillRect(x + bw * 0.5 - 2, topY - 4, 5, botY - topY + 8);
+
+    // Two tiny warm post lanterns on the bridge rails
+    [topY + 10, botY - 10].forEach(py => {
+      const g = ctx.createRadialGradient(x, py, 1, x, py, 26);
+      g.addColorStop(0, 'rgba(255, 210, 120, 0.55)');
+      g.addColorStop(1, 'rgba(255, 180, 80, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, py, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffe29c';
+      ctx.beginPath();
+      ctx.arc(x - bw * 0.5, py, 3, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function drawReeds() {
+    ctx.lineCap = 'round';
+    for (let i = 0; i < reeds.length; i++) {
+      const r = reeds[i];
+      const sway = Math.sin(time * 1.45 + r.phase) * 7;
+      const dir = r.isTop ? 1 : -1;
+      const tipX = r.x + r.lean * r.len + sway;
+      const tipY = r.y + dir * r.len;
+
+      ctx.strokeStyle = '#23382e';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(r.x, r.y);
+      ctx.quadraticCurveTo(r.x + sway * 0.4, r.y + dir * r.len * 0.55, tipX, tipY);
+      ctx.stroke();
+
+      if (r.hasCattail) {
+        ctx.strokeStyle = '#5a3a29';
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(tipX - sway * 0.12, tipY - dir * 8);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawAtmosphere() {
+    // Soft drifting mist bands on Firefly Mist mode
+    if (weatherIdx === 0) {
+      ctx.save();
+      for (let i = 0; i < 3; i++) {
+        const mx = ((time * (9 + i * 3) + i * W * 0.38) % (W + 420)) - 210;
+        const my = H * (0.28 + i * 0.22);
+        const mg = ctx.createRadialGradient(mx, my, 10, mx, my, 210);
+        mg.addColorStop(0, 'rgba(155, 195, 225, 0.055)');
+        mg.addColorStop(1, 'rgba(155, 195, 225, 0)');
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.ellipse(mx, my, 240, 68, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Fireflies (in Firefly Mist & Clear Starlight)
+    if (weatherIdx !== 1) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      for (let i = 0; i < fireflies.length; i++) {
+        const ff = fireflies[i];
+        const pulse = Math.max(0, Math.sin(time * 2.2 + ff.phase));
+        if (pulse < 0.05) continue;
+        const rad = ff.size * 5.5 * pulse;
+        const g = ctx.createRadialGradient(ff.x, ff.y, 0.5, ff.x, ff.y, rad);
+        g.addColorStop(0, `rgba(225, 255, 150, ${0.85 * pulse})`);
+        g.addColorStop(0.4, `rgba(180, 235, 110, ${0.28 * pulse})`);
+        g.addColorStop(1, 'rgba(180, 235, 110, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(ff.x, ff.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Snowflakes (in Light Snow)
+    if (weatherIdx === 1) {
+      ctx.fillStyle = 'rgba(225, 240, 255, 0.72)';
+      for (let i = 0; i < snowflakes.length; i++) {
+        const sn = snowflakes[i];
+        ctx.beginPath();
+        ctx.arc(sn.x, sn.y, sn.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Subtle vignette framing
+    const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.35, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(3,5,10,0.46)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function render() {
+    drawWaterBackground();
+    drawRipples();
+    drawLeaves();
+    drawStones();
+    drawLanternReflections();
+    drawLanterns();
+    drawBanks();
+    drawFootbridge();
+    drawReeds();
+    drawAtmosphere();
+  }
+
+  // --- Main Loop ---
+  let lastT = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    update(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  resize();
+  seedScene();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
