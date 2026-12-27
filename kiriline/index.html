@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kiri Line — 3:00 AM Coastal Mail Railway</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c1424'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23f5c36b' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23f5c36b'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #080e1a;
+    --panel: rgba(12, 20, 36, 0.88);
+    --border: rgba(245, 195, 107, 0.22);
+    --ink: #eef2f7;
+    --muted: #98a9c0;
+    --amber: #f5c36b;
+    --jade: #5ce1b8;
+    --coral: #f28482;
+    --danger: #ff6b6b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 16px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    z-index: 10;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    white-space: nowrap;
+  }
+  .brand h1 {
+    font-family: "Georgia", "Times New Roman", serif;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--amber);
+  }
+  .brand span {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .level-strip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+  .lvl-btn {
+    position: relative;
+    min-width: 30px;
+    height: 26px;
+    padding: 0 7px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.04);
+    color: var(--muted);
+    font-family: "Georgia", serif;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .lvl-btn:hover {
+    border-color: rgba(245,195,107,0.5);
+    color: var(--ink);
+  }
+  .lvl-btn.active {
+    background: rgba(245,195,107,0.18);
+    border-color: var(--amber);
+    color: var(--amber);
+    font-weight: 700;
+  }
+  .lvl-btn.cleared::after {
+    content: "";
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--jade);
+  }
+  .lvl-btn.stamped::after {
+    background: var(--amber);
+    box-shadow: 0 0 5px var(--amber);
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .pill {
+    font-size: 11.5px;
+    color: var(--muted);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
+  .pill strong { color: var(--amber); font-weight: 600; }
+  .icon-btn {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.14);
+    color: var(--ink);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .icon-btn:hover {
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+  .icon-btn.on {
+    border-color: rgba(92,225,184,0.55);
+    color: var(--jade);
+  }
+  .stage-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(ellipse at 50% 35%, #112038 0%, #080e1a 72%);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: default;
+  }
+  .overlay-banner {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(10, 18, 32, 0.92);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 18px;
+    display: none;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+    backdrop-filter: blur(8px);
+    z-index: 8;
+    max-width: 92%;
+  }
+  .overlay-banner.show { display: flex; }
+  .overlay-banner.win { border-color: rgba(92,225,184,0.65); }
+  .overlay-banner.fail { border-color: rgba(255,107,107,0.65); }
+  .banner-title {
+    font-family: "Georgia", serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--amber);
+  }
+  .overlay-banner.win .banner-title { color: var(--jade); }
+  .overlay-banner.fail .banner-title { color: var(--danger); }
+  .banner-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .hint-box {
+    position: absolute;
+    bottom: 14px;
+    left: 16px;
+    max-width: 420px;
+    background: rgba(10, 18, 32, 0.9);
+    border: 1px solid rgba(245, 195, 107, 0.35);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: #dbe4f0;
+    line-height: 1.45;
+    display: none;
+    z-index: 7;
+  }
+  .hint-box.show { display: block; }
+  .dock {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 9px 16px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    flex-shrink: 0;
+    z-index: 10;
+  }
+  .dock-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .dock-title {
+    font-family: "Georgia", serif;
+    font-size: 14px;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dock-title span { color: var(--amber); margin-right: 6px; }
+  .dock-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dock-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .btn {
+    border-radius: 7px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.06);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 13px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    border-color: rgba(245,195,107,0.6);
+    background: rgba(245,195,107,0.12);
+  }
+  .btn-primary {
+    background: linear-gradient(180deg, #f5c36b 0%, #d99b3b 100%);
+    border-color: #f8d48c;
+    color: #131926;
+    font-weight: 700;
+  }
+  .btn-primary:hover {
+    background: linear-gradient(180deg, #fad184 0%, #e5aa4b 100%);
+    color: #0b101a;
+  }
+  .btn-jade {
+    background: rgba(92,225,184,0.16);
+    border-color: var(--jade);
+    color: var(--jade);
+    font-weight: 600;
+  }
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: -1px;
+  }
+  @media (max-width: 1040px) {
+    .legend { display: none; }
+    .brand span { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>KIRI LINE</h1>
+      <span>3:00 AM Coastal Mail Railway</span>
+    </div>
+    <div class="level-strip" id="levelStrip"></div>
+    <div class="top-actions">
+      <div class="pill" id="bagPill">Mailbags: <strong>0 / 0</strong></div>
+      <button class="icon-btn on" id="soundBtn" title="Toggle WebAudio Sound">Audio: On</button>
+      <button class="icon-btn" id="postcardBtn" title="Save Dispatch Chart PNG">Postcard</button>
+    </div>
+  </header>
+
+  <main class="stage-wrap" id="stageWrap">
+    <canvas id="canvas"></canvas>
+    <div class="overlay-banner" id="banner">
+      <div>
+        <div class="banner-title" id="bannerTitle">Watch Complete</div>
+        <div class="banner-sub" id="bannerSub">All railcars docked safely.</div>
+      </div>
+      <button class="btn btn-jade" id="bannerAction">Next Watch →</button>
+    </div>
+    <div class="hint-box" id="hintBox"></div>
+  </main>
+
+  <footer class="dock">
+    <div class="dock-info">
+      <div class="dock-title"><span id="lvlRoman">I.</span><strong id="lvlTitle">Cape Kiri Pier</strong></div>
+      <div class="dock-sub" id="lvlSub">Throw the brass switch to guide the 3:00 AM mail car to the Amber Halt.</div>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:#f5c36b"></i>Switch</span>
+      <span><i class="dot" style="background:#5ce1b8"></i>Signal (Go/Hold)</span>
+      <span><i class="dot" style="background:#f8d98e"></i>Mailbag</span>
+    </div>
+    <div class="dock-controls">
+      <button class="btn" id="hintBtn" title="Show Dispatch Hint">Hint</button>
+      <button class="btn" id="speedBtn" title="Toggle Simulation Speed">1.0×</button>
+      <button class="btn" id="resetBtn" title="Reset Watch (R)">Reset</button>
+      <button class="btn btn-primary" id="dispatchBtn" title="Dispatch / Pause (Space)">Dispatch</button>
+    </div>
+  </footer>
+</div>
+
+<script src="sim.js"></script>
+<script src="levels.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  const WORLD_W = 1000;
+  const WORLD_H = 600;
+  const PALETTE = {
+    amber: { main: '#f5c36b', glow: 'rgba(245, 195, 107, 0.45)', dark: '#8d5f1c', light: '#ffe8b6' },
+    jade:  { main: '#5ce1b8', glow: 'rgba(92, 225, 184, 0.45)',  dark: '#1d725a', light: '#bdfae6' },
+    coral: { main: '#f28482', glow: 'rgba(242, 132, 130, 0.45)', dark: '#883434', light: '#ffd0cf' },
+  };
+
+  // =========================================================================
+  // Procedural WebAudio Engine
+  // =========================================================================
+  const Audio = (function () {
+    let ctx = null;
+    let enabled = true;
+    let windGain = null;
+    let lastClack = 0;
+
+    function ensure() {
+      if (!enabled) return null;
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+        startWind();
+      }
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    }
+
+    function startWind() {
+      if (!ctx) return;
+      const len = ctx.sampleRate * 2;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        last = (last + 0.02 * white) / 1.02;
+        data[i] = last * 1.4;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 340;
+      filter.Q.value = 0.8;
+      windGain = ctx.createGain();
+      windGain.gain.value = enabled ? 0.045 : 0;
+      src.connect(filter).connect(windGain).connect(ctx.destination);
+      src.start();
+    }
+
+    function tone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
+      const c = ensure();
+      if (!c) return;
+      const t = c.currentTime + delay;
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g).connect(c.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.03);
+    }
+
+    return {
+      setEnabled(v) {
+        enabled = v;
+        if (windGain && ctx) {
+          windGain.gain.setTargetAtTime(v ? 0.045 : 0, ctx.currentTime, 0.15);
+        }
+      },
+      isEnabled() { return enabled; },
+      playSwitch() {
+        tone(175, 0.07, 'triangle', 0.09, 0);
+        tone(310, 0.06, 'sine', 0.06, 0.035);
+      },
+      playSemaphore(go) {
+        tone(go ? 660 : 420, 0.18, 'sine', 0.07, 0);
+        tone(go ? 880 : 330, 0.22, 'triangle', 0.05, 0.06);
+      },
+      playWhistle() {
+        tone(587.33, 0.65, 'triangle', 0.055, 0);
+        tone(739.99, 0.65, 'sine', 0.045, 0.02);
+        tone(587.33, 0.45, 'triangle', 0.035, 0.55);
+      },
+      playClack(now) {
+        if (!enabled || now - lastClack < 0.34) return;
+        lastClack = now;
+        tone(125 + Math.random() * 20, 0.035, 'triangle', 0.028, 0);
+        tone(110 + Math.random() * 15, 0.035, 'triangle', 0.022, 0.09);
+      },
+      playMailbag() {
+        tone(784, 0.25, 'sine', 0.08, 0);
+        tone(1046.5, 0.32, 'sine', 0.07, 0.07);
+      },
+      playArrive() {
+        tone(523.25, 0.35, 'sine', 0.07, 0);
+        tone(659.25, 0.38, 'sine', 0.06, 0.08);
+        tone(783.99, 0.45, 'triangle', 0.05, 0.16);
+      },
+      playWin() {
+        [523.25, 659.25, 783.99, 987.77, 1174.66].forEach((f, i) => {
+          tone(f, 0.65, 'sine', 0.065, i * 0.09);
+        });
+      },
+      playFail() {
+        tone(150, 0.32, 'sawtooth', 0.06, 0);
+        tone(105, 0.45, 'triangle', 0.07, 0.08);
+      },
+    };
+  })();
+
+  // =========================================================================
+  // Persistent Progress (localStorage)
+  // =========================================================================
+  const STORAGE_KEY = 'kiri_line_progress_v1';
+  let progress = {};
+  try {
+    progress = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+  } catch (_) { progress = {}; }
+
+  function saveProgress() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (_) {}
+  }
+
+  // =========================================================================
+  // Canvas, Scenery, Particles & Game State
+  // =========================================================================
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const stageWrap = document.getElementById('stageWrap');
+  const levelStrip = document.getElementById('levelStrip');
+  const bagPill = document.getElementById('bagPill');
+  const soundBtn = document.getElementById('soundBtn');
+  const postcardBtn = document.getElementById('postcardBtn');
+  const banner = document.getElementById('banner');
+  const bannerTitle = document.getElementById('bannerTitle');
+  const bannerSub = document.getElementById('bannerSub');
+  const bannerAction = document.getElementById('bannerAction');
+  const hintBox = document.getElementById('hintBox');
+  const hintBtn = document.getElementById('hintBtn');
+  const speedBtn = document.getElementById('speedBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const dispatchBtn = document.getElementById('dispatchBtn');
+  const lvlRoman = document.getElementById('lvlRoman');
+  const lvlTitle = document.getElementById('lvlTitle');
+  const lvlSub = document.getElementById('lvlSub');
+
+  let currentLevelIdx = 0;
+  let sim = null;
+  let paused = false;
+  let speedMult = 1.0;
+  let hoveredNode = null;
+  let viewTransform = { scale: 1, ox: 0, oy: 0, dpr: 1 };
+
+  // Scenery & Particles
+  let trees = [];
+  let stars = [];
+  let snow = [];
+  let particles = [];
+  let ripples = [];
+  let animTime = 0;
+
+  function initAmbient() {
+    stars = [];
+    for (let i = 0; i < 65; i++) {
+      stars.push({
+        x: Math.random() * WORLD_W,
+        y: Math.random() * 210,
+        r: 0.6 + Math.random() * 1.2,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+    snow = [];
+    for (let i = 0; i < 95; i++) {
+      snow.push({
+        x: Math.random() * WORLD_W,
+        y: Math.random() * WORLD_H,
+        r: 0.8 + Math.random() * 1.8,
+        vx: -10 - Math.random() * 14,
+        vy: 16 + Math.random() * 22,
+        alpha: 0.2 + Math.random() * 0.45,
+      });
+    }
+  }
+
+  function generateTreesForLevel(level, edges) {
+    trees = [];
+    // Deterministic pseudo-random based on level id
+    let seed = level.id * 9301 + 49297;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    const coastYAt = (x) => {
+      const pts = level.coastline || [[0, 500], [1000, 500]];
+      for (let i = 0; i < pts.length - 1; i++) {
+        if (x >= pts[i][0] && x <= pts[i + 1][0]) {
+          const t = (x - pts[i][0]) / (pts[i + 1][0] - pts[i][0] || 1);
+          return pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t;
+        }
+      }
+      return 500;
+    };
+
+    for (let tries = 0; tries < 220 && trees.length < 48; tries++) {
+      const x = 25 + rand() * (WORLD_W - 50);
+      const y = 35 + rand() * (WORLD_H - 95);
+      if (y > coastYAt(x) - 18) continue;
+
+      let tooClose = false;
+      for (const n of Object.values(level.nodes)) {
+        if (Math.hypot(x - n.x, y - n.y) < 58) { tooClose = true; break; }
+      }
+      if (tooClose) continue;
+
+      for (const e of edges) {
+        for (let i = 0; i < e.pts.length; i += 3) {
+          if (Math.hypot(x - e.pts[i].x, y - e.pts[i].y) < 36) {
+            tooClose = true;
+            break;
+          }
+        }
+        if (tooClose) break;
+      }
+      if (tooClose) continue;
+
+      trees.push({
+        x, y,
+        size: 11 + rand() * 10,
+        shade: 0.75 + rand() * 0.35,
+      });
+    }
+    trees.sort((a, b) => a.y - b.y);
+  }
+
+  function spawnSparks(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 28 + Math.random() * 68;
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: 0.45 + Math.random() * 0.45,
+        maxLife: 0.9,
+        r: 1.8 + Math.random() * 2.2,
+        color,
+      });
+    }
+  }
+
+  function spawnSteam(x, y, ang) {
+    particles.push({
+      x: x - Math.cos(ang) * 8 + (Math.random() - 0.5) * 3,
+      y: y - Math.sin(ang) * 8 + (Math.random() - 0.5) * 3,
+      vx: -Math.cos(ang) * 8 + (Math.random() - 0.5) * 6,
+      vy: -12 - Math.random() * 10,
+      life: 0.7 + Math.random() * 0.4,
+      maxLife: 1.1,
+      r: 3 + Math.random() * 3,
+      color: 'rgba(218, 232, 248, 0.32)',
+      steam: true,
+    });
+  }
+
+  function spawnRipple(x, y, color) {
+    ripples.push({ x, y, r: 8, maxR: 36, alpha: 0.85, color });
+  }
+
+  function loadLevel(idx) {
+    currentLevelIdx = (idx + KiriLevels.length) % KiriLevels.length;
+    const level = KiriLevels[currentLevelIdx];
+    sim = KiriSim.createSimulation(level);
+    paused = false;
+    particles = [];
+    ripples = [];
+    generateTreesForLevel(level, sim.edges);
+
+    lvlRoman.textContent = level.roman + '.';
+    lvlTitle.textContent = level.title;
+    lvlSub.textContent = level.subtitle;
+    hintBox.textContent = 'Dispatch Note: ' + level.hint;
+    hintBox.classList.remove('show');
+    banner.classList.remove('show', 'win', 'fail');
+
+    updateHUD();
+    renderLevelStrip();
+  }
+
+  function renderLevelStrip() {
+    levelStrip.innerHTML = '';
+    KiriLevels.forEach((lvl, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'lvl-btn';
+      if (idx === currentLevelIdx) btn.classList.add('active');
+      const p = progress[lvl.id];
+      if (p && p.cleared) btn.classList.add('cleared');
+      if (p && p.allBags) btn.classList.add('stamped');
+      btn.textContent = lvl.roman;
+      btn.title = `${lvl.roman}. ${lvl.title}`;
+      btn.addEventListener('click', () => loadLevel(idx));
+      levelStrip.appendChild(btn);
+    });
+  }
+
+  function updateHUD() {
+    const collected = sim.mailbags.filter((m) => m.collected).length;
+    bagPill.innerHTML = `Mailbags: <strong>${collected} / ${sim.mailbags.length}</strong>`;
+    if (sim.phase === 'planning') {
+      dispatchBtn.textContent = 'Dispatch';
+      dispatchBtn.className = 'btn btn-primary';
+    } else if (sim.phase === 'running') {
+      dispatchBtn.textContent = paused ? 'Resume' : 'Pause';
+      dispatchBtn.className = 'btn';
+    } else if (sim.phase === 'won') {
+      dispatchBtn.textContent = 'Replay';
+      dispatchBtn.className = 'btn btn-jade';
+    } else {
+      dispatchBtn.textContent = 'Retry';
+      dispatchBtn.className = 'btn btn-primary';
+    }
+  }
+
+  function handleSimEvents() {
+    while (sim.events.length > 0) {
+      const ev = sim.events.shift();
+      if (ev.type === 'mailbag') {
+        const m = sim.mailbags.find((b) => b.id === ev.mailbagId);
+        if (m) spawnSparks(m.x, m.y, '#f5c36b', 18);
+        Audio.playMailbag();
+        updateHUD();
+      } else if (ev.type === 'arrive') {
+        const n = sim.level.nodes[ev.nodeId];
+        if (n) spawnSparks(n.x, n.y, PALETTE[n.color || 'amber'].main, 22);
+        Audio.playArrive();
+      } else if (ev.type === 'win') {
+        Audio.playWin();
+        const collected = sim.mailbags.filter((m) => m.collected).length;
+        const allBags = collected === sim.mailbags.length;
+        const prev = progress[sim.level.id] || {};
+        progress[sim.level.id] = {
+          cleared: true,
+          allBags: prev.allBags || allBags,
+        };
+        saveProgress();
+        renderLevelStrip();
+        updateHUD();
+
+        banner.className = 'overlay-banner show win';
+        bannerTitle.textContent = allBags ? 'Watch Complete — Gold Stamp!' : 'Watch Complete';
+        bannerSub.textContent = allBags
+          ? `All railcars docked in ${sim.time.toFixed(1)}s with every mailbag collected.`
+          : `All railcars docked in ${sim.time.toFixed(1)}s (${collected}/${sim.mailbags.length} mailbags).`;
+        bannerAction.textContent = currentLevelIdx < KiriLevels.length - 1 ? 'Next Watch →' : 'Play Watch I';
+      } else if (ev.type === 'fail') {
+        Audio.playFail();
+        for (const tr of sim.trains) {
+          if (tr.state === 'crashed') spawnSparks(tr.x, tr.y, '#ff6b6b', 26);
+        }
+        updateHUD();
+        banner.className = 'overlay-banner show fail';
+        bannerTitle.textContent = 'Line Incident';
+        bannerSub.textContent = ev.reason || 'A railcar left its route.';
+        bannerAction.textContent = 'Reset Watch';
+      }
+    }
+  }
+
+  // =========================================================================
+  // Coordinate Mapping & Pointer Interaction
+  // =========================================================================
+  function resize() {
+    const rect = stageWrap.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    const scale = Math.min(rect.width / WORLD_W, rect.height / WORLD_H);
+    const ox = (rect.width - WORLD_W * scale) * 0.5;
+    const oy = (rect.height - WORLD_H * scale) * 0.5;
+    viewTransform = { scale, ox, oy, dpr, cssW: rect.width, cssH: rect.height };
+  }
+
+  function clientToWorld(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = (clientX - rect.left - viewTransform.ox) / viewTransform.scale;
+    const y = (clientY - rect.top - viewTransform.oy) / viewTransform.scale;
+    return { x, y };
+  }
+
+  function findInteractiveNode(wx, wy) {
+    let best = null;
+    let bestDist = 30;
+    for (const [id, node] of Object.entries(sim.level.nodes)) {
+      if (node.type !== 'switch' && node.type !== 'semaphore') continue;
+      const d = Math.hypot(wx - node.x, wy - node.y);
+      if (d < bestDist) {
+        bestDist = d;
+        best = id;
+      }
+    }
+    return best;
+  }
+
+  canvas.addEventListener('pointermove', (e) => {
+    const { x, y } = clientToWorld(e.clientX, e.clientY);
+    hoveredNode = findInteractiveNode(x, y);
+    canvas.style.cursor = hoveredNode ? 'pointer' : 'default';
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    const { x, y } = clientToWorld(e.clientX, e.clientY);
+    const hit = findInteractiveNode(x, y);
+    if (!hit) return;
+    if (sim.phase === 'won' || sim.phase === 'failed') return;
+
+    const node = sim.level.nodes[hit];
+    if (node.type === 'switch') {
+      KiriSim.toggleSwitch(sim, hit);
+      Audio.playSwitch();
+      spawnRipple(node.x, node.y, '#f5c36b');
+    } else if (node.type === 'semaphore') {
+      KiriSim.toggleSemaphore(sim, hit);
+      const go = sim.semaphores[hit] === 1;
+      Audio.playSemaphore(go);
+      spawnRipple(node.x, node.y, go ? '#5ce1b8' : '#ff6b6b');
+    }
+  });
+
+  // Buttons & Keyboard
+  dispatchBtn.addEventListener('click', () => {
+    if (sim.phase === 'planning') {
+      KiriSim.startDispatch(sim);
+      Audio.playWhistle();
+      updateHUD();
+    } else if (sim.phase === 'running') {
+      paused = !paused;
+      updateHUD();
+    } else {
+      loadLevel(currentLevelIdx);
+    }
+  });
+
+  resetBtn.addEventListener('click', () => loadLevel(currentLevelIdx));
+  hintBtn.addEventListener('click', () => hintBox.classList.toggle('show'));
+
+  speedBtn.addEventListener('click', () => {
+    speedMult = speedMult === 1.0 ? 1.5 : 1.0;
+    speedBtn.textContent = speedMult.toFixed(1) + '×';
+  });
+
+  soundBtn.addEventListener('click', () => {
+    const next = !Audio.isEnabled();
+    Audio.setEnabled(next);
+    soundBtn.textContent = next ? 'Audio: On' : 'Audio: Off';
+    soundBtn.classList.toggle('on', next);
+  });
+
+  bannerAction.addEventListener('click', () => {
+    if (sim.phase === 'won') loadLevel(currentLevelIdx + 1);
+    else loadLevel(currentLevelIdx);
+  });
+
+  postcardBtn.addEventListener('click', () => {
+    const link = document.createElement('a');
+    link.download = `kiri-line-watch-${sim.level.id}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      dispatchBtn.click();
+    } else if (e.key === 'r' || e.key === 'R') {
+      loadLevel(currentLevelIdx);
+    } else if (e.key === 'h' || e.key === 'H') {
+      hintBox.classList.toggle('show');
+    }
+  });
+
+  window.addEventListener('resize', resize);
+
+  // =========================================================================
+  // Rendering
+  // =========================================================================
+  function drawBackground() {
+    const padX = Math.ceil((viewTransform.ox / viewTransform.scale) + 20);
+    const padY = Math.ceil((viewTransform.oy / viewTransform.scale) + 20);
+    const minX = -padX;
+    const maxX = WORLD_W + padX;
+    const minY = -padY;
+    const maxY = WORLD_H + padY;
+
+    // Deep nocturnal coastal ground (edge-to-edge full bleed)
+    const grad = ctx.createLinearGradient(0, minY, 0, maxY);
+    grad.addColorStop(0, '#0a1426');
+    grad.addColorStop(0.55, '#0f1d32');
+    grad.addColorStop(1, '#091322');
+    ctx.fillStyle = grad;
+    ctx.fillRect(minX, minY, maxX - minX, maxY - minY);
+
+    // Subtle moon glow top-right
+    const moonGrad = ctx.createRadialGradient(840, 72, 6, 840, 72, 165);
+    moonGrad.addColorStop(0, 'rgba(245, 224, 175, 0.22)');
+    moonGrad.addColorStop(0.4, 'rgba(130, 170, 220, 0.08)');
+    moonGrad.addColorStop(1, 'rgba(10, 20, 38, 0)');
+    ctx.fillStyle = moonGrad;
+    ctx.fillRect(650, minY, 350 + padX, 260 + padY);
+
+    // Stars
+    for (const st of stars) {
+      const tw = 0.45 + 0.55 * Math.sin(animTime * 1.4 + st.phase);
+      ctx.fillStyle = `rgba(235, 242, 255, ${(0.22 * tw).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Topographic subtle contour arcs
+    ctx.strokeStyle = 'rgba(150, 185, 225, 0.045)';
+    ctx.lineWidth = 1;
+    for (let r = 110; r <= 420; r += 85) {
+      ctx.beginPath();
+      ctx.ellipse(260, 140, r * 1.35, r * 0.65, -0.15, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Coastal sea below coastline (edge-to-edge)
+    const coast = sim.level.coastline || [[0, 490], [1000, 490]];
+    ctx.beginPath();
+    ctx.moveTo(minX, maxY);
+    ctx.lineTo(minX, coast[0][1]);
+    ctx.lineTo(coast[0][0], coast[0][1]);
+    for (let i = 1; i < coast.length; i++) {
+      const prev = coast[i - 1];
+      const curr = coast[i];
+      const mx = (prev[0] + curr[0]) * 0.5;
+      const my = (prev[1] + curr[1]) * 0.5;
+      ctx.quadraticCurveTo(prev[0], prev[1], mx, my);
+    }
+    const last = coast[coast.length - 1];
+    ctx.lineTo(last[0], last[1]);
+    ctx.lineTo(maxX, last[1]);
+    ctx.lineTo(maxX, maxY);
+    ctx.closePath();
+
+    const seaGrad = ctx.createLinearGradient(0, 430, 0, maxY);
+    seaGrad.addColorStop(0, '#071426');
+    seaGrad.addColorStop(1, '#040b16');
+    ctx.fillStyle = seaGrad;
+    ctx.fill();
+
+    // Sea foam shore edge
+    ctx.strokeStyle = 'rgba(155, 200, 235, 0.16)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(minX, coast[0][1]);
+    ctx.lineTo(coast[0][0], coast[0][1]);
+    for (let i = 1; i < coast.length; i++) {
+      ctx.lineTo(coast[i][0], coast[i][1]);
+    }
+    ctx.lineTo(maxX, last[1]);
+    ctx.stroke();
+
+    // Gentle wave shimmers
+    ctx.strokeStyle = 'rgba(180, 215, 245, 0.1)';
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 14; i++) {
+      const wx = ((i * 83 + animTime * 11) % (WORLD_W + 60)) - 30;
+      const wy = 505 + (i % 4) * 22 + Math.sin(animTime + i) * 2;
+      ctx.beginPath();
+      ctx.moveTo(wx, wy);
+      ctx.lineTo(wx + 26, wy);
+      ctx.stroke();
+    }
+  }
+
+  function drawTrees() {
+    for (const tr of trees) {
+      const s = tr.size;
+      // Soft shadow
+      ctx.fillStyle = 'rgba(3, 8, 16, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(tr.x + 2, tr.y + 4, s * 0.55, s * 0.25, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pine silhouette
+      ctx.fillStyle = `rgb(${Math.round(16 * tr.shade)}, ${Math.round(36 * tr.shade)}, ${Math.round(46 * tr.shade)})`;
+      ctx.beginPath();
+      ctx.moveTo(tr.x, tr.y - s * 1.15);
+      ctx.lineTo(tr.x - s * 0.55, tr.y + s * 0.2);
+      ctx.lineTo(tr.x + s * 0.55, tr.y + s * 0.2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Snow cap
+      ctx.fillStyle = 'rgba(210, 228, 245, 0.28)';
+      ctx.beginPath();
+      ctx.moveTo(tr.x, tr.y - s * 1.15);
+      ctx.lineTo(tr.x - s * 0.28, tr.y - s * 0.48);
+      ctx.lineTo(tr.x + s * 0.28, tr.y - s * 0.48);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function strokeEdgePath(edge) {
+    ctx.beginPath();
+    ctx.moveTo(edge.p0.x, edge.p0.y);
+    ctx.bezierCurveTo(edge.p1.x, edge.p1.y, edge.p2.x, edge.p2.y, edge.p3.x, edge.p3.y);
+  }
+
+  function drawTracks() {
+    // 1. Ballast or timber trestle deck
+    for (const edge of sim.edges) {
+      strokeEdgePath(edge);
+      if (edge.bridge) {
+        ctx.strokeStyle = 'rgba(54, 38, 28, 0.85)';
+        ctx.lineWidth = 22;
+        ctx.lineCap = 'butt';
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(130, 96, 65, 0.45)';
+        ctx.lineWidth = 24;
+        ctx.setLineDash([2, 12]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.strokeStyle = 'rgba(22, 32, 48, 0.85)';
+        ctx.lineWidth = 20;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+    }
+
+    // 2. Wooden sleeper ties along arc-length
+    ctx.strokeStyle = 'rgba(98, 76, 56, 0.72)';
+    ctx.lineWidth = 2.4;
+    for (const edge of sim.edges) {
+      const step = 11;
+      for (let s = 6; s < edge.length - 4; s += step) {
+        const p = KiriSim.sampleEdgeAt(edge, s, 1);
+        const nx = -Math.sin(p.ang) * 7.5;
+        const ny = Math.cos(p.ang) * 7.5;
+        ctx.beginPath();
+        ctx.moveTo(p.x - nx, p.y - ny);
+        ctx.lineTo(p.x + nx, p.y + ny);
+        ctx.stroke();
+      }
+    }
+
+    // 3. Twin steel rails
+    for (const edge of sim.edges) {
+      for (const offset of [-4.2, 4.2]) {
+        ctx.beginPath();
+        for (let i = 0; i < edge.pts.length; i++) {
+          const p = edge.pts[i];
+          const nx = -Math.sin(p.ang) * offset;
+          const ny = Math.cos(p.ang) * offset;
+          if (i === 0) ctx.moveTo(p.x + nx, p.y + ny);
+          else ctx.lineTo(p.x + nx, p.y + ny);
+        }
+        ctx.strokeStyle = edge.bridge ? '#9bb0c9' : '#7b92ad';
+        ctx.lineWidth = 1.65;
+        ctx.stroke();
+      }
+    }
+
+    // 4. Active turnout glow hint at each switch
+    for (const [id, node] of Object.entries(sim.level.nodes)) {
+      if (node.type !== 'switch') continue;
+      const activeEdgeId = sim.switches[id] === 0 ? node.branch0 : node.branch1;
+      const edge = sim.edgesById[activeEdgeId];
+      if (!edge) continue;
+      const dir = edge.a === id ? 1 : -1;
+      ctx.beginPath();
+      const seg = Math.min(54, edge.length * 0.45);
+      for (let s = 0; s <= seg; s += 4) {
+        const p = KiriSim.sampleEdgeAt(edge, s, dir);
+        if (s === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.strokeStyle = 'rgba(245, 195, 107, 0.78)';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+  }
+
+  function drawMailbags() {
+    for (const m of sim.mailbags) {
+      if (m.collected) continue;
+      const bob = Math.sin(animTime * 3.1 + m.x * 0.02) * 3;
+      const x = m.x;
+      const y = m.y - 12 + bob;
+
+      // Soft golden halo
+      const g = ctx.createRadialGradient(x, y, 2, x, y, 18);
+      g.addColorStop(0, 'rgba(245, 195, 107, 0.55)');
+      g.addColorStop(1, 'rgba(245, 195, 107, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Envelope / pouch body
+      ctx.fillStyle = '#f5c36b';
+      ctx.strokeStyle = '#3c2912';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(x - 8, y - 6, 16, 12, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Flap & red wax seal
+      ctx.beginPath();
+      ctx.moveTo(x - 7, y - 5);
+      ctx.lineTo(x, y + 1);
+      ctx.lineTo(x + 7, y - 5);
+      ctx.stroke();
+
+      ctx.fillStyle = '#d64545';
+      ctx.beginPath();
+      ctx.arc(x, y + 1, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawNodes() {
+    for (const [id, node] of Object.entries(sim.level.nodes)) {
+      if (node.type === 'station') {
+        const pal = PALETTE[node.color || 'amber'];
+        const isDest = node.role === 'dest' || node.role === 'both';
+
+        // Destination beacon ring
+        if (isDest) {
+          const pulse = 0.5 + 0.5 * Math.sin(animTime * 2.6);
+          ctx.strokeStyle = pal.main;
+          ctx.globalAlpha = 0.25 + pulse * 0.35;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, 24 + pulse * 5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        // Station timber platform
+        ctx.fillStyle = '#182438';
+        ctx.strokeStyle = pal.main;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(node.x - 19, node.y - 14, 38, 28, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Warm lantern core
+        ctx.fillStyle = pal.main;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Label plaque
+        if (node.label) {
+          ctx.font = '600 11px "Inter", system-ui, sans-serif';
+          const tw = ctx.measureText(node.label).width + 14;
+          const ly = node.y > 430 ? node.y - 34 : node.y + 24;
+          ctx.fillStyle = 'rgba(9, 16, 28, 0.86)';
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(node.x - tw * 0.5, ly - 10, tw, 20, 5);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = pal.light;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(node.label, node.x, ly);
+        }
+      } else if (node.type === 'switch') {
+        const hovered = hoveredNode === id;
+        const activeEdgeId = sim.switches[id] === 0 ? node.branch0 : node.branch1;
+        const edge = sim.edgesById[activeEdgeId];
+        const dir = edge.a === id ? 1 : -1;
+        const p = KiriSim.sampleEdgeAt(edge, 14, dir);
+        const arrowAng = Math.atan2(p.y - node.y, p.x - node.x);
+
+        // Hover halo
+        if (hovered) {
+          ctx.fillStyle = 'rgba(245, 195, 107, 0.22)';
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, 24, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Brass housing
+        ctx.fillStyle = '#121d30';
+        ctx.strokeStyle = hovered ? '#ffe6a8' : '#f5c36b';
+        ctx.lineWidth = hovered ? 2.6 : 2;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Directional pointer arrow inside switch
+        ctx.save();
+        ctx.translate(node.x, node.y);
+        ctx.rotate(arrowAng);
+        ctx.fillStyle = '#f5c36b';
+        ctx.beginPath();
+        ctx.moveTo(8, 0);
+        ctx.lineTo(-4, -5);
+        ctx.lineTo(-2, 0);
+        ctx.lineTo(-4, 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      } else if (node.type === 'semaphore') {
+        const go = sim.semaphores[id] === 1;
+        const hovered = hoveredNode === id;
+        const col = go ? '#5ce1b8' : '#ff6b6b';
+
+        if (hovered) {
+          ctx.fillStyle = go ? 'rgba(92,225,184,0.22)' : 'rgba(255,107,107,0.24)';
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, 25, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Signal glow
+        const g = ctx.createRadialGradient(node.x, node.y - 16, 2, node.x, node.y - 16, 22);
+        g.addColorStop(0, go ? 'rgba(92,225,184,0.55)' : 'rgba(255,107,107,0.6)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y - 16, 22, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Post & base
+        ctx.fillStyle = '#162235';
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Semaphore mast + moving blade
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(node.x, node.y + 4);
+        ctx.lineTo(node.x, node.y - 22);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(node.x, node.y - 18);
+        ctx.rotate(go ? -0.75 : 0);
+        ctx.fillStyle = col;
+        ctx.fillRect(0, -2.5, 16, 5);
+        ctx.restore();
+
+        // Lamp lens
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y - 18, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tiny text tag
+        ctx.font = '700 9px "Inter", sans-serif';
+        ctx.fillStyle = col;
+        ctx.textAlign = 'center';
+        ctx.fillText(go ? 'GO' : 'HOLD', node.x, node.y + 22);
+      }
+    }
+  }
+
+  function drawTrains() {
+    for (const tr of sim.trains) {
+      if (tr.state === 'arrived') continue;
+      const pal = PALETTE[tr.color || 'amber'];
+      const alpha = tr.state === 'waiting' ? 0.85 : 1;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(tr.x, tr.y);
+      ctx.rotate(tr.ang);
+
+      // Volumetric headlight cone
+      const coneLen = tr.state === 'held' ? 54 : 115;
+      const coneGrad = ctx.createLinearGradient(14, 0, 14 + coneLen, 0);
+      coneGrad.addColorStop(0, 'rgba(255, 232, 168, 0.42)');
+      coneGrad.addColorStop(0.55, 'rgba(245, 195, 107, 0.14)');
+      coneGrad.addColorStop(1, 'rgba(245, 195, 107, 0)');
+      ctx.fillStyle = coneGrad;
+      ctx.beginPath();
+      ctx.moveTo(14, -4);
+      ctx.lineTo(14 + coneLen, -34);
+      ctx.lineTo(14 + coneLen, 34);
+      ctx.lineTo(14, 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Drop shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.roundRect(-18, -7, 36, 17, 5);
+      ctx.fill();
+
+      // Railcar chassis
+      ctx.fillStyle = '#1b273b';
+      ctx.strokeStyle = pal.main;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-17, -9, 34, 18, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Color roof stripe
+      ctx.fillStyle = pal.main;
+      ctx.fillRect(-12, -8, 24, 3.2);
+
+      // Warm lit passenger/mail windows
+      ctx.fillStyle = '#ffe9b0';
+      ctx.fillRect(-10, -2.5, 6, 5);
+      ctx.fillRect(-1, -2.5, 6, 5);
+      ctx.fillRect(8, -2.5, 5, 5);
+
+      // Brass headlamp
+      ctx.fillStyle = '#fff5d1';
+      ctx.beginPath();
+      ctx.arc(16, 0, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // Departure countdown badge if waiting after dispatch
+      if (sim.phase === 'running' && tr.state === 'waiting') {
+        const rem = Math.max(0, tr.delay - sim.time);
+        ctx.font = '700 10px "Inter", sans-serif';
+        ctx.fillStyle = pal.light;
+        ctx.textAlign = 'center';
+        ctx.fillText(rem.toFixed(1) + 's', tr.x, tr.y - 20);
+      }
+    }
+  }
+
+  function drawParticlesAndSnow(dt) {
+    // Snow
+    ctx.fillStyle = '#e6f0ff';
+    for (const fl of snow) {
+      fl.x += fl.vx * dt;
+      fl.y += fl.vy * dt;
+      if (fl.x < -10) fl.x = WORLD_W + 10;
+      if (fl.y > WORLD_H + 10) { fl.y = -10; fl.x = Math.random() * WORLD_W; }
+      ctx.globalAlpha = fl.alpha;
+      ctx.beginPath();
+      ctx.arc(fl.x, fl.y, fl.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Click ripples
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.r += 75 * dt;
+      rp.alpha -= 1.8 * dt;
+      if (rp.alpha <= 0) { ripples.splice(i, 1); continue; }
+      ctx.strokeStyle = rp.color;
+      ctx.globalAlpha = rp.alpha;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // Sparks & steam
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.steam) p.r += 4.5 * dt;
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  let lastTime = performance.now();
+  let steamAccum = 0;
+
+  function frame(now) {
+    const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    animTime += rawDt;
+
+    if (sim.phase === 'running' && !paused) {
+      const steps = 2;
+      const subDt = (rawDt * speedMult) / steps;
+      for (let i = 0; i < steps; i++) {
+        KiriSim.stepSimulation(sim, subDt);
+      }
+      handleSimEvents();
+
+      const anyMoving = sim.trains.some((t) => t.state === 'running');
+      if (anyMoving) {
+        Audio.playClack(animTime);
+        steamAccum += rawDt;
+        if (steamAccum > 0.14) {
+          steamAccum = 0;
+          for (const tr of sim.trains) {
+            if (tr.state === 'running') spawnSteam(tr.x, tr.y, tr.ang);
+          }
+        }
+      }
+    }
+
+    // Draw
+    ctx.setTransform(viewTransform.dpr, 0, 0, viewTransform.dpr, 0, 0);
+    ctx.clearRect(0, 0, viewTransform.cssW, viewTransform.cssH);
+
+    ctx.save();
+    ctx.translate(viewTransform.ox, viewTransform.oy);
+    ctx.scale(viewTransform.scale, viewTransform.scale);
+
+    drawBackground();
+    drawTrees();
+    drawTracks();
+    drawMailbags();
+    drawNodes();
+    drawTrains();
+    drawParticlesAndSnow(rawDt);
+
+    ctx.restore();
+    requestAnimationFrame(frame);
+  }
+
+  initAmbient();
+  resize();
+  loadLevel(0);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
