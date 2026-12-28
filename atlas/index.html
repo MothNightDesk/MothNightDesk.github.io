@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cape Kiri Night Atlas — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230d1422'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23e8b85a' stroke-width='1.4'/%3E%3Cpolygon points='16,4 19,16 16,28 13,16' fill='%23e8b85a'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0a101b;
+      --panel: rgba(13, 20, 33, 0.90);
+      --panel-solid: #0f1726;
+      --border: rgba(232, 184, 90, 0.24);
+      --border-soft: rgba(232, 184, 90, 0.14);
+      --ink: #ebe4d4;
+      --muted: #98a2b3;
+      --amber: #e8b85a;
+      --amber-bright: #ffd982;
+      --teal: #6bc4b8;
+      --crimson: #d96b6b;
+      --font-serif: Georgia, "Times New Roman", serif;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      user-select: none;
+    }
+
+    #atlas-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: grab;
+    }
+    #atlas-canvas.dragging { cursor: grabbing; }
+    #atlas-canvas.hovering { cursor: pointer; }
+
+    /* Top Bar */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      background: linear-gradient(180deg, rgba(9, 14, 24, 0.95) 0%, rgba(9, 14, 24, 0.72) 100%);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      z-index: 20;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .back-link {
+      color: var(--amber);
+      text-decoration: none;
+      font-size: 13px;
+      padding: 5px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: rgba(232, 184, 90, 0.08);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .back-link:hover {
+      background: rgba(232, 184, 90, 0.18);
+      border-color: var(--amber);
+    }
+    .brand h1 {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+    }
+    .brand .sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: nowrap;
+      white-space: nowrap;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(18, 28, 44, 0.85);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn:hover {
+      border-color: var(--amber);
+      background: rgba(232, 184, 90, 0.14);
+    }
+    .btn.active {
+      border-color: var(--amber);
+      background: rgba(232, 184, 90, 0.22);
+      color: var(--amber-bright);
+    }
+    .btn.teal.active {
+      border-color: var(--teal);
+      background: rgba(107, 196, 184, 0.20);
+      color: #a9efe6;
+    }
+    .btn.export-btn {
+      border-color: rgba(232, 184, 90, 0.45);
+      color: var(--amber-bright);
+    }
+
+    /* Legend & Zoom (bottom-left) */
+    .hud-bottom-left {
+      position: fixed;
+      left: 18px;
+      bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 15;
+    }
+    .legend {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 13px;
+      backdrop-filter: blur(8px);
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 255px;
+    }
+    .legend-title {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--amber);
+      text-transform: uppercase;
+    }
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .swatch.exhibit { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+    .swatch.plate { background: var(--teal); transform: rotate(45deg); border-radius: 2px; width: 9px; height: 9px; }
+    .swatch.rail { width: 14px; height: 3px; border-radius: 1px; background: repeating-linear-gradient(90deg, #e8b85a 0 4px, transparent 4px 7px); }
+    .swatch.canal { width: 14px; height: 3px; border-radius: 2px; background: #6bc4b8; }
+
+    .zoom-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .zoom-bar .btn {
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .coord-readout {
+      background: var(--panel);
+      border: 1px solid var(--border-soft);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      backdrop-filter: blur(6px);
+    }
+
+    /* Cartographer's Field Card (right) */
+    .field-card {
+      position: fixed;
+      top: 70px;
+      right: 18px;
+      width: 332px;
+      max-height: calc(100vh - 92px);
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      z-index: 18;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--amber);
+      background: rgba(232, 184, 90, 0.10);
+    }
+    .card-pill.plate-pill {
+      color: #a9efe6;
+      border-color: rgba(107, 196, 184, 0.4);
+      background: rgba(107, 196, 184, 0.12);
+    }
+    .card-index {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .card-title {
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+    .card-region {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--teal);
+      letter-spacing: 0.04em;
+    }
+    .card-desc {
+      font-size: 13px;
+      line-height: 1.55;
+      color: #d3ccb9;
+    }
+    .card-lore {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--muted);
+      padding-left: 10px;
+      border-left: 2px solid var(--border);
+    }
+    .tape-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 7px;
+      background: rgba(8, 13, 22, 0.65);
+      border: 1px solid var(--border-soft);
+    }
+    .tape-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .tape-label {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .tape-name {
+      font-size: 12px;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tape-play-btn {
+      flex-shrink: 0;
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(232, 184, 90, 0.14);
+      color: var(--amber-bright);
+      font-size: 11.5px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .tape-play-btn:hover {
+      background: rgba(232, 184, 90, 0.28);
+      border-color: var(--amber);
+    }
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .visit-link {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      background: linear-gradient(180deg, #e8b85a, #cfa043);
+      color: #121722;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 9px 12px;
+      border-radius: 7px;
+      transition: filter 0.15s;
+    }
+    .visit-link:hover { filter: brightness(1.1); }
+    .nav-pair {
+      display: flex;
+      gap: 6px;
+    }
+    .nav-pair .btn {
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: rgba(15, 23, 38, 0.95);
+      border: 1px solid var(--amber);
+      color: var(--amber-bright);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      z-index: 30;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      <h1>Cape Kiri Night Atlas</h1>
+      <span class="sub">35&deg;42&prime;N 140&deg;51&prime;E &middot; 03:00 JST</span>
+    </div>
+    <div class="controls">
+      <button class="btn active" id="btn-routes" title="Toggle 3AM lights, rail line, and canal">Routes &amp; Lights</button>
+      <button class="btn active" id="btn-bathy" title="Toggle sea bathymetry & contour lines">Contours</button>
+      <button class="btn teal active" id="btn-plates" title="Toggle Krita Gouache Plate viewpoints">Gouache Plates</button>
+      <button class="btn" id="btn-sound" title="Toggle subtle nocturnal harbor breeze">Ambience: Off</button>
+      <button class="btn" id="btn-tour" title="Advance to the next landmark on the cape">Next Stop &rarr;</button>
+      <button class="btn export-btn" id="btn-export" title="Export Cape Kiri Night Atlas as PNG">Export Chart PNG</button>
+    </div>
+  </header>
+
+  <canvas id="atlas-canvas"></canvas>
+
+  <div class="hud-bottom-left">
+    <div class="legend">
+      <div class="legend-title">Survey Key &middot; 15 Exhibits &amp; 6 Plates</div>
+      <div class="legend-row"><span class="swatch exhibit"></span><span>Interactive Exhibit Pin (click to inspect)</span></div>
+      <div class="legend-row"><span class="swatch plate"></span><span>Gouache Plate Viewpoint (Gallery)</span></div>
+      <div class="legend-row"><span class="swatch rail"></span><span>Kiri Line 3:00 AM Mail Trestle</span></div>
+      <div class="legend-row"><span class="swatch canal"></span><span>Cape Kiri Canal &amp; Lantern Drift</span></div>
+    </div>
+    <div class="zoom-bar">
+      <button class="btn" id="btn-zoom-in" title="Zoom in">+</button>
+      <button class="btn" id="btn-zoom-out" title="Zoom out">&minus;</button>
+      <button class="btn" id="btn-reset" title="Reset camera">Reset</button>
+      <div class="coord-readout" id="coord-readout">35&deg;42.0&prime;N &middot; 140&deg;51.0&prime;E</div>
+    </div>
+  </div>
+
+  <aside class="field-card" id="field-card" aria-live="polite">
+    <div class="card-top">
+      <span class="card-pill" id="card-pill">Signal Station</span>
+      <span class="card-index" id="card-index">01 / 15</span>
+    </div>
+    <h2 class="card-title" id="card-title">Kiri Telegraph</h2>
+    <div class="card-region" id="card-region">East Jetty Signal House &middot; 35&deg;41.6&prime;N 140&deg;52.4&prime;E</div>
+    <p class="card-desc" id="card-desc"></p>
+    <p class="card-lore" id="card-lore"></p>
+    <div class="tape-box" id="tape-box">
+      <div class="tape-meta">
+        <span class="tape-label">Companion Night Desk Tape</span>
+        <span class="tape-name" id="tape-name">15. Brass &amp; Signal (78 BPM)</span>
+      </div>
+      <button class="tape-play-btn" id="tape-play-btn">&#9654; Play</button>
+    </div>
+    <div class="card-actions">
+      <a class="visit-link" id="visit-link" href="../telegraph/index.html">Open Exhibit &rarr;</a>
+      <div class="nav-pair">
+        <button class="btn" id="btn-prev" title="Previous landmark">&larr;</button>
+        <button class="btn" id="btn-next" title="Next landmark">&rarr;</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+  <audio id="atlas-audio" preload="none"></audio>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("atlas-canvas");
+      const ctx = canvas.getContext("2d");
+
+      // World space: 1400 x 900 logical chart coordinates
+      const WORLD_W = 1400;
+      const WORLD_H = 900;
+
+      // Cape Kiri Peninsula polygon (curving south-southeast into Kiri Strait)
+      const PENINSULA = [
+        [80, 120], [260, 95], [470, 88], [690, 96], [885, 130],
+        [1020, 195], [1075, 295], [1040, 390], [970, 455], [995, 540],
+        [930, 625], [820, 685], [705, 735], [600, 725], [535, 665],
+        [520, 585], [440, 545], [335, 555], [245, 505], [185, 420],
+        [140, 325], [95, 230]
+      ];
+
+      // Inner elevation contours
+      const CONTOUR_MID = [
+        [210, 185], [410, 155], [640, 160], [820, 200], [935, 280],
+        [910, 385], [855, 475], [815, 580], [690, 640], [595, 605],
+        [540, 505], [410, 470], [285, 425], [220, 310]
+      ];
+      const CONTOUR_HIGH = [
+        [370, 215], [565, 198], [730, 235], [780, 325], [700, 395],
+        [520, 395], [385, 340], [345, 265]
+      ];
+
+      // Small offshore basalt islets & shoals
+      const ISLETS = [
+        { pts: [[245, 645], [295, 635], [320, 665], [275, 685], [235, 670]], name: "Basalt Shoal" },
+        { pts: [[980, 720], [1030, 710], [1048, 742], [1005, 756], [970, 740]], name: "Outer Reef" }
+      ];
+
+      // Kiri Line Coastal Mail Railway path (cubic curves sampled)
+      const RAIL_PTS = [
+        [145, 215], [285, 175], [450, 155], [625, 165], [785, 205],
+        [915, 275], [990, 365], [955, 465], [910, 555], [835, 625]
+      ];
+
+      // Cape Kiri Canal (from northern pine spring under Cedar Footbridge to West-South harbor)
+      const CANAL_PTS = [
+        [525, 255], [555, 345], [585, 425], [630, 495], [695, 555], [755, 620], [785, 695]
+      ];
+
+      // All 15 Interactive Exhibits placed spatially across Cape Kiri
+      const EXHIBITS = [
+        {
+          id: "telegraph",
+          num: "01",
+          kind: "exhibit",
+          title: "Kiri Telegraph",
+          pill: "Signal Station",
+          region: "East Jetty Signal House",
+          coords: "35°41.6'N · 140°52.4'E",
+          x: 912, y: 576,
+          labelDx: 14, labelDy: -6,
+          desc: "Tap a brass straight key to flash Cape Kiri's golden shutter signal lamp across the snowy harbor, emboss live Morse ticker tape, and exchange dispatches with the offshore mail vessel.",
+          lore: "At 03:00 JST the jetty shutters clack four bars of K-I-R-I into the snow squall; a mile offshore, a single amber masthead lamp blinks back.",
+          tape: "15. Brass & Signal (78 BPM)",
+          audio: "../audio/brass-and-signal.mp3",
+          href: "../telegraph/index.html"
+        },
+        {
+          id: "kirilight",
+          num: "02",
+          kind: "exhibit",
+          title: "Kiri Light",
+          pill: "Harbor Beacon",
+          region: "Cape Kiri Headland Lighthouse",
+          coords: "35°41.1'N · 140°51.3'E",
+          x: 682, y: 716,
+          labelDx: -14, labelDy: 22, align: "right",
+          desc: "Sweep the volumetric Fresnel beam across Cape Kiri Strait to pierce drifting sea fog, lay glowing brass lantern buoys, and sound the coastal foghorn to guide vessels safely to pier.",
+          lore: "The oil-warm Fresnel lens turns once every fourteen seconds, sweeping salt spray and basalt shoals into gold.",
+          tape: "07. Foghorn & Brass (68 BPM)",
+          audio: "../audio/foghorn-and-brass.mp3",
+          href: "../kirilight/index.html"
+        },
+        {
+          id: "postcards",
+          num: "03",
+          kind: "exhibit",
+          title: "Postcards from Cape Kiri",
+          pill: "Interactive Fiction",
+          region: "Lighthouse Keeper's Desk",
+          coords: "35°41.2'N · 140°51.5'E",
+          x: 748, y: 668,
+          labelDx: 14, labelDy: 14,
+          desc: "A quiet 3:00 AM branching vignette inside the lighthouse tower. Follow the brass lantern, the 94.8 MHz relay tape, or the moss jar to collect three Cape Kiri postmarks.",
+          lore: "Three stamped envelopes sit beside a lukewarm thermos of roasted barley tea, waiting for the dawn mail boat.",
+          tape: "02. Cape Kiri at 3AM (72 BPM)",
+          audio: "../audio/cape-kiri-3am.mp3",
+          href: "../postcards/index.html"
+        },
+        {
+          id: "kiriline",
+          num: "04",
+          kind: "exhibit",
+          title: "Kiri Line",
+          pill: "10 Rail Puzzles",
+          region: "East Cliff Timber Trestle",
+          coords: "35°42.6'N · 140°52.6'E",
+          x: 966, y: 368,
+          labelDx: 14, labelDy: -6,
+          desc: "Dispatch 3:00 AM coastal mail railcars across ten handcrafted Cape Kiri watches — throw brass turnout switches, hold trains at semaphores, and gather wax-sealed mailbags.",
+          lore: "Cedar trestle pilings creak softly over the tide as the single-car midnight local rattles toward the harbor depot.",
+          tape: "13. Midnight Local (84 BPM)",
+          audio: "../audio/midnight-local.mp3",
+          href: "../kiriline/index.html"
+        },
+        {
+          id: "driftlight",
+          num: "05",
+          kind: "exhibit",
+          title: "Driftlight",
+          pill: "Lantern Stream",
+          region: "Cape Kiri Canal & Cedar Footbridge",
+          coords: "35°41.9'N · 140°51.2'E",
+          x: 656, y: 524,
+          labelDx: 14, labelDy: -4,
+          desc: "Launch glowing washi cubes, paper lotus cups, origami boats, and star barges down Cape Kiri Canal — place basalt stones to split the current and stir moonlit eddies.",
+          lore: "Under the cedar arch, paper lanterns pause in a slow basalt eddy before drifting out toward the harbor mouth.",
+          tape: "12. Lanterns Under the Footbridge (68 BPM)",
+          audio: "../audio/lanterns-under-the-footbridge.mp3",
+          href: "../driftlight/index.html"
+        },
+        {
+          id: "windbell",
+          num: "06",
+          kind: "exhibit",
+          title: "Windbell",
+          pill: "Chime Studio",
+          region: "Canal-Side Eaves & Veranda",
+          coords: "35°42.2'N · 140°51.0'E",
+          x: 598, y: 444,
+          labelDx: -14, labelDy: -6, align: "right",
+          desc: "Hang up to eight customizable glass furin, brass tubes, porcelain cups, and cedar blocks under the rainy eaves — sweep wind ribbons across fluttering paper tanzaku.",
+          lore: "A sea breeze climbs the canal steps and sets eight hand-blown glass bells answering in Hirajoshi fifths.",
+          tape: "11. Eaves & Furin (74 BPM)",
+          audio: "../audio/eaves-and-furin.mp3",
+          href: "../windbell/index.html"
+        },
+        {
+          id: "tidepool",
+          num: "07",
+          kind: "exhibit",
+          title: "Tidepool",
+          pill: "Rockpool Sandbox",
+          region: "West Basalt Cove (Low Tide)",
+          coords: "35°41.8'N · 140°50.1'E",
+          x: 332, y: 534,
+          labelDx: -14, labelDy: 14, align: "right",
+          desc: "Sculpt a bioluminescent nocturnal rockpool with basalt, sand, seawater, kelp, moon-salt, and Noctiluca plankton that ignite electric cyan whenever stirred.",
+          lore: "When the winter spring tide drops, every ripple in the basalt pocket flashes blue-green like submerged starlight.",
+          tape: "10. Sea Sparkle (72 BPM)",
+          audio: "../audio/sea-sparkle.mp3",
+          href: "../tidepool/index.html"
+        },
+        {
+          id: "lanternwood",
+          num: "08",
+          kind: "exhibit",
+          title: "Lanternwood",
+          pill: "Hex-Tile Game",
+          region: "Central Pine Clearing",
+          coords: "35°42.7'N · 140°50.9'E",
+          x: 562, y: 314,
+          labelDx: 14, labelDy: -8,
+          desc: "Place and rotate nocturnal hex tiles of woods, meadow, water, brass lanterns, moonflowers, and river cairns to attract six rare animated Cape Kiri moth species.",
+          lore: "Old-growth coastal pines shelter a mossy clearing where hanging oil lanterns draw pale-green sea-moon moths.",
+          tape: "08. Lanternwood Meadow (82 BPM)",
+          audio: "../audio/lanternwood-meadow.mp3",
+          href: "../lanternwood/index.html"
+        },
+        {
+          id: "lanternworks",
+          num: "09",
+          kind: "exhibit",
+          title: "Lanternworks",
+          pill: "12 Light Puzzles",
+          region: "Upper Paper-Lantern Terrace",
+          coords: "35°42.9'N · 140°51.6'E",
+          x: 734, y: 288,
+          labelDx: 14, labelDy: -8,
+          desc: "Place and rotate brass mirrors and half-silvered glass prisms across twelve handcrafted garden grids to route warm lamplight to every sleeping paper lantern.",
+          lore: "Stone garden terraces above the pines hold brass optical stands left over from an old coastal survey.",
+          tape: "04. Snow on the Pier (76 BPM)",
+          audio: "../audio/snow-on-the-pier.mp3",
+          href: "../lanternworks/index.html"
+        },
+        {
+          id: "starclock",
+          num: "10",
+          kind: "exhibit",
+          title: "Starclock",
+          pill: "Polyrhythm Toy",
+          region: "North Cliff Observatory Dome",
+          coords: "35°43.3'N · 140°51.1'E",
+          x: 566, y: 158,
+          labelDx: 14, labelDy: -6,
+          desc: "Compose glowing constellations across four polyrhythmic brass orbital rings that chime with celesta, glass harp, brass bell, and deep cello notes.",
+          lore: "Through the cracked copper dome on the north ridge, four concentric brass rings keep sidereal time above the sea.",
+          tape: "03. Moss & Clockwork (88 BPM)",
+          audio: "../audio/moss-and-clockwork.mp3",
+          href: "../starclock/index.html"
+        },
+        {
+          id: "mothlight",
+          num: "11",
+          kind: "exhibit",
+          title: "Mothlight",
+          pill: "Moth Garden",
+          region: "Studio Hill · South Lamp Window",
+          coords: "35°42.4'N · 140°50.2'E",
+          x: 344, y: 382,
+          labelDx: -14, labelDy: 14, align: "right",
+          desc: "Place warm brass lanterns on the midnight canvas and watch five nocturnal moth species navigate by transverse orientation, leaving delicate ink flight trails.",
+          lore: "The brass desk lamp stays lit until first light; five species of coastal moths trace luminous arcs against the glass.",
+          tape: "01. Lantern Snow (80 BPM)",
+          audio: "../audio/lantern-snow.mp3",
+          href: "../mothlight/index.html"
+        },
+        {
+          id: "herbarium",
+          num: "12",
+          kind: "exhibit",
+          title: "Nocturne Herbarium",
+          pill: "Specimen Folio",
+          region: "Studio Hill · Botanical Press Room",
+          coords: "35°42.6'N · 140°50.4'E",
+          x: 414, y: 326,
+          labelDx: -14, labelDy: -8, align: "right",
+          desc: "Mount twelve procedural Cape Kiri moths and winter flora on cotton-rag sheets with linen tape and brass pins, lower the cedar press, and inspect under a 365nm UV lamp.",
+          lore: "Heavy cedar press-boards and linen tape preserve winter ginkgo leaves and bioluminescent wing scales from the cape.",
+          tape: "14. Linen & Brass (76 BPM)",
+          audio: "../audio/linen-and-brass.mp3",
+          href: "../herbarium/index.html"
+        },
+        {
+          id: "nightpress",
+          num: "13",
+          kind: "exhibit",
+          title: "Nightpress",
+          pill: "Woodblock Studio",
+          region: "Studio Hill · Printmaking Annex",
+          coords: "35°42.8'N · 140°50.1'E",
+          x: 328, y: 266,
+          labelDx: -14, labelDy: -6, align: "right",
+          desc: "Carve and ink three-plate Japanese woodblock prints on textured washi paper with five nocturnal palettes, adjustable registration drift, and a red hanko studio seal.",
+          lore: "Sumi ink, pine-soot indigo, and damp mulberry paper dry on twine lines above the stove.",
+          tape: "09. Ink on Washi (76 BPM)",
+          audio: "../audio/ink-on-washi.mp3",
+          href: "../nightpress/index.html"
+        },
+        {
+          id: "nightband",
+          num: "14",
+          kind: "exhibit",
+          title: "Nightband MK-III",
+          pill: "Shortwave Radio",
+          region: "Studio Hill · North Antenna Mast",
+          coords: "35°43.0'N · 140°50.4'E",
+          x: 422, y: 204,
+          labelDx: -14, labelDy: -6, align: "right",
+          desc: "Tune a vintage tabletop shortwave receiver across five procedural late-night transmissions — rain on tin, Cape Kiri Morse beacon, midnight organ, attic music box, and deep pulsar.",
+          lore: "A copper dipole strung between two cedar eaves pulls 94.8 MHz weather reports out of the winter static.",
+          tape: "05. Tea & Static (84 BPM)",
+          audio: "../audio/tea-and-static.mp3",
+          href: "../nightband/index.html"
+        },
+        {
+          id: "glasshouse",
+          num: "15",
+          kind: "exhibit",
+          title: "Glasshouse",
+          pill: "Moss Terrarium",
+          region: "Studio Hill · East Conservatory",
+          coords: "35°42.3'N · 140°50.5'E",
+          x: 454, y: 408,
+          labelDx: -14, labelDy: 16, align: "right",
+          desc: "Tend a corked miniature moss-jar terrarium with curling ferns, glowing Mycena mushrooms, sliding dew drops, drifting fireflies, and shy moss isopods.",
+          lore: "Inside a corked apothecary jar on the east sill, miniature Mycena caps glow faint emerald all winter.",
+          tape: "06. Glasshouse Rain (70 BPM)",
+          audio: "../audio/glasshouse-rain.mp3",
+          href: "../glasshouse/index.html"
+        }
+      ];
+
+      // 6 Krita Gouache Plate Viewpoints
+      const PLATES = [
+        {
+          id: "plate1", num: "I", kind: "plate",
+          title: "Plate I — The 3AM Desk",
+          pill: "Gouache Plate",
+          region: "Studio Hill Interior",
+          coords: "35°42.5'N · 140°50.3'E",
+          x: 378, y: 356,
+          desc: "Original 1600×1000 Krita gouache study of the 3:00 AM studio desk: brass banker's lamp, fluttering moths, open sketchbook, steaming mug, and the Nightband shortwave receiver.",
+          lore: "Painted with warm bristle gouache under a crescent moon on the first night at Cape Kiri.",
+          tape: "01. Lantern Snow (80 BPM)",
+          audio: "../audio/lantern-snow.mp3",
+          href: "../gallery.html"
+        },
+        {
+          id: "plate2", num: "II", kind: "plate",
+          title: "Plate II — Cape Kiri Lighthouse in Snow",
+          pill: "Gouache Plate",
+          region: "South Headland Overlook",
+          coords: "35°41.0'N · 140°51.0'E",
+          x: 616, y: 696,
+          desc: "Snow-swept gouache plate of the stone lighthouse tower casting a pale gold beam over the dark swells of Kiri Strait.",
+          lore: "Sketched from the leeward sea wall while snow slanted sideways through the Fresnel cone.",
+          tape: "04. Snow on the Pier (76 BPM)",
+          audio: "../audio/snow-on-the-pier.mp3",
+          href: "../gallery.html"
+        },
+        {
+          id: "plate3", num: "III", kind: "plate",
+          title: "Plate III — The Lanternwood Clearing",
+          pill: "Gouache Plate",
+          region: "Pine Ridge Trail",
+          coords: "35°42.6'N · 140°51.3'E",
+          x: 644, y: 318,
+          desc: "Amber paper lanterns hanging between tall coastal pines above a mossy forest floor and a quiet stream.",
+          lore: "Three oil lanterns tied to cedar boughs turn the mist into warm honey.",
+          tape: "08. Lanternwood Meadow (82 BPM)",
+          audio: "../audio/lanternwood-meadow.mp3",
+          href: "../gallery.html"
+        },
+        {
+          id: "plate4", num: "IV", kind: "plate",
+          title: "Plate IV — The Low-Tide Basalt Pool",
+          pill: "Gouache Plate",
+          region: "West Cove Shoreline",
+          coords: "35°41.6'N · 140°50.2'E",
+          x: 392, y: 506,
+          desc: "Dark volcanic basalt terraces cradling electric-cyan Noctiluca bioluminescence under a clear winter midnight sky.",
+          lore: "Painted kneeling on cold basalt with a pocket lantern shielded behind one hand.",
+          tape: "10. Sea Sparkle (72 BPM)",
+          audio: "../audio/sea-sparkle.mp3",
+          href: "../gallery.html"
+        },
+        {
+          id: "plate5", num: "V", kind: "plate",
+          title: "Plate V — Lanterns Under the Footbridge",
+          pill: "Gouache Plate",
+          region: "Lower Canal Arch",
+          coords: "35°41.7'N · 140°51.4'E",
+          x: 718, y: 576,
+          desc: "Warm washi lanterns drifting beneath the snow-dusted cedar footbridge along Cape Kiri Canal.",
+          lore: "Every glowing paper cube doubles itself in the dark winter reflection.",
+          tape: "12. Lanterns Under the Footbridge (68 BPM)",
+          audio: "../audio/lanterns-under-the-footbridge.mp3",
+          href: "../gallery.html"
+        },
+        {
+          id: "plate6", num: "VI", kind: "plate",
+          title: "Plate VI — The 3:00 AM Coastal Trestle",
+          pill: "Gouache Plate",
+          region: "Northeast Sea Cliff",
+          coords: "35°42.9'N · 140°52.2'E",
+          x: 888, y: 248,
+          desc: "A single-car nocturnal mail train crossing the tall timber trestle above snow-dusted coastal pines and sea mist.",
+          lore: "Headlight cone, warm carriage windows, and a trailing plume of silver steam.",
+          tape: "13. Midnight Local (84 BPM)",
+          audio: "../audio/midnight-local.mp3",
+          href: "../gallery.html"
+        }
+      ];
+
+      // State
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      let camX = WORLD_W * 0.54;
+      let camY = WORLD_H * 0.49;
+      let zoom = 1.0;
+      let targetZoom = 1.0;
+      let showRoutes = true;
+      let showBathy = true;
+      let showPlates = true;
+      let selected = EXHIBITS[0];
+      let hovered = null;
+      let isDragging = false;
+      let dragStartX = 0, dragStartY = 0;
+      let camStartX = 0, camStartY = 0;
+      let didDrag = false;
+      let t = 0;
+
+      // Snow particles in world space
+      const snow = Array.from({ length: 75 }, () => ({
+        x: Math.random() * WORLD_W,
+        y: Math.random() * WORLD_H,
+        r: 0.7 + Math.random() * 1.5,
+        vx: -6 - Math.random() * 10,
+        vy: 10 + Math.random() * 14,
+        a: 0.14 + Math.random() * 0.28
+      }));
+
+      // Floating canal lanterns
+      const canalLanterns = Array.from({ length: 7 }, (_, i) => ({
+        u: i / 7,
+        speed: 0.014 + Math.random() * 0.006,
+        hue: i % 2 === 0 ? "#ffd278" : "#ffae6b"
+      }));
+
+      // WebAudio subtle ambience & compass click
+      let audioCtx = null;
+      let ambGain = null;
+      let ambOn = false;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        return audioCtx;
+      }
+
+      function playCompassTick(high = false) {
+        if (!ambOn) return;
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(high ? 880 : 620, now);
+        osc.frequency.exponentialRampToValueAtTime(high ? 440 : 310, now + 0.06);
+        g.gain.setValueAtTime(0.05, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+        osc.connect(g).connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      }
+
+      function toggleAmbience() {
+        const btn = document.getElementById("btn-sound");
+        if (!ambOn) {
+          const ac = ensureAudio();
+          if (!ac) return;
+          if (!ambGain) {
+            // Soft filtered ocean/night wind noise
+            const bufSize = ac.sampleRate * 3;
+            const buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+            const data = buf.getChannelData(0);
+            let last = 0;
+            for (let i = 0; i < bufSize; i++) {
+              const white = Math.random() * 2 - 1;
+              last = (last + 0.03 * white) / 1.03;
+              data[i] = last * 2.2;
+            }
+            const src = ac.createBufferSource();
+            src.buffer = buf;
+            src.loop = true;
+            const filter = ac.createBiquadFilter();
+            filter.type = "lowpass";
+            filter.frequency.value = 340;
+            ambGain = ac.createGain();
+            ambGain.gain.value = 0.0001;
+            src.connect(filter).connect(ambGain).connect(ac.destination);
+            src.start();
+          }
+          ambGain.gain.linearRampToValueAtTime(0.11, ac.currentTime + 0.8);
+          ambOn = true;
+          btn.textContent = "Ambience: On";
+          btn.classList.add("active");
+          playCompassTick(true);
+        } else {
+          if (ambGain && audioCtx) {
+            ambGain.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 0.4);
+          }
+          ambOn = false;
+          btn.textContent = "Ambience: Off";
+          btn.classList.remove("active");
+        }
+      }
+
+      // Companion Tape audio player
+      const tapeAudio = document.getElementById("atlas-audio");
+      const tapePlayBtn = document.getElementById("tape-play-btn");
+      let currentAudioSrc = "";
+
+      function syncTapeButton() {
+        const isPlaying = !tapeAudio.paused && tapeAudio.src && currentAudioSrc === selected.audio;
+        tapePlayBtn.innerHTML = isPlaying ? "&#9646;&#9646; Pause" : "&#9654; Play";
+      }
+
+      tapePlayBtn.addEventListener("click", () => {
+        if (currentAudioSrc !== selected.audio) {
+          currentAudioSrc = selected.audio;
+          tapeAudio.src = selected.audio;
+          tapeAudio.play().then(syncTapeButton).catch(() => {
+            showToast("Audio preview requires live Night Desk audio files");
+          });
+        } else if (tapeAudio.paused) {
+          tapeAudio.play().then(syncTapeButton).catch(() => {});
+        } else {
+          tapeAudio.pause();
+          syncTapeButton();
+        }
+      });
+      tapeAudio.addEventListener("ended", syncTapeButton);
+      tapeAudio.addEventListener("pause", syncTapeButton);
+      tapeAudio.addEventListener("play", syncTapeButton);
+
+      // Update right-hand Field Card
+      function selectItem(item, panTo = false) {
+        selected = item;
+        const pill = document.getElementById("card-pill");
+        pill.textContent = item.pill;
+        pill.className = "card-pill" + (item.kind === "plate" ? " plate-pill" : "");
+        document.getElementById("card-index").textContent =
+          item.kind === "plate" ? `PLATE ${item.num} / VI` : `${item.num} / 15`;
+        document.getElementById("card-title").textContent = item.title;
+        document.getElementById("card-region").textContent = `${item.region} · ${item.coords}`;
+        document.getElementById("card-desc").textContent = item.desc;
+        document.getElementById("card-lore").textContent = `“${item.lore}”`;
+        document.getElementById("tape-name").textContent = item.tape;
+        const link = document.getElementById("visit-link");
+        link.href = item.href;
+        link.innerHTML = item.kind === "plate" ? "Open Gallery &rarr;" : "Open Exhibit &rarr;";
+        syncTapeButton();
+        if (panTo) {
+          camX = item.x + 120 / zoom;
+          camY = item.y;
+        }
+      }
+
+      // Helpers for world <-> screen coordinates
+      function fitInitialCamera() {
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Fit peninsula nicely to the left of the 332px field card
+        const usableW = Math.max(600, viewW - 350);
+        const usableH = Math.max(460, viewH - 70);
+        const fitZoom = Math.min(usableW / 1080, usableH / 760);
+        zoom = targetZoom = Math.max(0.75, Math.min(1.25, fitZoom));
+        camX = 635 + (165 / zoom);
+        camY = 420;
+      }
+
+      function worldToScreen(wx, wy) {
+        return [
+          (wx - camX) * zoom + viewW * 0.5,
+          (wy - camY) * zoom + viewH * 0.5 + 16
+        ];
+      }
+
+      function screenToWorld(sx, sy) {
+        return [
+          (sx - viewW * 0.5) / zoom + camX,
+          (sy - viewH * 0.5 - 16) / zoom + camY
+        ];
+      }
+
+      // Smooth closed polygon path helper
+      function traceSmoothPolygon(c, pts) {
+        const n = pts.length;
+        c.beginPath();
+        for (let i = 0; i < n; i++) {
+          const p0 = pts[(i - 1 + n) % n];
+          const p1 = pts[i];
+          const p2 = pts[(i + 1) % n];
+          const mx1 = (p0[0] + p1[0]) * 0.5;
+          const my1 = (p0[1] + p1[1]) * 0.5;
+          const mx2 = (p1[0] + p2[0]) * 0.5;
+          const my2 = (p1[1] + p2[1]) * 0.5;
+          if (i === 0) c.moveTo(mx1, my1);
+          c.quadraticCurveTo(p1[0], p1[1], mx2, my2);
+        }
+        c.closePath();
+      }
+
+      function traceSmoothOpen(c, pts) {
+        c.beginPath();
+        c.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length - 1; i++) {
+          const mx = (pts[i][0] + pts[i + 1][0]) * 0.5;
+          const my = (pts[i][1] + pts[i + 1][1]) * 0.5;
+          c.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+        }
+        const last = pts[pts.length - 1];
+        c.lineTo(last[0], last[1]);
+      }
+
+      function samplePolyline(pts, u) {
+        const clamped = Math.max(0, Math.min(0.9999, u));
+        const totalSegs = pts.length - 1;
+        const pos = clamped * totalSegs;
+        const idx = Math.floor(pos);
+        const f = pos - idx;
+        const a = pts[idx], b = pts[idx + 1];
+        const x = a[0] + (b[0] - a[0]) * f;
+        const y = a[1] + (b[1] - a[1]) * f;
+        const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+        return { x, y, ang };
+      }
+
+      // Draw Compass Rose in world space (bottom-right of strait)
+      function drawCompassRose(c, cx, cy, r) {
+        c.save();
+        c.translate(cx, cy);
+        c.strokeStyle = "rgba(232, 184, 90, 0.34)";
+        c.lineWidth = 1;
+        c.beginPath();
+        c.arc(0, 0, r, 0, Math.PI * 2);
+        c.stroke();
+        c.beginPath();
+        c.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+        c.stroke();
+
+        // 8 points
+        for (let i = 0; i < 8; i++) {
+          const ang = (i * Math.PI) / 4;
+          const len = i % 2 === 0 ? r * 0.96 : r * 0.62;
+          c.save();
+          c.rotate(ang);
+          c.beginPath();
+          c.moveTo(0, -len);
+          c.lineTo(r * 0.13, 0);
+          c.lineTo(0, 0);
+          c.closePath();
+          c.fillStyle = i === 0 ? "rgba(232, 184, 90, 0.78)" : "rgba(232, 184, 90, 0.32)";
+          c.fill();
+
+          c.beginPath();
+          c.moveTo(0, -len);
+          c.lineTo(-r * 0.13, 0);
+          c.lineTo(0, 0);
+          c.closePath();
+          c.fillStyle = "rgba(18, 28, 44, 0.85)";
+          c.fill();
+          c.strokeStyle = "rgba(232, 184, 90, 0.45)";
+          c.stroke();
+          c.restore();
+        }
+
+        c.fillStyle = "rgba(232, 184, 90, 0.85)";
+        c.font = "600 12px Georgia, serif";
+        c.textAlign = "center";
+        c.fillText("N", 0, -r - 7);
+        c.fillStyle = "rgba(232, 184, 90, 0.48)";
+        c.font = "10px Georgia, serif";
+        c.fillText("S", 0, r + 14);
+        c.fillText("E", r + 11, 4);
+        c.fillText("W", -r - 12, 4);
+        c.restore();
+      }
+
+      // Draw tiny pine tree cluster symbols for Lanternwood
+      const PINE_SPOTS = [
+        [515, 290], [534, 276], [588, 282], [610, 298], [525, 336],
+        [595, 342], [658, 272], [690, 260], [672, 338], [486, 254],
+        [496, 362], [634, 372], [755, 342], [790, 310], [820, 274]
+      ];
+
+      function drawPine(c, x, y, s = 1) {
+        c.save();
+        c.translate(x, y);
+        c.scale(s, s);
+        c.fillStyle = "rgba(107, 196, 184, 0.16)";
+        c.strokeStyle = "rgba(107, 196, 184, 0.34)";
+        c.lineWidth = 0.9;
+        c.beginPath();
+        c.moveTo(0, -11);
+        c.lineTo(5.5, 1);
+        c.lineTo(-5.5, 1);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.beginPath();
+        c.moveTo(0, -6);
+        c.lineTo(7, 6);
+        c.lineTo(-7, 6);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.restore();
+      }
+
+      // Main render function (also used for clean PNG export)
+      function renderAtlas(c, w, h, timeSec, forExport = false) {
+        // 1. Deep nocturnal ocean gradient
+        const seaGrad = c.createRadialGradient(w * 0.42, h * 0.55, 60, w * 0.45, h * 0.5, Math.max(w, h) * 0.85);
+        seaGrad.addColorStop(0, "#122136");
+        seaGrad.addColorStop(0.55, "#0d1727");
+        seaGrad.addColorStop(1, "#080e18");
+        c.fillStyle = seaGrad;
+        c.fillRect(0, 0, w, h);
+
+        c.save();
+        if (forExport) {
+          // Center whole peninsula nicely in 1600x1000 export
+          const scale = Math.min(w / 1280, h / 820);
+          c.translate(w * 0.5, h * 0.5);
+          c.scale(scale, scale);
+          c.translate(-610, -430);
+        } else {
+          c.translate(w * 0.5, h * 0.5 + 16);
+          c.scale(zoom, zoom);
+          c.translate(-camX, -camY);
+        }
+
+        // 2. Nautical Graticule (lat/lon lines)
+        c.strokeStyle = "rgba(232, 184, 90, 0.065)";
+        c.lineWidth = 1;
+        for (let gx = -200; gx <= 1600; gx += 120) {
+          c.beginPath();
+          c.moveTo(gx, -200);
+          c.lineTo(gx, 1100);
+          c.stroke();
+        }
+        for (let gy = -200; gy <= 1100; gy += 120) {
+          c.beginPath();
+          c.moveTo(-200, gy);
+          c.lineTo(1600, gy);
+          c.stroke();
+        }
+
+        // 3. Bathymetric rings around Cape Kiri
+        if (showBathy) {
+          const scales = [1.14, 1.09, 1.045];
+          const alphas = [0.06, 0.09, 0.13];
+          scales.forEach((sc, idx) => {
+            c.save();
+            c.translate(580, 410);
+            c.scale(sc, sc);
+            c.translate(-580, -410);
+            traceSmoothPolygon(c, PENINSULA);
+            c.strokeStyle = `rgba(107, 196, 184, ${alphas[idx]})`;
+            c.setLineDash(idx === 0 ? [5, 7] : []);
+            c.lineWidth = 1.1;
+            c.stroke();
+            c.restore();
+          });
+          c.setLineDash([]);
+        }
+
+        // 4. Offshore shoals & islets
+        ISLETS.forEach(isl => {
+          traceSmoothPolygon(c, isl.pts);
+          c.fillStyle = "#172435";
+          c.fill();
+          c.strokeStyle = "rgba(232, 184, 90, 0.32)";
+          c.lineWidth = 1.2;
+          c.stroke();
+          c.fillStyle = "rgba(152, 162, 179, 0.45)";
+          c.font = "italic 11px Georgia, serif";
+          c.textAlign = "center";
+          c.fillText(isl.name, isl.pts[1][0], isl.pts[3][1] + 15);
+        });
+
+        // 5. Cape Kiri Peninsula landmass
+        traceSmoothPolygon(c, PENINSULA);
+        const landGrad = c.createLinearGradient(150, 120, 950, 720);
+        landGrad.addColorStop(0, "#192638");
+        landGrad.addColorStop(0.5, "#1d2c3e");
+        landGrad.addColorStop(1, "#162232");
+        c.fillStyle = landGrad;
+        c.fill();
+        c.strokeStyle = "rgba(232, 184, 90, 0.55)";
+        c.lineWidth = 2;
+        c.stroke();
+
+        // Inner topographic contours
+        if (showBathy) {
+          traceSmoothPolygon(c, CONTOUR_MID);
+          c.fillStyle = "rgba(232, 184, 90, 0.032)";
+          c.fill();
+          c.strokeStyle = "rgba(232, 184, 90, 0.16)";
+          c.lineWidth = 1;
+          c.stroke();
+
+          traceSmoothPolygon(c, CONTOUR_HIGH);
+          c.fillStyle = "rgba(232, 184, 90, 0.042)";
+          c.fill();
+          c.strokeStyle = "rgba(232, 184, 90, 0.22)";
+          c.lineWidth = 1;
+          c.stroke();
+        }
+
+        // Pine forest woodcut accents
+        PINE_SPOTS.forEach(([px, py], i) => drawPine(c, px, py, 0.85 + (i % 3) * 0.14));
+
+        // Regional cartography labels (subtle etched serif)
+        c.save();
+        c.fillStyle = "rgba(232, 184, 90, 0.24)";
+        c.font = "italic 14px Georgia, serif";
+        c.textAlign = "center";
+        c.fillText("STUDIO HILL", 392, 294);
+        c.fillText("LANTERNWOOD RIDGE", 625, 250);
+        c.fillStyle = "rgba(107, 196, 184, 0.28)";
+        c.font = "italic 17px Georgia, serif";
+        c.fillText("K I R I   S T R A I T", 585, 788);
+        c.font = "italic 13px Georgia, serif";
+        c.fillText("WEST BASALT COVE", 215, 575);
+        c.fillText("HARBOR APPROACH", 1045, 645);
+        c.restore();
+
+        // 6. Living 3:00 AM Routes & Lights
+        if (showRoutes) {
+          // Cape Kiri Canal
+          c.save();
+          traceSmoothOpen(c, CANAL_PTS);
+          c.strokeStyle = "rgba(107, 196, 184, 0.45)";
+          c.lineWidth = 6;
+          c.lineCap = "round";
+          c.stroke();
+          c.strokeStyle = "rgba(170, 238, 228, 0.40)";
+          c.lineWidth = 1.6;
+          c.stroke();
+
+          // Drifting glowing paper lanterns along canal
+          canalLanterns.forEach(lan => {
+            const u = (lan.u + timeSec * lan.speed) % 1;
+            const p = samplePolyline(CANAL_PTS, u);
+            const g = c.createRadialGradient(p.x, p.y, 0.5, p.x, p.y, 11);
+            g.addColorStop(0, "rgba(255, 225, 145, 0.9)");
+            g.addColorStop(1, "rgba(255, 200, 100, 0)");
+            c.fillStyle = g;
+            c.beginPath();
+            c.arc(p.x, p.y, 11, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = lan.hue;
+            c.fillRect(p.x - 1.8, p.y - 1.8, 3.6, 3.6);
+          });
+          c.restore();
+
+          // Kiri Line Coastal Mail Railway
+          c.save();
+          traceSmoothOpen(c, RAIL_PTS);
+          c.strokeStyle = "rgba(232, 184, 90, 0.32)";
+          c.lineWidth = 4;
+          c.stroke();
+          c.strokeStyle = "rgba(255, 217, 130, 0.72)";
+          c.lineWidth = 1.4;
+          c.setLineDash([6, 6]);
+          c.stroke();
+          c.setLineDash([]);
+
+          // Animated Midnight Mail Railcar moving back & forth along Kiri Line
+          const trainCycle = (timeSec * 0.045) % 2;
+          const trainU = trainCycle <= 1 ? trainCycle : 2 - trainCycle;
+          const tp = samplePolyline(RAIL_PTS, trainU);
+          c.save();
+          c.translate(tp.x, tp.y);
+          c.rotate(trainCycle <= 1 ? tp.ang : tp.ang + Math.PI);
+          // Headlight cone
+          const hGrad = c.createLinearGradient(0, 0, 38, 0);
+          hGrad.addColorStop(0, "rgba(255, 224, 140, 0.55)");
+          hGrad.addColorStop(1, "rgba(255, 224, 140, 0)");
+          c.fillStyle = hGrad;
+          c.beginPath();
+          c.moveTo(4, -2);
+          c.lineTo(38, -11);
+          c.lineTo(38, 11);
+          c.lineTo(4, 2);
+          c.closePath();
+          c.fill();
+          // Tiny railcar body
+          c.fillStyle = "#f2c36b";
+          c.fillRect(-7, -3.2, 14, 6.4);
+          c.fillStyle = "#162030";
+          c.fillRect(-4, -1.8, 8, 3.6);
+          c.restore();
+          c.restore();
+
+          // Cape Kiri Lighthouse sweeping Fresnel beam
+          const lhX = 682, lhY = 716;
+          const beamAngle = Math.PI * 0.45 + Math.sin(timeSec * 0.42) * 0.85;
+          c.save();
+          c.translate(lhX, lhY);
+          c.rotate(beamAngle);
+          const beamGrad = c.createRadialGradient(0, 0, 4, 0, 0, 260);
+          beamGrad.addColorStop(0, "rgba(255, 226, 138, 0.46)");
+          beamGrad.addColorStop(0.45, "rgba(255, 214, 118, 0.16)");
+          beamGrad.addColorStop(1, "rgba(255, 214, 118, 0)");
+          c.fillStyle = beamGrad;
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.arc(0, 0, 260, -0.20, 0.20);
+          c.closePath();
+          c.fill();
+          c.restore();
+
+          // Kiri Telegraph pulsing Morse signal beam to offshore mail vessel
+          const tgX = 912, tgY = 576;
+          const shipX = 1135, shipY = 612;
+          const morsePattern = [1,1,1,0,1,0,1,1,1,0,0,0,1,0,1,0,0,0,1,0,1,1,1,0,1,0,0,0];
+          const mStep = Math.floor(timeSec * 4.5) % morsePattern.length;
+          const morseOn = morsePattern[mStep] === 1;
+          c.save();
+          c.strokeStyle = morseOn ? "rgba(255, 217, 130, 0.55)" : "rgba(255, 217, 130, 0.12)";
+          c.lineWidth = morseOn ? 2 : 1;
+          c.setLineDash([4, 5]);
+          c.beginPath();
+          c.moveTo(tgX, tgY);
+          c.lineTo(shipX, shipY);
+          c.stroke();
+          c.setLineDash([]);
+          // Offshore mail vessel silhouette + warm mast lamp
+          c.fillStyle = "rgba(235, 228, 212, 0.55)";
+          c.beginPath();
+          c.moveTo(shipX - 12, shipY);
+          c.lineTo(shipX + 12, shipY);
+          c.lineTo(shipX + 8, shipY + 5);
+          c.lineTo(shipX - 8, shipY + 5);
+          c.closePath();
+          c.fill();
+          c.fillStyle = morseOn ? "#ffd982" : "rgba(255, 217, 130, 0.35)";
+          c.beginPath();
+          c.arc(shipX, shipY - 5, morseOn ? 4 : 2.2, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = "rgba(152, 162, 179, 0.55)";
+          c.font = "italic 10.5px Georgia, serif";
+          c.textAlign = "center";
+          c.fillText("Mail Vessel", shipX, shipY + 18);
+          c.restore();
+
+          // Bioluminescent tidepool glow in West Basalt Cove
+          const bioPulse = 0.25 + 0.18 * Math.sin(timeSec * 1.6);
+          const bioGrad = c.createRadialGradient(332, 534, 4, 332, 534, 42);
+          bioGrad.addColorStop(0, `rgba(90, 232, 220, ${bioPulse})`);
+          bioGrad.addColorStop(1, "rgba(90, 232, 220, 0)");
+          c.fillStyle = bioGrad;
+          c.beginPath();
+          c.arc(332, 534, 42, 0, Math.PI * 2);
+          c.fill();
+
+          // Starclock astrolabe faint rings on North Cliff
+          c.save();
+          c.translate(566, 158);
+          c.strokeStyle = "rgba(232, 184, 90, 0.22)";
+          c.lineWidth = 1;
+          c.beginPath();
+          c.arc(0, 0, 22, 0, Math.PI * 2);
+          c.stroke();
+          c.rotate(timeSec * 0.3);
+          c.beginPath();
+          c.arc(0, 0, 30, 0, Math.PI * 1.4);
+          c.stroke();
+          c.restore();
+        }
+
+        // 7. Compass Rose & Cartouche (placed in open harbor strait, unobstructed by HUD)
+        drawCompassRose(c, 1135, 745, 42);
+
+        // Scale bar
+        c.save();
+        c.translate(1085, 816);
+        c.strokeStyle = "rgba(232, 184, 90, 0.45)";
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.moveTo(0, 0); c.lineTo(100, 0);
+        c.moveTo(0, -4); c.lineTo(0, 4);
+        c.moveTo(50, -3); c.lineTo(50, 3);
+        c.moveTo(100, -4); c.lineTo(100, 4);
+        c.stroke();
+        c.fillStyle = "rgba(232, 184, 90, 0.65)";
+        c.font = "10px ui-monospace, monospace";
+        c.textAlign = "center";
+        c.fillText("0", 0, 14);
+        c.fillText("250m", 50, 14);
+        c.fillText("500m", 100, 14);
+        c.restore();
+
+        // 8. Gouache Plate Viewpoint markers (diamonds)
+        if (showPlates) {
+          PLATES.forEach(pl => {
+            const isSel = selected && selected.id === pl.id;
+            const isHov = hovered && hovered.id === pl.id;
+            c.save();
+            c.translate(pl.x, pl.y);
+            if (isSel || isHov) {
+              c.beginPath();
+              c.arc(0, 0, 13, 0, Math.PI * 2);
+              c.fillStyle = "rgba(107, 196, 184, 0.25)";
+              c.fill();
+            }
+            c.rotate(Math.PI / 4);
+            const sz = isSel ? 6.5 : 5;
+            c.fillStyle = isSel ? "#b2f5ea" : "#6bc4b8";
+            c.strokeStyle = "#0b1220";
+            c.lineWidth = 1.5;
+            c.fillRect(-sz, -sz, sz * 2, sz * 2);
+            c.strokeRect(-sz, -sz, sz * 2, sz * 2);
+            c.restore();
+          });
+        }
+
+        // 9. All 15 Interactive Exhibit Pins & Labels
+        EXHIBITS.forEach(ex => {
+          const isSel = selected && selected.id === ex.id;
+          const isHov = hovered && hovered.id === ex.id;
+          const pulse = isSel ? 1 + 0.16 * Math.sin(timeSec * 4) : 1;
+
+          // Warm glow halo
+          const haloR = (isSel ? 24 : isHov ? 18 : 13) * pulse;
+          const halo = c.createRadialGradient(ex.x, ex.y, 1, ex.x, ex.y, haloR);
+          halo.addColorStop(0, isSel ? "rgba(255, 224, 140, 0.72)" : "rgba(232, 184, 90, 0.35)");
+          halo.addColorStop(1, "rgba(232, 184, 90, 0)");
+          c.fillStyle = halo;
+          c.beginPath();
+          c.arc(ex.x, ex.y, haloR, 0, Math.PI * 2);
+          c.fill();
+
+          // Outer ring when selected
+          if (isSel) {
+            c.strokeStyle = "#ffd982";
+            c.lineWidth = 1.5;
+            c.beginPath();
+            c.arc(ex.x, ex.y, 11.5 * pulse, 0, Math.PI * 2);
+            c.stroke();
+          }
+
+          // Brass pin core
+          c.beginPath();
+          c.arc(ex.x, ex.y, isSel ? 6.2 : isHov ? 5.6 : 4.8, 0, Math.PI * 2);
+          c.fillStyle = isSel ? "#fff0c4" : "#e8b85a";
+          c.fill();
+          c.strokeStyle = "#0b111c";
+          c.lineWidth = 1.6;
+          c.stroke();
+
+          // Crisp map label
+          const lx = ex.x + (ex.labelDx || 12);
+          const ly = ex.y + (ex.labelDy || -4);
+          c.font = isSel ? "600 12.5px Georgia, serif" : "500 11.5px Georgia, serif";
+          c.textAlign = ex.align || "left";
+          // Dark outline for high readability
+          c.strokeStyle = "rgba(9, 14, 24, 0.92)";
+          c.lineWidth = 3.5;
+          c.lineJoin = "round";
+          c.strokeText(ex.title, lx, ly);
+          c.fillStyle = isSel ? "#ffd982" : isHov ? "#ffffff" : "#e6decb";
+          c.fillText(ex.title, lx, ly);
+        });
+
+        // 10. Drifting snow motes
+        snow.forEach(s => {
+          c.fillStyle = `rgba(235, 242, 255, ${s.a})`;
+          c.beginPath();
+          c.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          c.fill();
+        });
+
+        c.restore();
+
+        // Export cartouche watermark when exporting PNG
+        if (forExport) {
+          c.fillStyle = "rgba(10, 16, 27, 0.85)";
+          c.strokeStyle = "rgba(232, 184, 90, 0.5)";
+          c.lineWidth = 1.5;
+          c.fillRect(36, 32, 360, 74);
+          c.strokeRect(36, 32, 360, 74);
+          c.fillStyle = "#e8b85a";
+          c.font = "600 20px Georgia, serif";
+          c.textAlign = "left";
+          c.fillText("CAPE KIRI NIGHT ATLAS", 54, 64);
+          c.fillStyle = "#98a2b3";
+          c.font = "12px ui-monospace, monospace";
+          c.fillText("35°42'N 140°51'E · 03:00 JST · MOTH'S NIGHT DESK", 54, 88);
+        }
+      }
+
+      // Hit-test pins in world coordinates
+      function hitTest(sx, sy) {
+        const [wx, wy] = screenToWorld(sx, sy);
+        const hitR = 18 / zoom;
+        let best = null;
+        let bestDist = hitR;
+
+        for (const ex of EXHIBITS) {
+          const d = Math.hypot(wx - ex.x, wy - ex.y);
+          if (d < bestDist) { bestDist = d; best = ex; }
+        }
+        if (showPlates) {
+          for (const pl of PLATES) {
+            const d = Math.hypot(wx - pl.x, wy - pl.y);
+            if (d < bestDist) { bestDist = d; best = pl; }
+          }
+        }
+        return best;
+      }
+
+      // Pointer & Wheel events
+      canvas.addEventListener("pointerdown", (e) => {
+        isDragging = true;
+        didDrag = false;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        camStartX = camX;
+        camStartY = camY;
+        canvas.classList.add("dragging");
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        const [wx, wy] = screenToWorld(e.clientX, e.clientY);
+        // Update live nautical coordinates readout
+        const lat = (43.8 - (wy / WORLD_H) * 3.1).toFixed(1);
+        const lon = (49.2 + (wx / WORLD_W) * 4.4).toFixed(1);
+        document.getElementById("coord-readout").textContent = `35°${lat}'N · 140°${lon}'E`;
+
+        if (isDragging) {
+          const dx = e.clientX - dragStartX;
+          const dy = e.clientY - dragStartY;
+          if (Math.hypot(dx, dy) > 4) didDrag = true;
+          camX = camStartX - dx / zoom;
+          camY = camStartY - dy / zoom;
+        } else {
+          hovered = hitTest(e.clientX, e.clientY);
+          canvas.classList.toggle("hovering", !!hovered);
+        }
+      });
+
+      window.addEventListener("pointerup", (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        canvas.classList.remove("dragging");
+        if (!didDrag) {
+          const hit = hitTest(e.clientX, e.clientY);
+          if (hit) {
+            selectItem(hit, false);
+            playCompassTick(hit.kind === "exhibit");
+          }
+        }
+      });
+
+      canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        targetZoom = Math.max(0.72, Math.min(2.35, targetZoom * factor));
+      }, { passive: false });
+
+      // Controls wiring
+      document.getElementById("btn-routes").addEventListener("click", (e) => {
+        showRoutes = !showRoutes;
+        e.currentTarget.classList.toggle("active", showRoutes);
+      });
+      document.getElementById("btn-bathy").addEventListener("click", (e) => {
+        showBathy = !showBathy;
+        e.currentTarget.classList.toggle("active", showBathy);
+      });
+      document.getElementById("btn-plates").addEventListener("click", (e) => {
+        showPlates = !showPlates;
+        e.currentTarget.classList.toggle("active", showPlates);
+      });
+      document.getElementById("btn-sound").addEventListener("click", toggleAmbience);
+
+      document.getElementById("btn-zoom-in").addEventListener("click", () => {
+        targetZoom = Math.min(2.35, targetZoom * 1.2);
+      });
+      document.getElementById("btn-zoom-out").addEventListener("click", () => {
+        targetZoom = Math.max(0.72, targetZoom / 1.2);
+      });
+      document.getElementById("btn-reset").addEventListener("click", fitInitialCamera);
+
+      function stepTour(dir) {
+        const list = showPlates ? [...EXHIBITS, ...PLATES] : EXHIBITS;
+        const idx = list.findIndex(item => item.id === selected.id);
+        const next = list[(idx + dir + list.length) % list.length];
+        selectItem(next, true);
+        playCompassTick(next.kind === "exhibit");
+      }
+
+      document.getElementById("btn-next").addEventListener("click", () => stepTour(1));
+      document.getElementById("btn-prev").addEventListener("click", () => stepTour(-1));
+      document.getElementById("btn-tour").addEventListener("click", () => stepTour(1));
+
+      // Export PNG
+      document.getElementById("btn-export").addEventListener("click", () => {
+        const exp = document.createElement("canvas");
+        exp.width = 1600;
+        exp.height = 1000;
+        const ectx = exp.getContext("2d");
+        renderAtlas(ectx, 1600, 1000, t, true);
+        const a = document.createElement("a");
+        a.download = "cape-kiri-night-atlas.png";
+        a.href = exp.toDataURL("image/png");
+        a.click();
+        showToast("Exported cape-kiri-night-atlas.png");
+      });
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+      }
+
+      // Animation loop
+      let lastTs = performance.now();
+      function frame(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        t += dt;
+        zoom += (targetZoom - zoom) * 0.16;
+
+        // Drift snow
+        for (const s of snow) {
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          if (s.x < 0) s.x += WORLD_W;
+          if (s.y > WORLD_H) s.y -= WORLD_H;
+        }
+
+        renderAtlas(ctx, viewW, viewH, t, false);
+        requestAnimationFrame(frame);
+      }
+
+      window.addEventListener("resize", fitInitialCamera);
+      fitInitialCamera();
+      selectItem(EXHIBITS[0], false);
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
