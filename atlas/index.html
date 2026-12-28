@@ -394,7 +394,7 @@
 
   <div class="hud-bottom-left">
     <div class="legend">
-      <div class="legend-title">Survey Key &middot; 15 Exhibits &amp; 6 Plates</div>
+      <div class="legend-title">Survey Key &middot; 15 Exhibits &amp; 7 Plates</div>
       <div class="legend-row"><span class="swatch exhibit"></span><span>Interactive Exhibit Pin (click to inspect)</span></div>
       <div class="legend-row"><span class="swatch plate"></span><span>Gouache Plate Viewpoint (Gallery)</span></div>
       <div class="legend-row"><span class="swatch rail"></span><span>Kiri Line 3:00 AM Mail Trestle</span></div>
@@ -805,6 +805,19 @@
           tape: "13. Midnight Local (84 BPM)",
           audio: "../audio/midnight-local.mp3",
           href: "../gallery.html"
+        },
+        {
+          id: "plate7", num: "VII", kind: "plate",
+          title: "Plate VII — The East Jetty Signal House",
+          pill: "Gouache Plate",
+          region: "East Jetty Seawall",
+          coords: "35°41.5'N · 140°52.6'E",
+          x: 952, y: 540,
+          desc: "Original 1600×1000 Krita gouache study of the snowy cedar telegraph cabin flashing a golden shutter beam across the winter harbor to the answering mail vessel.",
+          lore: "Snow-capped basalt stones, warm mullioned glass, and a mint-teal blink across dark swells.",
+          tape: "15. Brass & Signal (78 BPM)",
+          audio: "../audio/brass-and-signal.mp3",
+          href: "../gallery.html"
         }
       ];
 
@@ -952,7 +965,7 @@
         pill.textContent = item.pill;
         pill.className = "card-pill" + (item.kind === "plate" ? " plate-pill" : "");
         document.getElementById("card-index").textContent =
-          item.kind === "plate" ? `PLATE ${item.num} / VI` : `${item.num} / 15`;
+          item.kind === "plate" ? `PLATE ${item.num} / VII` : `${item.num} / 15`;
         document.getElementById("card-title").textContent = item.title;
         document.getElementById("card-region").textContent = `${item.region} · ${item.coords}`;
         document.getElementById("card-desc").textContent = item.desc;
