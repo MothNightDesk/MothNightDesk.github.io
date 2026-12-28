@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiri Telegraph — 3:00 AM Brass Morse Key &amp; Coastal Signal Lamp</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23101522'/%3E%3Crect x='6' y='19' width='20' height='5' rx='2' fill='%23b5823b'/%3E%3Ccircle cx='11' cy='15' r='4' fill='%23f5ce78'/%3E%3Crect x='11' y='14' width='13' height='2.5' rx='1' fill='%23e5b85c'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --panel: rgba(17, 21, 32, 0.94);
+      --border: rgba(236, 214, 174, 0.16);
+      --brass: #e7b860;
+      --brass-bright: #fae09e;
+      --paper: #f3ead6;
+      --ink: #2b2118;
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.62);
+      --mint: #8ce3b4;
+      --cyan: #6bdcf5;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 0%, #172038 0%, var(--bg) 72%);
+      color: var(--text);
+      font-family: "Georgia", "Times New Roman", serif;
+      user-select: none;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Left main studio column */
+    .studio {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 16px;
+      background: rgba(13, 16, 26, 0.9);
+      border-bottom: 1px solid var(--border);
+      z-index: 4;
+    }
+    .brand-left {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      white-space: nowrap;
+    }
+    .back-link {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.74rem;
+      color: var(--brass);
+      text-decoration: none;
+    }
+    .back-link:hover { text-decoration: underline; }
+    .brand-left h1 {
+      font-size: 1.08rem;
+      font-weight: 400;
+      letter-spacing: 0.03em;
+    }
+    .brand-left span {
+      font-size: 0.74rem;
+      font-style: italic;
+      color: var(--muted);
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+    .ctrl-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 248, 232, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-family: system-ui, sans-serif;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    .ctrl-pill input[type="range"] {
+      width: 66px;
+      accent-color: var(--brass);
+      cursor: pointer;
+    }
+    .btn {
+      background: rgba(255, 248, 232, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.73rem;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.14s;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--brass); color: var(--brass-bright); }
+    .btn.primary {
+      background: rgba(231, 184, 96, 0.18);
+      border-color: rgba(231, 184, 96, 0.55);
+      color: var(--brass-bright);
+    }
+    .btn.primary:hover { background: rgba(231, 184, 96, 0.3); }
+
+    /* Harbor Window + Brass Key Stage */
+    .stage-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #sceneCanvas {
+      width: 100%;
+      flex: 1;
+      display: block;
+      cursor: pointer;
+    }
+
+    /* Auto-keyer & Telegram Composer Strip */
+    .composer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      background: rgba(13, 16, 26, 0.94);
+      border-top: 1px solid var(--border);
+    }
+    .composer input[type="text"] {
+      flex: 1;
+      background: rgba(8, 10, 18, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 11px;
+      color: var(--text);
+      font-family: "Courier New", monospace;
+      font-size: 0.84rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      outline: none;
+    }
+    .composer input[type="text"]:focus { border-color: var(--brass); }
+    .key-hint {
+      font-family: system-ui, sans-serif;
+      font-size: 0.71rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .kbd {
+      display: inline-block;
+      border: 1px solid rgba(231, 184, 96, 0.45);
+      color: var(--brass-bright);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.68rem;
+      margin: 0 2px;
+    }
+
+    /* Right Sidebar: Night Watches & Brass Morse Plaque */
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .side-section {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .side-kicker {
+      font-family: system-ui, sans-serif;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--brass);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .watch-card {
+      background: rgba(9, 12, 20, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 11px;
+    }
+    .watch-title {
+      font-size: 0.9rem;
+      color: var(--brass-bright);
+      margin-bottom: 3px;
+    }
+    .watch-prompt {
+      font-family: system-ui, sans-serif;
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+    .watch-target {
+      font-family: "Courier New", monospace;
+      font-size: 0.98rem;
+      letter-spacing: 0.18em;
+      color: var(--mint);
+      background: rgba(140, 227, 180, 0.08);
+      border: 1px solid rgba(140, 227, 180, 0.28);
+      border-radius: 6px;
+      padding: 6px 8px;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    .watch-morse {
+      font-family: "Courier New", monospace;
+      font-size: 0.76rem;
+      color: var(--brass);
+      text-align: center;
+      margin-bottom: 9px;
+      letter-spacing: 0.08em;
+    }
+    .watch-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .watch-actions .btn { flex: 1; text-align: center; padding: 5px 6px; font-size: 0.7rem; }
+
+    .watch-dots {
+      display: flex;
+      gap: 5px;
+      margin-top: 9px;
+      justify-content: center;
+    }
+    .w-dot {
+      width: 24px;
+      height: 20px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      font-family: system-ui, sans-serif;
+      font-size: 0.64rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .w-dot.current { border-color: var(--brass); color: var(--brass-bright); }
+    .w-dot.done { background: rgba(140, 227, 180, 0.18); border-color: var(--mint); color: var(--mint); }
+
+    /* Interactive Brass Morse Chart */
+    .plaque-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 14px 12px;
+    }
+    .plaque-wrap::-webkit-scrollbar { width: 5px; }
+    .plaque-wrap::-webkit-scrollbar-thumb { background: rgba(231, 184, 96, 0.25); border-radius: 3px; }
+    .morse-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .morse-cell {
+      background: rgba(255, 245, 220, 0.03);
+      border: 1px solid rgba(236, 214, 174, 0.12);
+      border-radius: 6px;
+      padding: 5px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .morse-cell:hover {
+      border-color: var(--brass);
+      background: rgba(231, 184, 96, 0.12);
+    }
+    .morse-char {
+      font-family: "Courier New", monospace;
+      font-weight: 700;
+      font-size: 0.78rem;
+      color: var(--brass-bright);
+    }
+    .morse-code {
+      font-family: "Courier New", monospace;
+      font-size: 0.74rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 58px;
+      left: 36%;
+      transform: translateX(-50%) translateY(8px);
+      background: rgba(14, 18, 28, 0.95);
+      border: 1px solid var(--brass);
+      color: var(--brass-bright);
+      font-family: system-ui, sans-serif;
+      font-size: 0.76rem;
+      padding: 6px 14px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 30;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr 240px; }
+      .morse-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="studio">
+      <header class="topbar">
+        <div class="brand-left">
+          <a class="back-link" href="../index.html">&larr; Night Desk</a>
+          <h1>Kiri Telegraph</h1>
+          <span>03:00 JST</span>
+        </div>
+        <div class="top-controls">
+          <label class="ctrl-pill">
+            <span id="wpmLabel">13 WPM</span>
+            <input id="wpmSlider" type="range" min="8" max="22" value="13" />
+          </label>
+          <label class="ctrl-pill">
+            <span id="hzLabel">680 Hz</span>
+            <input id="hzSlider" type="range" min="520" max="840" step="20" value="680" />
+          </label>
+          <button class="btn" id="btnSound">Tone: On</button>
+          <button class="btn" id="btnClearTape">Tear Tape</button>
+          <button class="btn primary" id="btnExport">Export Telegram PNG</button>
+        </div>
+      </header>
+
+      <div class="stage-wrap">
+        <canvas id="sceneCanvas"></canvas>
+      </div>
+
+      <footer class="composer">
+        <span class="key-hint">Key: <span class="kbd">Space</span> or click brass knob</span>
+        <input id="autoInput" type="text" maxlength="42" placeholder="TYPE TELEGRAM TO AUTO-KEY (E.G. CAPE KIRI CLEAR)..." />
+        <button class="btn primary" id="btnAutoSend">Auto-Key</button>
+      </footer>
+    </main>
+
+    <aside class="sidebar">
+      <section class="side-section">
+        <div class="side-kicker">
+          <span>Night Watch Dispatches</span>
+          <span id="watchProgress">0 / 8</span>
+        </div>
+        <div class="watch-card">
+          <div class="watch-title" id="watchTitle">Watch I · Harbor Check</div>
+          <div class="watch-prompt" id="watchPrompt">The mail launch outside Cape Kiri Pier awaits a lantern acknowledgement. Key the callsign below.</div>
+          <div class="watch-target" id="watchTarget">KIRI</div>
+          <div class="watch-morse" id="watchMorse">-.-  ..  .-.  ..</div>
+          <div class="watch-actions">
+            <button class="btn" id="btnListenWatch">Preview Tone</button>
+            <button class="btn primary" id="btnSkipWatch">Next Watch &rarr;</button>
+          </div>
+          <div class="watch-dots" id="watchDots"></div>
+        </div>
+      </section>
+
+      <div class="side-kicker" style="padding:10px 14px 4px;margin:0;">
+        <span>Brass Morse Plaque</span>
+        <span style="opacity:0.65;">Click to tap</span>
+      </div>
+      <div class="plaque-wrap">
+        <div class="morse-grid" id="morseGrid"></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const MORSE = {
+        A: '.-',   B: '-...', C: '-.-.', D: '-..',  E: '.',    F: '..-.',
+        G: '--.',  H: '....', I: '..',   J: '.---', K: '-.-',  L: '.-..',
+        M: '--',   N: '-.',   O: '---',  P: '.--.', Q: '--.-', R: '.-.',
+        S: '...',  T: '-',    U: '..-',  V: '...-', W: '.--',  X: '-..-',
+        Y: '-.--', Z: '--..',
+        0: '-----', 1: '.----', 2: '..---', 3: '...--', 4: '....-',
+        5: '.....', 6: '-....', 7: '--...', 8: '---..', 9: '----.'
+      };
+      const REVERSE_MORSE = {};
+      Object.entries(MORSE).forEach(([k, v]) => { REVERSE_MORSE[v] = k; });
+
+      const WATCHES = [
+        { title: 'Watch I · Harbor Check', word: 'KIRI', prompt: 'Mail launch outside Cape Kiri Pier awaits acknowledgement. Key KIRI on the brass key.' },
+        { title: 'Watch II · Winter Squall', word: 'SNOW', prompt: 'Visibility dropping along the east shoals. Transmit SNOW to the outer buoy tender.' },
+        { title: 'Watch III · Trestle Signal', word: 'PIER', prompt: 'Midnight coastal railcar cleared the trestle. Confirm PIER dock is open.' },
+        { title: 'Watch IV · Lanternwood Call', word: 'MOTH', prompt: 'Night Desk station check-in on 94.8 MHz relay. Key station callsign MOTH.' },
+        { title: 'Watch V · Sea-Mist Alert', word: 'FOG', prompt: 'Thick white mist rolling off the basalt cape. Flash FOG to incoming vessels.' },
+        { title: 'Watch VI · Fresnel Watch', word: 'LAMP', prompt: 'Outer reef beacon requests confirmation that the main LAMP is burning steady.' },
+        { title: 'Watch VII · Quiet Hour', word: '3AM', prompt: 'Time-signal bell at the coastal observatory. Key the watch hour 3AM.' },
+        { title: 'Watch VIII · All Clear', word: 'SAFE', prompt: 'Last trawler moored inside the breakwater. Send final watch dispatch SAFE.' }
+      ];
+
+      // State
+      const STORAGE_KEY = 'kiri-telegraph-watches-v1';
+      let completedWatches = new Set();
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        if (Array.isArray(saved)) completedWatches = new Set(saved);
+      } catch (_) {}
+
+      const state = {
+        wpm: 13,
+        pitch: 680,
+        soundOn: true,
+        keyDown: false,
+        keyDownAt: 0,
+        lastKeyUpAt: 0,
+        currentSymbols: '',
+        decodedText: 'CAPE KIRI 0300 ',
+        tapeSignals: ['-', '.', '-', '.', ' ', '.', '-', ' ', '.', '-', '-', '.', ' ', '.'],
+        watchIdx: 0,
+        autoSending: false,
+        autoTimers: [],
+        lampGlow: 0,
+        shipReplyGlow: 0,
+        snowflakes: [],
+        rainLines: []
+      };
+
+      // Seed coastal snowflakes
+      for (let i = 0; i < 64; i++) {
+        state.snowflakes.push({
+          x: Math.random(),
+          y: Math.random(),
+          r: 0.9 + Math.random() * 1.9,
+          vx: -0.008 - Math.random() * 0.015,
+          vy: 0.025 + Math.random() * 0.045,
+          a: 0.25 + Math.random() * 0.55
+        });
+      }
+
+      // Procedural WebAudio CW Sidetone + Brass Relay Click
+      let audioCtx = null;
+      let cwOsc = null;
+      let cwGain = null;
+
+      function ensureAudio() {
+        if (!state.soundOn) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+
+      function playRelayClick(down) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(down ? 1150 : 820, now);
+        osc.frequency.exponentialRampToValueAtTime(down ? 360 : 240, now + 0.025);
+        g.gain.setValueAtTime(0.06, now);
+        g.gain.exponentialRampToValueAtTime(0.0005, now + 0.028);
+        osc.connect(g);
+        g.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + 0.03);
+      }
+
+      function startTone() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+        if (!cwOsc) {
+          cwOsc = ac.createOscillator();
+          cwGain = ac.createGain();
+          cwOsc.type = 'sine';
+          cwOsc.frequency.setValueAtTime(state.pitch, now);
+          cwGain.gain.setValueAtTime(0.0001, now);
+          cwOsc.connect(cwGain);
+          cwGain.connect(ac.destination);
+          cwOsc.start(now);
+        }
+        cwOsc.frequency.setTargetAtTime(state.pitch, now, 0.01);
+        cwGain.gain.cancelScheduledValues(now);
+        cwGain.gain.setTargetAtTime(0.11, now, 0.006);
+      }
+
+      function stopTone() {
+        if (!audioCtx || !cwGain) return;
+        const now = audioCtx.currentTime;
+        cwGain.gain.cancelScheduledValues(now);
+        cwGain.gain.setTargetAtTime(0.0001, now, 0.008);
+      }
+
+      function playChime() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const notes = [523.25, 659.25, 783.99];
+        notes.forEach((f, idx) => {
+          const now = ac.currentTime + idx * 0.09;
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now);
+          g.gain.setValueAtTime(0.08, now);
+          g.gain.exponentialRampToValueAtTime(0.0006, now + 0.45);
+          osc.connect(g);
+          g.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + 0.48);
+        });
+      }
+
+      function unitMs() {
+        return Math.round(1200 / state.wpm);
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      // Key press / release mechanics
+      let letterTimer = null;
+      let spaceTimer = null;
+
+      function pressKey(isAuto = false) {
+        if (state.keyDown) return;
+        if (!isAuto && state.autoSending) cancelAutoSend();
+        clearTimeout(letterTimer);
+        clearTimeout(spaceTimer);
+        state.keyDown = true;
+        state.keyDownAt = performance.now();
+        playRelayClick(true);
+        startTone();
+      }
+
+      function releaseKey(forcedSym = null) {
+        if (!state.keyDown) return;
+        state.keyDown = false;
+        const dur = performance.now() - state.keyDownAt;
+        state.lastKeyUpAt = performance.now();
+        playRelayClick(false);
+        stopTone();
+
+        const dotThreshold = unitMs() * 2.15;
+        const sym = forcedSym || (dur < dotThreshold ? '.' : '-');
+        state.currentSymbols += sym;
+        state.tapeSignals.push(sym);
+        if (state.tapeSignals.length > 72) state.tapeSignals.shift();
+
+        // Schedule letter & word gap commits
+        const u = unitMs();
+        letterTimer = setTimeout(() => {
+          commitCurrentLetter();
+        }, Math.max(240, u * 2.8));
+
+        spaceTimer = setTimeout(() => {
+          if (state.decodedText.length > 0 && !state.decodedText.endsWith(' ')) {
+            state.decodedText += ' ';
+            state.tapeSignals.push(' ');
+            if (state.tapeSignals.length > 72) state.tapeSignals.shift();
+          }
+        }, Math.max(680, u * 6.8));
+      }
+
+      function commitCurrentLetter() {
+        if (!state.currentSymbols) return;
+        const ch = REVERSE_MORSE[state.currentSymbols] || '?';
+        state.decodedText += ch;
+        if (state.decodedText.length > 48) {
+          state.decodedText = state.decodedText.slice(-48);
+        }
+        state.currentSymbols = '';
+        state.tapeSignals.push(' ');
+        if (state.tapeSignals.length > 72) state.tapeSignals.shift();
+
+        checkWatchMatch();
+      }
+
+      function checkWatchMatch() {
+        const w = WATCHES[state.watchIdx];
+        const clean = state.decodedText.replace(/\s+/g, '');
+        if (clean.endsWith(w.word)) {
+          if (!completedWatches.has(state.watchIdx)) {
+            completedWatches.add(state.watchIdx);
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...completedWatches])); } catch (_) {}
+          }
+          state.shipReplyGlow = 1.6;
+          playChime();
+          showToast(`Dispatch acknowledged by Cape Kiri vessel: ${w.word}!`);
+          renderWatchUI();
+        }
+      }
+
+      // Auto-keyer
+      function cancelAutoSend() {
+        state.autoTimers.forEach((t) => clearTimeout(t));
+        state.autoTimers = [];
+        state.autoSending = false;
+        if (state.keyDown) {
+          state.keyDown = false;
+          stopTone();
+        }
+      }
+
+      function autoSendText(rawText, recordToTape = true) {
+        cancelAutoSend();
+        const text = rawText.toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim();
+        if (!text) return;
+        state.autoSending = true;
+        const u = unitMs();
+        let t = 40;
+
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (ch === ' ') {
+            t += u * 4;
+            continue;
+          }
+          const code = MORSE[ch];
+          if (!code) continue;
+          for (let j = 0; j < code.length; j++) {
+            const sym = code[j];
+            const dur = sym === '.' ? u : u * 3;
+            const onAt = t;
+            const offAt = t + dur;
+            state.autoTimers.push(setTimeout(() => {
+              state.keyDown = true;
+              playRelayClick(true);
+              startTone();
+            }, onAt));
+            state.autoTimers.push(setTimeout(() => {
+              state.keyDown = false;
+              playRelayClick(false);
+              stopTone();
+              if (recordToTape) {
+                state.tapeSignals.push(sym);
+                if (state.tapeSignals.length > 72) state.tapeSignals.shift();
+              }
+            }, offAt));
+            t += dur + u;
+          }
+          if (recordToTape) {
+            const commitAt = t;
+            state.autoTimers.push(setTimeout(() => {
+              state.decodedText += ch;
+              if (state.decodedText.length > 48) state.decodedText = state.decodedText.slice(-48);
+              state.tapeSignals.push(' ');
+            }, commitAt));
+          }
+          t += u * 2.4;
+        }
+        state.autoTimers.push(setTimeout(() => {
+          state.autoSending = false;
+          if (recordToTape && !state.decodedText.endsWith(' ')) state.decodedText += ' ';
+        }, t + 40));
+      }
+
+      // Build UI: Watches & Brass Morse Plaque
+      function wordToMorseDisplay(word) {
+        return word.split('').map((c) => MORSE[c] || '').join('  ');
+      }
+
+      function renderWatchUI() {
+        const w = WATCHES[state.watchIdx];
+        document.getElementById('watchTitle').textContent = w.title;
+        document.getElementById('watchPrompt').textContent = w.prompt;
+        document.getElementById('watchTarget').textContent = w.word;
+        document.getElementById('watchMorse').textContent = wordToMorseDisplay(w.word);
+        document.getElementById('watchProgress').textContent = `${completedWatches.size} / ${WATCHES.length}`;
+
+        const dots = document.getElementById('watchDots');
+        dots.innerHTML = '';
+        WATCHES.forEach((_, idx) => {
+          const d = document.createElement('button');
+          d.type = 'button';
+          d.className = 'w-dot' + (idx === state.watchIdx ? ' current' : '') + (completedWatches.has(idx) ? ' done' : '');
+          d.textContent = idx + 1;
+          d.title = WATCHES[idx].title;
+          d.addEventListener('click', () => {
+            state.watchIdx = idx;
+            renderWatchUI();
+          });
+          dots.appendChild(d);
+        });
+      }
+
+      const morseGrid = document.getElementById('morseGrid');
+      Object.entries(MORSE).forEach(([ch, code]) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'morse-cell';
+        btn.innerHTML = `<span class="morse-char">${ch}</span><span class="morse-code">${code}</span>`;
+        btn.title = `Tap ${ch} (${code})`;
+        btn.addEventListener('click', () => autoSendText(ch, true));
+        morseGrid.appendChild(btn);
+      });
+
+      // Controls wiring
+      document.getElementById('wpmSlider').addEventListener('input', (e) => {
+        state.wpm = Number(e.target.value);
+        document.getElementById('wpmLabel').textContent = `${state.wpm} WPM`;
+      });
+      document.getElementById('hzSlider').addEventListener('input', (e) => {
+        state.pitch = Number(e.target.value);
+        document.getElementById('hzLabel').textContent = `${state.pitch} Hz`;
+      });
+      document.getElementById('btnSound').addEventListener('click', (e) => {
+        state.soundOn = !state.soundOn;
+        e.target.textContent = state.soundOn ? 'Tone: On' : 'Tone: Off';
+        if (!state.soundOn) stopTone();
+      });
+      document.getElementById('btnClearTape').addEventListener('click', () => {
+        cancelAutoSend();
+        state.decodedText = '';
+        state.currentSymbols = '';
+        state.tapeSignals = [];
+        showToast('Fresh paper ticker tape threaded');
+      });
+      document.getElementById('btnListenWatch').addEventListener('click', () => {
+        autoSendText(WATCHES[state.watchIdx].word, false);
+      });
+      document.getElementById('btnSkipWatch').addEventListener('click', () => {
+        state.watchIdx = (state.watchIdx + 1) % WATCHES.length;
+        renderWatchUI();
+      });
+
+      const autoInput = document.getElementById('autoInput');
+      document.getElementById('btnAutoSend').addEventListener('click', () => {
+        const val = autoInput.value.trim() || 'CAPE KIRI CLEAR';
+        autoSendText(val, true);
+      });
+      autoInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          document.getElementById('btnAutoSend').click();
+        }
+      });
+
+      // Export vintage stamped Telegram Slip PNG
+      document.getElementById('btnExport').addEventListener('click', () => {
+        const exp = document.createElement('canvas');
+        exp.width = 960;
+        exp.height = 540;
+        const c = exp.getContext('2d');
+        c.fillStyle = '#f2e8d2';
+        c.fillRect(0, 0, 960, 540);
+        c.strokeStyle = '#6b5336';
+        c.lineWidth = 3;
+        c.strokeRect(24, 24, 912, 492);
+        c.lineWidth = 1;
+        c.strokeRect(32, 32, 896, 476);
+
+        c.fillStyle = '#3b2c1d';
+        c.font = '700 22px Georgia, serif';
+        c.textAlign = 'center';
+        c.fillText('CAPE KIRI COASTAL TELEGRAPH SERVICE', 480, 82);
+        c.font = 'italic 14px Georgia, serif';
+        c.fillStyle = '#6c553b';
+        c.fillText('NIGHT WATCH DISPATCH · 94.8 MHz / SIGNAL LAMP · 03:00 JST', 480, 108);
+
+        c.strokeStyle = 'rgba(107, 83, 54, 0.35)';
+        c.beginPath();
+        c.moveTo(64, 130); c.lineTo(896, 130);
+        c.stroke();
+
+        const msg = (state.decodedText.trim() || 'CAPE KIRI CLEAR').toUpperCase();
+        c.fillStyle = '#241b12';
+        c.font = '700 32px "Courier New", monospace';
+        c.fillText(msg.slice(0, 32), 480, 248);
+        if (msg.length > 32) {
+          c.fillText(msg.slice(32, 64), 480, 294);
+        }
+
+        const morseLine = msg.slice(0, 18).split('').map((ch) => ch === ' ' ? ' / ' : (MORSE[ch] || '')).join(' ');
+        c.fillStyle = '#82633f';
+        c.font = '18px "Courier New", monospace';
+        c.fillText(morseLine, 480, 360);
+
+        c.strokeStyle = 'rgba(107, 83, 54, 0.35)';
+        c.beginPath();
+        c.moveTo(64, 425); c.lineTo(896, 425);
+        c.stroke();
+
+        c.textAlign = 'left';
+        c.font = '14px Georgia, serif';
+        c.fillStyle = '#5c4630';
+        c.fillText(`OPERATOR: MOTH · WATCHES LOGGED: ${completedWatches.size}/8`, 68, 466);
+        c.textAlign = 'right';
+        c.fillText('STAMPED · NIGHT DESK STATION', 892, 466);
+
+        const a = document.createElement('a');
+        a.download = 'kiri-telegram-slip.png';
+        a.href = exp.toDataURL('image/png');
+        a.click();
+        showToast('Exported stamped Cape Kiri Telegram Slip PNG');
+      });
+
+      // Keyboard straight-key (Space when not typing in input)
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement === autoInput) return;
+        if (e.code === 'Space' && !e.repeat) {
+          e.preventDefault();
+          pressKey(false);
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (document.activeElement === autoInput) return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          releaseKey();
+        }
+      });
+
+      // Canvas rendering: Midnight Harbor Window + Shutter Signal Lamp + Paper Ticker Tape + Brass Straight Key
+      const canvas = document.getElementById('sceneCanvas');
+      const ctx = canvas.getContext('2d');
+      let cw = 900, ch = 560, dpr = 1;
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cw = Math.max(320, rect.width);
+        ch = Math.max(300, rect.height);
+        canvas.width = Math.round(cw * dpr);
+        canvas.height = Math.round(ch * dpr);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        pressKey(false);
+      });
+      window.addEventListener('pointerup', () => {
+        if (state.keyDown && !state.autoSending) releaseKey();
+      });
+
+      let lastTime = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        // Smooth lamp glow & offshore ship acknowledgement
+        const targetGlow = state.keyDown ? 1 : 0;
+        state.lampGlow += (targetGlow - state.lampGlow) * Math.min(1, dt * 22);
+        state.shipReplyGlow = Math.max(0, state.shipReplyGlow - dt * 0.75);
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        const winH = Math.round(ch * 0.45);
+        const deskY = winH;
+
+        // 1. Midnight Coastal Window (top 45%)
+        const sky = ctx.createLinearGradient(0, 0, 0, winH);
+        sky.addColorStop(0, '#091022');
+        sky.addColorStop(0.65, '#13203d');
+        sky.addColorStop(1, '#182b47');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, cw, winH);
+
+        // Crescent moon
+        ctx.save();
+        ctx.fillStyle = '#f6e7c1';
+        ctx.beginPath();
+        ctx.arc(cw * 0.14, winH * 0.24, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0c152b';
+        ctx.beginPath();
+        ctx.arc(cw * 0.14 + 6, winH * 0.24 - 3, 13.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Distant sea horizon & headland silhouette
+        const seaY = Math.round(winH * 0.68);
+        ctx.fillStyle = '#0d182b';
+        ctx.fillRect(0, seaY, cw, winH - seaY);
+
+        ctx.fillStyle = '#0a1220';
+        ctx.beginPath();
+        ctx.moveTo(0, seaY + 2);
+        ctx.lineTo(cw * 0.18, seaY - 22);
+        ctx.lineTo(cw * 0.36, seaY - 6);
+        ctx.lineTo(cw * 0.44, seaY + 2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Offshore mail vessel silhouette + reply lamp
+        const shipX = cw * 0.76;
+        const shipY = seaY + 12 + Math.sin(now * 0.0016) * 2.2;
+        ctx.fillStyle = '#0c1423';
+        ctx.beginPath();
+        ctx.moveTo(shipX - 36, shipY);
+        ctx.lineTo(shipX + 38, shipY);
+        ctx.lineTo(shipX + 26, shipY + 12);
+        ctx.lineTo(shipX - 28, shipY + 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillRect(shipX - 12, shipY - 12, 22, 12);
+        // Tiny warm cabin portholes
+        ctx.fillStyle = '#f5c76e';
+        ctx.fillRect(shipX - 7, shipY - 8, 4, 4);
+        ctx.fillRect(shipX + 1, shipY - 8, 4, 4);
+
+        // Ship acknowledgement flash when watch is completed
+        if (state.shipReplyGlow > 0.02) {
+          const sg = ctx.createRadialGradient(shipX + 8, shipY - 14, 2, shipX + 8, shipY - 14, 46);
+          sg.addColorStop(0, `rgba(170, 255, 215, ${Math.min(1, state.shipReplyGlow)})`);
+          sg.addColorStop(1, 'rgba(140, 227, 180, 0)');
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.arc(shipX + 8, shipY - 14, 46, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Cape Kiri Brass Signal Lamp on the left sill flashing across the sea!
+        const lampX = cw * 0.24;
+        const lampY = winH - 28;
+        if (state.lampGlow > 0.02) {
+          ctx.save();
+          const beam = ctx.createLinearGradient(lampX, lampY, shipX, shipY);
+          beam.addColorStop(0, `rgba(255, 232, 155, ${0.55 * state.lampGlow})`);
+          beam.addColorStop(0.6, `rgba(255, 214, 118, ${0.22 * state.lampGlow})`);
+          beam.addColorStop(1, 'rgba(255, 214, 118, 0)');
+          ctx.fillStyle = beam;
+          ctx.beginPath();
+          ctx.moveTo(lampX + 12, lampY - 8);
+          ctx.lineTo(shipX + 24, shipY - 42);
+          ctx.lineTo(shipX + 24, shipY + 26);
+          ctx.lineTo(lampX + 12, lampY + 8);
+          ctx.closePath();
+          ctx.fill();
+
+          const halo = ctx.createRadialGradient(lampX + 10, lampY, 2, lampX + 10, lampY, 54);
+          halo.addColorStop(0, `rgba(255, 246, 200, ${0.95 * state.lampGlow})`);
+          halo.addColorStop(1, 'rgba(242, 184, 75, 0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(lampX + 10, lampY, 54, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        // Brass lamp housing
+        ctx.fillStyle = '#4e3a20';
+        ctx.fillRect(lampX - 16, lampY - 12, 26, 22);
+        ctx.strokeStyle = '#d9ac56';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(lampX - 16, lampY - 12, 26, 22);
+        ctx.fillStyle = state.lampGlow > 0.1 ? '#fff4c4' : '#3a342c';
+        ctx.fillRect(lampX + 10, lampY - 9, 5, 16);
+
+        // Snowflakes falling past the window
+        ctx.fillStyle = '#e8f0ff';
+        for (const f of state.snowflakes) {
+          f.x += f.vx * dt;
+          f.y += f.vy * dt;
+          if (f.y > 1) { f.y = 0; f.x = Math.random(); }
+          if (f.x < 0) f.x = 1;
+          ctx.globalAlpha = f.a;
+          ctx.beginPath();
+          ctx.arc(f.x * cw, f.y * winH, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Window mullion frame
+        ctx.strokeStyle = '#1c1510';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(3, 3, cw - 6, winH - 3);
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cw * 0.5, 0); ctx.lineTo(cw * 0.5, winH);
+        ctx.stroke();
+
+        // 2. Dark Walnut Telegraph Desk (bottom 55%)
+        const deskGrad = ctx.createLinearGradient(0, deskY, 0, ch);
+        deskGrad.addColorStop(0, '#221912');
+        deskGrad.addColorStop(0.2, '#1a130e');
+        deskGrad.addColorStop(1, '#120d0a');
+        ctx.fillStyle = deskGrad;
+        ctx.fillRect(0, deskY, cw, ch - deskY);
+
+        // Brass sill strip
+        ctx.fillStyle = '#3b2c1d';
+        ctx.fillRect(0, deskY, cw, 5);
+
+        // 3. Continuous Paper Ticker Tape Strip
+        const tapeY = deskY + 26;
+        const tapeH = 68;
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.45)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 4;
+        ctx.fillStyle = '#f2e8d2';
+        ctx.fillRect(28, tapeY, cw - 56, tapeH);
+        ctx.restore();
+
+        // Subtle paper rules
+        ctx.strokeStyle = 'rgba(130, 102, 66, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(28, tapeY + 10); ctx.lineTo(cw - 28, tapeY + 10);
+        ctx.moveTo(28, tapeY + tapeH - 10); ctx.lineTo(cw - 28, tapeY + tapeH - 10);
+        ctx.stroke();
+
+        // Draw embossed dots & dashes along top half of tape
+        ctx.fillStyle = '#382a1c';
+        let tx = cw - 54;
+        const sy = tapeY + 24;
+        for (let i = state.tapeSignals.length - 1; i >= 0 && tx > 44; i--) {
+          const s = state.tapeSignals[i];
+          if (s === '.') {
+            tx -= 11;
+            ctx.beginPath();
+            ctx.arc(tx + 4, sy, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (s === '-') {
+            tx -= 24;
+            ctx.fillRect(tx, sy - 2.6, 18, 5.2);
+          } else {
+            tx -= 14;
+          }
+        }
+
+        // Draw decoded telegram text along bottom half of tape
+        ctx.fillStyle = '#241a11';
+        ctx.font = '700 18px "Courier New", monospace';
+        ctx.textAlign = 'right';
+        const liveDisplay = state.decodedText + (state.currentSymbols ? `[${state.currentSymbols}]` : '');
+        ctx.fillText(liveDisplay, cw - 48, tapeY + 53);
+
+        // Brass tape guide brackets on left & right
+        ctx.fillStyle = '#b98b3f';
+        ctx.fillRect(22, tapeY - 4, 12, tapeH + 8);
+        ctx.fillRect(cw - 34, tapeY - 4, 12, tapeH + 8);
+
+        // 4. Interactive Brass Straight Telegraph Key (center-bottom)
+        const keyCx = cw * 0.5;
+        const keyBaseY = deskY + (ch - deskY) * 0.72;
+        const pressOffset = state.keyDown ? 8 : 0;
+
+        // Mahogany plinth base
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.65)';
+        ctx.shadowBlur = 22;
+        ctx.shadowOffsetY = 10;
+        const baseG = ctx.createLinearGradient(keyCx - 165, keyBaseY - 22, keyCx + 165, keyBaseY + 34);
+        baseG.addColorStop(0, '#5a3622');
+        baseG.addColorStop(1, '#2f1a10');
+        ctx.fillStyle = baseG;
+        ctx.beginPath();
+        ctx.roundRect(keyCx - 165, keyBaseY - 12, 330, 52, 10);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(231, 184, 96, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+
+        // Brass binding posts & fulcrum trunnion
+        const brassG = ctx.createLinearGradient(0, keyBaseY - 60, 0, keyBaseY);
+        brassG.addColorStop(0, '#fae09e');
+        brassG.addColorStop(0.5, '#c99642');
+        brassG.addColorStop(1, '#7a551c');
+
+        // Contact anvil under lever
+        ctx.fillStyle = brassG;
+        ctx.fillRect(keyCx - 92, keyBaseY - 24, 24, 14);
+        // Contact spark glow when pressed
+        if (state.lampGlow > 0.15) {
+          const sp = ctx.createRadialGradient(keyCx - 80, keyBaseY - 26, 1, keyCx - 80, keyBaseY - 26, 18);
+          sp.addColorStop(0, `rgba(170, 244, 255, ${state.lampGlow})`);
+          sp.addColorStop(1, 'rgba(107, 220, 245, 0)');
+          ctx.fillStyle = sp;
+          ctx.beginPath();
+          ctx.arc(keyCx - 80, keyBaseY - 26, 18, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Fulcrum post
+        ctx.fillStyle = brassG;
+        ctx.fillRect(keyCx + 42, keyBaseY - 48, 22, 38);
+        // Tension spring
+        ctx.strokeStyle = '#d9b164';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const sy2 = keyBaseY - 14 - i * 4.5;
+          ctx.lineTo(keyCx + 96 + (i % 2 === 0 ? -6 : 6), sy2);
+        }
+        ctx.stroke();
+
+        // Pivoting Brass Lever Arm
+        ctx.save();
+        ctx.translate(keyCx + 53, keyBaseY - 42);
+        ctx.rotate(state.keyDown ? -0.055 : 0.025);
+        ctx.fillStyle = brassG;
+        ctx.beginPath();
+        ctx.roundRect(-185, -7, 245, 14, 4);
+        ctx.fill();
+        ctx.strokeStyle = '#6b4a18';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Bakelite / Ebony finger knob with brass skirt
+        ctx.fillStyle = brassG;
+        ctx.beginPath();
+        ctx.ellipse(-168, -10, 34, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const knobG = ctx.createRadialGradient(-174, -22, 3, -168, -18, 28);
+        knobG.addColorStop(0, '#5a5047');
+        knobG.addColorStop(0.6, '#231e1b');
+        knobG.addColorStop(1, '#0e0c0a');
+        ctx.fillStyle = knobG;
+        ctx.beginPath();
+        ctx.ellipse(-168, -19, 27, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(250, 224, 158, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+
+        // Engraved brass nameplate on plinth
+        ctx.fillStyle = 'rgba(250, 224, 158, 0.72)';
+        ctx.font = '600 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+          state.keyDown ? '● TRANSMITTING · SHUTTER OPEN' : 'CAPE KIRI STRAIGHT KEY MK-II · HOLD SPACE OR CLICK',
+          keyCx,
+          keyBaseY + 19
+        );
+
+        ctx.restore();
+        requestAnimationFrame(frame);
+      }
+
+      renderWatchUI();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
