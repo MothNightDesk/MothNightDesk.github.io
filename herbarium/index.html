@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nocturne Herbarium — 3:00 AM Naturalist's Specimen Folio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23161311'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%238cb89f'/%3E%3Ccircle cx='16' cy='15' r='2' fill='%23f2c97d'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --desk: #110e0c;
+      --desk-2: #1a1512;
+      --panel: rgba(24, 20, 17, 0.94);
+      --border: rgba(232, 212, 178, 0.16);
+      --border-strong: rgba(232, 212, 178, 0.34);
+      --text: #efe4cf;
+      --muted: rgba(239, 228, 207, 0.62);
+      --brass: #e4b663;
+      --sage: #9ac4a7;
+      --uv: #6be8ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 58% 36%, #241c17 0%, var(--desk) 74%);
+      color: var(--text);
+      font-family: "Georgia", "Times New Roman", serif;
+      user-select: none;
+    }
+    body.uv-active {
+      background: radial-gradient(ellipse at 58% 36%, #101936 0%, #060914 78%);
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 272px 1fr;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Sidebar Drawer */
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 5;
+    }
+    .brand {
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .back-link {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.72rem;
+      color: var(--brass);
+      text-decoration: none;
+      letter-spacing: 0.04em;
+    }
+    .back-link:hover { text-decoration: underline; }
+    .brand h1 {
+      font-size: 1.12rem;
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      color: var(--text);
+    }
+    .brand p {
+      font-size: 0.75rem;
+      font-style: italic;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .section-label {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      padding: 10px 16px 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .plate-select-wrap {
+      padding: 0 14px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .plate-select {
+      width: 100%;
+      background: rgba(14, 11, 9, 0.9);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-family: "Georgia", serif;
+      font-size: 0.8rem;
+      cursor: pointer;
+      outline: none;
+    }
+    .plate-select:hover, .plate-select:focus {
+      border-color: var(--brass);
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 0 14px 8px;
+    }
+    .filter-tab {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.69rem;
+      letter-spacing: 0.05em;
+      padding: 5px 0;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-tab.active {
+      background: rgba(228, 182, 99, 0.16);
+      border-color: var(--brass);
+      color: var(--brass);
+    }
+
+    .specimen-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 12px 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      align-content: start;
+    }
+    .specimen-list::-webkit-scrollbar { width: 5px; }
+    .specimen-list::-webkit-scrollbar-thumb {
+      background: rgba(232, 212, 178, 0.2);
+      border-radius: 3px;
+    }
+    .specimen-card {
+      background: rgba(255, 248, 232, 0.035);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 6px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.14s, border-color 0.14s, background 0.14s;
+      text-align: center;
+    }
+    .specimen-card:hover {
+      border-color: var(--brass);
+      background: rgba(228, 182, 99, 0.09);
+      transform: translateY(-1px);
+    }
+    .specimen-thumb {
+      width: 72px;
+      height: 58px;
+      display: block;
+    }
+    .specimen-common {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.68rem;
+      color: var(--text);
+      margin-top: 3px;
+      line-height: 1.2;
+    }
+    .specimen-latin {
+      font-size: 0.62rem;
+      font-style: italic;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 16px;
+      background: rgba(18, 14, 12, 0.84);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      flex-wrap: wrap;
+      z-index: 4;
+    }
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn {
+      background: rgba(255, 248, 232, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.74rem;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover {
+      border-color: var(--brass);
+      color: var(--brass);
+    }
+    .btn.active {
+      background: rgba(228, 182, 99, 0.2);
+      border-color: var(--brass);
+      color: #fae1a4;
+    }
+    .btn.uv-btn.active {
+      background: rgba(88, 224, 255, 0.2);
+      border-color: var(--uv);
+      color: #c2f7ff;
+      box-shadow: 0 0 14px rgba(88, 224, 255, 0.25);
+    }
+    .btn.primary {
+      background: rgba(228, 182, 99, 0.18);
+      border-color: rgba(228, 182, 99, 0.55);
+      color: #fbe2a8;
+    }
+    .btn.primary:hover {
+      background: rgba(228, 182, 99, 0.3);
+    }
+    .kbd {
+      font-size: 0.62rem;
+      opacity: 0.58;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 0 4px;
+      border-radius: 3px;
+    }
+
+    .stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 18px;
+      position: relative;
+      overflow: hidden;
+    }
+    #folioCanvas {
+      max-width: 100%;
+      max-height: 100%;
+      box-shadow: 0 22px 58px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 240, 210, 0.14);
+      border-radius: 3px;
+      cursor: default;
+      display: block;
+    }
+    body.uv-active #folioCanvas {
+      box-shadow: 0 22px 64px rgba(0, 8, 28, 0.88), 0 0 36px rgba(76, 198, 255, 0.22);
+    }
+
+    /* Bottom Inspector Bar */
+    .inspector {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 8px 18px;
+      background: rgba(18, 14, 12, 0.9);
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      min-height: 46px;
+      z-index: 4;
+    }
+    .insp-info {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .insp-title {
+      color: var(--brass);
+      font-style: italic;
+      white-space: nowrap;
+    }
+    .insp-desc {
+      color: var(--muted);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.74rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .insp-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .mini-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.7rem;
+      padding: 4px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--brass); color: var(--brass); }
+    .mini-btn.danger:hover { border-color: #e07676; color: #f59c9c; }
+
+    .toast {
+      position: absolute;
+      bottom: 58px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: rgba(20, 16, 13, 0.94);
+      border: 1px solid var(--brass);
+      color: #fae1a8;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.76rem;
+      padding: 6px 14px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s, transform 0.22s;
+      z-index: 20;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 210px 1fr; }
+      .specimen-list { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-top">
+          <a class="back-link" href="../index.html">← Night Desk</a>
+          <span style="font-family:system-ui;font-size:0.64rem;color:var(--sage);letter-spacing:0.1em;">EXHIBIT XIV</span>
+        </div>
+        <h1>Nocturne Herbarium</h1>
+        <p>Cape Kiri 3:00 AM Specimen Folio</p>
+      </div>
+
+      <div class="section-label"><span>Folio Plates</span></div>
+      <div class="plate-select-wrap">
+        <select id="plateSelect" class="plate-select" aria-label="Select museum folio plate"></select>
+      </div>
+
+      <div class="section-label">
+        <span>Specimen Drawer</span>
+        <span style="font-size:0.62rem;opacity:0.7;">Click to mount</span>
+      </div>
+      <div class="filter-tabs">
+        <button class="filter-tab active" data-filter="all">All (12)</button>
+        <button class="filter-tab" data-filter="moth">Moths (5)</button>
+        <button class="filter-tab" data-filter="flora">Flora (7)</button>
+      </div>
+
+      <div id="specimenList" class="specimen-list"></div>
+    </aside>
+
+    <main class="workspace">
+      <header class="toolbar">
+        <div class="tool-group">
+          <button class="btn active" id="toolMove" data-tool="move">Arrange <span class="kbd">V</span></button>
+          <button class="btn" id="toolTape" data-tool="tape">Linen Tape <span class="kbd">T</span></button>
+          <button class="btn" id="toolPin" data-tool="pin">Brass Pin <span class="kbd">P</span></button>
+          <button class="btn" id="toolLoupe" data-tool="loupe">2.2× Loupe <span class="kbd">L</span></button>
+        </div>
+        <div class="tool-group">
+          <button class="btn" id="btnPress" title="Lower the brass-screw botanical press to flatten & age the sheet">Press Folio</button>
+          <button class="btn uv-btn" id="btnUV" title="Switch to 365nm UV Moonlight Lamp">UV Lamp <span class="kbd">U</span></button>
+          <button class="btn" id="btnAudio" title="Toggle tactile studio foley">Sound: On</button>
+          <button class="btn" id="btnClear">Clear</button>
+          <button class="btn primary" id="btnExport">Export Plate PNG</button>
+        </div>
+      </header>
+
+      <div class="stage">
+        <canvas id="folioCanvas" width="920" height="600"></canvas>
+      </div>
+
+      <footer class="inspector" id="inspector">
+        <div class="insp-info">
+          <span class="insp-title" id="inspTitle">Nocturne Herbarium</span>
+          <span class="insp-desc" id="inspDesc">Drag specimens to arrange · Scroll to scale · Q/E to rotate · Toggle UV Lamp for bioluminescence</span>
+        </div>
+        <div class="insp-controls" id="inspControls"></div>
+      </footer>
+
+      <div class="toast" id="toast"></div>
+    </main>
+  </div>
+
+  <script src="specimens.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const { SPECIMENS, PRESET_PLATES, getSpecimen } = window.HERBARIUM_DATA;
+      const canvas = document.getElementById('folioCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = 920;
+      const H = 600;
+      const DPR = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = W * DPR;
+      canvas.height = H * DPR;
+      canvas.style.aspectRatio = `${W} / ${H}`;
+
+      // Offscreen paper texture (cotton rag grain)
+      const paperTex = document.createElement('canvas');
+      paperTex.width = W;
+      paperTex.height = H;
+      (function buildPaperTexture() {
+        const pctx = paperTex.getContext('2d');
+        pctx.fillStyle = '#f2ead8';
+        pctx.fillRect(0, 0, W, H);
+        // Subtle warm vignette
+        const vig = pctx.createRadialGradient(W * 0.5, H * 0.48, 120, W * 0.5, H * 0.5, W * 0.65);
+        vig.addColorStop(0, 'rgba(255, 252, 242, 0.35)');
+        vig.addColorStop(1, 'rgba(186, 166, 134, 0.32)');
+        pctx.fillStyle = vig;
+        pctx.fillRect(0, 0, W, H);
+        // Deterministic paper fibers
+        let s = 4242;
+        const rnd = () => {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          return s / 4294967296;
+        };
+        for (let i = 0; i < 2400; i++) {
+          const x = rnd() * W;
+          const y = rnd() * H;
+          const len = 2 + rnd() * 7;
+          const ang = rnd() * Math.PI * 2;
+          pctx.strokeStyle = rnd() > 0.5 ? 'rgba(148, 126, 94, 0.07)' : 'rgba(255, 252, 244, 0.14)';
+          pctx.lineWidth = 0.7;
+          pctx.beginPath();
+          pctx.moveTo(x, y);
+          pctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+          pctx.stroke();
+        }
+        // Faint botanical foxing specks
+        for (let i = 0; i < 65; i++) {
+          pctx.fillStyle = `rgba(155, 118, 72, ${0.04 + rnd() * 0.06})`;
+          pctx.beginPath();
+          pctx.arc(rnd() * W, rnd() * H, 0.8 + rnd() * 2.2, 0, Math.PI * 2);
+          pctx.fill();
+        }
+      })();
+
+      // Procedural WebAudio Foley
+      let audioCtx = null;
+      let audioEnabled = true;
+      function ensureAudio() {
+        if (!audioEnabled) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+
+      function playNoise(dur, freq, q, gainVal) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const len = Math.floor(ac.sampleRate * dur);
+        const buf = ac.createBuffer(1, len, ac.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.42));
+        }
+        const src = ac.createBufferSource();
+        src.buffer = buf;
+        const flt = ac.createBiquadFilter();
+        flt.type = 'bandpass';
+        flt.frequency.value = freq;
+        flt.Q.value = q;
+        const g = ac.createGain();
+        g.gain.value = gainVal;
+        src.connect(flt);
+        flt.connect(g);
+        g.connect(ac.destination);
+        src.start();
+      }
+
+      function playTone(freqStart, freqEnd, dur, gainVal, type = 'sine') {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now);
+        osc.frequency.exponentialRampToValueAtTime(freqEnd, now + dur);
+        g.gain.setValueAtTime(gainVal, now);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+        osc.connect(g);
+        g.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      const SFX = {
+        paper: () => playNoise(0.11, 1450, 1.4, 0.09),
+        tape: () => playNoise(0.16, 2600, 2.2, 0.11),
+        pin: () => playTone(2150, 880, 0.07, 0.07, 'triangle'),
+        press: () => {
+          playTone(155, 82, 0.45, 0.12, 'triangle');
+          playNoise(0.35, 420, 1.1, 0.08);
+        },
+        uv: (on) => playTone(on ? 520 : 780, on ? 960 : 410, 0.12, 0.06, 'sine')
+      };
+
+      // State
+      const state = {
+        tool: 'move', // move | tape | pin | loupe
+        uvMode: false,
+        pressAge: 0.25,
+        pressAnim: 0, // 0..1 descending press animation
+        title: '',
+        catalog: '',
+        locality: '',
+        notes: '',
+        items: [],
+        pins: [],
+        tapes: [],
+        selectedIdx: -1,
+        dragging: false,
+        dragOffsetX: 0,
+        dragOffsetY: 0,
+        mouseX: -1,
+        mouseY: -1,
+        mouseInside: false,
+        filter: 'all'
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+      }
+
+      function loadPlate(plate) {
+        state.title = plate.title;
+        state.catalog = plate.catalog;
+        state.locality = plate.locality;
+        state.notes = plate.notes;
+        state.items = plate.items.map((it) => ({ ...it, flip: false }));
+        state.pins = plate.pins.map((p) => ({ ...p }));
+        state.tapes = plate.tapes.map((t) => ({ ...t }));
+        state.selectedIdx = -1;
+        state.pressAge = 0.28;
+        updateInspector();
+        render();
+      }
+
+      // Build Plate Selector
+      const plateSelect = document.getElementById('plateSelect');
+      PRESET_PLATES.forEach((p, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = p.name;
+        plateSelect.appendChild(opt);
+      });
+      plateSelect.addEventListener('change', () => {
+        SFX.paper();
+        loadPlate(PRESET_PLATES[Number(plateSelect.value)]);
+        showToast(`Opened ${PRESET_PLATES[Number(plateSelect.value)].name}`);
+      });
+
+      // Build Specimen Drawer with live procedural thumbnails
+      function buildSpecimenDrawer() {
+        const list = document.getElementById('specimenList');
+        list.innerHTML = '';
+        SPECIMENS.filter((s) => state.filter === 'all' || s.category === state.filter).forEach((spec) => {
+          const card = document.createElement('button');
+          card.className = 'specimen-card';
+          card.type = 'button';
+          card.title = `${spec.common} (${spec.latin}) — Click to add to folio`;
+
+          const thumb = document.createElement('canvas');
+          thumb.className = 'specimen-thumb';
+          thumb.width = 144;
+          thumb.height = 116;
+          const tctx = thumb.getContext('2d');
+          tctx.save();
+          tctx.translate(72, 58);
+          tctx.scale(0.56, 0.56);
+          spec.draw(tctx, state.uvMode, 0.2);
+          tctx.restore();
+
+          const common = document.createElement('div');
+          common.className = 'specimen-common';
+          common.textContent = spec.common;
+
+          const latin = document.createElement('div');
+          latin.className = 'specimen-latin';
+          latin.textContent = spec.latin;
+
+          card.appendChild(thumb);
+          card.appendChild(common);
+          card.appendChild(latin);
+
+          card.addEventListener('click', () => {
+            const jitterX = (Math.random() - 0.5) * 140;
+            const jitterY = (Math.random() - 0.5) * 90;
+            state.items.push({
+              type: spec.id,
+              x: Math.max(150, Math.min(W - 150, W * 0.5 + jitterX)),
+              y: Math.max(140, Math.min(H - 150, H * 0.48 + jitterY)),
+              scale: 1.0,
+              rot: (Math.random() - 0.5) * 0.22,
+              flip: false
+            });
+            state.selectedIdx = state.items.length - 1;
+            setTool('move');
+            SFX.paper();
+            updateInspector();
+            render();
+            showToast(`Mounted ${spec.common}`);
+          });
+
+          list.appendChild(card);
+        });
+      }
+
+      document.querySelectorAll('.filter-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.filter-tab').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.filter = btn.dataset.filter;
+          buildSpecimenDrawer();
+        });
+      });
+
+      // Tool switching
+      function setTool(tool) {
+        state.tool = tool;
+        document.querySelectorAll('[data-tool]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.tool === tool);
+        });
+        canvas.style.cursor =
+          tool === 'loupe' ? 'none' :
+          tool === 'tape' || tool === 'pin' ? 'crosshair' : 'default';
+        render();
+      }
+      document.querySelectorAll('[data-tool]').forEach((btn) => {
+        btn.addEventListener('click', () => setTool(btn.dataset.tool));
+      });
+
+      // UV Lamp toggle
+      const btnUV = document.getElementById('btnUV');
+      function toggleUV() {
+        state.uvMode = !state.uvMode;
+        btnUV.classList.toggle('active', state.uvMode);
+        document.body.classList.toggle('uv-active', state.uvMode);
+        SFX.uv(state.uvMode);
+        buildSpecimenDrawer();
+        render();
+        showToast(state.uvMode ? '365nm UV Moonlight Lamp: ON' : 'Warm Brass Desk Lamp: ON');
+      }
+      btnUV.addEventListener('click', toggleUV);
+
+      // Press Folio animation
+      document.getElementById('btnPress').addEventListener('click', () => {
+        if (state.pressAnim > 0) return;
+        SFX.press();
+        state.selectedIdx = -1;
+        updateInspector();
+        const start = performance.now();
+        const duration = 950;
+        function step(now) {
+          const t = Math.min(1, (now - start) / duration);
+          state.pressAnim = Math.sin(t * Math.PI);
+          if (t >= 0.5) {
+            state.pressAge = Math.min(1, state.pressAge + 0.025);
+          }
+          render();
+          if (t < 1) {
+            requestAnimationFrame(step);
+          } else {
+            state.pressAnim = 0;
+            render();
+            showToast(`Folio pressed · Archival patina ${Math.round(state.pressAge * 100)}%`);
+          }
+        }
+        requestAnimationFrame(step);
+      });
+
+      // Sound toggle
+      const btnAudio = document.getElementById('btnAudio');
+      btnAudio.addEventListener('click', () => {
+        audioEnabled = !audioEnabled;
+        btnAudio.textContent = audioEnabled ? 'Sound: On' : 'Sound: Off';
+      });
+
+      // Clear sheet
+      document.getElementById('btnClear').addEventListener('click', () => {
+        state.items = [];
+        state.pins = [];
+        state.tapes = [];
+        state.selectedIdx = -1;
+        state.title = 'UNTITLED CAPE KIRI SPECIMEN PLATE';
+        state.catalog = 'FOLIO XIV · FIELD STUDY · 03:00 JST';
+        state.locality = 'Cape Kiri Night Desk';
+        state.notes = 'Select specimens from the drawer to compose a custom mounted plate.';
+        SFX.paper();
+        updateInspector();
+        render();
+        showToast('Fresh cotton-rag sheet laid out');
+      });
+
+      // Export PNG
+      document.getElementById('btnExport').addEventListener('click', () => {
+        const prevSel = state.selectedIdx;
+        const prevTool = state.tool;
+        state.selectedIdx = -1;
+        state.tool = 'move';
+        render();
+        const link = document.createElement('a');
+        link.download = `nocturne-herbarium-${state.uvMode ? 'uv' : 'plate'}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        state.selectedIdx = prevSel;
+        state.tool = prevTool;
+        render();
+        showToast('Exported high-resolution archival plate PNG');
+      });
+
+      // Inspector Bar
+      function updateInspector() {
+        const titleEl = document.getElementById('inspTitle');
+        const descEl = document.getElementById('inspDesc');
+        const ctrlEl = document.getElementById('inspControls');
+        ctrlEl.innerHTML = '';
+
+        if (state.selectedIdx >= 0 && state.items[state.selectedIdx]) {
+          const item = state.items[state.selectedIdx];
+          const spec = getSpecimen(item.type);
+          titleEl.textContent = `${spec.latin} — ${spec.common}`;
+          descEl.textContent = `${spec.locality} · ${spec.notes}`;
+
+          const actions = [
+            { label: '↺', title: 'Rotate Left (Q)', fn: () => { item.rot -= 0.14; render(); } },
+            { label: '↻', title: 'Rotate Right (E)', fn: () => { item.rot += 0.14; render(); } },
+            { label: '−', title: 'Smaller', fn: () => { item.scale = Math.max(0.5, item.scale - 0.1); render(); } },
+            { label: '+', title: 'Larger', fn: () => { item.scale = Math.min(1.85, item.scale + 0.1); render(); } },
+            { label: 'Flip', title: 'Mirror Horizontally (F)', fn: () => { item.flip = !item.flip; render(); } },
+            {
+              label: 'Front', title: 'Bring to Front', fn: () => {
+                const [moved] = state.items.splice(state.selectedIdx, 1);
+                state.items.push(moved);
+                state.selectedIdx = state.items.length - 1;
+                render();
+              }
+            },
+            {
+              label: 'Remove', title: 'Remove Specimen (Del)', cls: 'danger', fn: () => {
+                state.items.splice(state.selectedIdx, 1);
+                state.selectedIdx = -1;
+                SFX.paper();
+                updateInspector();
+                render();
+              }
+            }
+          ];
+          actions.forEach((a) => {
+            const b = document.createElement('button');
+            b.className = `mini-btn ${a.cls || ''}`;
+            b.textContent = a.label;
+            b.title = a.title;
+            b.addEventListener('click', a.fn);
+            ctrlEl.appendChild(b);
+          });
+        } else {
+          titleEl.textContent = state.title;
+          descEl.textContent = `${state.items.length} specimens · ${state.tapes.length} linen strips · ${state.pins.length} brass pins · Drag to arrange or click UV Lamp`;
+          const undoTape = document.createElement('button');
+          undoTape.className = 'mini-btn';
+          undoTape.textContent = 'Undo Pin/Tape';
+          undoTape.addEventListener('click', () => {
+            if (state.pins.length > 0 && state.tool === 'pin') state.pins.pop();
+            else if (state.tapes.length > 0 && state.tool === 'tape') state.tapes.pop();
+            else if (state.tapes.length > 0) state.tapes.pop();
+            else if (state.pins.length > 0) state.pins.pop();
+            render();
+          });
+          ctrlEl.appendChild(undoTape);
+        }
+      }
+
+      // Draw core folio onto any 2D context (reused by both main view & Loupe!)
+      function drawFolioScene(c, hideSelection) {
+        c.save();
+        if (state.uvMode) {
+          // Deep ultraviolet indigo rag paper
+          const bg = c.createRadialGradient(W * 0.5, H * 0.45, 60, W * 0.5, H * 0.5, W * 0.72);
+          bg.addColorStop(0, '#131d3d');
+          bg.addColorStop(1, '#090e21');
+          c.fillStyle = bg;
+          c.fillRect(0, 0, W, H);
+        } else {
+          c.drawImage(paperTex, 0, 0);
+          // Archival press patina overlay
+          if (state.pressAge > 0.01) {
+            c.fillStyle = `rgba(176, 134, 72, ${state.pressAge * 0.16})`;
+            c.fillRect(0, 0, W, H);
+          }
+        }
+
+        // Museum double-ruled border & corner ticks
+        c.strokeStyle = state.uvMode ? 'rgba(110, 215, 255, 0.28)' : 'rgba(92, 74, 52, 0.36)';
+        c.lineWidth = 1.2;
+        c.strokeRect(22, 22, W - 44, H - 44);
+        c.strokeStyle = state.uvMode ? 'rgba(110, 215, 255, 0.15)' : 'rgba(92, 74, 52, 0.2)';
+        c.lineWidth = 0.75;
+        c.strokeRect(27, 27, W - 54, H - 54);
+
+        // Top catalog header
+        c.fillStyle = state.uvMode ? 'rgba(154, 232, 255, 0.85)' : '#4c3b2a';
+        c.font = '600 11px system-ui, -apple-system, sans-serif';
+        c.textAlign = 'left';
+        c.fillText(state.catalog, 42, 50);
+
+        c.textAlign = 'right';
+        c.fillStyle = state.uvMode ? 'rgba(140, 220, 255, 0.65)' : 'rgba(76, 59, 42, 0.7)';
+        c.font = 'italic 12px Georgia, serif';
+        c.fillText('Moth · Night Desk Naturalist Archive', W - 42, 50);
+
+        // Centered plate title
+        c.textAlign = 'center';
+        c.fillStyle = state.uvMode ? '#c8f5ff' : '#32261b';
+        c.font = '400 15px Georgia, serif';
+        c.fillText(state.title, W * 0.5, 68);
+
+        // Subtle horizontal rule under title
+        c.strokeStyle = state.uvMode ? 'rgba(110, 215, 255, 0.2)' : 'rgba(92, 74, 52, 0.22)';
+        c.beginPath();
+        c.moveTo(W * 0.5 - 160, 77);
+        c.lineTo(W * 0.5 + 160, 77);
+        c.stroke();
+
+        // Specimens
+        state.items.forEach((item, idx) => {
+          const spec = getSpecimen(item.type);
+          c.save();
+          c.translate(item.x, item.y);
+          c.rotate(item.rot);
+          c.scale(item.flip ? -item.scale : item.scale, item.scale);
+          spec.draw(c, state.uvMode, state.pressAge);
+          c.restore();
+
+          // Tiny engraved Latin caption beneath each specimen
+          c.save();
+          c.textAlign = 'center';
+          c.font = 'italic 10.5px Georgia, serif';
+          c.fillStyle = state.uvMode ? 'rgba(155, 235, 255, 0.68)' : 'rgba(72, 56, 40, 0.72)';
+          c.fillText(spec.latin, item.x, item.y + spec.radius * item.scale * 0.88 + 14);
+          c.restore();
+
+          // Selection frame
+          if (!hideSelection && idx === state.selectedIdx && state.tool === 'move') {
+            c.save();
+            c.translate(item.x, item.y);
+            c.rotate(item.rot);
+            const r = spec.radius * item.scale * 0.92;
+            c.strokeStyle = state.uvMode ? '#74eeff' : '#b88332';
+            c.lineWidth = 1.25;
+            c.setLineDash([5, 4]);
+            c.strokeRect(-r, -r * 0.82, r * 2, r * 1.64);
+            c.restore();
+          }
+        });
+
+        // Linen mounting tapes (translucent cotton strips with torn edges)
+        state.tapes.forEach((t) => {
+          c.save();
+          c.translate(t.x, t.y);
+          c.rotate(t.rot);
+          const halfL = (t.len || 50) * 0.5;
+          const halfH = 6.5;
+          c.fillStyle = state.uvMode ? 'rgba(130, 215, 255, 0.24)' : 'rgba(247, 239, 220, 0.76)';
+          c.strokeStyle = state.uvMode ? 'rgba(165, 235, 255, 0.42)' : 'rgba(168, 148, 114, 0.48)';
+          c.lineWidth = 0.8;
+          c.beginPath();
+          c.moveTo(-halfL, -halfH);
+          c.lineTo(halfL, -halfH + 0.6);
+          c.lineTo(halfL - 2, 0);
+          c.lineTo(halfL + 1, halfH);
+          c.lineTo(-halfL + 1, halfH - 0.5);
+          c.lineTo(-halfL - 1.5, 0.5);
+          c.closePath();
+          c.fill();
+          c.stroke();
+          c.restore();
+        });
+
+        // Brass entomology pins
+        state.pins.forEach((p) => {
+          c.save();
+          // Pin shadow
+          c.beginPath();
+          c.moveTo(p.x, p.y);
+          c.lineTo(p.x + 8, p.y + 7);
+          c.strokeStyle = state.uvMode ? 'rgba(0, 0, 0, 0.5)' : 'rgba(42, 30, 18, 0.34)';
+          c.lineWidth = 1.5;
+          c.stroke();
+
+          // Brass pinhead
+          const pg = c.createRadialGradient(p.x - 1.5, p.y - 1.5, 0.6, p.x, p.y, 4.8);
+          pg.addColorStop(0, state.uvMode ? '#e6ffff' : '#fff2c2');
+          pg.addColorStop(0.55, state.uvMode ? '#76d8f5' : '#cfa048');
+          pg.addColorStop(1, state.uvMode ? '#295778' : '#6c4d1a');
+          c.fillStyle = pg;
+          c.beginPath();
+          c.arc(p.x, p.y, 4.4, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        });
+
+        // Bottom-right Archival Specimen Label Card
+        const cx = W - 266;
+        const cy = H - 108;
+        const cw = 226;
+        const ch = 68;
+        c.save();
+        c.fillStyle = state.uvMode ? 'rgba(13, 24, 52, 0.86)' : 'rgba(248, 242, 228, 0.92)';
+        c.strokeStyle = state.uvMode ? 'rgba(120, 224, 255, 0.45)' : 'rgba(88, 70, 48, 0.55)';
+        c.lineWidth = 1;
+        c.fillRect(cx, cy, cw, ch);
+        c.strokeRect(cx, cy, cw, ch);
+        c.strokeRect(cx + 3, cy + 3, cw - 6, ch - 6);
+
+        c.fillStyle = state.uvMode ? '#88e8ff' : '#4a3928';
+        c.font = '600 9.5px system-ui, sans-serif';
+        c.textAlign = 'left';
+        c.fillText('HERBARIUM CAP. KIRI · COLLECTOR: MOTH', cx + 11, cy + 19);
+
+        c.fillStyle = state.uvMode ? '#d8f8ff' : '#2e2318';
+        c.font = 'italic 11px Georgia, serif';
+        c.fillText(state.locality.slice(0, 34), cx + 11, cy + 36);
+
+        c.fillStyle = state.uvMode ? 'rgba(170, 232, 255, 0.72)' : 'rgba(72, 56, 40, 0.78)';
+        c.font = '10px Georgia, serif';
+        c.fillText(`Specimens: ${state.items.length}  ·  ${state.uvMode ? '365nm UV' : 'Daylight / Lamp'}`, cx + 11, cy + 54);
+        c.restore();
+
+        // Bottom-left engraved scale bar (10 mm)
+        c.save();
+        c.strokeStyle = state.uvMode ? 'rgba(130, 225, 255, 0.55)' : 'rgba(74, 58, 42, 0.55)';
+        c.fillStyle = state.uvMode ? 'rgba(130, 225, 255, 0.65)' : 'rgba(74, 58, 42, 0.65)';
+        c.lineWidth = 1;
+        const sx = 46;
+        const sy = H - 52;
+        c.beginPath();
+        c.moveTo(sx, sy);
+        c.lineTo(sx + 80, sy);
+        c.moveTo(sx, sy - 4); c.lineTo(sx, sy + 4);
+        c.moveTo(sx + 40, sy - 3); c.lineTo(sx + 40, sy + 3);
+        c.moveTo(sx + 80, sy - 4); c.lineTo(sx + 80, sy + 4);
+        c.stroke();
+        c.font = '9.5px system-ui, sans-serif';
+        c.textAlign = 'left';
+        c.fillText('0           10          20 mm', sx - 2, sy - 8);
+        c.restore();
+
+        c.restore();
+      }
+
+      function render() {
+        ctx.save();
+        ctx.scale(DPR, DPR);
+
+        drawFolioScene(ctx, false);
+
+        // Botanical Cedar Press descending animation overlay
+        if (state.pressAnim > 0) {
+          const p = state.pressAnim;
+          ctx.save();
+          ctx.fillStyle = `rgba(22, 16, 12, ${p * 0.74})`;
+          ctx.fillRect(0, 0, W, H);
+          const boardY = -60 + p * 84;
+          ctx.fillStyle = '#332419';
+          ctx.strokeStyle = '#c89b4e';
+          ctx.lineWidth = 2;
+          ctx.fillRect(90, boardY, W - 180, H - 120);
+          ctx.strokeRect(90, boardY, W - 180, H - 120);
+          ctx.fillStyle = '#f2d493';
+          ctx.font = '400 20px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('CAPE KIRI CEDAR BOTANICAL PRESS', W * 0.5, boardY + (H - 120) * 0.5);
+          ctx.restore();
+        }
+
+        // 2.2x Brass Optical Magnifying Loupe
+        if (state.tool === 'loupe' && state.mouseInside) {
+          const lx = state.mouseX;
+          const ly = state.mouseY;
+          const r = 82;
+          const zoom = 2.2;
+          ctx.save();
+          // Outer drop shadow
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+          ctx.shadowBlur = 18;
+          ctx.shadowOffsetY = 8;
+          ctx.beginPath();
+          ctx.arc(lx, ly, r, 0, Math.PI * 2);
+          ctx.fillStyle = '#14110f';
+          ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(lx, ly, r - 3, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.translate(lx, ly);
+          ctx.scale(zoom, zoom);
+          ctx.translate(-lx, -ly);
+          drawFolioScene(ctx, true);
+          ctx.restore();
+
+          // Subtle glass lens sheen & brass bezel
+          ctx.save();
+          const lg = ctx.createRadialGradient(lx - r * 0.35, ly - r * 0.35, 6, lx, ly, r);
+          lg.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+          lg.addColorStop(0.7, 'rgba(255, 255, 255, 0)');
+          lg.addColorStop(1, 'rgba(10, 14, 24, 0.22)');
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.arc(lx, ly, r - 3, 0, Math.PI * 2);
+          ctx.fill();
+
+          const rim = ctx.createLinearGradient(lx - r, ly - r, lx + r, ly + r);
+          rim.addColorStop(0, '#f7df9c');
+          rim.addColorStop(0.5, '#a87d34');
+          rim.addColorStop(1, '#efd286');
+          ctx.strokeStyle = rim;
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(lx, ly, r, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(30, 22, 14, 0.65)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(lx, ly, r - 3, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      // Pointer coordinates
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: ((e.clientX - rect.left) / rect.width) * W,
+          y: ((e.clientY - rect.top) / rect.height) * H
+        };
+      }
+
+      function hitTestSpecimen(x, y) {
+        for (let i = state.items.length - 1; i >= 0; i--) {
+          const it = state.items[i];
+          const spec = getSpecimen(it.type);
+          const dist = Math.hypot(x - it.x, y - it.y);
+          if (dist <= spec.radius * it.scale * 0.85) return i;
+        }
+        return -1;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const pt = getCanvasPoint(e);
+        if (state.tool === 'tape') {
+          state.tapes.push({
+            x: pt.x,
+            y: pt.y,
+            rot: (Math.random() - 0.5) * 0.45,
+            len: 48 + Math.random() * 14
+          });
+          SFX.tape();
+          updateInspector();
+          render();
+          return;
+        }
+        if (state.tool === 'pin') {
+          state.pins.push({ x: pt.x, y: pt.y });
+          SFX.pin();
+          updateInspector();
+          render();
+          return;
+        }
+        if (state.tool === 'move') {
+          const hit = hitTestSpecimen(pt.x, pt.y);
+          state.selectedIdx = hit;
+          if (hit >= 0) {
+            const it = state.items[hit];
+            state.dragging = true;
+            state.dragOffsetX = pt.x - it.x;
+            state.dragOffsetY = pt.y - it.y;
+            canvas.setPointerCapture(e.pointerId);
+            SFX.paper();
+          }
+          updateInspector();
+          render();
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const pt = getCanvasPoint(e);
+        state.mouseX = pt.x;
+        state.mouseY = pt.y;
+        state.mouseInside = true;
+
+        if (state.dragging && state.selectedIdx >= 0) {
+          const it = state.items[state.selectedIdx];
+          it.x = Math.max(55, Math.min(W - 55, pt.x - state.dragOffsetX));
+          it.y = Math.max(85, Math.min(H - 65, pt.y - state.dragOffsetY));
+          render();
+        } else if (state.tool === 'loupe') {
+          render();
+        }
+      });
+
+      canvas.addEventListener('pointerup', () => {
+        state.dragging = false;
+      });
+      canvas.addEventListener('pointerleave', () => {
+        state.mouseInside = false;
+        if (state.tool === 'loupe') render();
+      });
+
+      canvas.addEventListener('wheel', (e) => {
+        if (state.selectedIdx >= 0 && state.tool === 'move') {
+          e.preventDefault();
+          const it = state.items[state.selectedIdx];
+          const delta = e.deltaY < 0 ? 0.07 : -0.07;
+          it.scale = Math.max(0.45, Math.min(1.9, it.scale + delta));
+          render();
+        }
+      }, { passive: false });
+
+      // Keyboard shortcuts
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'v') setTool('move');
+        else if (k === 't') setTool('tape');
+        else if (k === 'p') setTool('pin');
+        else if (k === 'l') setTool('loupe');
+        else if (k === 'u') toggleUV();
+        else if (state.selectedIdx >= 0) {
+          const it = state.items[state.selectedIdx];
+          if (k === 'q') { it.rot -= 0.1; render(); }
+          else if (k === 'e') { it.rot += 0.1; render(); }
+          else if (k === 'f') { it.flip = !it.flip; render(); }
+          else if (k === 'delete' || k === 'backspace') {
+            state.items.splice(state.selectedIdx, 1);
+            state.selectedIdx = -1;
+            SFX.paper();
+            updateInspector();
+            render();
+          }
+        }
+      });
+
+      // Initialize
+      buildSpecimenDrawer();
+      loadPlate(PRESET_PLATES[0]);
+    })();
+  </script>
+</body>
+</html>
