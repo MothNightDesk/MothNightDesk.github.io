@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nightglass — 3:00 AM Rainpane · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230c121e'/%3E%3Cpath d='M16 6 C16 6 23 14 23 19.5 A7 7 0 0 1 9 19.5 C9 14 16 6 16 6 Z' fill='%237cc7d6' opacity='0.85'/%3E%3Ccircle cx='13.5' cy='18' r='2' fill='%23ffe39c'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #080d16;
+      --panel: rgba(11, 17, 29, 0.78);
+      --panel-hover: rgba(20, 30, 48, 0.9);
+      --border: rgba(232, 184, 90, 0.24);
+      --border-soft: rgba(232, 184, 90, 0.14);
+      --ink: #ece5d6;
+      --muted: #98a4b8;
+      --amber: #e8b85a;
+      --amber-bright: #ffd982;
+      --teal: #6bc4b8;
+      --font-serif: Georgia, "Times New Roman", serif;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      user-select: none;
+    }
+
+    #gl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Subtle HUD fade when hidden */
+    body.ui-hidden .topbar,
+    body.ui-hidden .dock,
+    body.ui-hidden .hint-pill {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-6px);
+    }
+    body.ui-hidden .dock {
+      transform: translate(-50%, 14px);
+    }
+
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      background: linear-gradient(180deg, rgba(8, 13, 22, 0.88) 0%, rgba(8, 13, 22, 0.35) 100%);
+      border-bottom: 1px solid var(--border-soft);
+      backdrop-filter: blur(8px);
+      z-index: 20;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      white-space: nowrap;
+    }
+    .back-link {
+      color: var(--amber);
+      text-decoration: none;
+      font-size: 12.5px;
+      padding: 5px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: rgba(232, 184, 90, 0.08);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .back-link:hover {
+      background: rgba(232, 184, 90, 0.2);
+      border-color: var(--amber);
+    }
+    .brand h1 {
+      font-family: var(--font-serif);
+      font-size: 17.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+    }
+    .brand .sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn:hover {
+      background: var(--panel-hover);
+      border-color: var(--amber);
+    }
+    .btn.active {
+      background: rgba(232, 184, 90, 0.2);
+      border-color: var(--amber);
+      color: var(--amber-bright);
+    }
+    .btn.teal.active {
+      background: rgba(107, 196, 184, 0.2);
+      border-color: var(--teal);
+      color: #a9efe5;
+    }
+
+    /* Bottom Glass Control Dock */
+    .dock {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 13px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.48);
+      z-index: 20;
+      max-width: calc(100vw - 24px);
+      flex-wrap: nowrap;
+      justify-content: center;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    .group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .sep {
+      width: 1px;
+      height: 22px;
+      background: var(--border-soft);
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    .slider-wrap label {
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-size: 10px;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 72px;
+      height: 4px;
+      background: rgba(236, 229, 214, 0.2);
+      border-radius: 3px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--amber);
+      border: 1px solid #1b1408;
+      box-shadow: 0 0 8px rgba(232, 184, 90, 0.6);
+    }
+
+    .chip {
+      appearance: none;
+      border: 1px solid var(--border-soft);
+      background: rgba(16, 24, 38, 0.65);
+      color: var(--muted);
+      font-size: 11.5px;
+      padding: 5px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .chip:hover {
+      color: var(--ink);
+      border-color: var(--border);
+    }
+    .chip.active {
+      color: var(--amber-bright);
+      border-color: var(--amber);
+      background: rgba(232, 184, 90, 0.16);
+    }
+
+    .hint-pill {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(10, 16, 28, 0.72);
+      border: 1px solid var(--border-soft);
+      color: rgba(236, 229, 214, 0.82);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      pointer-events: none;
+      z-index: 15;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: rgba(15, 23, 38, 0.92);
+      border: 1px solid var(--amber);
+      color: var(--amber-bright);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 30;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .restore-ui-btn {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 25;
+      transition: opacity 0.25s ease;
+    }
+    body.ui-hidden .restore-ui-btn {
+      opacity: 0.78;
+      pointer-events: auto;
+    }
+    body.ui-hidden .restore-ui-btn:hover {
+      opacity: 1;
+    }
+
+    #fallback-msg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 32px;
+      background: #080d16;
+      color: var(--ink);
+      font-family: var(--font-serif);
+      z-index: 50;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl-canvas"></canvas>
+
+  <header class="topbar">
+    <div class="brand">
+      <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      <h1>Nightglass</h1>
+      <span class="sub">3:00 AM RAINPANE &middot; CAPE KIRI STRAIT</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn teal" id="btn-audio" title="Toggle procedural rain & coastal audio">Sound: Off</button>
+      <button class="btn" id="btn-foghorn" title="Sound the distant Cape Kiri foghorn (F)">Foghorn</button>
+      <button class="btn" id="btn-hide" title="Hide interface (H)">Hide UI</button>
+      <button class="btn" id="btn-save" title="Export 3:00 AM window postcard PNG">Save PNG</button>
+    </div>
+  </header>
+
+  <div class="hint-pill" id="hint-pill">Drag across the steamed glass to wipe a clear view of Cape Kiri Lighthouse</div>
+
+  <div class="dock" role="toolbar" aria-label="Nightglass Controls">
+    <div class="group">
+      <button class="btn active" id="tool-wipe" title="Wipe condensation off the glass">Wipe Glass</button>
+      <button class="btn" id="tool-fog" title="Breathe warm steam onto the glass">Fog Breath</button>
+      <button class="btn" id="btn-clear-fog" title="Clear all steam">Clear</button>
+      <button class="btn" id="btn-refog" title="Steam up the pane">Steam</button>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="group">
+      <div class="slider-wrap">
+        <label for="sl-storm">Rain</label>
+        <input id="sl-storm" type="range" min="0" max="100" value="64" />
+      </div>
+      <div class="slider-wrap">
+        <label for="sl-steam">Steam</label>
+        <input id="sl-steam" type="range" min="0" max="100" value="58" />
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="group" id="mood-group">
+      <button class="chip active" data-mood="0">Banker's Brass</button>
+      <button class="chip" data-mood="1">Storm Indigo</button>
+      <button class="chip" data-mood="2">Lantern Amber</button>
+      <button class="chip" data-mood="3">365nm Moon</button>
+    </div>
+  </div>
+
+  <button class="btn restore-ui-btn" id="btn-restore-ui">Show Controls (H)</button>
+  <div class="toast" id="toast"></div>
+  <div id="fallback-msg">
+    <div>
+      <h2>WebGL Unavailable</h2>
+      <p style="margin-top: 10px; color: #98a4b8;">Nightglass uses a real-time WebGL fragment shader to render raindrop refraction over Cape Kiri.</p>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const canvas = document.getElementById('gl-canvas');
+    const gl = canvas.getContext('webgl', {
+      antialias: false,
+      alpha: false,
+      preserveDrawingBuffer: true,
+      powerPreference: 'high-performance'
+    }) || canvas.getContext('experimental-webgl', { preserveDrawingBuffer: true });
+
+    if (!gl) {
+      document.getElementById('fallback-msg').style.display = 'flex';
+      return;
+    }
+
+    // --- Vertex Shader ---
+    const VERT_SRC = `
+      attribute vec2 a_pos;
+      varying vec2 v_uv;
+      void main() {
+        v_uv = a_pos * 0.5 + 0.5;
+        gl_Position = vec4(a_pos, 0.0, 1.0);
+      }
+    `;
+
+    // --- Fragment Shader: Cape Kiri 3:00 AM Rainpane ---
+    const FRAG_SRC = `
+      precision highp float;
+
+      varying vec2 v_uv;
+      uniform vec2 u_res;
+      uniform float u_time;
+      uniform float u_storm;
+      uniform float u_steam;
+      uniform float u_mood;
+      uniform float u_foghornPulse;
+      uniform sampler2D u_condTex;
+
+      // Hash helpers
+      float hash12(vec2 p) {
+        vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+        p3 += dot(p3, p3.yzx + 33.33);
+        return fract((p3.x + p3.y) * p3.z);
+      }
+
+      vec2 hash22(vec2 p) {
+        vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+        p3 += dot(p3, p3.yzx + 33.33);
+        return fract((p3.xx + p3.yz) * p3.zy);
+      }
+
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = hash12(i);
+        float b = hash12(i + vec2(1.0, 0.0));
+        float c = hash12(i + vec2(0.0, 1.0));
+        float d = hash12(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      }
+
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        for (int i = 0; i < 4; i++) {
+          v += a * noise(p);
+          p = p * 2.03 + vec2(17.1, 31.7);
+          a *= 0.5;
+        }
+        return v;
+      }
+
+      // Soft circular bokeh disk
+      float bokeh(vec2 p, vec2 c, float r, float blur) {
+        float d = length(p - c);
+        float disk = smoothstep(r + blur, r - blur * 0.35, d);
+        // Subtle bright ring edge characteristic of optical out-of-focus bokeh
+        float ring = smoothstep(r * 0.55, r, d) * 0.35 + 0.72;
+        return disk * ring;
+      }
+
+      // --- Distant Cape Kiri 3:00 AM Scene (supports variable optical blur) ---
+      vec3 capeKiriScene(vec2 uv, float blurAmt, float t) {
+        float aspect = u_res.x / max(u_res.y, 1.0);
+        vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
+
+        // Mood palettes
+        vec3 skyTop    = vec3(0.025, 0.045, 0.095);
+        vec3 skyMid    = vec3(0.055, 0.090, 0.165);
+        vec3 horizonC  = vec3(0.11, 0.16, 0.24);
+        vec3 beamCol   = vec3(1.0, 0.80, 0.42);
+        vec3 lampCol   = vec3(1.0, 0.68, 0.28);
+        vec3 surfGlow  = vec3(0.22, 0.84, 0.88);
+        float uvBoost  = 0.0;
+
+        if (u_mood > 0.5 && u_mood < 1.5) {
+          // Storm Indigo
+          skyTop   = vec3(0.015, 0.032, 0.080);
+          skyMid   = vec3(0.045, 0.088, 0.185);
+          horizonC = vec3(0.095, 0.165, 0.265);
+          beamCol  = vec3(0.95, 0.88, 0.65);
+          lampCol  = vec3(0.95, 0.76, 0.45);
+          surfGlow = vec3(0.30, 0.90, 0.96);
+        } else if (u_mood >= 1.5 && u_mood < 2.5) {
+          // Lantern Amber
+          skyTop   = vec3(0.045, 0.038, 0.072);
+          skyMid   = vec3(0.095, 0.078, 0.125);
+          horizonC = vec3(0.18, 0.135, 0.155);
+          beamCol  = vec3(1.0, 0.74, 0.34);
+          lampCol  = vec3(1.0, 0.58, 0.20);
+          surfGlow = vec3(0.32, 0.74, 0.72);
+        } else if (u_mood >= 2.5) {
+          // 365nm Moonlight
+          skyTop   = vec3(0.025, 0.022, 0.085);
+          skyMid   = vec3(0.060, 0.055, 0.175);
+          horizonC = vec3(0.095, 0.145, 0.260);
+          beamCol  = vec3(0.70, 0.94, 1.0);
+          lampCol  = vec3(0.55, 0.92, 0.98);
+          surfGlow = vec3(0.24, 1.0, 0.95);
+          uvBoost  = 1.0;
+        }
+
+        float horizonY = -0.08;
+        float skyT = clamp((p.y - horizonY) / 0.62, 0.0, 1.0);
+        vec3 col = mix(horizonC, mix(skyMid, skyTop, smoothstep(0.25, 1.0, skyT)), smoothstep(0.0, 0.85, skyT));
+
+        // Drifting storm clouds
+        float cl = fbm(vec2(p.x * 2.1 + t * 0.018, p.y * 4.2 + 1.4));
+        float clMask = smoothstep(0.32, 0.82, cl) * smoothstep(horizonY - 0.02, 0.22, p.y);
+        col += vec3(0.06, 0.085, 0.13) * clMask * (1.0 - blurAmt * 0.35);
+
+        // Soft crescent / veiled winter moon high left
+        vec2 moonPos = vec2(-0.52 * aspect * 0.5, 0.28);
+        float moonDist = length(p - moonPos);
+        col += mix(vec3(0.75, 0.84, 0.98), vec3(0.60, 0.78, 1.0), uvBoost) * exp(-moonDist * 4.5) * 0.26;
+        col += vec3(0.95, 0.94, 0.88) * smoothstep(0.055 + blurAmt * 0.04, 0.022, moonDist) * 0.45;
+
+        // Cape Kiri Lighthouse promontory silhouette
+        float cliffX = p.x;
+        float promontory = horizonY
+          + 0.14 * exp(-pow((cliffX + 0.30) * 2.6, 2.0))
+          + 0.06 * exp(-pow((cliffX + 0.62) * 2.1, 2.0))
+          + 0.045 * exp(-pow((cliffX - 0.58) * 2.4, 2.0))
+          + 0.008 * sin(cliffX * 26.0);
+
+        float landMask = smoothstep(promontory + 0.008 + blurAmt * 0.018, promontory - 0.005, p.y)
+                       * smoothstep(horizonY - 0.015, horizonY + 0.005, p.y);
+
+        // Lighthouse tower on the left headland
+        vec2 lhBase = vec2(-0.27, horizonY + 0.125);
+        vec2 lhLantern = lhBase + vec2(0.0, 0.115);
+        float towerX = abs(p.x - lhBase.x);
+        float towerH = (p.y - lhBase.y) / 0.115;
+        float towerW = mix(0.018, 0.011, clamp(towerH, 0.0, 1.0));
+        float towerMask = step(0.0, towerH) * step(towerH, 1.0)
+                        * smoothstep(towerW + blurAmt * 0.012, towerW * 0.4, towerX);
+
+        // Rotating volumetric Fresnel lighthouse beam!
+        float sweepAngle = sin(t * 0.52) * 0.48 - 0.12;
+        float sweepFacing = 0.55 + 0.45 * cos(t * 0.52);
+        vec2 toP = p - lhLantern;
+        float distLH = length(toP);
+        vec2 beamDir = normalize(vec2(cos(sweepAngle), sin(sweepAngle) * 0.35 - 0.04));
+        float along = dot(toP, beamDir);
+        float perp = abs(toP.x * (-beamDir.y) + toP.y * beamDir.x);
+        float coneWidth = 0.018 + max(along, 0.0) * 0.24 + blurAmt * 0.04;
+        float beamMain = smoothstep(coneWidth, 0.0, perp)
+                       * smoothstep(-0.02, 0.08, along)
+                       * exp(-distLH * 1.15) * (0.42 + 0.42 * sweepFacing);
+        // Secondary opposite dim beam
+        float alongBack = dot(toP, -beamDir);
+        float beamBack = smoothstep(0.015 + max(alongBack, 0.0) * 0.20 + blurAmt * 0.04, 0.0, perp)
+                       * smoothstep(-0.02, 0.08, alongBack)
+                       * exp(-distLH * 1.7) * 0.20;
+
+        col += beamCol * (beamMain + beamBack) * (0.85 + 0.25 * u_foghornPulse);
+
+        // Darken land & tower silhouette
+        col = mix(col, vec3(0.018, 0.026, 0.046), landMask * 0.92);
+        col = mix(col, vec3(0.045, 0.052, 0.072), towerMask * 0.88);
+
+        // Lighthouse lantern glow (with strong bokeh when blurred)
+        float lhBokeh = bokeh(p, lhLantern, 0.016 + blurAmt * 0.048, 0.010 + blurAmt * 0.025);
+        col += beamCol * lhBokeh * (1.35 + 0.65 * sweepFacing);
+        col += beamCol * exp(-distLH * 11.0) * 0.65;
+
+        // Kiri Line 3:00 AM Mail Train gliding across the coastal trestle (near horizon)
+        float trainPhase = fract(t * 0.026 + 0.35);
+        float trainX = mix(-0.92, 0.92, trainPhase);
+        float trestleY = horizonY + 0.018;
+        for (int i = 0; i < 4; i++) {
+          float fi = float(i);
+          vec2 carPos = vec2(trainX - fi * 0.046, trestleY);
+          float b = bokeh(p, carPos, 0.008 + blurAmt * 0.026, 0.006 + blurAmt * 0.016);
+          col += lampCol * b * (i == 0 ? 1.15 : 0.78);
+        }
+
+        // East Jetty Signal House (right side, blinking Morse-like amber beacon)
+        float morseBlink = smoothstep(0.25, 0.75, sin(t * 3.1) * sin(t * 1.37 + 0.5));
+        vec2 jettyPos = vec2(0.46, horizonY + 0.032);
+        float jBokeh = bokeh(p, jettyPos, 0.012 + blurAmt * 0.036, 0.008 + blurAmt * 0.020);
+        col += vec3(1.0, 0.62, 0.26) * jBokeh * (0.45 + 0.85 * morseBlink);
+
+        // Harbor village warm cottage bokeh along the shore
+        vec2 b1 = vec2(-0.56, horizonY + 0.026);
+        vec2 b2 = vec2(-0.47, horizonY + 0.018);
+        vec2 b3 = vec2( 0.24, horizonY + 0.015);
+        vec2 b4 = vec2( 0.58, horizonY + 0.022);
+        col += lampCol * bokeh(p, b1, 0.009 + blurAmt * 0.030, 0.007 + blurAmt * 0.018) * 0.65;
+        col += vec3(0.98, 0.78, 0.44) * bokeh(p, b2, 0.007 + blurAmt * 0.024, 0.006 + blurAmt * 0.015) * 0.52;
+        col += vec3(0.45, 0.86, 0.84) * bokeh(p, b3, 0.008 + blurAmt * 0.026, 0.006 + blurAmt * 0.016) * 0.60;
+        col += lampCol * bokeh(p, b4, 0.010 + blurAmt * 0.032, 0.007 + blurAmt * 0.018) * 0.55;
+
+        // Sea surface below horizon
+        if (p.y < horizonY) {
+          float depth = clamp((horizonY - p.y) / 0.45, 0.0, 1.0);
+          vec3 seaCol = mix(horizonC * 0.65, vec3(0.012, 0.024, 0.048), smoothstep(0.0, 0.85, depth));
+
+          // Rippled water shimmer
+          float wave = sin(p.x * 24.0 + t * 1.4 + sin(p.y * 55.0 - t * 2.2) * 1.8) * 0.5 + 0.5;
+          float wave2 = noise(vec2(p.x * 16.0, p.y * 42.0 - t * 0.8));
+
+          // Vertical water reflections of lighthouse, jetty, and train
+          float lhRef = exp(-abs(p.x - lhLantern.x) * (10.0 - depth * 5.0)) * (0.35 + 0.45 * sweepFacing);
+          float jRef  = exp(-abs(p.x - jettyPos.x) * 13.0) * (0.22 + 0.45 * morseBlink);
+          float tRef  = exp(-abs(p.x - trainX + 0.06) * 8.5) * 0.35;
+          float shimmer = (0.45 + 0.55 * wave * wave2) * (1.0 - depth * 0.55);
+
+          seaCol += beamCol * lhRef * shimmer * 0.55;
+          seaCol += vec3(1.0, 0.62, 0.28) * jRef * shimmer * 0.45;
+          seaCol += lampCol * tRef * shimmer * 0.38;
+
+          // Bioluminescent Noctiluca cyan surf ribbons near the lower cove
+          float surfBand = exp(-pow((depth - 0.52 - 0.06 * sin(p.x * 4.5 + t * 0.4)) * 7.5, 2.0));
+          float surfNoise = smoothstep(0.38, 0.85, fbm(vec2(p.x * 7.0 + t * 0.15, p.y * 14.0)));
+          seaCol += surfGlow * surfBand * surfNoise * (0.36 + 0.55 * uvBoost);
+
+          // Two bobbing harbor lantern buoys on the water
+          vec2 buoy1 = vec2(-0.04, horizonY - 0.11 + sin(t * 1.6) * 0.004);
+          vec2 buoy2 = vec2( 0.28, horizonY - 0.16 + sin(t * 1.3 + 1.9) * 0.004);
+          seaCol += vec3(1.0, 0.72, 0.32) * bokeh(p, buoy1, 0.009 + blurAmt * 0.032, 0.007 + blurAmt * 0.018) * 0.85;
+          seaCol += vec3(0.42, 0.90, 0.85) * bokeh(p, buoy2, 0.009 + blurAmt * 0.032, 0.007 + blurAmt * 0.018) * 0.80;
+
+          col = mix(col, seaCol, smoothstep(horizonY + 0.004, horizonY - 0.008 - blurAmt * 0.01, p.y));
+        }
+
+        // Subtle distant falling rain streaks in the outside air
+        float airRain = smoothstep(0.86, 0.98, noise(vec2(p.x * 55.0 + p.y * 8.0, p.y * 14.0 + t * 14.0)));
+        col += vec3(0.35, 0.48, 0.65) * airRain * u_storm * 0.08 * (1.0 - blurAmt * 0.6);
+
+        return col;
+      }
+
+      // --- Procedural Sliding Raindrop Layer ---
+      // Returns vec3(normal.x, normal.y, trailClearMask)
+      vec3 rainLayer(vec2 uv, float t, float scale, float speed, float density) {
+        vec2 aspect = vec2(u_res.x / max(u_res.y, 1.0), 1.0);
+        vec2 st = uv * aspect * vec2(scale, scale * 0.42);
+        st.y += t * speed * 0.25;
+
+        vec2 id = floor(st);
+        vec2 gv = fract(st) - 0.5;
+
+        float rnd = hash12(id);
+        if (rnd > density) return vec3(0.0);
+
+        float phase = t * speed + rnd * 6.2831;
+        // Organic horizontal wiggle as drop slides down glass (kept safely inside cell)
+        float wiggle = sin(phase * 1.4 + sin(phase * 2.7)) * 0.22;
+        // Gravity stick-slip vertical motion inside cell (never clips top/bottom edge)
+        float dropY = -sin(phase + sin(phase + sin(phase) * 0.5)) * 0.25;
+        vec2 dropPos = vec2(wiggle, dropY);
+
+        vec2 dVec = gv - dropPos;
+        // Slightly teardrop-elongated drop
+        vec2 dScaled = dVec * vec2(1.0, 0.78);
+        float dLen = length(dScaled);
+        float dropR = mix(0.085, 0.145, fract(rnd * 17.3));
+        float dropMask = smoothstep(dropR, dropR * 0.22, dLen);
+
+        // Trailing wet micro-beads above the sliding drop
+        vec2 trailVec = gv - vec2(wiggle + sin(gv.y * 18.0 + rnd * 10.0) * 0.025, dropY);
+        float trailX = abs(trailVec.x);
+        float aboveDrop = smoothstep(-0.02, 0.08, gv.y - dropPos.y);
+        float fadeTop = smoothstep(0.46, 0.06, gv.y - dropPos.y);
+        float trailClear = smoothstep(0.075, 0.015, trailX) * aboveDrop * fadeTop;
+
+        // Micro beads left along the trail
+        float beadY = fract((gv.y - dropPos.y) * 5.0) - 0.5;
+        float beadD = length(vec2(trailVec.x * 2.2, beadY * 0.55));
+        float beadMask = smoothstep(0.14, 0.04, beadD) * aboveDrop * fadeTop * 0.55;
+
+        vec2 n = (dScaled / max(dropR, 0.001)) * dropMask;
+        n += vec2(trailVec.x * 2.5, beadY * 0.8) * beadMask * 0.45;
+
+        float clearVal = clamp(dropMask * 1.1 + trailClear * 0.75 + beadMask * 0.5, 0.0, 1.0);
+        return vec3(n, clearVal);
+      }
+
+      // --- Static Micro-Condensation Beads ---
+      vec2 staticDrops(vec2 uv, float t, float scale) {
+        vec2 aspect = vec2(u_res.x / max(u_res.y, 1.0), 1.0);
+        vec2 st = uv * aspect * scale;
+        vec2 id = floor(st);
+        vec2 gv = fract(st) - 0.5;
+        vec2 rnd = hash22(id);
+
+        float life = fract(t * 0.05 + rnd.x);
+        float fade = smoothstep(0.0, 0.15, life) * smoothstep(1.0, 0.72, life);
+        vec2 pos = (rnd - 0.5) * 0.58;
+        vec2 d = gv - pos;
+        float r = mix(0.08, 0.19, rnd.y);
+        float m = smoothstep(r, r * 0.2, length(d)) * fade;
+        return (d / max(r, 0.001)) * m;
+      }
+
+      void main() {
+        vec2 uv = v_uv;
+        float t = u_time;
+
+        // Read interactive condensation mask (R = wiped clear 0..1, G = extra breath fog 0..1)
+        vec4 cond = texture2D(u_condTex, vec2(uv.x, 1.0 - uv.y));
+        float wiped = cond.r;
+        float breathed = cond.g;
+
+        // Multi-layer raindrops
+        float storm = clamp(u_storm, 0.0, 1.0);
+        vec3 r1 = rainLayer(uv, t * 0.85, 9.5,  0.55 + storm * 0.55, 0.20 + storm * 0.78);
+        vec3 r2 = rainLayer(uv + vec2(0.37, 0.19), t * 1.05, 15.5, 0.70 + storm * 0.65, 0.15 + storm * 0.75);
+        vec2 s1 = staticDrops(uv, t, 26.0) * (0.25 + storm * 0.85);
+        vec2 s2 = staticDrops(uv + vec2(0.51, 0.23), t * 0.8, 42.0) * (0.18 + storm * 0.70);
+
+        vec2 dropNormal = r1.xy * 1.15 + r2.xy * 0.80 + s1 * 0.38 + s2 * 0.24;
+        float dropClear = clamp(r1.z + r2.z * 0.85 + length(s1) * 0.35, 0.0, 1.0);
+
+        // Local steam / fogged glass amount
+        // Natural condensation gathers thicker near the cold window edges & muntins
+        float edgeCold = smoothstep(0.28, 0.52, max(abs(uv.x - 0.5), abs(uv.y - 0.5)));
+        float baseSteam = clamp(u_steam * (0.72 + 0.35 * edgeCold) + breathed * 0.85, 0.0, 1.0);
+        // Subtract user finger-wipe AND sliding raindrop trails
+        float fogMask = clamp(baseSteam * (1.0 - wiped * 0.96) * (1.0 - dropClear * 0.82), 0.0, 1.0);
+
+        // Refracted UV through raindrops (water lens bends background)
+        vec2 refractedUV = uv - dropNormal * 0.042;
+
+        // Sharp / semi-blurred scene through clear glass & droplets
+        float sharpBlur = mix(0.06, 0.24, storm * 0.4);
+        vec3 clearScene = capeKiriScene(refractedUV, sharpBlur, t);
+
+        // Frosted / steamed glass scene (multi-tap soft optical blur)
+        float frostBlur = 0.82;
+        vec3 fogScene = capeKiriScene(uv, frostBlur, t) * 0.42
+          + capeKiriScene(uv + vec2( 0.014,  0.010), frostBlur, t) * 0.145
+          + capeKiriScene(uv + vec2(-0.014,  0.010), frostBlur, t) * 0.145
+          + capeKiriScene(uv + vec2( 0.010, -0.014), frostBlur, t) * 0.145
+          + capeKiriScene(uv + vec2(-0.010, -0.014), frostBlur, t) * 0.145;
+
+        // Warm misty frost tint on condensation
+        float frostGrain = noise(uv * 180.0) * 0.035;
+        vec3 steamTint = mix(vec3(0.16, 0.21, 0.28), vec3(0.26, 0.21, 0.16), u_mood >= 1.5 && u_mood < 2.5 ? 0.75 : 0.25);
+        fogScene = mix(fogScene, steamTint + frostGrain, 0.26);
+
+        vec3 col = mix(clearScene, fogScene, fogMask);
+
+        // Raindrop specular glint (catches moonlight + lighthouse sweep)
+        float dropMag = length(dropNormal);
+        vec2 lightDir = normalize(vec2(-0.45, 0.75));
+        float spec = pow(max(dot(normalize(dropNormal + vec2(0.0001)), lightDir), 0.0), 6.0) * smoothstep(0.12, 0.65, dropMag);
+        float rim  = smoothstep(0.22, 0.85, dropMag) * 0.16;
+        col += vec3(0.88, 0.92, 1.0) * spec * 0.55;
+        col += vec3(0.65, 0.78, 0.92) * rim;
+
+        // Subtle warm interior studio lamp reflection on the bottom-right glass
+        vec2 lampRefPos = vec2(0.82, 0.22);
+        float lampRef = exp(-length((uv - lampRefPos) * vec2(1.4, 1.1)) * 2.6);
+        vec3 interiorTint = (u_mood >= 2.5)
+          ? vec3(0.32, 0.55, 0.95) * 0.10
+          : (u_mood > 0.5 && u_mood < 1.5)
+            ? vec3(0.55, 0.68, 0.88) * 0.06
+            : vec3(1.0, 0.68, 0.30) * (u_mood >= 1.5 ? 0.18 : 0.11);
+        col += interiorTint * lampRef * (0.65 + 0.35 * fogMask);
+
+        // Cedar studio window muntin bars (classic upper-sash framing so Cape Kiri sits unobstructed)
+        float aspect = u_res.x / max(u_res.y, 1.0);
+        float barV = smoothstep(0.008, 0.0035, abs(uv.x - 0.5));
+        float barH = smoothstep(0.012, 0.0055, abs(uv.y - 0.72));
+        float frameEdge = smoothstep(0.020, 0.007, min(min(uv.x, 1.0 - uv.x) * aspect, min(uv.y, 1.0 - uv.y)));
+        float woodMask = clamp(max(max(barV, barH), frameEdge), 0.0, 1.0);
+
+        // Subtle warm bevel highlight on the cedar wood frame
+        vec3 woodCol = vec3(0.042, 0.032, 0.026);
+        float woodHighlight = smoothstep(0.010, 0.006, abs(uv.x - 0.506)) * 0.045
+                            + smoothstep(0.014, 0.008, abs(uv.y - 0.712)) * 0.045;
+        woodCol += vec3(0.85, 0.62, 0.32) * woodHighlight;
+        col = mix(col, woodCol, woodMask * 0.94);
+
+        // Gentle photographic vignette & warm filmic curve
+        float vig = smoothstep(0.95, 0.22, length((uv - 0.5) * vec2(1.15, 1.05)));
+        col *= (0.72 + 0.28 * vig);
+        col = col / (col + vec3(0.82));
+        col = pow(max(col, 0.0), vec3(0.92));
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+
+    function compile(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        console.error('Shader compile error:', gl.getShaderInfoLog(sh));
+        return null;
+      }
+      return sh;
+    }
+
+    const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
+    const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      console.error('Program link error:', gl.getProgramInfoLog(prog));
+      return;
+    }
+    gl.useProgram(prog);
+
+    // Fullscreen quad
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+      -1, -1,  1, -1, -1,  1,
+      -1,  1,  1, -1,  1,  1
+    ]), gl.STATIC_DRAW);
+    const aPos = gl.getAttribLocation(prog, 'a_pos');
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+    // Uniforms
+    const uRes = gl.getUniformLocation(prog, 'u_res');
+    const uTime = gl.getUniformLocation(prog, 'u_time');
+    const uStorm = gl.getUniformLocation(prog, 'u_storm');
+    const uSteam = gl.getUniformLocation(prog, 'u_steam');
+    const uMood = gl.getUniformLocation(prog, 'u_mood');
+    const uFoghornPulse = gl.getUniformLocation(prog, 'u_foghornPulse');
+    const uCondTex = gl.getUniformLocation(prog, 'u_condTex');
+
+    // --- Offscreen Condensation Mask Canvas (R = wiped clear, G = breathed fog) ---
+    const condCanvas = document.createElement('canvas');
+    condCanvas.width = 512;
+    condCanvas.height = 288;
+    const cctx = condCanvas.getContext('2d');
+    cctx.fillStyle = '#000000';
+    cctx.fillRect(0, 0, condCanvas.width, condCanvas.height);
+
+    // Start with an inviting soft half-wiped crescent so the lighthouse peeks through immediately
+    function seedWelcomeWipe() {
+      cctx.fillStyle = '#000000';
+      cctx.fillRect(0, 0, condCanvas.width, condCanvas.height);
+      const pts = [
+        [152, 128, 52], [186, 118, 58], [225, 114, 54],
+        [262, 122, 48], [295, 138, 42]
+      ];
+      cctx.globalCompositeOperation = 'lighter';
+      for (const [x, y, r] of pts) {
+        const g = cctx.createRadialGradient(x, y, r * 0.15, x, y, r);
+        g.addColorStop(0, 'rgba(210, 0, 0, 0.55)');
+        g.addColorStop(0.65, 'rgba(140, 0, 0, 0.25)');
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        cctx.fillStyle = g;
+        cctx.beginPath();
+        cctx.arc(x, y, r, 0, Math.PI * 2);
+        cctx.fill();
+      }
+      cctx.globalCompositeOperation = 'source-over';
+    }
+    seedWelcomeWipe();
+
+    const condTex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, condTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.uniform1i(uCondTex, 0);
+
+    // --- State ---
+    const state = {
+      tool: 'wipe', // 'wipe' | 'fog'
+      storm: 0.64,
+      steam: 0.58,
+      mood: 0,
+      audioOn: false,
+      foghornPulse: 0,
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+      hintDismissed: false
+    };
+
+    // --- Resize ---
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+      const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+        gl.viewport(0, 0, w, h);
+      }
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- Paint onto Condensation Mask ---
+    function paintMask(nx, ny, radius) {
+      const x = nx * condCanvas.width;
+      const y = ny * condCanvas.height;
+      const r = radius;
+
+      if (state.tool === 'wipe') {
+        // Erase green breath fog & paint red clear channel
+        cctx.globalCompositeOperation = 'source-over';
+        const g = cctx.createRadialGradient(x, y, r * 0.12, x, y, r);
+        g.addColorStop(0, 'rgba(255, 0, 0, 0.72)');
+        g.addColorStop(0.55, 'rgba(220, 0, 0, 0.34)');
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        cctx.fillStyle = g;
+        cctx.beginPath();
+        cctx.arc(x, y, r, 0, Math.PI * 2);
+        cctx.fill();
+      } else {
+        // Fog breath: paint green extra steam, suppressing red wipe
+        cctx.globalCompositeOperation = 'source-over';
+        const g = cctx.createRadialGradient(x, y, r * 0.1, x, y, r * 1.45);
+        g.addColorStop(0, 'rgba(0, 235, 0, 0.32)');
+        g.addColorStop(0.6, 'rgba(0, 160, 0, 0.14)');
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        cctx.fillStyle = g;
+        cctx.beginPath();
+        cctx.arc(x, y, r * 1.45, 0, Math.PI * 2);
+        cctx.fill();
+      }
+    }
+
+    function strokeMask(x0, y0, x1, y1) {
+      const dist = Math.hypot(x1 - x0, y1 - y0);
+      const steps = Math.max(1, Math.ceil(dist * 70));
+      const r = state.tool === 'wipe' ? 24 : 34;
+      for (let i = 0; i <= steps; i++) {
+        const f = i / steps;
+        paintMask(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, r);
+      }
+    }
+
+    // --- Procedural WebAudio Engine ---
+    let audioCtx = null;
+    let rainGain = null;
+    let rainFilter = null;
+    let wipeGain = null;
+    let masterGain = null;
+    let foghornTimer = null;
+
+    function initAudio() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0;
+      masterGain.connect(audioCtx.destination);
+
+      // Pink-ish noise buffer (3 seconds looping)
+      const sr = audioCtx.sampleRate;
+      const len = sr * 3;
+      const nbuf = audioCtx.createBuffer(2, len, sr);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = nbuf.getChannelData(ch);
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < len; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + w * 0.0555179;
+          b1 = 0.99332 * b1 + w * 0.0750759;
+          b2 = 0.96900 * b2 + w * 0.1538520;
+          b3 = 0.86650 * b3 + w * 0.3104856;
+          b4 = 0.55000 * b4 + w * 0.5329522;
+          b5 = -0.7616 * b5 - w * 0.0168980;
+          data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.055;
+          b6 = w * 0.115926;
+        }
+      }
+
+      const rainSrc = audioCtx.createBufferSource();
+      rainSrc.buffer = nbuf;
+      rainSrc.loop = true;
+
+      rainFilter = audioCtx.createBiquadFilter();
+      rainFilter.type = 'bandpass';
+      rainFilter.frequency.value = 900;
+      rainFilter.Q.value = 0.65;
+
+      rainGain = audioCtx.createGain();
+      rainGain.gain.value = 0.35;
+
+      // Subtle low window-pane rumble
+      const lowFilter = audioCtx.createBiquadFilter();
+      lowFilter.type = 'lowpass';
+      lowFilter.frequency.value = 260;
+      const lowGain = audioCtx.createGain();
+      lowGain.gain.value = 0.25;
+
+      rainSrc.connect(rainFilter);
+      rainFilter.connect(rainGain);
+      rainGain.connect(masterGain);
+
+      rainSrc.connect(lowFilter);
+      lowFilter.connect(lowGain);
+      lowGain.connect(masterGain);
+      rainSrc.start();
+
+      // Wipe-on-glass gentle brush node
+      const wipeSrc = audioCtx.createBufferSource();
+      wipeSrc.buffer = nbuf;
+      wipeSrc.loop = true;
+      const wipeFilter = audioCtx.createBiquadFilter();
+      wipeFilter.type = 'bandpass';
+      wipeFilter.frequency.value = 1850;
+      wipeFilter.Q.value = 2.4;
+      wipeGain = audioCtx.createGain();
+      wipeGain.gain.value = 0.0;
+      wipeSrc.connect(wipeFilter);
+      wipeFilter.connect(wipeGain);
+      wipeGain.connect(masterGain);
+      wipeSrc.start();
+
+      updateRainAudio();
+    }
+
+    function updateRainAudio() {
+      if (!audioCtx || !rainGain || !rainFilter) return;
+      const now = audioCtx.currentTime;
+      rainGain.gain.setTargetAtTime(0.10 + state.storm * 0.42, now, 0.12);
+      rainFilter.frequency.setTargetAtTime(520 + state.storm * 980, now, 0.15);
+    }
+
+    function triggerFoghorn() {
+      state.foghornPulse = 1.0;
+      showToast('Cape Kiri Foghorn · 3:00 AM Strait Watch');
+      if (!state.audioOn) return;
+      initAudio();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(0.14, now + 0.55);
+      g.gain.setValueAtTime(0.13, now + 1.85);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 3.6);
+
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 340;
+
+      // Warm distant brass fifth/octave pair
+      const freqs = [92.5, 93.1, 138.6];
+      freqs.forEach((f, idx) => {
+        const osc = audioCtx.createOscillator();
+        osc.type = idx === 2 ? 'triangle' : 'sawtooth';
+        osc.frequency.setValueAtTime(f, now);
+        osc.frequency.linearRampToValueAtTime(f * 0.985, now + 3.4);
+        const og = audioCtx.createGain();
+        og.gain.value = idx === 2 ? 0.25 : 0.4;
+        osc.connect(og);
+        og.connect(lp);
+        osc.start(now);
+        osc.stop(now + 3.7);
+      });
+
+      lp.connect(g);
+      g.connect(masterGain);
+    }
+
+    function setAudioOn(on) {
+      state.audioOn = on;
+      const btn = document.getElementById('btn-audio');
+      btn.textContent = on ? 'Sound: On' : 'Sound: Off';
+      btn.classList.toggle('active', on);
+
+      if (on) {
+        initAudio();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        if (masterGain) masterGain.gain.setTargetAtTime(0.75, audioCtx.currentTime, 0.25);
+        updateRainAudio();
+        if (!foghornTimer) {
+          foghornTimer = setInterval(() => {
+            if (state.audioOn && Math.random() < 0.45) triggerFoghorn();
+          }, 26000);
+        }
+      } else if (masterGain && audioCtx) {
+        masterGain.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.2);
+      }
+    }
+
+    // --- Pointer Interaction ---
+    function getNorm(e) {
+      const rect = canvas.getBoundingClientRect();
+      return [
+        Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+        Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
+      ];
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      state.dragging = true;
+      canvas.setPointerCapture(e.pointerId);
+      const [nx, ny] = getNorm(e);
+      state.lastX = nx;
+      state.lastY = ny;
+      paintMask(nx, ny, state.tool === 'wipe' ? 26 : 36);
+      if (!state.hintDismissed) {
+        state.hintDismissed = true;
+        document.getElementById('hint-pill').style.opacity = '0';
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!state.dragging) return;
+      const [nx, ny] = getNorm(e);
+      const speed = Math.hypot(nx - state.lastX, ny - state.lastY);
+      strokeMask(state.lastX, state.lastY, nx, ny);
+      state.lastX = nx;
+      state.lastY = ny;
+
+      if (state.audioOn && wipeGain && audioCtx) {
+        const vol = Math.min(0.22, speed * 5.0);
+        wipeGain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.04);
+      }
+    });
+
+    function endDrag() {
+      state.dragging = false;
+      if (wipeGain && audioCtx) {
+        wipeGain.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.08);
+      }
+    }
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+
+    // --- UI Wiring ---
+    const toastEl = document.getElementById('toast');
+    let toastTimeout = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    document.getElementById('btn-audio').addEventListener('click', () => setAudioOn(!state.audioOn));
+    document.getElementById('btn-foghorn').addEventListener('click', triggerFoghorn);
+
+    function toggleUI() {
+      document.body.classList.toggle('ui-hidden');
+    }
+    document.getElementById('btn-hide').addEventListener('click', toggleUI);
+    document.getElementById('btn-restore-ui').addEventListener('click', toggleUI);
+
+    document.getElementById('tool-wipe').addEventListener('click', () => {
+      state.tool = 'wipe';
+      document.getElementById('tool-wipe').classList.add('active');
+      document.getElementById('tool-fog').classList.remove('active');
+    });
+    document.getElementById('tool-fog').addEventListener('click', () => {
+      state.tool = 'fog';
+      document.getElementById('tool-fog').classList.add('active');
+      document.getElementById('tool-wipe').classList.remove('active');
+    });
+
+    document.getElementById('btn-clear-fog').addEventListener('click', () => {
+      cctx.fillStyle = '#ff0000';
+      cctx.fillRect(0, 0, condCanvas.width, condCanvas.height);
+      showToast('Windowpane wiped clear');
+    });
+    document.getElementById('btn-refog').addEventListener('click', () => {
+      cctx.fillStyle = '#000000';
+      cctx.fillRect(0, 0, condCanvas.width, condCanvas.height);
+      showToast('Warm steam settled on the glass');
+    });
+
+    document.getElementById('sl-storm').addEventListener('input', (e) => {
+      state.storm = Number(e.target.value) / 100;
+      updateRainAudio();
+    });
+    document.getElementById('sl-steam').addEventListener('input', (e) => {
+      state.steam = Number(e.target.value) / 100;
+    });
+
+    document.querySelectorAll('#mood-group .chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('#mood-group .chip').forEach((c) => c.classList.remove('active'));
+        chip.classList.add('active');
+        state.mood = Number(chip.dataset.mood);
+      });
+    });
+
+    // Save Postcard PNG
+    document.getElementById('btn-save').addEventListener('click', () => {
+      const out = document.createElement('canvas');
+      out.width = canvas.width;
+      out.height = canvas.height;
+      const octx = out.getContext('2d');
+      octx.drawImage(canvas, 0, 0);
+
+      // Subtle archival caption stamp in bottom-left
+      const pad = Math.round(out.width * 0.022);
+      octx.fillStyle = 'rgba(8, 13, 22, 0.52)';
+      octx.fillRect(pad, out.height - pad - 34, 310, 28);
+      octx.strokeStyle = 'rgba(232, 184, 90, 0.42)';
+      octx.lineWidth = 1;
+      octx.strokeRect(pad + 0.5, out.height - pad - 33.5, 309, 27);
+      octx.fillStyle = '#ece5d6';
+      octx.font = '12px ui-monospace, Consolas, monospace';
+      octx.fillText('NIGHTGLASS  ·  CAPE KIRI STRAIT  ·  03:00 JST', pad + 11, out.height - pad - 16);
+
+      const link = document.createElement('a');
+      link.download = 'nightglass-cape-kiri.png';
+      link.href = out.toDataURL('image/png');
+      link.click();
+      showToast('Saved nightglass-cape-kiri.png');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'h' || e.key === 'H') toggleUI();
+      if (e.key === 'f' || e.key === 'F') triggerFoghorn();
+    });
+
+    // --- Main Animation Loop ---
+    let startT = performance.now();
+    let frameCount = 0;
+
+    function tick(now) {
+      const t = (now - startT) * 0.001;
+      frameCount++;
+
+      // Slowly re-condense wiped & breathed areas every few frames
+      if (frameCount % 6 === 0 && state.steam > 0.05) {
+        cctx.globalCompositeOperation = 'source-over';
+        cctx.fillStyle = `rgba(0, 0, 0, ${(0.004 + state.steam * 0.008).toFixed(4)})`;
+        cctx.fillRect(0, 0, condCanvas.width, condCanvas.height);
+      }
+
+      // Decay foghorn pulse
+      state.foghornPulse = Math.max(0, state.foghornPulse - 0.012);
+
+      // Upload condensation mask texture
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, condTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, condCanvas);
+
+      // Set uniforms & draw
+      gl.uniform2f(uRes, canvas.width, canvas.height);
+      gl.uniform1f(uTime, t);
+      gl.uniform1f(uStorm, state.storm);
+      gl.uniform1f(uSteam, state.steam);
+      gl.uniform1f(uMood, state.mood);
+      gl.uniform1f(uFoghornPulse, state.foghornPulse);
+
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      requestAnimationFrame(tick);
+    }
+
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>
