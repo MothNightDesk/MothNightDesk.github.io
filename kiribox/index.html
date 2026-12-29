@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiri Box — 3:00 AM Paper-Strip Music Box · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23141110'/%3E%3Crect x='6' y='10' width='20' height='12' rx='2' fill='%23e6d6b5'/%3E%3Ccircle cx='11' cy='14' r='1.7' fill='%231b1612'/%3E%3Ccircle cx='16' cy='18' r='1.7' fill='%231b1612'/%3E%3Ccircle cx='21' cy='14' r='1.7' fill='%231b1612'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0c0e14;
+      --wood-dark: #191310;
+      --wood-mid: #271d17;
+      --panel: rgba(20, 17, 16, 0.90);
+      --border: rgba(232, 184, 90, 0.26);
+      --border-soft: rgba(232, 184, 90, 0.14);
+      --ink: #efe6d5;
+      --muted: #a69d8e;
+      --amber: #e8b85a;
+      --amber-bright: #ffe093;
+      --teal: #6bc4b8;
+      --font-serif: Georgia, "Times New Roman", serif;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 25%, #1c1718 0%, #0d0f16 62%, #080a0f 100%);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      user-select: none;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      background: linear-gradient(180deg, rgba(14, 12, 13, 0.95) 0%, rgba(14, 12, 13, 0.72) 100%);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      z-index: 20;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      white-space: nowrap;
+    }
+    .back-link {
+      color: var(--amber);
+      text-decoration: none;
+      font-size: 12.5px;
+      padding: 5px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: rgba(232, 184, 90, 0.08);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .back-link:hover {
+      background: rgba(232, 184, 90, 0.2);
+      border-color: var(--amber);
+    }
+    .brand h1 {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+    .brand .sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.07em;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn, select {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(26, 22, 20, 0.88);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .btn:hover, select:hover {
+      background: rgba(40, 33, 28, 0.95);
+      border-color: var(--amber);
+    }
+    .btn.active {
+      background: rgba(232, 184, 90, 0.22);
+      border-color: var(--amber);
+      color: var(--amber-bright);
+    }
+    .btn.teal.active {
+      background: rgba(107, 196, 184, 0.20);
+      border-color: var(--teal);
+      color: #b4f3ea;
+    }
+    select {
+      padding-right: 22px;
+      background-image: linear-gradient(45deg, transparent 50%, var(--amber) 50%),
+                        linear-gradient(135deg, var(--amber) 50%, transparent 50%);
+      background-position: calc(100% - 12px) 52%, calc(100% - 7px) 52%;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+    }
+
+    #stage {
+      position: fixed;
+      top: 54px;
+      left: 0;
+      right: 0;
+      bottom: 66px;
+      width: 100vw;
+      height: calc(100vh - 120px);
+      display: block;
+      cursor: crosshair;
+    }
+
+    /* Bottom Workbench Dock */
+    .dock {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+      z-index: 20;
+      max-width: calc(100vw - 24px);
+      white-space: nowrap;
+    }
+    .group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sep {
+      width: 1px;
+      height: 22px;
+      background: var(--border-soft);
+    }
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 78px;
+      height: 4px;
+      background: rgba(239, 230, 213, 0.22);
+      border-radius: 3px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--amber);
+      border: 1px solid #1b1408;
+      box-shadow: 0 0 8px rgba(232, 184, 90, 0.55);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 74px;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: rgba(20, 17, 16, 0.94);
+      border: 1px solid var(--amber);
+      color: var(--amber-bright);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 30;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      <h1>Kiri Box</h1>
+      <span class="sub">15-TINE BRASS COMB &amp; PUNCHED PAPER STRIP</span>
+    </div>
+    <div class="top-actions">
+      <select id="sel-roll" title="Load a Cape Kiri punched music roll">
+        <option value="0">Roll I · Lantern Snow</option>
+        <option value="1">Roll II · Lighthouse Waltz</option>
+        <option value="2">Roll III · Rain on the Eaves</option>
+        <option value="3">Roll IV · Midnight Local</option>
+      </select>
+      <select id="sel-scale" title="Swap the 15-tine tuned steel comb">
+        <option value="minor">Comb: Cape Kiri Minor</option>
+        <option value="hirajoshi">Comb: Hirajoshi</option>
+        <option value="lydian">Comb: Lydian Dream</option>
+        <option value="major">Comb: D Major Classic</option>
+      </select>
+      <button class="btn" id="btn-save" title="Export archival punched strip PNG">Export Strip PNG</button>
+    </div>
+  </header>
+
+  <canvas id="stage"></canvas>
+
+  <div class="dock" role="toolbar" aria-label="Music Box Controls">
+    <div class="group">
+      <button class="btn active" id="btn-play" title="Toggle clockwork auto-scroll (Space)">&#9654; Wind Clockwork</button>
+      <button class="btn" id="btn-rewind" title="Rewind paper strip to beat 1">&#8634; Rewind</button>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="group">
+      <div class="slider-wrap">
+        <span>BPM</span>
+        <input id="sl-bpm" type="range" min="48" max="132" value="84" />
+        <span id="bpm-val" style="min-width:26px;color:var(--amber-bright);">84</span>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="group">
+      <button class="btn" id="btn-harmonize" title="Add gentle companion fifths & octaves">Harmonize</button>
+      <button class="btn" id="btn-scatter" title="Punch a fresh nocturnal melody">New Roll</button>
+      <button class="btn" id="btn-clear" title="Clear all holes on the strip">Blank Strip</button>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="group">
+      <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--muted);">Click strip to punch &middot; Drag brass crank to turn by hand</span>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+  (() => {
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const ROWS = 15; // 15 tuned steel tines (top = highest pitch, bottom = lowest)
+    const COLS = 32; // 32 eighth-note steps per loopable strip
+
+    // 15-note scales from LOWEST (index 14) to HIGHEST (index 0)
+    const SCALES = {
+      minor: {
+        name: 'Cape Kiri Minor (D)',
+        notes: [
+          ['A5', 880.00], ['G5', 783.99], ['F5', 698.46], ['E5', 659.25], ['D5', 587.33],
+          ['C5', 523.25], ['A4', 440.00], ['G4', 392.00], ['F4', 349.23], ['E4', 329.63],
+          ['D4', 293.66], ['C4', 261.63], ['A3', 220.00], ['G3', 196.00], ['D3', 146.83]
+        ]
+      },
+      hirajoshi: {
+        name: 'Hirajoshi (D)',
+        notes: [
+          ['A5', 880.00], ['F5', 698.46], ['E5', 659.25], ['D5', 587.33], ['Bb4', 466.16],
+          ['A4', 440.00], ['F4', 349.23], ['E4', 329.63], ['D4', 293.66], ['Bb3', 233.08],
+          ['A3', 220.00], ['F3', 174.61], ['E3', 164.81], ['D3', 146.83], ['A2', 110.00]
+        ]
+      },
+      lydian: {
+        name: 'Lydian Dream (F)',
+        notes: [
+          ['C6', 1046.50], ['B5', 987.77], ['A5', 880.00], ['G5', 783.99], ['F5', 698.46],
+          ['E5', 659.25], ['D5', 587.33], ['C5', 523.25], ['B4', 493.88], ['A4', 440.00],
+          ['G4', 392.00], ['F4', 349.23], ['E4', 329.63], ['C4', 261.63], ['F3', 174.61]
+        ]
+      },
+      major: {
+        name: 'D Major Classic',
+        notes: [
+          ['A5', 880.00], ['F#5', 739.99], ['E5', 659.25], ['D5', 587.33], ['C#5', 554.37],
+          ['B4', 493.88], ['A4', 440.00], ['G4', 392.00], ['F#4', 369.99], ['E4', 329.63],
+          ['D4', 293.66], ['B3', 246.94], ['A3', 220.00], ['G3', 196.00], ['D3', 146.83]
+        ]
+      }
+    };
+
+    // 4 Handcrafted Cape Kiri Punched Rolls [col, row]
+    const PRESET_ROLLS = [
+      {
+        title: 'Roll I · Lantern Snow',
+        scale: 'minor',
+        bpm: 82,
+        holes: [
+          [0,14],[0,10],[0,4],[2,6],[3,8],[4,4],[6,2],[7,4],
+          [8,13],[8,9],[8,6],[10,4],[11,2],[12,0],[14,2],[15,4],
+          [16,12],[16,8],[16,4],[18,6],[19,4],[20,2],[22,1],[23,2],
+          [24,14],[24,10],[24,6],[26,4],[27,6],[28,8],[30,10],[31,6]
+        ]
+      },
+      {
+        title: 'Roll II · Lighthouse Waltz',
+        scale: 'major',
+        bpm: 90,
+        holes: [
+          [0,14],[0,6],[2,10],[3,8],[4,6],[5,3],[6,14],[6,1],
+          [8,10],[9,6],[10,3],[11,4],[12,13],[12,7],[14,10],[15,6],
+          [16,12],[16,2],[18,9],[19,6],[20,3],[21,1],[22,0],[24,14],
+          [24,8],[25,6],[26,3],[28,12],[28,6],[29,8],[30,10],[31,6]
+        ]
+      },
+      {
+        title: 'Roll III · Rain on the Eaves',
+        scale: 'hirajoshi',
+        bpm: 74,
+        holes: [
+          [0,13],[0,8],[1,5],[3,3],[4,2],[6,5],[7,8],
+          [8,14],[8,10],[9,6],[11,5],[12,1],[14,2],[15,3],
+          [16,13],[16,8],[17,3],[18,0],[20,1],[22,3],[23,5],
+          [24,10],[24,6],[26,8],[27,5],[28,3],[30,5],[31,8]
+        ]
+      },
+      {
+        title: 'Roll IV · Midnight Local',
+        scale: 'lydian',
+        bpm: 96,
+        holes: [
+          [0,14],[0,7],[1,9],[2,11],[3,7],[4,13],[4,5],[5,7],[6,9],[7,5],
+          [8,14],[8,4],[9,7],[10,9],[11,4],[12,12],[12,2],[13,4],[14,7],[15,2],
+          [16,14],[16,0],[18,2],[19,4],[20,13],[20,5],[22,4],[23,7],
+          [24,14],[24,7],[25,9],[26,5],[28,11],[28,7],[30,9],[31,11]
+        ]
+      }
+    ];
+
+    // State
+    const grid = Array.from({ length: COLS }, () => new Uint8Array(ROWS));
+    const tineVib = new Float32Array(ROWS); // vibration amplitude 0..1
+    const tineGlow = new Float32Array(ROWS);
+    const chads = []; // falling paper punch confetti
+    const sparks = []; // rising golden music motes
+
+    const state = {
+      playing: true,
+      bpm: 84,
+      scaleKey: 'minor',
+      rollTitle: PRESET_ROLLS[0].title,
+      playhead: 0, // continuous column 0..COLS
+      lastStep: -1,
+      crankAngle: 0,
+      draggingCrank: false,
+      lastCrankPointerAngle: 0,
+      painting: false,
+      paintValue: 1,
+      hoverCell: null,
+      gearAngle: 0
+    };
+
+    // Layout metrics (computed on resize)
+    let L = {};
+    function computeLayout() {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const boxW = Math.min(w - 48, 1140);
+      const boxH = Math.min(h - 32, 480);
+      const boxX = (w - boxW) * 0.5;
+      const boxY = (h - boxH) * 0.5;
+
+      const combW = Math.max(150, Math.min(205, boxW * 0.19));
+      const crankPanelW = Math.max(135, Math.min(175, boxW * 0.16));
+      const stripX = boxX + combW + 18;
+      const stripW = boxW - combW - crankPanelW - 34;
+      const stripY = boxY + 34;
+      const stripH = boxH - 68;
+
+      L = {
+        w, h, boxX, boxY, boxW, boxH,
+        combX: boxX + 20, combY: stripY, combW: combW - 14, combH: stripH,
+        stripX, stripY, stripW, stripH,
+        cellW: stripW / COLS,
+        cellH: stripH / ROWS,
+        crankCx: boxX + boxW - crankPanelW * 0.52,
+        crankCy: boxY + boxH * 0.52,
+        crankR: Math.min(crankPanelW * 0.36, 56)
+      };
+    }
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+      canvas.height = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      computeLayout();
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- Procedural WebAudio Music Box Comb ---
+    let audioCtx = null;
+    let masterGain = null;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.72;
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function pluckTine(row, vel = 1.0) {
+      tineVib[row] = 1.0;
+      tineGlow[row] = 1.0;
+
+      // Spawn golden musical mote at comb tip
+      const ty = L.stripY + (row + 0.5) * L.cellH;
+      const tx = L.combX + L.combW;
+      for (let i = 0; i < 3; i++) {
+        sparks.push({
+          x: tx + 2,
+          y: ty,
+          vx: (Math.random() - 0.3) * 0.7,
+          vy: -0.6 - Math.random() * 1.1,
+          life: 1.0,
+          r: 1.6 + Math.random() * 1.8
+        });
+      }
+
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const ac = audioCtx;
+      const freq = SCALES[state.scaleKey].notes[row][1];
+      const now = ac.currentTime;
+
+      const env = ac.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(0.19 * vel, now + 0.004);
+      env.gain.exponentialRampToValueAtTime(0.035 * vel, now + 0.35);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 2.3);
+
+      // Fundamental sine (sweet steel tine)
+      const osc1 = ac.createOscillator();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, now);
+
+      // Characteristic music-box inharmonic metallic ping (~6.27x / 2.75x)
+      const osc2 = ac.createOscillator();
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(freq * 2.0, now);
+      const g2 = ac.createGain();
+      g2.gain.setValueAtTime(0.24, now);
+      g2.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+      const osc3 = ac.createOscillator();
+      osc3.type = 'sine';
+      osc3.frequency.setValueAtTime(freq * 5.4, now);
+      const g3 = ac.createGain();
+      g3.gain.setValueAtTime(0.09, now);
+      g3.gain.exponentialRampToValueAtTime(0.0005, now + 0.14);
+
+      osc1.connect(env);
+      osc2.connect(g2); g2.connect(env);
+      osc3.connect(g3); g3.connect(env);
+      env.connect(masterGain);
+
+      osc1.start(now); osc1.stop(now + 2.4);
+      osc2.start(now); osc2.stop(now + 0.6);
+      osc3.start(now); osc3.stop(now + 0.18);
+    }
+
+    function playPunchClick(isPunch) {
+      const ac = ensureAudio();
+      if (!ac) return;
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(isPunch ? 320 : 190, now);
+      osc.frequency.exponentialRampToValueAtTime(isPunch ? 110 : 90, now + 0.045);
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.12, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.055);
+    }
+
+    // --- Roll Management ---
+    function clearGrid() {
+      for (let c = 0; c < COLS; c++) grid[c].fill(0);
+    }
+
+    function loadPreset(idx) {
+      const p = PRESET_ROLLS[idx] || PRESET_ROLLS[0];
+      clearGrid();
+      p.holes.forEach(([c, r]) => {
+        if (c >= 0 && c < COLS && r >= 0 && r < ROWS) grid[c][r] = 1;
+      });
+      state.scaleKey = p.scale;
+      state.bpm = p.bpm;
+      state.rollTitle = p.title;
+      state.playhead = 0;
+      state.lastStep = -1;
+      document.getElementById('sel-scale').value = p.scale;
+      document.getElementById('sl-bpm').value = p.bpm;
+      document.getElementById('bpm-val').textContent = p.bpm;
+    }
+    loadPreset(0);
+
+    // --- Toast ---
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
+    }
+
+    // --- Coordinate Helpers ---
+    function getPointerPos(e) {
+      const r = canvas.getBoundingClientRect();
+      return [e.clientX - r.left, e.clientY - r.top];
+    }
+
+    function hitCell(px, py) {
+      if (px < L.stripX || px > L.stripX + L.stripW || py < L.stripY || py > L.stripY + L.stripH) {
+        return null;
+      }
+      const c = Math.floor((px - L.stripX) / L.cellW);
+      const r = Math.floor((py - L.stripY) / L.cellH);
+      if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return null;
+      return { c, r };
+    }
+
+    function hitCombRow(px, py) {
+      if (px >= L.combX && px <= L.combX + L.combW && py >= L.combY && py <= L.combY + L.combH) {
+        const r = Math.floor((py - L.combY) / L.cellH);
+        if (r >= 0 && r < ROWS) return r;
+      }
+      return -1;
+    }
+
+    function isNearCrank(px, py) {
+      return Math.hypot(px - L.crankCx, py - L.crankCy) <= L.crankR + 28;
+    }
+
+    function setCell(c, r, val) {
+      if (grid[c][r] === val) return;
+      grid[c][r] = val;
+      playPunchClick(val === 1);
+      if (val === 1) {
+        pluckTine(r, 0.72);
+        // Falling paper chad confetti
+        const cx = L.stripX + (c + 0.5) * L.cellW;
+        const cy = L.stripY + (r + 0.5) * L.cellH;
+        chads.push({
+          x: cx, y: cy,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: -0.9 - Math.random() * 0.8,
+          rot: Math.random() * 6.28,
+          vr: (Math.random() - 0.5) * 0.2,
+          life: 1.0
+        });
+      }
+    }
+
+    // --- Pointer Events ---
+    canvas.addEventListener('pointerdown', (e) => {
+      ensureAudio();
+      const [px, py] = getPointerPos(e);
+
+      if (isNearCrank(px, py)) {
+        state.draggingCrank = true;
+        state.playing = false;
+        updatePlayButton();
+        state.lastCrankPointerAngle = Math.atan2(py - L.crankCy, px - L.crankCx);
+        canvas.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      const combRow = hitCombRow(px, py);
+      if (combRow !== -1) {
+        pluckTine(combRow, 0.95);
+        return;
+      }
+
+      const cell = hitCell(px, py);
+      if (cell) {
+        state.painting = true;
+        state.paintValue = grid[cell.c][cell.r] ? 0 : 1;
+        setCell(cell.c, cell.r, state.paintValue);
+        canvas.setPointerCapture(e.pointerId);
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const [px, py] = getPointerPos(e);
+      state.hoverCell = hitCell(px, py);
+
+      if (state.draggingCrank) {
+        const ang = Math.atan2(py - L.crankCy, px - L.crankCx);
+        let delta = ang - state.lastCrankPointerAngle;
+        if (delta > Math.PI) delta -= Math.PI * 2;
+        if (delta < -Math.PI) delta += Math.PI * 2;
+        state.lastCrankPointerAngle = ang;
+        state.crankAngle += delta;
+        state.gearAngle += delta * 0.8;
+        // Advance playhead proportionally to forward crank rotation
+        if (Math.abs(delta) > 0.001) {
+          advancePlayhead(delta * 1.15);
+        }
+        return;
+      }
+
+      if (state.painting && state.hoverCell) {
+        setCell(state.hoverCell.c, state.hoverCell.r, state.paintValue);
+      }
+    });
+
+    function endPointer() {
+      state.draggingCrank = false;
+      state.painting = false;
+    }
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
+
+    // --- Playhead Triggering ---
+    function advancePlayhead(deltaCols) {
+      state.playhead = (state.playhead + deltaCols + COLS * 10) % COLS;
+      const step = Math.floor(state.playhead);
+      if (step !== state.lastStep) {
+        state.lastStep = step;
+        for (let r = 0; r < ROWS; r++) {
+          if (grid[step][r]) pluckTine(r, 0.9);
+        }
+      }
+    }
+
+    // --- UI Controls ---
+    function updatePlayButton() {
+      const btn = document.getElementById('btn-play');
+      btn.classList.toggle('active', state.playing);
+      btn.innerHTML = state.playing ? '&#10074;&#10074; Pause Clockwork' : '&#9654; Wind Clockwork';
+    }
+    updatePlayButton();
+
+    document.getElementById('btn-play').addEventListener('click', () => {
+      ensureAudio();
+      state.playing = !state.playing;
+      updatePlayButton();
+    });
+
+    document.getElementById('btn-rewind').addEventListener('click', () => {
+      state.playhead = 0;
+      state.lastStep = -1;
+      showToast('Rewound paper strip to Beat 1');
+    });
+
+    document.getElementById('sl-bpm').addEventListener('input', (e) => {
+      state.bpm = Number(e.target.value);
+      document.getElementById('bpm-val').textContent = state.bpm;
+    });
+
+    document.getElementById('sel-roll').addEventListener('change', (e) => {
+      ensureAudio();
+      loadPreset(Number(e.target.value));
+      showToast('Loaded ' + state.rollTitle);
+    });
+
+    document.getElementById('sel-scale').addEventListener('change', (e) => {
+      state.scaleKey = e.target.value;
+      showToast('Installed ' + SCALES[state.scaleKey].name + ' steel comb');
+    });
+
+    document.getElementById('btn-harmonize').addEventListener('click', () => {
+      ensureAudio();
+      let added = 0;
+      for (let c = 0; c < COLS; c += 2) {
+        for (let r = 0; r < ROWS - 4; r++) {
+          if (grid[c][r] && !grid[c][r + 4] && Math.random() < 0.45) {
+            grid[c][r + 4] = 1;
+            added++;
+            break;
+          }
+        }
+      }
+      showToast(added ? `Punched ${added} companion harmony holes` : 'Punch a melody first to harmonize');
+    });
+
+    document.getElementById('btn-scatter').addEventListener('click', () => {
+      ensureAudio();
+      clearGrid();
+      // Musical nocturnal motif generator (bass every 4 beats + lyrical upper line)
+      const bassRows = [14, 13, 12, 10];
+      let cur = 4 + Math.floor(Math.random() * 4);
+      for (let c = 0; c < COLS; c++) {
+        if (c % 4 === 0) {
+          grid[c][bassRows[(c / 4) % bassRows.length]] = 1;
+        }
+        if (c % 2 === 0 || Math.random() < 0.42) {
+          const step = Math.floor(Math.random() * 5) - 2;
+          cur = Math.max(0, Math.min(9, cur + step));
+          grid[c][cur] = 1;
+        }
+      }
+      state.rollTitle = 'Custom Cape Kiri Roll';
+      state.playhead = 0;
+      state.lastStep = -1;
+      showToast('Punched a fresh nocturnal music roll');
+    });
+
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      clearGrid();
+      state.rollTitle = 'Blank Paper Strip';
+      showToast('Cleared paper strip');
+    });
+
+    // Export archival PNG of the punched paper strip
+    document.getElementById('btn-save').addEventListener('click', () => {
+      const out = document.createElement('canvas');
+      out.width = 1200;
+      out.height = 540;
+      const o = out.getContext('2d');
+
+      // Deep desk background
+      o.fillStyle = '#0e1119';
+      o.fillRect(0, 0, out.width, out.height);
+
+      // Parchment paper strip
+      const sx = 54, sy = 76, sw = 1092, sh = 384;
+      o.fillStyle = '#e7d8ba';
+      o.fillRect(sx, sy, sw, sh);
+      o.strokeStyle = '#b49a6d';
+      o.lineWidth = 2;
+      o.strokeRect(sx, sy, sw, sh);
+
+      // Header & footer text
+      o.fillStyle = '#efe6d5';
+      o.font = '600 22px Georgia, serif';
+      o.fillText(`KIRI BOX  ·  ${state.rollTitle}`, sx, 46);
+      o.fillStyle = '#a69d8e';
+      o.font = '13px ui-monospace, Consolas, monospace';
+      o.fillText(`COMB: ${SCALES[state.scaleKey].name.toUpperCase()}  ·  ${state.bpm} BPM  ·  MOTH'S NIGHT DESK`, sx, 502);
+
+      // Grid & punched holes
+      const cw = (sw - 70) / COLS;
+      const ch = (sh - 40) / ROWS;
+      const gx = sx + 54, gy = sy + 20;
+
+      for (let r = 0; r < ROWS; r++) {
+        const y = gy + (r + 0.5) * ch;
+        o.strokeStyle = 'rgba(92, 68, 42, 0.20)';
+        o.lineWidth = 1;
+        o.beginPath(); o.moveTo(gx, y); o.lineTo(gx + COLS * cw, y); o.stroke();
+        o.fillStyle = '#5a442d';
+        o.font = '10px ui-monospace, Consolas, monospace';
+        o.fillText(SCALES[state.scaleKey].notes[r][0], sx + 14, y + 3.5);
+      }
+      for (let c = 0; c <= COLS; c++) {
+        const x = gx + c * cw;
+        o.strokeStyle = c % 4 === 0 ? 'rgba(92, 68, 42, 0.35)' : 'rgba(92, 68, 42, 0.12)';
+        o.beginPath(); o.moveTo(x, gy); o.lineTo(x, gy + ROWS * ch); o.stroke();
+      }
+      for (let c = 0; c < COLS; c++) {
+        for (let r = 0; r < ROWS; r++) {
+          if (grid[c][r]) {
+            const hx = gx + (c + 0.5) * cw;
+            const hy = gy + (r + 0.5) * ch;
+            o.fillStyle = '#181412';
+            o.beginPath(); o.arc(hx, hy, Math.min(cw, ch) * 0.32, 0, Math.PI * 2); o.fill();
+            o.strokeStyle = 'rgba(232, 184, 90, 0.5)';
+            o.lineWidth = 1.2;
+            o.stroke();
+          }
+        }
+      }
+
+      const a = document.createElement('a');
+      a.download = 'kiri-box-strip.png';
+      a.href = out.toDataURL('image/png');
+      a.click();
+      showToast('Saved kiri-box-strip.png');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        ensureAudio();
+        state.playing = !state.playing;
+        updatePlayButton();
+      }
+    });
+
+    // --- Render Loop ---
+    function drawGear(cx, cy, r, teeth, angle, fill) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      for (let i = 0; i < teeth * 2; i++) {
+        const a = (i * Math.PI) / teeth;
+        const rad = i % 2 === 0 ? r : r * 0.82;
+        const x = Math.cos(a) * rad;
+        const y = Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 224, 147, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#191310';
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    let lastTime = performance.now();
+
+    function render(now) {
+      const dt = Math.min(0.05, (now - lastTime) * 0.001);
+      lastTime = now;
+
+      if (state.playing) {
+        // 2 eighth-notes per beat
+        const colsPerSec = (state.bpm / 60) * 2;
+        advancePlayhead(colsPerSec * dt);
+        state.crankAngle += dt * (state.bpm / 60) * 1.4;
+        state.gearAngle += dt * (state.bpm / 60) * 1.1;
+      }
+
+      // Decay tine vibrations
+      for (let r = 0; r < ROWS; r++) {
+        tineVib[r] *= 0.90;
+        tineGlow[r] *= 0.92;
+      }
+
+      ctx.clearRect(0, 0, L.w, L.h);
+
+      // Warm banker's lamp overhead pool
+      const lamp = ctx.createRadialGradient(L.w * 0.45, L.boxY - 30, 30, L.w * 0.5, L.boxY + L.boxH * 0.4, L.boxW * 0.72);
+      lamp.addColorStop(0, 'rgba(242, 184, 75, 0.14)');
+      lamp.addColorStop(0.55, 'rgba(232, 160, 60, 0.04)');
+      lamp.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = lamp;
+      ctx.fillRect(0, 0, L.w, L.h);
+
+      // Walnut Music Box Chassis
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+      ctx.shadowBlur = 36;
+      ctx.shadowOffsetY = 16;
+      const woodGrad = ctx.createLinearGradient(L.boxX, L.boxY, L.boxX, L.boxY + L.boxH);
+      woodGrad.addColorStop(0, '#2c2018');
+      woodGrad.addColorStop(0.5, '#211712');
+      woodGrad.addColorStop(1, '#17100c');
+      ctx.fillStyle = woodGrad;
+      ctx.beginPath();
+      ctx.roundRect(L.boxX, L.boxY, L.boxW, L.boxH, 16);
+      ctx.fill();
+      ctx.restore();
+
+      // Brass inlay border & corner screws
+      ctx.strokeStyle = 'rgba(232, 184, 90, 0.34)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(L.boxX + 6, L.boxY + 6, L.boxW - 12, L.boxH - 12, 12);
+      ctx.stroke();
+
+      const screwOffsets = [
+        [L.boxX + 18, L.boxY + 18], [L.boxX + L.boxW - 18, L.boxY + 18],
+        [L.boxX + 18, L.boxY + L.boxH - 18], [L.boxX + L.boxW - 18, L.boxY + L.boxH - 18]
+      ];
+      screwOffsets.forEach(([sx, sy]) => {
+        ctx.fillStyle = '#c89b4b';
+        ctx.beginPath(); ctx.arc(sx, sy, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#3b2812';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(sx - 2.6, sy - 1.5); ctx.lineTo(sx + 2.6, sy + 1.5); ctx.stroke();
+      });
+
+      // Decorative brass gears visible in the mechanism bay (above hand crank)
+      drawGear(L.crankCx - 22, L.boxY + 76, 22, 12, state.gearAngle, '#7e6132');
+      drawGear(L.crankCx + 14, L.boxY + 96, 15, 9, -state.gearAngle * 1.33, '#9a763c');
+      drawGear(L.crankCx + 30, L.boxY + 62, 11, 8, state.gearAngle * 1.7, '#b58d4a');
+
+      // --- Left Panel: 15-Tine Tuned Steel Comb ---
+      // Brass comb baseplate
+      const plateW = 54;
+      const plateGrad = ctx.createLinearGradient(L.combX, L.combY, L.combX + plateW, L.combY);
+      plateGrad.addColorStop(0, '#967237');
+      plateGrad.addColorStop(0.5, '#d9b162');
+      plateGrad.addColorStop(1, '#8c682e');
+      ctx.fillStyle = plateGrad;
+      ctx.beginPath();
+      ctx.roundRect(L.combX, L.combY - 4, plateW, L.combH + 8, 6);
+      ctx.fill();
+
+      // Engraved plaque text on brass base
+      ctx.save();
+      ctx.translate(L.combX + 18, L.combY + L.combH * 0.5);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = 'rgba(38, 25, 10, 0.78)';
+      ctx.font = '600 11px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('CAPE KIRI · 15 TINES', 0, 4);
+      ctx.restore();
+
+      const scaleNotes = SCALES[state.scaleKey].notes;
+      const tineMaxW = Math.max(40, L.combW - plateW - 26);
+      for (let r = 0; r < ROWS; r++) {
+        const cy = L.combY + (r + 0.5) * L.cellH;
+        // Longer tines for lower notes (bottom), shorter for high notes (top), stopping cleanly before labels
+        const lengthFrac = 0.50 + (r / (ROWS - 1)) * 0.50;
+        const tineLen = tineMaxW * lengthFrac;
+        const vibY = Math.sin(now * 0.085 + r) * tineVib[r] * 2.8;
+        const tineH = Math.max(4, L.cellH * 0.42);
+
+        const x0 = L.combX + plateW - 2;
+        const x1 = L.combX + L.combW;
+
+        // Subtle pluck pin track behind shorter tines
+        ctx.strokeStyle = 'rgba(232, 184, 90, 0.10)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(x1, cy); ctx.stroke();
+
+        // Steel tine body
+        const tg = ctx.createLinearGradient(x0, cy - tineH * 0.5, x0, cy + tineH * 0.5);
+        tg.addColorStop(0, tineGlow[r] > 0.15 ? '#ffe7a8' : '#d5dde8');
+        tg.addColorStop(0.5, '#8c97a8');
+        tg.addColorStop(1, '#586272');
+        ctx.fillStyle = tg;
+        ctx.beginPath();
+        ctx.moveTo(x0, cy - tineH * 0.5);
+        ctx.lineTo(x0 + tineLen, cy + vibY - tineH * 0.38);
+        ctx.lineTo(x0 + tineLen, cy + vibY + tineH * 0.38);
+        ctx.lineTo(x0, cy + tineH * 0.5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Glowing golden tip when plucked
+        if (tineGlow[r] > 0.03) {
+          ctx.fillStyle = `rgba(255, 217, 130, ${tineGlow[r] * 0.9})`;
+          ctx.beginPath();
+          ctx.arc(x0 + tineLen, cy + vibY, 3.2 + tineGlow[r] * 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Note label
+        ctx.fillStyle = tineGlow[r] > 0.2 ? '#ffe093' : '#9aa4b4';
+        ctx.font = '10px ui-monospace, Consolas, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(scaleNotes[r][0], x1 - 4, cy + 3.5);
+      }
+
+      // --- Center: Punched Parchment Paper Strip ---
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+      ctx.shadowBlur = 14;
+      const paperGrad = ctx.createLinearGradient(L.stripX, L.stripY, L.stripX, L.stripY + L.stripH);
+      paperGrad.addColorStop(0, '#eadcc0');
+      paperGrad.addColorStop(0.5, '#e2d1ae');
+      paperGrad.addColorStop(1, '#d7c39c');
+      ctx.fillStyle = paperGrad;
+      ctx.beginPath();
+      ctx.roundRect(L.stripX, L.stripY - 12, L.stripW, L.stripH + 24, 4);
+      ctx.fill();
+      ctx.restore();
+
+      // Sprocket feed holes along top & bottom edges of paper strip
+      ctx.fillStyle = '#1d1612';
+      for (let c = 0; c < COLS; c++) {
+        const sx = L.stripX + (c + 0.5) * L.cellW;
+        ctx.beginPath(); ctx.arc(sx, L.stripY - 6, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(sx, L.stripY + L.stripH + 6, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Horizontal staff lines
+      for (let r = 0; r < ROWS; r++) {
+        const y = L.stripY + (r + 0.5) * L.cellH;
+        ctx.strokeStyle = r % 3 === 0 ? 'rgba(98, 72, 44, 0.24)' : 'rgba(98, 72, 44, 0.12)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(L.stripX + 2, y); ctx.lineTo(L.stripX + L.stripW - 2, y); ctx.stroke();
+      }
+
+      // Vertical beat / bar lines
+      for (let c = 0; c <= COLS; c++) {
+        const x = L.stripX + c * L.cellW;
+        const isBar = c % 8 === 0;
+        const isBeat = c % 2 === 0;
+        ctx.strokeStyle = isBar ? 'rgba(98, 72, 44, 0.42)' : isBeat ? 'rgba(98, 72, 44, 0.18)' : 'rgba(98, 72, 44, 0.08)';
+        ctx.lineWidth = isBar ? 1.4 : 1;
+        ctx.beginPath(); ctx.moveTo(x, L.stripY); ctx.lineTo(x, L.stripY + L.stripH); ctx.stroke();
+      }
+
+      // Hover cell guide
+      if (state.hoverCell) {
+        const hx = L.stripX + (state.hoverCell.c + 0.5) * L.cellW;
+        const hy = L.stripY + (state.hoverCell.r + 0.5) * L.cellH;
+        ctx.strokeStyle = 'rgba(180, 120, 32, 0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(hx, hy, Math.min(L.cellW, L.cellH) * 0.34, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      // Punched holes
+      const holeR = Math.min(L.cellW, L.cellH) * 0.31;
+      const curStep = Math.floor(state.playhead);
+      for (let c = 0; c < COLS; c++) {
+        for (let r = 0; r < ROWS; r++) {
+          if (!grid[c][r]) continue;
+          const hx = L.stripX + (c + 0.5) * L.cellW;
+          const hy = L.stripY + (r + 0.5) * L.cellH;
+          const active = c === curStep;
+
+          // Punched cutout shadow
+          ctx.fillStyle = active ? '#2b1e10' : '#181412';
+          ctx.beginPath(); ctx.arc(hx, hy, holeR, 0, Math.PI * 2); ctx.fill();
+
+          // Rim glint
+          ctx.strokeStyle = active ? '#ffe093' : 'rgba(255, 245, 224, 0.45)';
+          ctx.lineWidth = active ? 2 : 1;
+          ctx.stroke();
+
+          if (active) {
+            ctx.fillStyle = 'rgba(255, 217, 130, 0.34)';
+            ctx.beginPath(); ctx.arc(hx, hy, holeR * 1.9, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+
+      // Brass Reading Bar / Playhead
+      const playX = L.stripX + (state.playhead / COLS) * L.stripW;
+      const beam = ctx.createLinearGradient(playX - 10, 0, playX + 10, 0);
+      beam.addColorStop(0, 'rgba(232, 184, 90, 0)');
+      beam.addColorStop(0.5, 'rgba(232, 184, 90, 0.28)');
+      beam.addColorStop(1, 'rgba(232, 184, 90, 0)');
+      ctx.fillStyle = beam;
+      ctx.fillRect(playX - 10, L.stripY - 12, 20, L.stripH + 24);
+
+      ctx.strokeStyle = '#f2b84b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(playX, L.stripY - 14);
+      ctx.lineTo(playX, L.stripY + L.stripH + 14);
+      ctx.stroke();
+
+      // --- Right Panel: Tactile Brass Hand-Crank ---
+      ctx.save();
+      ctx.translate(L.crankCx, L.crankCy);
+
+      // Recessed brass dial ring
+      ctx.fillStyle = '#15100d';
+      ctx.beginPath(); ctx.arc(0, 0, L.crankR + 14, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(232, 184, 90, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Dial tick marks
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        ctx.strokeStyle = 'rgba(232, 184, 90, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * (L.crankR + 4), Math.sin(a) * (L.crankR + 4));
+        ctx.lineTo(Math.cos(a) * (L.crankR + 10), Math.sin(a) * (L.crankR + 10));
+        ctx.stroke();
+      }
+
+      // Rotating brass crank arm
+      ctx.rotate(state.crankAngle);
+      const armGrad = ctx.createLinearGradient(0, -7, L.crankR, 7);
+      armGrad.addColorStop(0, '#a67d39');
+      armGrad.addColorStop(0.5, '#f2ca74');
+      armGrad.addColorStop(1, '#8c6528');
+      ctx.fillStyle = armGrad;
+      ctx.beginPath();
+      ctx.roundRect(-8, -6, L.crankR + 12, 12, 6);
+      ctx.fill();
+
+      // Center brass hub
+      ctx.fillStyle = '#d9ae5b';
+      ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#382611';
+      ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+
+      // Turned walnut knob handle at end of crank
+      const knobGrad = ctx.createRadialGradient(L.crankR - 3, -3, 2, L.crankR, 0, 14);
+      knobGrad.addColorStop(0, '#6e4930');
+      knobGrad.addColorStop(0.7, '#3a2417');
+      knobGrad.addColorStop(1, '#1d120c');
+      ctx.fillStyle = knobGrad;
+      ctx.beginPath(); ctx.arc(L.crankR, 0, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#e8b85a';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+
+      // Crank label
+      ctx.fillStyle = '#a69d8e';
+      ctx.font = '10px ui-monospace, Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('HAND CRANK', L.crankCx, L.crankCy + L.crankR + 34);
+      ctx.fillStyle = 'rgba(232, 184, 90, 0.72)';
+      ctx.fillText(state.draggingCrank ? 'MANUAL TURN' : (state.playing ? 'CLOCKWORK' : 'PAUSED'), L.crankCx, L.crankCy + L.crankR + 49);
+
+      // Update & draw falling paper punch chads
+      for (let i = chads.length - 1; i >= 0; i--) {
+        const ch = chads[i];
+        ch.x += ch.vx;
+        ch.y += ch.vy;
+        ch.vy += 0.14;
+        ch.rot += ch.vr;
+        ch.life -= 0.025;
+        if (ch.life <= 0) { chads.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = ch.life;
+        ctx.translate(ch.x, ch.y);
+        ctx.rotate(ch.rot);
+        ctx.fillStyle = '#eadcc0';
+        ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      // Update & draw rising golden musical motes
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.life -= 0.022;
+        if (sp.life <= 0) { sparks.splice(i, 1); continue; }
+        ctx.fillStyle = `rgba(255, 224, 147, ${sp.life * 0.85})`;
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r * sp.life, 0, Math.PI * 2); ctx.fill();
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    requestAnimationFrame(render);
+  })();
+  </script>
+</body>
+</html>
