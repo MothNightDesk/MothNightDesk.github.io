@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cape Kiri Casebook — Case No. 03: The Unaddressed Parcel</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23141826'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --felt: #13211d;
+      --panel: #141923;
+      --panel-2: #1a212e;
+      --border: rgba(235, 214, 174, 0.18);
+      --border-bright: rgba(242, 184, 75, 0.48);
+      --ink: #efe6d4;
+      --muted: rgba(239, 230, 212, 0.65);
+      --amber: #f2b84b;
+      --amber-dim: rgba(242, 184, 75, 0.16);
+      --uv: #8c7bff;
+      --cyan: #6df2e6;
+      --crimson: #c94646;
+      --moss: #72ba95;
+      --serif: "Georgia", "Times New Roman", serif;
+      --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* Topbar */
+    .topbar {
+      height: 52px;
+      padding: 0 18px;
+      background: linear-gradient(180deg, #161b26 0%, #10141d 100%);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .back-link {
+      font-size: 12px;
+      color: var(--amber);
+      text-decoration: none;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .back-link:hover { text-decoration: underline; }
+
+    .brand h1 {
+      font-family: var(--serif);
+      font-size: 17px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: #f6ecd7;
+      white-space: nowrap;
+    }
+
+    .brand .case-sub {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn {
+      background: #1b2230;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-family: var(--sans);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn:hover {
+      background: #232c3d;
+      border-color: var(--border-bright);
+    }
+    .btn.active-lamp {
+      background: rgba(242, 184, 75, 0.18);
+      border-color: var(--amber);
+      color: #ffe3a3;
+      box-shadow: 0 0 12px rgba(242, 184, 75, 0.22);
+    }
+    .btn.active-uv {
+      background: rgba(124, 108, 255, 0.24);
+      border-color: var(--uv);
+      color: #d7d1ff;
+      box-shadow: 0 0 14px rgba(124, 108, 255, 0.34);
+    }
+    .btn.active-loupe {
+      background: rgba(114, 186, 149, 0.2);
+      border-color: var(--moss);
+      color: #c8f5dc;
+      box-shadow: 0 0 12px rgba(114, 186, 149, 0.24);
+    }
+    .btn.primary {
+      background: linear-gradient(180deg, #e5aa3e 0%, #c48824 100%);
+      border-color: #f5cd79;
+      color: #161108;
+      font-weight: 600;
+    }
+    .btn.primary:hover { filter: brightness(1.08); }
+
+    /* Main Workspace */
+    .desk {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 244px 1fr 324px;
+      min-height: 0;
+    }
+
+    /* Left: Evidence Tray */
+    .tray {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    .panel-kicker {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .progress-bar {
+      height: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--amber), var(--cyan));
+      transition: width 0.35s ease;
+    }
+
+    .brief-box {
+      background: rgba(242, 184, 75, 0.07);
+      border: 1px solid rgba(242, 184, 75, 0.22);
+      border-radius: 8px;
+      padding: 10px 11px;
+      font-family: var(--serif);
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #e6dac2;
+    }
+
+    .exhibit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .exhibit-tab {
+      text-align: left;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.12s;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .exhibit-tab:hover {
+      border-color: var(--border-bright);
+      background: #202938;
+    }
+    .exhibit-tab.selected {
+      border-color: var(--amber);
+      background: rgba(242, 184, 75, 0.12);
+      box-shadow: inset 3px 0 0 var(--amber);
+    }
+
+    .exhibit-tab-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+    }
+    .exhibit-tab-title {
+      font-family: var(--serif);
+      font-size: 13.5px;
+      color: #f6edd9;
+    }
+    .exhibit-tab-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .badge-row {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 3px;
+    }
+    .mini-badge {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      padding: 1px 6px;
+      border-radius: 99px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--muted);
+    }
+    .mini-badge.found-uv {
+      border-color: rgba(109, 242, 230, 0.55);
+      color: var(--cyan);
+      background: rgba(109, 242, 230, 0.1);
+    }
+    .mini-badge.found-loupe {
+      border-color: rgba(114, 186, 149, 0.55);
+      color: #a9f0cb;
+      background: rgba(114, 186, 149, 0.12);
+    }
+    .mini-badge.found-morse {
+      border-color: rgba(242, 184, 75, 0.6);
+      color: var(--amber);
+      background: rgba(242, 184, 75, 0.12);
+    }
+
+    /* Center: Investigation Felt Blotter & Canvas */
+    .stage {
+      position: relative;
+      background:
+        radial-gradient(ellipse at 50% 42%, #1b312a 0%, #101d19 64%, #09100e 100%);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .stage-canvas-wrap {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #desk-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    .stage-footer {
+      height: 46px;
+      padding: 0 16px;
+      background: rgba(12, 16, 22, 0.88);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .stage-hint {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stage-hint strong { color: var(--amber); font-weight: 500; }
+
+    .stage-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Right: Inspector's Deduction Folio */
+    .folio {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 14px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+
+    .clues-box {
+      background: #10151e;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .clue-item {
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: var(--muted);
+      display: flex;
+      gap: 7px;
+      align-items: flex-start;
+    }
+    .clue-item.unlocked { color: #efe5d1; }
+    .clue-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-top: 4px;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .clue-item.unlocked .clue-dot {
+      background: var(--amber);
+      box-shadow: 0 0 6px var(--amber);
+    }
+    .clue-item.unlocked.uv-clue .clue-dot {
+      background: var(--cyan);
+      box-shadow: 0 0 6px var(--cyan);
+    }
+
+    .deduction-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field-group label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+    .field-group select {
+      background: #1a2230;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 12.5px;
+      font-family: var(--serif);
+      outline: none;
+      cursor: pointer;
+    }
+    .field-group select:focus { border-color: var(--amber); }
+
+    .feedback-note {
+      font-size: 12px;
+      line-height: 1.45;
+      padding: 9px 10px;
+      border-radius: 7px;
+      display: none;
+    }
+    .feedback-note.warn {
+      display: block;
+      background: rgba(201, 70, 70, 0.14);
+      border: 1px solid rgba(201, 70, 70, 0.45);
+      color: #f7c5c5;
+    }
+    .feedback-note.solved {
+      display: block;
+      background: rgba(114, 186, 149, 0.14);
+      border: 1px solid rgba(114, 186, 149, 0.5);
+      color: #d6f7e4;
+      font-family: var(--serif);
+    }
+
+    .closed-stamp {
+      display: none;
+      border: 2px solid var(--crimson);
+      color: #f06565;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-align: center;
+      padding: 6px 8px;
+      border-radius: 4px;
+      transform: rotate(-2deg);
+      margin-top: 2px;
+      background: rgba(201, 70, 70, 0.08);
+    }
+    .closed-stamp.visible { display: block; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(16, 22, 34, 0.96);
+      border: 1px solid var(--amber);
+      color: #ffe3a3;
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s, transform 0.22s;
+      z-index: 40;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      <h1>Cape Kiri Casebook</h1>
+      <span class="case-sub">CASE NO. 03 &middot; THE UNADDRESSED PARCEL &middot; 03:14 JST</span>
+    </div>
+    <div class="toolbar">
+      <button class="btn active-lamp" id="tool-lamp" title="Warm Banker's Lamp (Key 1)">1 &middot; Desk Lamp</button>
+      <button class="btn" id="tool-uv" title="365nm UV Inspection Torch (Key 2)">2 &middot; 365nm UV Torch</button>
+      <button class="btn" id="tool-loupe" title="2.2x Brass Magnifying Loupe (Key 3)">3 &middot; Brass Loupe</button>
+      <button class="btn" id="btn-sound" title="Toggle WebAudio desk foley">Sound: On</button>
+      <button class="btn" id="btn-export" title="Export Case Dossier PNG">Export Dossier PNG</button>
+    </div>
+  </header>
+
+  <main class="desk">
+    <!-- Left: Evidence Tray -->
+    <aside class="tray">
+      <div>
+        <div class="panel-kicker">
+          <span>EVIDENCE TRAY</span>
+          <span id="clue-count-label">0 / 6 CLUES</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="clue-progress"></div></div>
+      </div>
+
+      <div class="brief-box">
+        At <strong>03:14 JST</strong>, the Kiri Line midnight railcar arrived at Harbor Depot with an unmanifested cedar parcel tied in red linen twine. Inspect all five exhibits with your <strong>UV Torch</strong> and <strong>Brass Loupe</strong> to close the case.
+      </div>
+
+      <div class="exhibit-list" id="exhibit-list"></div>
+    </aside>
+
+    <!-- Center: Interactive Evidence Stage -->
+    <section class="stage">
+      <div class="stage-canvas-wrap">
+        <canvas id="desk-canvas"></canvas>
+      </div>
+      <div class="stage-footer">
+        <div class="stage-hint" id="stage-hint">
+          Move your cursor across the exhibit. Press <strong>1</strong> Lamp, <strong>2</strong> UV Torch, or <strong>3</strong> Brass Loupe.
+        </div>
+        <div class="stage-actions" id="stage-actions"></div>
+      </div>
+    </section>
+
+    <!-- Right: Inspector's Deduction Folio -->
+    <aside class="folio">
+      <div class="panel-kicker">
+        <span>CLUE LEDGER</span>
+        <span id="status-tag">OPEN CASE</span>
+      </div>
+
+      <div class="clues-box" id="clues-box"></div>
+
+      <div class="panel-kicker" style="margin-top: 2px;">
+        <span>INSPECTOR&rsquo;S DEDUCTION</span>
+      </div>
+
+      <form class="deduction-form" id="deduction-form">
+        <div class="field-group">
+          <label for="ans-sender">1. Who sent the unaddressed parcel?</label>
+          <select id="ans-sender">
+            <option value="">-- Select Correspondent --</option>
+            <option value="takahashi">H. Takahashi (Lighthouse Keeper)</option>
+            <option value="sato">M. Sato (Botanical Archivist)</option>
+            <option value="mori">K. Mori (East Jetty Signalman)</option>
+            <option value="endo">Capt. R. Endo (Mail Vessel Shio-Maru)</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="ans-station">2. Where was it placed on the train?</label>
+          <select id="ans-station">
+            <option value="">-- Select Kiri Line Stop --</option>
+            <option value="north">North Ridge Halt (02:35)</option>
+            <option value="pine">Pine Clearing Siding (02:48)</option>
+            <option value="trestle">East Cliff Trestle Halt (02:58)</option>
+            <option value="harbor">Harbor Depot Terminus (03:14)</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="ans-recipient">3. Intended recipient (02:59 Morse)?</label>
+          <select id="ans-recipient">
+            <option value="">-- Select Recipient --</option>
+            <option value="takahashi">H. Takahashi &middot; Kiri Light</option>
+            <option value="sato">M. Sato &middot; Studio Hill Press</option>
+            <option value="mori">K. Mori &middot; East Jetty</option>
+            <option value="endo">Capt. R. Endo &middot; Shio-Maru</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn primary" id="btn-submit" style="justify-content:center; padding: 9px 12px;">
+          Stamp &amp; Close Case No. 03
+        </button>
+
+        <div class="closed-stamp" id="closed-stamp">CASE CLOSED &middot; CAPE KIRI ARCHIVE</div>
+        <div class="feedback-note" id="feedback-note"></div>
+      </form>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "moth_casebook_03_v1";
+
+      const EXHIBITS = [
+        {
+          id: "A",
+          code: "EXHIBIT A",
+          title: "The Unaddressed Parcel Tag",
+          sub: "Oiled cedar paper & red linen twine",
+          hint: "Try sweeping the 365nm UV Torch (2) across the lower-right corner of the tag."
+        },
+        {
+          id: "B",
+          code: "EXHIBIT B",
+          title: "Kiri Line 03:00 Timetable",
+          sub: "Conductor's torn midnight dispatch slip",
+          hint: "Inspect the 02:58 East Cliff Trestle margin closely with the 2.2x Brass Loupe (3)."
+        },
+        {
+          id: "C",
+          code: "EXHIBIT C",
+          title: "East Jetty Morse Tape",
+          sub: "Embossed paper strip · 02:54–03:02 JST",
+          hint: "Decode the 02:59 Morse transmission below, or inspect the clerk's stamp with the Brass Loupe (3)."
+        },
+        {
+          id: "D",
+          code: "EXHIBIT D",
+          title: "Cape Kiri Watch & Press Log",
+          sub: "Four stations awake at 03:00 JST",
+          hint: "Sweep the 365nm UV Torch (2) down the signatures to check for bioluminescent spore dust."
+        },
+        {
+          id: "E",
+          code: "EXHIBIT E",
+          title: "94.8 MHz Shortwave Transcript",
+          sub: "02:45 weather & coastal relay bulletin",
+          hint: "Listen to the 94.8 MHz relay clip to confirm what is wrapped inside the cedar parcel."
+        }
+      ];
+
+      const CLUES = [
+        { id: "uv_tag", kind: "uv", label: "Ex. A (UV): Glowing Polypodium kiri spores + invisible note 'MEET AT LOW WATER · 03:00'." },
+        { id: "loupe_timetable", kind: "loupe", label: "Ex. B (Loupe): Margin note at 02:58 East Cliff Trestle — 'Red twine snag on brass mail-chute latch'." },
+        { id: "morse_decoded", kind: "morse", label: "Ex. C (Morse): 02:59 transmission decodes to 'KIRI LIGHT'." },
+        { id: "loupe_stamp", kind: "loupe", label: "Ex. C (Loupe): Station stamp — 'Keyed 02:59 by K. Mori on seeing trestle semaphore drop'." },
+        { id: "uv_log", kind: "uv", label: "Ex. D (UV): Matching cyan Polypodium kiri thumbprint beside M. Sato's 02:15 entry." },
+        { id: "radio_clip", kind: "morse", label: "Ex. E (94.8 MHz): Parcel contains a pressed winter camellia & spare Fresnel prism for the headland watch." }
+      ];
+
+      // State
+      let selectedId = "A";
+      let tool = "lamp"; // "lamp" | "uv" | "loupe"
+      let soundOn = true;
+      let morseDecoded = false;
+      let caseSolved = false;
+      const discovered = new Set();
+
+      // Pointer in logical card space (800 x 520)
+      let mouseCanvasX = 400;
+      let mouseCanvasY = 260;
+      let pointerInside = false;
+
+      // Offscreen buffers for crisp rendering & real 2.2x Loupe + UV mask compositing
+      const DOC_W = 800;
+      const DOC_H = 520;
+      const normalBuf = document.createElement("canvas");
+      normalBuf.width = DOC_W;
+      normalBuf.height = DOC_H;
+      const uvBuf = document.createElement("canvas");
+      uvBuf.width = DOC_W;
+      uvBuf.height = DOC_H;
+      const loupeBuf = document.createElement("canvas");
+      loupeBuf.width = DOC_W;
+      loupeBuf.height = DOC_H;
+
+      const canvas = document.getElementById("desk-canvas");
+      const ctx = canvas.getContext("2d");
+
+      // Load saved progress
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (saved) {
+          (saved.discovered || []).forEach(c => discovered.add(c));
+          morseDecoded = !!saved.morseDecoded;
+          caseSolved = !!saved.caseSolved;
+          if (caseSolved) {
+            document.getElementById("ans-sender").value = "sato";
+            document.getElementById("ans-station").value = "trestle";
+            document.getElementById("ans-recipient").value = "takahashi";
+          }
+        }
+      } catch (_) {}
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            discovered: Array.from(discovered),
+            morseDecoded,
+            caseSolved
+          }));
+        } catch (_) {}
+      }
+
+      // Procedural WebAudio Foley
+      let ac = null;
+      function getAudio() {
+        if (!soundOn) return null;
+        if (!ac) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          ac = new AC();
+        }
+        if (ac.state === "suspended") ac.resume();
+        return ac;
+      }
+
+      function playClick(freq = 520, dur = 0.045, gainVal = 0.05) {
+        const ctxA = getAudio();
+        if (!ctxA) return;
+        const t = ctxA.currentTime;
+        const osc = ctxA.createOscillator();
+        const g = ctxA.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, t);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.55, t + dur);
+        g.gain.setValueAtTime(gainVal, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(g).connect(ctxA.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.01);
+      }
+
+      function playPaperRustle() {
+        const ctxA = getAudio();
+        if (!ctxA) return;
+        const t = ctxA.currentTime;
+        const len = Math.floor(ctxA.sampleRate * 0.09);
+        const buf = ctxA.createBuffer(1, len, ctxA.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+        }
+        const src = ctxA.createBufferSource();
+        src.buffer = buf;
+        const f = ctxA.createBiquadFilter();
+        f.type = "bandpass";
+        f.frequency.value = 1650;
+        const g = ctxA.createGain();
+        g.gain.value = 0.06;
+        src.connect(f).connect(g).connect(ctxA.destination);
+        src.start(t);
+      }
+
+      function playClueChime() {
+        const ctxA = getAudio();
+        if (!ctxA) return;
+        const notes = [587.33, 880];
+        notes.forEach((n, i) => {
+          const t = ctxA.currentTime + i * 0.085;
+          const osc = ctxA.createOscillator();
+          const g = ctxA.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(n, t);
+          g.gain.setValueAtTime(0.055, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+          osc.connect(g).connect(ctxA.destination);
+          osc.start(t);
+          osc.stop(t + 0.38);
+        });
+      }
+
+      function playStampSolved() {
+        const ctxA = getAudio();
+        if (!ctxA) return;
+        const t0 = ctxA.currentTime;
+        // Low thud
+        const thud = ctxA.createOscillator();
+        const tg = ctxA.createGain();
+        thud.type = "sine";
+        thud.frequency.setValueAtTime(140, t0);
+        thud.frequency.exponentialRampToValueAtTime(42, t0 + 0.14);
+        tg.gain.setValueAtTime(0.18, t0);
+        tg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+        thud.connect(tg).connect(ctxA.destination);
+        thud.start(t0);
+        thud.stop(t0 + 0.18);
+        // Resolution chord
+        [392, 493.88, 587.33, 783.99].forEach((freq, i) => {
+          const osc = ctxA.createOscillator();
+          const g = ctxA.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, t0 + 0.14 + i * 0.07);
+          g.gain.setValueAtTime(0.055, t0 + 0.14 + i * 0.07);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.15);
+          osc.connect(g).connect(ctxA.destination);
+          osc.start(t0 + 0.14 + i * 0.07);
+          osc.stop(t0 + 1.2);
+        });
+      }
+
+      function playMorseKiriLight() {
+        const ctxA = getAudio();
+        if (!ctxA) return;
+        const code = "-.- .. .-. ..   .-.. .. --. .... -";
+        let t = ctxA.currentTime + 0.05;
+        const unit = 0.075;
+        for (const ch of code) {
+          if (ch === "." || ch === "-") {
+            const dur = ch === "." ? unit : unit * 3;
+            const osc = ctxA.createOscillator();
+            const g = ctxA.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(680, t);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(0.07, t + 0.008);
+            g.gain.setValueAtTime(0.07, t + dur - 0.008);
+            g.gain.linearRampToValueAtTime(0.0001, t + dur);
+            osc.connect(g).connect(ctxA.destination);
+            osc.start(t);
+            osc.stop(t + dur + 0.01);
+            t += dur + unit;
+          } else if (ch === " ") {
+            t += unit * 1.8;
+          }
+        }
+      }
+
+      function playRadioRelay() {
+        const ctxA = getAudio();
+        if (!ctxA) return;
+        const t = ctxA.currentTime;
+        const len = Math.floor(ctxA.sampleRate * 1.4);
+        const buf = ctxA.createBuffer(1, len, ctxA.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          const env = Math.sin((i / len) * Math.PI);
+          d[i] = (Math.random() * 2 - 1) * 0.22 * env;
+        }
+        const src = ctxA.createBufferSource();
+        src.buffer = buf;
+        const bp = ctxA.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = 1150;
+        const g = ctxA.createGain();
+        g.gain.value = 0.14;
+        src.connect(bp).connect(g).connect(ctxA.destination);
+        src.start(t);
+
+        // Two-tone Cape Kiri 94.8 MHz relay chime
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctxA.createOscillator();
+          const og = ctxA.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, t + 0.18 + i * 0.22);
+          og.gain.setValueAtTime(0.055, t + 0.18 + i * 0.22);
+          og.gain.exponentialRampToValueAtTime(0.0001, t + 0.58 + i * 0.22);
+          osc.connect(og).connect(ctxA.destination);
+          osc.start(t + 0.18 + i * 0.22);
+          osc.stop(t + 0.62 + i * 0.22);
+        });
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+      }
+
+      function unlockClue(clueId, toastMsg) {
+        if (discovered.has(clueId)) return;
+        discovered.add(clueId);
+        playClueChime();
+        showToast(toastMsg || "New clue logged in the Case Ledger!");
+        saveState();
+        renderUI();
+      }
+
+      // --- Procedural Document Rendering into Normal / UV / Loupe offscreen buffers ---
+      function drawPaperBase(c, x, y, w, h, tint = "#efe4cb", border = "#a99674") {
+        c.save();
+        c.shadowColor = "rgba(0,0,0,0.45)";
+        c.shadowBlur = 24;
+        c.shadowOffsetY = 8;
+        c.fillStyle = tint;
+        c.fillRect(x, y, w, h);
+        c.restore();
+
+        // Subtle paper grain
+        c.save();
+        c.strokeStyle = border;
+        c.lineWidth = 2;
+        c.strokeRect(x + 10, y + 10, w - 20, h - 20);
+        c.strokeStyle = "rgba(120, 96, 66, 0.24)";
+        c.lineWidth = 1;
+        c.strokeRect(x + 15, y + 15, w - 30, h - 30);
+        c.restore();
+      }
+
+      function rebuildExhibitBuffers() {
+        const n = normalBuf.getContext("2d");
+        const u = uvBuf.getContext("2d");
+        const l = loupeBuf.getContext("2d");
+
+        [n, u, l].forEach(c => c.clearRect(0, 0, DOC_W, DOC_H));
+
+        if (selectedId === "A") {
+          // EXHIBIT A: Oiled Cedar Parcel & Unaddressed Luggage Tag
+          const drawBase = (c) => {
+            // Oiled cedar wrapping paper corner
+            c.save();
+            c.fillStyle = "#5c3b23";
+            c.shadowColor = "rgba(0,0,0,0.5)";
+            c.shadowBlur = 28;
+            c.fillRect(70, 52, 660, 416);
+            c.restore();
+
+            c.strokeStyle = "#3a2212";
+            c.lineWidth = 3;
+            c.strokeRect(70, 52, 660, 416);
+
+            // Red linen twine cross-straps
+            c.strokeStyle = "#a83333";
+            c.lineWidth = 8;
+            c.beginPath();
+            c.moveTo(70, 260); c.lineTo(730, 260);
+            c.moveTo(310, 52); c.lineTo(310, 468);
+            c.stroke();
+
+            // Twine highlights
+            c.strokeStyle = "#d96666";
+            c.lineWidth = 1.5;
+            c.setLineDash([6, 5]);
+            c.beginPath();
+            c.moveTo(70, 258); c.lineTo(730, 258);
+            c.moveTo(308, 52); c.lineTo(308, 468);
+            c.stroke();
+            c.setLineDash([]);
+
+            // Brass moth clasp knot
+            c.fillStyle = "#d9a648";
+            c.strokeStyle = "#6e4c14";
+            c.lineWidth = 2.5;
+            c.beginPath();
+            c.arc(310, 260, 18, 0, Math.PI * 2);
+            c.fill();
+            c.stroke();
+            c.fillStyle = "#3a250b";
+            c.font = "bold 12px Georgia, serif";
+            c.textAlign = "center";
+            c.fillText("M", 310, 264);
+
+            // Manila Luggage Tag angled slightly
+            c.save();
+            c.translate(525, 270);
+            c.rotate(-0.04);
+            c.shadowColor = "rgba(0,0,0,0.45)";
+            c.shadowBlur = 16;
+            c.fillStyle = "#eadcc0";
+            c.beginPath();
+            c.moveTo(-165, -96);
+            c.lineTo(135, -96);
+            c.lineTo(175, -56);
+            c.lineTo(175, 56);
+            c.lineTo(135, 96);
+            c.lineTo(-165, 96);
+            c.closePath();
+            c.fill();
+            c.restore();
+
+            c.save();
+            c.translate(525, 270);
+            c.rotate(-0.04);
+            c.strokeStyle = "#9c8763";
+            c.lineWidth = 2;
+            c.strokeRect(-153, -84, 278, 168);
+
+            // Eyelet hole
+            c.fillStyle = "#5c3b23";
+            c.beginPath();
+            c.arc(146, 0, 11, 0, Math.PI * 2);
+            c.fill();
+            c.strokeStyle = "#c9963e";
+            c.lineWidth = 3;
+            c.stroke();
+
+            // Tag text
+            c.fillStyle = "#33271c";
+            c.textAlign = "left";
+            c.font = "bold 14px Consolas, monospace";
+            c.fillText("KIRI LINE · PARCEL TAG", -138, -54);
+            c.font = "12px Consolas, monospace";
+            c.fillStyle = "#69553e";
+            c.fillText("DATE: 29 DEC · 03:00 WATCH", -138, -32);
+            c.fillText("TO:   [ UNADDRESSED ]", -138, -6);
+            c.fillText("FROM: [ NO SIGNATURE ]", -138, 16);
+
+            // Subtle sea-salt smudge
+            c.fillStyle = "rgba(255,255,255,0.22)";
+            c.beginPath();
+            c.ellipse(54, 48, 42, 20, -0.15, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = "#7a664b";
+            c.font = "italic 12px Georgia, serif";
+            c.fillText("Faint scent of pressed camellia & sea-salt.", -138, 56);
+            c.restore();
+          };
+
+          drawBase(n);
+          drawBase(l);
+          drawBase(u);
+
+          // UV Layer on Exhibit A: glowing cyan Polypodium kiri spores & hidden ink
+          u.save();
+          u.fillStyle = "rgba(18, 14, 46, 0.42)";
+          u.fillRect(0, 0, DOC_W, DOC_H);
+          u.translate(525, 270);
+          u.rotate(-0.04);
+          // Bioluminescent spore cluster
+          const spores = [
+            [30, 34, 4], [46, 44, 5.5], [64, 38, 3.5], [52, 58, 4.5],
+            [74, 52, 5], [88, 40, 3], [38, 56, 3], [68, 66, 4]
+          ];
+          spores.forEach(([sx, sy, sr]) => {
+            const g = u.createRadialGradient(sx, sy, 0, sx, sy, sr * 3.5);
+            g.addColorStop(0, "rgba(128, 255, 246, 0.98)");
+            g.addColorStop(0.5, "rgba(86, 232, 238, 0.55)");
+            g.addColorStop(1, "rgba(86, 232, 238, 0)");
+            u.fillStyle = g;
+            u.beginPath();
+            u.arc(sx, sy, sr * 3.5, 0, Math.PI * 2);
+            u.fill();
+          });
+          // Invisible lemon-juice margin note
+          u.fillStyle = "#8cfffa";
+          u.shadowColor = "#59e8ff";
+          u.shadowBlur = 10;
+          u.font = "bold 13px Consolas, monospace";
+          u.textAlign = "left";
+          u.fillText("UV TRACE: POLYPODIUM KIRI SPORES", -138, 34);
+          u.font = "bold 14px Georgia, serif";
+          u.fillText("MEET AT LOW WATER · 03:00", -138, 76);
+          u.restore();
+        }
+
+        else if (selectedId === "B") {
+          // EXHIBIT B: Kiri Line 03:00 Dispatch Timetable
+          const drawBase = (c, showMicro) => {
+            drawPaperBase(c, 85, 36, 630, 448, "#efe6cf", "#8f7d60");
+            c.fillStyle = "#2b2117";
+            c.textAlign = "center";
+            c.font = "bold 20px Georgia, serif";
+            c.fillText("KIRI LINE · COASTAL MAIL RAILWAY", 400, 82);
+            c.font = "12px Consolas, monospace";
+            c.fillStyle = "#6b573e";
+            c.fillText("MIDNIGHT LOCAL DISPATCH LOG  ·  29 DEC  ·  CAR NO. 04", 400, 104);
+
+            c.strokeStyle = "#8f7d60";
+            c.lineWidth = 1.5;
+            c.beginPath();
+            c.moveTo(118, 120); c.lineTo(682, 120);
+            c.stroke();
+
+            const rows = [
+              ["02:35", "North Ridge Halt", "Clear snow. Zero parcels boarded."],
+              ["02:48", "Pine Clearing Siding", "1 crate of brass oil lamps loaded (West wind)."],
+              ["02:58", "East Cliff Trestle Halt", "Brief semaphore HOLD. Footsteps on boards; mail-chute clicked."],
+              ["03:14", "Harbor Depot (Terminus)", "Unaddressed red-twined cedar parcel found in side mail-chute."]
+            ];
+
+            c.textAlign = "left";
+            rows.forEach((r, idx) => {
+              const y = 166 + idx * 72;
+              c.fillStyle = idx === 2 ? "rgba(186, 122, 42, 0.12)" : "rgba(0,0,0,0.03)";
+              c.fillRect(118, y - 24, 564, 56);
+
+              c.fillStyle = "#8c3b2b";
+              c.font = "bold 15px Consolas, monospace";
+              c.fillText(r[0], 130, y);
+
+              c.fillStyle = "#241b13";
+              c.font = "bold 15px Georgia, serif";
+              c.fillText(r[1], 195, y);
+
+              c.fillStyle = "#524231";
+              c.font = "12.5px Georgia, serif";
+              c.fillText(r[2], 195, y + 20);
+            });
+
+            // Tiny conductor's pencil margin note on Row 3 (East Cliff Trestle)
+            if (showMicro) {
+              c.save();
+              c.fillStyle = "#7a2323";
+              c.font = "italic bold 12px Georgia, serif";
+              c.fillText("↗ PENCIL NOTE: Red twine snag on brass mail-chute latch — 02:59!", 195, 344);
+              c.restore();
+            } else {
+              c.fillStyle = "rgba(105, 82, 62, 0.35)";
+              c.font = "italic 8px Georgia, serif";
+              c.fillText("...tiny faint pencil scribble in margin (use Brass Loupe)...", 195, 344);
+            }
+
+            c.fillStyle = "#735f48";
+            c.font = "11px Consolas, monospace";
+            c.textAlign = "right";
+            c.fillText("SIGNED: CONDUCTOR T. HAYASHI", 676, 456);
+          };
+
+          drawBase(n, false);
+          drawBase(u, false);
+          drawBase(l, true);
+        }
+
+        else if (selectedId === "C") {
+          // EXHIBIT C: East Jetty Morse Ticker Tape
+          const drawBase = (c, showMicro) => {
+            // Mahogany telegraph desk mat
+            drawPaperBase(c, 74, 48, 652, 424, "#e7dec9", "#8c7a5e");
+
+            c.fillStyle = "#2b2117";
+            c.textAlign = "center";
+            c.font = "bold 19px Georgia, serif";
+            c.fillText("EAST JETTY SIGNAL HOUSE · MORSE TICKER TAPE", 400, 90);
+            c.font = "11.5px Consolas, monospace";
+            c.fillStyle = "#6e5a42";
+            c.fillText("SHUTTER LAMP LOG  ·  02:54 – 03:02 JST  ·  29 DEC", 400, 112);
+
+            // Paper Ticker Strip #1 (02:54)
+            c.fillStyle = "#f9f3e3";
+            c.strokeStyle = "#b3a181";
+            c.lineWidth = 1.5;
+            c.fillRect(104, 138, 592, 54);
+            c.strokeRect(104, 138, 592, 54);
+            c.fillStyle = "#6b573e";
+            c.textAlign = "left";
+            c.font = "bold 12px Consolas, monospace";
+            c.fillText("02:54", 118, 170);
+            c.fillStyle = "#2b2016";
+            c.font = "bold 20px Consolas, monospace";
+            c.fillText("..-.   ---   --.", 185, 171);
+            c.fillStyle = "#7a664b";
+            c.font = "12px Consolas, monospace";
+            c.fillText("=  F O G", 480, 170);
+
+            // Paper Ticker Strip #2 (02:59 — THE KEY CLUE)
+            c.fillStyle = "#fff8e6";
+            c.strokeStyle = "#b88435";
+            c.lineWidth = 2;
+            c.fillRect(104, 212, 592, 74);
+            c.strokeRect(104, 212, 592, 74);
+            c.fillStyle = "#9e3628";
+            c.font = "bold 12px Consolas, monospace";
+            c.fillText("02:59", 118, 246);
+            c.fillStyle = "#1f1710";
+            c.font = "bold 18px Consolas, monospace";
+            c.fillText("-.-  ..  .-.  ..   /   .-..  ..  --.  ....  -", 180, 246);
+
+            if (morseDecoded) {
+              c.fillStyle = "#1d6b52";
+              c.font = "bold 14px Consolas, monospace";
+              c.fillText("DECODED:  K  I  R  I   /   L  I  G  H  T", 180, 274);
+            } else {
+              c.fillStyle = "#8a7558";
+              c.font = "italic 12px Georgia, serif";
+              c.fillText("Use the Brass Morse Plaque below or click 'Decode Morse Strip'.", 180, 274);
+            }
+
+            // Mini Brass Morse Reference Plaque
+            c.fillStyle = "#241d15";
+            c.strokeStyle = "#c99842";
+            c.lineWidth = 2;
+            c.fillRect(104, 306, 592, 78);
+            c.strokeRect(104, 306, 592, 78);
+            c.fillStyle = "#f2c66d";
+            c.font = "bold 11px Consolas, monospace";
+            c.fillText("BRASS MORSE KEY REFERENCE", 120, 326);
+            c.fillStyle = "#efe3c8";
+            c.font = "12px Consolas, monospace";
+            c.fillText("G --.    H ....   I ..     K -.-    L .-..   R .-.    T -", 120, 350);
+            c.fillStyle = "#a8987c";
+            c.fillText("F ..-.   O ---    E .      N -.     S ...    A .-     M --", 120, 370);
+
+            // Station Clerk's tiny rubber stamp (Loupe Hotspot)
+            c.save();
+            c.translate(545, 424);
+            c.rotate(-0.04);
+            c.strokeStyle = "#314b78";
+            c.lineWidth = 1.5;
+            c.strokeRect(-130, -24, 260, 48);
+            c.fillStyle = "#2b426b";
+            c.textAlign = "center";
+            if (showMicro) {
+              c.font = "bold 11px Consolas, monospace";
+              c.fillText("CLERK STAMP · BLUE-BLACK INK", 0, -7);
+              c.font = "10.5px Georgia, serif";
+              c.fillText("Keyed 02:59 by K. Mori when trestle", 0, 7);
+              c.fillText("semaphore dropped for parcel drop.", 0, 19);
+            } else {
+              c.font = "bold 9px Consolas, monospace";
+              c.fillText("EAST JETTY · CLERK STAMP", 0, -4);
+              c.font = "8px Georgia, serif";
+              c.fillText("(fine blue-black print — inspect with Loupe)", 0, 11);
+            }
+            c.restore();
+          };
+
+          drawBase(n, false);
+          drawBase(u, false);
+          drawBase(l, true);
+        }
+
+        else if (selectedId === "D") {
+          // EXHIBIT D: Cape Kiri Watch & Botanical Press Log
+          const drawBase = (c) => {
+            drawPaperBase(c, 78, 34, 644, 452, "#f0e7d1", "#8d7b5f");
+            c.fillStyle = "#2b2117";
+            c.textAlign = "center";
+            c.font = "bold 19px Georgia, serif";
+            c.fillText("CAPE KIRI NIGHT WATCH · STATION LOGBOOK", 400, 78);
+            c.font = "11.5px Consolas, monospace";
+            c.fillStyle = "#6b573e";
+            c.fillText("CORRESPONDENTS AWAKE  ·  02:00 – 03:30 JST  ·  29 DEC", 400, 99);
+
+            const people = [
+              {
+                name: "H. Takahashi — Lighthouse Keeper (Kiri Light)",
+                line1: "On tower watch 02:00–05:00. Cannot leave Fresnel lamp.",
+                line2: "Green ink. Awaiting spare brass lens prism from mainland."
+              },
+              {
+                name: "M. Sato — Botanical Archivist (Studio Hill)",
+                line1: "02:15: Pressed Polypodium kiri fern & winter camellia.",
+                line2: "Uses red linen twine. Walked toward East Cliff Trestle at 02:55."
+              },
+              {
+                name: "K. Mori — Relief Signalman (East Jetty)",
+                line1: "On shutter lamp watch 02:30–03:30. Blue-black ink.",
+                line2: "Signaled headland at 02:59 after seeing trestle semaphore."
+              },
+              {
+                name: "Capt. R. Endo — Mail Vessel Shio-Maru",
+                line1: "Anchored 1 nautical mile offshore in Kiri Strait.",
+                line2: "Waiting for 03:00 low-tide fog to lift before pier approach."
+              }
+            ];
+
+            c.textAlign = "left";
+            people.forEach((p, idx) => {
+              const y = 144 + idx * 82;
+              c.fillStyle = "rgba(90, 72, 48, 0.06)";
+              c.fillRect(110, y - 22, 580, 68);
+              c.fillStyle = "#231a12";
+              c.font = "bold 14px Georgia, serif";
+              c.fillText(p.name, 124, y);
+              c.fillStyle = "#4d3e2e";
+              c.font = "12px Georgia, serif";
+              c.fillText(p.line1, 124, y + 19);
+              c.fillText(p.line2, 124, y + 36);
+            });
+          };
+
+          drawBase(n);
+          drawBase(l);
+          drawBase(u);
+
+          // UV Layer on Exhibit D: Glowing cyan thumbprint beside M. Sato's entry!
+          u.save();
+          u.fillStyle = "rgba(18, 14, 46, 0.42)";
+          u.fillRect(0, 0, DOC_W, DOC_H);
+          const gx = 626, gy = 236;
+          const rad = u.createRadialGradient(gx, gy, 2, gx, gy, 34);
+          rad.addColorStop(0, "rgba(128, 255, 246, 0.95)");
+          rad.addColorStop(0.55, "rgba(86, 232, 238, 0.45)");
+          rad.addColorStop(1, "rgba(86, 232, 238, 0)");
+          u.fillStyle = rad;
+          u.beginPath();
+          u.arc(gx, gy, 34, 0, Math.PI * 2);
+          u.fill();
+          // Fingerprint whorls
+          u.strokeStyle = "rgba(210, 255, 252, 0.85)";
+          u.lineWidth = 1.4;
+          for (let r = 5; r <= 17; r += 4) {
+            u.beginPath();
+            u.ellipse(gx, gy, r * 0.78, r * 1.15, 0.2, 0, Math.PI * 2);
+            u.stroke();
+          }
+          u.fillStyle = "#94fff8";
+          u.font = "bold 11px Consolas, monospace";
+          u.textAlign = "right";
+          u.fillText("UV MATCH: POLYPODIUM SPORE THUMBPRINT", 680, 275);
+          u.restore();
+        }
+
+        else if (selectedId === "E") {
+          // EXHIBIT E: 94.8 MHz Shortwave Transcript
+          const drawBase = (c) => {
+            drawPaperBase(c, 92, 54, 616, 412, "#e8e3d5", "#6e7a78");
+            c.fillStyle = "#1b282b";
+            c.textAlign = "center";
+            c.font = "bold 19px Consolas, monospace";
+            c.fillText("NIGHTBAND MK-III · 94.8 MHz TRANSCRIPT", 400, 98);
+            c.font = "12px Consolas, monospace";
+            c.fillStyle = "#4d6166";
+            c.fillText("RECORDED 02:45 JST  ·  CAPE KIRI RELAY STATION", 400, 120);
+
+            // Oscilloscope wave motif
+            c.strokeStyle = "#2e7d6e";
+            c.lineWidth = 2;
+            c.beginPath();
+            for (let x = 134; x <= 666; x += 4) {
+              const y = 152 + Math.sin(x * 0.08) * Math.sin((x - 134) / 532 * Math.PI) * 14;
+              if (x === 134) c.moveTo(x, y); else c.lineTo(x, y);
+            }
+            c.stroke();
+
+            // Transcript body
+            c.fillStyle = "#22201c";
+            c.textAlign = "left";
+            c.font = "italic 16px Georgia, serif";
+            const lines = [
+              "\"94.8 MHz Cape Kiri Relay — winter watch bulletin.",
+              "Low water at 03:00 sharp; sea-fog holding off the east jetty.",
+              "",
+              "A private note on the relay band for the Harbor Depot clerk:",
+              "Should an unaddressed cedar parcel tied in red linen twine",
+              "arrive on the 03:00 mail car, do not open before 03:15.",
+              "",
+              "Inside is a pressed winter camellia and a hand-ground spare",
+              "Fresnel prism for the headland lighthouse watch.\""
+            ];
+            lines.forEach((ln, i) => {
+              c.fillText(ln, 138, 204 + i * 26);
+            });
+
+            c.fillStyle = "#5c6b6e";
+            c.font = "11px Consolas, monospace";
+            c.fillText("SIGNAL STRENGTH: S9 +10dB  ·  CARRIER: CLEAN", 138, 438);
+          };
+
+          drawBase(n);
+          drawBase(u);
+          drawBase(l);
+        }
+      }
+
+      // Compute fitted document rect inside canvas
+      function getDocRect() {
+        const cw = canvas.clientWidth;
+        const ch = canvas.clientHeight;
+        const pad = 22;
+        const scale = Math.min((cw - pad * 2) / DOC_W, (ch - pad * 2) / DOC_H);
+        const w = DOC_W * scale;
+        const h = DOC_H * scale;
+        const x = (cw - w) / 2;
+        const y = (ch - h) / 2;
+        return { x, y, w, h, scale };
+      }
+
+      function checkHotspots(docX, docY) {
+        if (tool === "uv") {
+          if (selectedId === "A" && Math.hypot(docX - 560, docY - 315) < 110) {
+            unlockClue("uv_tag", "UV Reveal (Ex. A): Polypodium kiri spores & 'MEET AT LOW WATER · 03:00'!");
+          }
+          if (selectedId === "D" && Math.hypot(docX - 626, docY - 236) < 88) {
+            unlockClue("uv_log", "UV Reveal (Ex. D): Matching cyan spore thumbprint beside M. Sato!");
+          }
+        }
+        if (tool === "loupe") {
+          if (selectedId === "B" && docX > 180 && docX < 620 && docY > 305 && docY < 370) {
+            unlockClue("loupe_timetable", "Loupe Reveal (Ex. B): Red twine snag on brass mail-chute at 02:59!");
+          }
+          if (selectedId === "C" && Math.hypot(docX - 545, docY - 424) < 110) {
+            unlockClue("loupe_stamp", "Loupe Reveal (Ex. C): Clerk stamp confirms K. Mori keyed at 02:59!");
+          }
+        }
+      }
+
+      function renderCanvas() {
+        const dpr = window.devicePixelRatio || 1;
+        const cw = canvas.clientWidth;
+        const ch = canvas.clientHeight;
+        if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+          canvas.width = Math.round(cw * dpr);
+          canvas.height = Math.round(ch * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, cw, ch);
+
+        const rect = getDocRect();
+
+        // Draw normal document
+        ctx.drawImage(normalBuf, rect.x, rect.y, rect.w, rect.h);
+
+        if (tool === "lamp") {
+          // Warm 3:00 AM banker's lamp vignette
+          const lx = pointerInside ? mouseCanvasX : cw * 0.45;
+          const ly = pointerInside ? mouseCanvasY : ch * 0.4;
+          const g = ctx.createRadialGradient(lx, ly, 40, lx, ly, Math.max(cw, ch) * 0.72);
+          g.addColorStop(0, "rgba(255, 224, 150, 0.08)");
+          g.addColorStop(0.55, "rgba(12, 16, 20, 0.10)");
+          g.addColorStop(1, "rgba(4, 8, 12, 0.46)");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, cw, ch);
+        }
+        else if (tool === "uv") {
+          // Dim room under 365nm UV mode
+          ctx.fillStyle = "rgba(8, 7, 26, 0.62)";
+          ctx.fillRect(0, 0, cw, ch);
+
+          const ux = pointerInside ? mouseCanvasX : cw * 0.56;
+          const uy = pointerInside ? mouseCanvasY : ch * 0.54;
+          const r = 108;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(ux, uy, r, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(uvBuf, rect.x, rect.y, rect.w, rect.h);
+          const beam = ctx.createRadialGradient(ux, uy, 10, ux, uy, r);
+          beam.addColorStop(0, "rgba(138, 122, 255, 0.16)");
+          beam.addColorStop(0.75, "rgba(96, 86, 240, 0.12)");
+          beam.addColorStop(1, "rgba(22, 16, 62, 0.65)");
+          ctx.fillStyle = beam;
+          ctx.fillRect(ux - r, uy - r, r * 2, r * 2);
+          ctx.restore();
+
+          // Soft UV rim ring
+          ctx.strokeStyle = "rgba(154, 140, 255, 0.55)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(ux, uy, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        else if (tool === "loupe") {
+          const lx = pointerInside ? mouseCanvasX : cw * 0.52;
+          const ly = pointerInside ? mouseCanvasY : ch * 0.56;
+          const r = 92;
+          const zoom = 2.15;
+
+          const docX = (lx - rect.x) / rect.scale;
+          const docY = (ly - rect.y) / rect.scale;
+
+          // Loupe shadow
+          ctx.save();
+          ctx.shadowColor = "rgba(0,0,0,0.65)";
+          ctx.shadowBlur = 22;
+          ctx.shadowOffsetY = 8;
+          ctx.fillStyle = "#111";
+          ctx.beginPath();
+          ctx.arc(lx, ly, r + 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Magnified optical inset from loupeBuf
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(lx, ly, r, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.fillStyle = "#101a16";
+          ctx.fillRect(lx - r, ly - r, r * 2, r * 2);
+          const drawScale = rect.scale * zoom;
+          ctx.drawImage(
+            loupeBuf,
+            lx - docX * drawScale,
+            ly - docY * drawScale,
+            DOC_W * drawScale,
+            DOC_H * drawScale
+          );
+          // Glass lens glare
+          const glare = ctx.createRadialGradient(lx - r * 0.35, ly - r * 0.35, 4, lx, ly, r);
+          glare.addColorStop(0, "rgba(255, 250, 232, 0.22)");
+          glare.addColorStop(0.5, "rgba(255, 255, 255, 0.02)");
+          glare.addColorStop(1, "rgba(18, 28, 34, 0.28)");
+          ctx.fillStyle = glare;
+          ctx.fillRect(lx - r, ly - r, r * 2, r * 2);
+          ctx.restore();
+
+          // Heavy brass loupe rim
+          ctx.strokeStyle = "#d9a648";
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.arc(lx, ly, r + 3, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = "#5c3d11";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(lx, ly, r + 6.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // Render left tray, right clue ledger, and stage action buttons
+      function renderUI() {
+        // Progress
+        const count = discovered.size;
+        document.getElementById("clue-count-label").textContent = `${count} / ${CLUES.length} CLUES`;
+        document.getElementById("clue-progress").style.width = `${(count / CLUES.length) * 100}%`;
+
+        // Exhibit tray
+        const list = document.getElementById("exhibit-list");
+        list.innerHTML = "";
+        EXHIBITS.forEach(ex => {
+          const btn = document.createElement("button");
+          btn.className = "exhibit-tab" + (ex.id === selectedId ? " selected" : "");
+          const badges = [];
+          if (ex.id === "A" && discovered.has("uv_tag")) badges.push(`<span class="mini-badge found-uv">UV Clues</span>`);
+          if (ex.id === "B" && discovered.has("loupe_timetable")) badges.push(`<span class="mini-badge found-loupe">Loupe Note</span>`);
+          if (ex.id === "C" && discovered.has("morse_decoded")) badges.push(`<span class="mini-badge found-morse">Morse Decoded</span>`);
+          if (ex.id === "C" && discovered.has("loupe_stamp")) badges.push(`<span class="mini-badge found-loupe">Stamp Read</span>`);
+          if (ex.id === "D" && discovered.has("uv_log")) badges.push(`<span class="mini-badge found-uv">UV Match</span>`);
+          if (ex.id === "E" && discovered.has("radio_clip")) badges.push(`<span class="mini-badge found-morse">Relay Logged</span>`);
+
+          btn.innerHTML = `
+            <div class="exhibit-tab-head"><span>${ex.code}</span></div>
+            <div class="exhibit-tab-title">${ex.title}</div>
+            <div class="exhibit-tab-sub">${ex.sub}</div>
+            ${badges.length ? `<div class="badge-row">${badges.join("")}</div>` : ""}
+          `;
+          btn.addEventListener("click", () => {
+            selectedId = ex.id;
+            playPaperRustle();
+            rebuildExhibitBuffers();
+            renderUI();
+            renderCanvas();
+          });
+          list.appendChild(btn);
+        });
+
+        // Stage hint & exhibit-specific actions
+        const cur = EXHIBITS.find(e => e.id === selectedId);
+        document.getElementById("stage-hint").innerHTML = `<strong>${cur.code}:</strong> ${cur.hint}`;
+
+        const actions = document.getElementById("stage-actions");
+        actions.innerHTML = "";
+        if (selectedId === "C") {
+          const bPlay = document.createElement("button");
+          bPlay.className = "btn";
+          bPlay.textContent = "Play 02:59 Morse CW";
+          bPlay.addEventListener("click", () => {
+            playMorseKiriLight();
+            showToast("Transmitting 02:59 Morse CW: -.- .. .-. .. / .-.. .. --. .... -");
+          });
+          const bDecode = document.createElement("button");
+          bDecode.className = "btn primary";
+          bDecode.textContent = morseDecoded ? "Decoded: KIRI LIGHT" : "Decode Morse Strip";
+          bDecode.addEventListener("click", () => {
+            morseDecoded = true;
+            playMorseKiriLight();
+            unlockClue("morse_decoded", "Morse Decoded (Ex. C): 02:59 tape reads 'KIRI LIGHT'!");
+            rebuildExhibitBuffers();
+            renderCanvas();
+          });
+          actions.appendChild(bPlay);
+          actions.appendChild(bDecode);
+        } else if (selectedId === "E") {
+          const bRadio = document.createElement("button");
+          bRadio.className = "btn primary";
+          bRadio.textContent = "Play 94.8 MHz Relay Clip";
+          bRadio.addEventListener("click", () => {
+            playRadioRelay();
+            unlockClue("radio_clip", "94.8 MHz Relay Logged: Spare Fresnel prism & winter camellia!");
+          });
+          actions.appendChild(bRadio);
+        }
+
+        // Clue Ledger
+        const box = document.getElementById("clues-box");
+        box.innerHTML = "";
+        CLUES.forEach(c => {
+          const ok = discovered.has(c.id);
+          const div = document.createElement("div");
+          div.className = "clue-item" + (ok ? " unlocked" : "") + (c.kind === "uv" ? " uv-clue" : "");
+          div.innerHTML = `<span class="clue-dot"></span><span>${ok ? c.label : "Unexamined lead — inspect exhibits with Lamp, UV, or Loupe."}</span>`;
+          box.appendChild(div);
+        });
+
+        // Tool button states
+        document.getElementById("tool-lamp").className = "btn" + (tool === "lamp" ? " active-lamp" : "");
+        document.getElementById("tool-uv").className = "btn" + (tool === "uv" ? " active-uv" : "");
+        document.getElementById("tool-loupe").className = "btn" + (tool === "loupe" ? " active-loupe" : "");
+
+        // Case Closed state
+        if (caseSolved) {
+          document.getElementById("status-tag").textContent = "CASE CLOSED";
+          document.getElementById("closed-stamp").classList.add("visible");
+          const fb = document.getElementById("feedback-note");
+          fb.className = "feedback-note solved";
+          fb.innerHTML = "<strong>03:20 JST Epilogue:</strong> The harbor watch delivers M. Sato's red-twined parcel up the snowy cliff steps to Kiri Light. Keeper Takahashi opens the cedar paper to find a pressed winter camellia and a hand-ground spare Fresnel prism — just as the 03:20 fog lifts over Kiri Strait.";
+        }
+      }
+
+      function setTool(next) {
+        tool = next;
+        playClick(next === "uv" ? 760 : next === "loupe" ? 610 : 440);
+        renderUI();
+        renderCanvas();
+      }
+
+      // Events
+      document.getElementById("tool-lamp").addEventListener("click", () => setTool("lamp"));
+      document.getElementById("tool-uv").addEventListener("click", () => setTool("uv"));
+      document.getElementById("tool-loupe").addEventListener("click", () => setTool("loupe"));
+
+      document.getElementById("btn-sound").addEventListener("click", (e) => {
+        soundOn = !soundOn;
+        e.target.textContent = soundOn ? "Sound: On" : "Sound: Off";
+        if (soundOn) playClick(660);
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.target.tagName === "SELECT") return;
+        if (e.key === "1") setTool("lamp");
+        if (e.key === "2") setTool("uv");
+        if (e.key === "3") setTool("loupe");
+      });
+
+      canvas.addEventListener("mousemove", (e) => {
+        const b = canvas.getBoundingClientRect();
+        mouseCanvasX = e.clientX - b.left;
+        mouseCanvasY = e.clientY - b.top;
+        pointerInside = true;
+        const rect = getDocRect();
+        const docX = (mouseCanvasX - rect.x) / rect.scale;
+        const docY = (mouseCanvasY - rect.y) / rect.scale;
+        checkHotspots(docX, docY);
+        renderCanvas();
+      });
+
+      canvas.addEventListener("mouseleave", () => {
+        pointerInside = false;
+        renderCanvas();
+      });
+
+      // Deduction Submission
+      document.getElementById("deduction-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const sender = document.getElementById("ans-sender").value;
+        const station = document.getElementById("ans-station").value;
+        const recipient = document.getElementById("ans-recipient").value;
+        const fb = document.getElementById("feedback-note");
+
+        if (!sender || !station || !recipient) {
+          fb.className = "feedback-note warn";
+          fb.textContent = "Complete all three lines of the Inspector's Deduction before stamping the case.";
+          playClick(260, 0.08);
+          return;
+        }
+
+        if (sender !== "sato") {
+          fb.className = "feedback-note warn";
+          fb.textContent = "Check the sender again: sweep the 365nm UV Torch across Exhibit A and Exhibit D to match the glowing spore dust.";
+          playClick(240, 0.09);
+          return;
+        }
+        if (station !== "trestle") {
+          fb.className = "feedback-note warn";
+          fb.textContent = "Check where the parcel boarded: inspect Exhibit B's 02:58 margin note with the 2.2x Brass Loupe.";
+          playClick(240, 0.09);
+          return;
+        }
+        if (recipient !== "takahashi") {
+          fb.className = "feedback-note warn";
+          fb.textContent = "Check the intended recipient: decode the 02:59 Morse strip on Exhibit C and check Exhibit E's Fresnel prism note.";
+          playClick(240, 0.09);
+          return;
+        }
+
+        caseSolved = true;
+        saveState();
+        playStampSolved();
+        showToast("Case No. 03 Closed — Cape Kiri Archive Stamped!");
+        renderUI();
+      });
+
+      // Export Dossier PNG
+      document.getElementById("btn-export").addEventListener("click", () => {
+        const exp = document.createElement("canvas");
+        exp.width = 1200;
+        exp.height = 760;
+        const ec = exp.getContext("2d");
+
+        // Dark archival card background
+        ec.fillStyle = "#10161e";
+        ec.fillRect(0, 0, 1200, 760);
+        ec.strokeStyle = "#d9a648";
+        ec.lineWidth = 3;
+        ec.strokeRect(24, 24, 1152, 712);
+
+        // Header
+        ec.fillStyle = "#f2b84b";
+        ec.font = "bold 14px Consolas, monospace";
+        ec.fillText("MOTH'S NIGHT DESK · CAPE KIRI CASEBOOK", 56, 68);
+        ec.fillStyle = "#f6edd9";
+        ec.font = "bold 32px Georgia, serif";
+        ec.fillText("Case No. 03 — The Unaddressed Parcel", 56, 110);
+
+        // Draw active exhibit preview
+        ec.drawImage(normalBuf, 56, 144, 680, 442);
+
+        // Right summary column
+        ec.fillStyle = "#e8dcc4";
+        ec.font = "bold 16px Consolas, monospace";
+        ec.fillText(`STATUS: ${caseSolved ? "CASE CLOSED" : "OPEN INVESTIGATION"}`, 768, 174);
+        ec.fillStyle = "#b8ad98";
+        ec.font = "14px Consolas, monospace";
+        ec.fillText(`CLUES LOGGED: ${discovered.size} / ${CLUES.length}`, 768, 202);
+
+        let y = 248;
+        ec.fillStyle = "#f2b84b";
+        ec.font = "bold 13px Consolas, monospace";
+        ec.fillText("EVIDENCE LEDGER", 768, y);
+        y += 26;
+        ec.font = "13px Georgia, serif";
+        CLUES.forEach((c) => {
+          const ok = discovered.has(c.id);
+          ec.fillStyle = ok ? "#efe5d1" : "#666b75";
+          const txt = ok ? "• " + c.label : "• [ Unexamined Lead ]";
+          // Simple wrap
+          const words = txt.split(" ");
+          let line = "";
+          for (const w of words) {
+            if ((line + w).length > 44) {
+              ec.fillText(line, 768, y);
+              y += 19;
+              line = "  " + w + " ";
+            } else {
+              line += w + " ";
+            }
+          }
+          if (line.trim()) { ec.fillText(line, 768, y); y += 24; }
+        });
+
+        if (caseSolved) {
+          ec.save();
+          ec.translate(955, 650);
+          ec.rotate(-0.07);
+          ec.strokeStyle = "#d94e4e";
+          ec.lineWidth = 4;
+          ec.strokeRect(-145, -28, 290, 56);
+          ec.fillStyle = "#f06565";
+          ec.font = "bold 18px Consolas, monospace";
+          ec.textAlign = "center";
+          ec.fillText("CASE CLOSED · CAPE KIRI", 0, 7);
+          ec.restore();
+        }
+
+        ec.fillStyle = "#7a8291";
+        ec.font = "12px Consolas, monospace";
+        ec.fillText("mothnightdesk.github.io/casebook · 03:14 JST", 56, 706);
+
+        const a = document.createElement("a");
+        a.download = "cape-kiri-case-03-dossier.png";
+        a.href = exp.toDataURL("image/png");
+        a.click();
+        playClick(720);
+        showToast("Exported cape-kiri-case-03-dossier.png");
+      });
+
+      window.addEventListener("resize", renderCanvas);
+
+      // Init
+      rebuildExhibitBuffers();
+      renderUI();
+      renderCanvas();
+    })();
+  </script>
+</body>
+</html>
