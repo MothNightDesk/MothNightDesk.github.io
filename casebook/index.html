@@ -509,6 +509,9 @@
         <button class="case-tab" data-case="04" id="tab-case-04">
           <span class="solved-dot"></span>No. 04 &middot; Tide-Clock
         </button>
+        <button class="case-tab" data-case="05" id="tab-case-05">
+          <span class="solved-dot"></span>No. 05 &middot; 108th Chime
+        </button>
       </div>
     </div>
     <div class="toolbar">
@@ -775,6 +778,98 @@
                 ["smuggle", "To slip an unmanifested cargo past Pier 2"],
                 ["shoal", "To hold Kiri-Maru outside South Shoal during the -0.6m wind-setdown"],
                 ["repair", "To replace a cracked pendulum bob before dawn"]
+              ]
+            }
+          ]
+        },
+
+        "05": {
+          id: "05",
+          storageKey: "moth_casebook_05_v1",
+          title: "Case No. 05 — The Missing 108th Chime",
+          timestamp: "00:04 JST · NEW YEAR",
+          exportFile: "cape-kiri-case-05-dossier.png",
+          submitLabel: "Stamp & Close Case No. 05",
+          briefHtml: `On <strong>New Year&rsquo;s Eve (23:59 JST)</strong>, Cape Kiri&rsquo;s cliffside bronze <em>bonsh&#333;</em> rang its 107th chime and fell silent at midnight. A red-silk slipknot held the cedar striker beam back until <strong>00:04 JST</strong>. Inspect all five exhibits with your <strong>UV Torch</strong>, <strong>Brass Loupe</strong>, and audio logs to uncover who paused the bell and why.`,
+          epilogueHtml: `<strong>00:04 JST Epilogue:</strong> As <em>Hatsuhinode-Maru</em>&rsquo;s gangplank touches snowy Pier 1 and two warm steam blasts echo up the headland, N. Watanabe tugs the red silk tail. The cedar beam swings free &mdash; and the 108th bronze chime washes over all fourteen returning families and the whole winter harbor. <em>Akemashite omedet&#333;.</em>`,
+          exhibits: [
+            {
+              id: "A", code: "EXHIBIT A", title: "Red-Silk Slipknot & Cedar Rope",
+              sub: "Quick-release tether on east belfry pillar",
+              hint: "Sweep the 365nm UV Torch (2) across the silk ribbon AND inspect the stitched hem tag with the Brass Loupe (3).",
+              badges: [
+                { clue: "uv_silk", cls: "found-uv", text: "UV Cipher" },
+                { clue: "loupe_hem", cls: "found-loupe", text: "Shop Tag" }
+              ]
+            },
+            {
+              id: "B", code: "EXHIBIT B", title: "Belfry Acoustic Cylinder Trace",
+              sub: "Recorded 23:58–00:05 · Northeast Cliff",
+              hint: "Play the 23:59 Belfry & Ferry Tape below to hear what arrived right before the 108th chime.",
+              badges: [{ clue: "audio_chime108", cls: "found-morse", text: "00:04 Trace" }]
+            },
+            {
+              id: "C", code: "EXHIBIT C", title: "New Year's Eve Belfry Register",
+              sub: "Four visitors on the cliff steps · 31 Dec",
+              hint: "Sweep the 365nm UV Torch (2) down the guest register to match the glowing amber-cyan wax & lantern resin.",
+              badges: [{ clue: "uv_register", cls: "found-uv", text: "UV Match" }]
+            },
+            {
+              id: "D", code: "EXHIBIT D", title: "Ferry 'Hatsuhinode-Maru' Manifest",
+              sub: "Last New Year's Eve crossing · Pier 1",
+              hint: "Inspect the tiny weather-delay addendum at the bottom with the 2.2x Brass Loupe (3).",
+              badges: [{ clue: "loupe_manifest", cls: "found-loupe", text: "ETA 00:03" }]
+            },
+            {
+              id: "E", code: "EXHIBIT E", title: "Joya no Kane Harbor Signal Card",
+              sub: "Cedar plaque hung beside the striker rope",
+              hint: "Play the Two-Blast Ferry Signal below to decode Cape Kiri's Midnight Arrival Custom.",
+              badges: [{ clue: "ferry_custom", cls: "found-morse", text: "Custom Logged" }]
+            }
+          ],
+          clues: [
+            { id: "uv_silk", kind: "uv", label: "Ex. A (UV): Glowing lantern-wax resin + invisible ink 'HOLD 108TH · WAIT FOR TWO STEAM BLASTS'." },
+            { id: "loupe_hem", kind: "loupe", label: "Ex. A (Loupe): Silk quick-release slipknot hem bears stitched linen tag 'N. WATANABE · CANAL LANTERNS'." },
+            { id: "audio_chime108", kind: "morse", label: "Ex. B (Audio): 107th chime at 23:59, midnight silence, two ferry blasts at 00:03, then the 108th chime at 00:04." },
+            { id: "uv_register", kind: "uv", label: "Ex. C (UV): Matching glowing lantern-wax smudge beside N. Watanabe's 23:42 belfry entry." },
+            { id: "loupe_manifest", kind: "loupe", label: "Ex. D (Loupe): East Strait ice-floe detour delayed Hatsuhinode-Maru to 00:03 JST with 14 returning families." },
+            { id: "ferry_custom", kind: "morse", label: "Ex. E (Signal): Two steam blasts mean all returning passengers are ashore — so nobody starts the year alone at sea." }
+          ],
+          questions: [
+            {
+              label: "1. Who paused the 108th chime?",
+              answer: "watanabe",
+              wrongHint: "Check the culprit: match the UV lantern-wax resin and stitched linen tag between Exhibit A and Exhibit C.",
+              options: [
+                ["", "-- Select Belfry Visitor --"],
+                ["hayashi", "K. Hayashi (Cliffside Belfry Keeper)"],
+                ["watanabe", "N. Watanabe (Lantern Maker, Canal Lane)"],
+                ["nakamura", "Capt. T. Nakamura (Ferry Hatsuhinode-Maru)"],
+                ["ito", "S. Ito (Weather Station Observer)"]
+              ]
+            },
+            {
+              label: "2. How was the striker beam held back?",
+              answer: "slipknot",
+              wrongHint: "Inspect Exhibit A closely with the UV Torch (2) and Brass Loupe (3).",
+              options: [
+                ["", "-- Select Method --"],
+                ["cut", "Severed the twin hemp suspension ropes"],
+                ["slipknot", "Red-silk quick-release slipknot tied to the east pillar"],
+                ["wedge", "Chocked the bronze bell crown with driftwood"],
+                ["lock", "Padlocked the cedar belfry gate from outside"]
+              ]
+            },
+            {
+              label: "3. Why delay the 108th chime until 00:04?",
+              answer: "ferry",
+              wrongHint: "Inspect Exhibit D's bottom addendum with the Loupe (3) and decode Exhibit E's two-blast signal.",
+              options: [
+                ["", "-- Select Motive --"],
+                ["clock", "Because the belfry pocket watch was running four minutes slow"],
+                ["snow", "To clear heavy snowdrifts off the bronze lotus medallion"],
+                ["ferry", "So 14 returning families on the delayed Hatsuhinode-Maru could hear it ashore"],
+                ["echo", "To wait for the lighthouse Fresnel beam to stop rotating"]
               ]
             }
           ]
@@ -1081,6 +1176,72 @@
         });
       }
 
+      // Case 05 Audio: 107th Bonsho Chime -> pause -> 2-blast Ferry Whistle -> 108th Chime
+      function playBelfryFerryTape() {
+        const ctxA = getAudio();
+        if (!ctxA) return;
+        const t0 = ctxA.currentTime + 0.05;
+        const ringBell = (start, f0) => {
+          [1.0, 1.011, 2.01, 2.76].forEach((mult, idx) => {
+            const osc = ctxA.createOscillator();
+            const g = ctxA.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(f0 * mult, start);
+            const amp = idx < 2 ? 0.075 : 0.025;
+            g.gain.setValueAtTime(0.0001, start);
+            g.gain.linearRampToValueAtTime(amp, start + 0.025);
+            g.gain.exponentialRampToValueAtTime(0.0001, start + (idx < 2 ? 1.8 : 0.8));
+            osc.connect(g).connect(ctxA.destination);
+            osc.start(start);
+            osc.stop(start + 1.85);
+          });
+        };
+        // 107th chime
+        ringBell(t0, 112);
+        // Two warm ferry steam blasts at +1.4s and +2.05s
+        [1.4, 2.05].forEach(off => {
+          [174.6, 220.0, 261.6].forEach((f, i) => {
+            const osc = ctxA.createOscillator();
+            const lp = ctxA.createBiquadFilter();
+            const g = ctxA.createGain();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(f, t0 + off);
+            lp.type = "lowpass"; lp.frequency.value = 520;
+            g.gain.setValueAtTime(0.0001, t0 + off);
+            g.gain.linearRampToValueAtTime(i === 0 ? 0.042 : 0.022, t0 + off + 0.08);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + off + 0.48);
+            osc.connect(lp).connect(g).connect(ctxA.destination);
+            osc.start(t0 + off);
+            osc.stop(t0 + off + 0.52);
+          });
+        });
+        // Luminous 108th chime at +2.85s
+        ringBell(t0 + 2.85, 118);
+      }
+
+      // Case 05 Audio: Two-blast Ferry Arrival Signal
+      function playFerrySignalBlasts() {
+        const ctxA = getAudio();
+        if (!ctxA) return;
+        const t0 = ctxA.currentTime + 0.04;
+        [0, 0.72].forEach(off => {
+          [164.8, 207.6, 246.9].forEach((f, i) => {
+            const osc = ctxA.createOscillator();
+            const lp = ctxA.createBiquadFilter();
+            const g = ctxA.createGain();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(f, t0 + off);
+            lp.type = "lowpass"; lp.frequency.value = 480;
+            g.gain.setValueAtTime(0.0001, t0 + off);
+            g.gain.linearRampToValueAtTime(i === 0 ? 0.048 : 0.022, t0 + off + 0.09);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + off + 0.58);
+            osc.connect(lp).connect(g).connect(ctxA.destination);
+            osc.start(t0 + off);
+            osc.stop(t0 + off + 0.62);
+          });
+        });
+      }
+
       let toastTimer = null;
       function showToast(msg) {
         const el = document.getElementById("toast");
@@ -1130,8 +1291,10 @@
 
         if (activeCaseId === "03") {
           renderCase03(n, u, l);
-        } else {
+        } else if (activeCaseId === "04") {
           renderCase04(n, u, l);
+        } else {
+          renderCase05(n, u, l);
         }
       }
 
@@ -1879,6 +2042,234 @@
         }
       }
 
+      // ---------------- CASE NO. 05 EXHIBITS ----------------
+      function renderCase05(n, u, l) {
+        const st = caseStates["05"];
+        if (selectedId === "A") {
+          // Exhibit A: Red-Silk Slipknot & Cedar Rope Tag
+          const drawBase = (c) => {
+            drawPaperBase(c, 74, 44, 652, 432, "#ece2cc", "#9d8764");
+            c.fillStyle = "#2b2117"; c.font = "bold 19px Georgia, serif";
+            c.fillText("EVIDENCE BAG A · RED-SILK SLIPKNOT & CEDAR ROPE", 110, 92);
+            c.fillStyle = "#6e5c45"; c.font = "12px Consolas, monospace";
+            c.fillText("COLLECTED 00:08 JST · EAST BELFRY PILLAR · CAPE KIRI", 110, 114);
+
+            // Braided hemp rope across middle
+            c.strokeStyle = "#8a6f4c"; c.lineWidth = 18; c.lineCap = "round";
+            c.beginPath(); c.moveTo(118, 250); c.quadraticCurveTo(320, 210, 678, 260); c.stroke();
+            c.strokeStyle = "#b89c72"; c.lineWidth = 4; c.setLineDash([8, 8]);
+            c.beginPath(); c.moveTo(118, 250); c.quadraticCurveTo(320, 210, 678, 260); c.stroke();
+            c.setLineDash([]);
+
+            // Crimson silk slipknot ribbon tied around the hemp rope
+            c.strokeStyle = "#a83333"; c.lineWidth = 14;
+            c.beginPath(); c.moveTo(360, 175); c.bezierCurveTo(445, 195, 425, 315, 535, 355); c.stroke();
+            c.strokeStyle = "#d4534a"; c.lineWidth = 4;
+            c.beginPath(); c.moveTo(365, 178); c.bezierCurveTo(442, 198, 424, 312, 530, 352); c.stroke();
+
+            // Silk knot loop
+            c.fillStyle = "#912626";
+            c.beginPath(); c.ellipse(415, 240, 24, 18, 0.25, 0, Math.PI * 2); c.fill();
+
+            // Small stitched linen hem tag on bottom-right silk tail
+            c.fillStyle = "#f4ecdc"; c.strokeStyle = "#8f7d60"; c.lineWidth = 1.4;
+            c.fillRect(496, 336, 152, 58); c.strokeRect(496, 336, 152, 58);
+            c.fillStyle = "#7a6a53"; c.font = "9px Consolas, monospace";
+            c.fillText("SILK HEM TAG (TINY)", 510, 356);
+            c.fillStyle = "#9b8b73"; c.font = "7px Consolas, monospace";
+            c.fillText("[Inspect with Loupe]", 510, 374);
+
+            c.fillStyle = "#5c4d3b"; c.font = "italic 14px Georgia, serif";
+            c.fillText("Note: Tied as a quick-release slipknot — a single tug frees the striker beam.", 110, 442);
+          };
+          drawBase(n); drawBase(u); drawBase(l);
+
+          // UV reveal: glowing lantern-wax resin + invisible message
+          u.save();
+          u.shadowColor = "#3ef5ff"; u.shadowBlur = 16;
+          u.fillStyle = "rgba(80, 245, 255, 0.92)";
+          u.font = "bold 16px Consolas, monospace";
+          u.fillText("HOLD 108TH · WAIT FOR TWO STEAM BLASTS", 215, 162);
+          [[395, 232], [432, 248], [462, 286], [518, 344], [552, 362]].forEach(([sx, sy]) => {
+            u.beginPath(); u.arc(sx, sy, 5.5, 0, Math.PI * 2); u.fill();
+          });
+          u.font = "12px Consolas, monospace";
+          u.fillText("UV: FLUORESCENT LANTERN-WAX RESIN", 280, 312);
+          u.restore();
+
+          // Loupe micro-detail: stitched maker tag on hem
+          l.save();
+          l.fillStyle = "#f9f3e6"; l.fillRect(498, 338, 148, 54);
+          l.fillStyle = "#8a2424"; l.font = "bold 10px Consolas, monospace";
+          l.fillText("N. WATANABE", 510, 357);
+          l.fillStyle = "#2b2117"; l.font = "9px Consolas, monospace";
+          l.fillText("CANAL LANTERN SHOP", 510, 372);
+          l.fillText("QUICK-RELEASE SILK", 510, 385);
+          l.restore();
+        } else if (selectedId === "B") {
+          // Exhibit B: Belfry Acoustic Cylinder Trace
+          const drawBase = (c) => {
+            drawPaperBase(c, 74, 44, 652, 432, "#19202b", "#64768d");
+            c.fillStyle = "#f0c975"; c.font = "bold 18px Georgia, serif";
+            c.fillText("BELFRY ACOUSTIC TRACE · 23:58 TO 00:05 JST", 112, 92);
+            c.fillStyle = "#9fb0c6"; c.font = "12px Consolas, monospace";
+            c.fillText("NORTHEAST CLIFFSIDE MICROPHONE · NEW YEAR'S EVE", 112, 114);
+
+            // Grid
+            c.strokeStyle = "rgba(180, 200, 224, 0.14)"; c.lineWidth = 1;
+            for (let gx = 120; gx <= 680; gx += 70) {
+              c.beginPath(); c.moveTo(gx, 148); c.lineTo(gx, 360); c.stroke();
+            }
+            for (let gy = 160; gy <= 350; gy += 38) {
+              c.beginPath(); c.moveTo(120, gy); c.lineTo(680, gy); c.stroke();
+            }
+
+            // Waveform line
+            c.strokeStyle = "#f2b84b"; c.lineWidth = 2.4;
+            c.beginPath();
+            for (let x = 120; x <= 680; x += 3) {
+              let amp = 2;
+              if (x >= 160 && x <= 240) amp = 56 * Math.exp(-(x - 160) / 26); // 107th chime
+              if (x >= 445 && x <= 475) amp = 24; // Ferry blast 1
+              if (x >= 492 && x <= 522) amp = 24; // Ferry blast 2
+              if (x >= 565 && x <= 660) amp = 64 * Math.exp(-(x - 565) / 30); // 108th chime
+              const y = 262 + Math.sin(x * 0.45) * amp;
+              if (x === 120) c.moveTo(x, y); else c.lineTo(x, y);
+            }
+            c.stroke();
+
+            // Event callouts
+            c.fillStyle = "#ffe5a3"; c.font = "bold 11px Consolas, monospace";
+            c.fillText("23:59 · 107TH", 142, 186);
+            c.fillStyle = "#88c0d0";
+            c.fillText("00:00 · SILENCE", 292, 236);
+            c.fillStyle = "#8de8d8";
+            c.fillText("00:03 · 2 FERRY BLASTS", 422, 198);
+            c.fillStyle = "#f8e2a8";
+            c.fillText("00:04 · 108TH!", 558, 178);
+
+            c.fillStyle = "#cfd9e6"; c.font = "italic 14px Georgia, serif";
+            c.fillText("Click 'Play 23:59 Belfry & Ferry Tape' below to listen to the midnight gap.", 112, 412);
+          };
+          drawBase(n); drawBase(u); drawBase(l);
+        } else if (selectedId === "C") {
+          // Exhibit C: New Year's Eve Belfry Guest Register
+          const drawBase = (c) => {
+            drawPaperBase(c, 84, 40, 632, 440, "#f2ead7", "#9a8868");
+            c.fillStyle = "#241c14"; c.font = "bold 19px Georgia, serif";
+            c.fillText("CAPE KIRI BELFRY · NEW YEAR'S EVE REGISTER", 122, 88);
+            c.fillStyle = "#6c5d48"; c.font = "12px Consolas, monospace";
+            c.fillText("CLIFFSIDE SHORO STEPS · 31 DECEMBER 2026", 122, 110);
+
+            const rows = [
+              ["23:10", "K. Hayashi", "Belfry Keeper — lit the twin chochin eaves lanterns"],
+              ["23:28", "S. Ito", "Weather Observer — logged -2°C & East Strait ice-floes"],
+              ["23:42", "N. Watanabe", "Lantern Maker — brought spare beeswax candles up cliff"],
+              ["23:55", "Capt. Nakamura", "(Logged via radio from Hatsuhinode-Maru, East Strait)"]
+            ];
+            rows.forEach((r, i) => {
+              const y = 166 + i * 68;
+              c.strokeStyle = "rgba(110, 92, 68, 0.25)"; c.lineWidth = 1;
+              c.beginPath(); c.moveTo(122, y + 26); c.lineTo(676, y + 26); c.stroke();
+              c.fillStyle = "#7a5328"; c.font = "bold 13px Consolas, monospace";
+              c.fillText(r[0], 124, y);
+              c.fillStyle = "#1f1811"; c.font = "bold 15px Georgia, serif";
+              c.fillText(r[1], 190, y);
+              c.fillStyle = "#4c4032"; c.font = "italic 13px Georgia, serif";
+              c.fillText(r[2], 190, y + 18);
+            });
+            c.fillStyle = "#6c5d48"; c.font = "11px Consolas, monospace";
+            c.fillText("TIP: SWEEP 365nm UV TORCH DOWN THE RIGHT MARGIN FOR WAX RESIN.", 122, 444);
+          };
+          drawBase(n); drawBase(u); drawBase(l);
+
+          // UV reveal beside N. Watanabe (row index 2 -> y = 302)
+          u.save();
+          u.shadowColor = "#3ef5ff"; u.shadowBlur = 18;
+          u.fillStyle = "rgba(80, 245, 255, 0.88)";
+          u.beginPath(); u.ellipse(626, 304, 24, 15, -0.2, 0, Math.PI * 2); u.fill();
+          u.font = "bold 12px Consolas, monospace";
+          u.fillText("MATCHING LANTERN-WAX RESIN", 422, 308);
+          u.restore();
+        } else if (selectedId === "D") {
+          // Exhibit D: Ferry 'Hatsuhinode-Maru' Manifest
+          const drawBase = (c) => {
+            drawPaperBase(c, 84, 40, 632, 440, "#efe7d4", "#8a7a5e");
+            c.fillStyle = "#1e2736"; c.font = "bold 19px Georgia, serif";
+            c.fillText("NIGHT FERRY 'HATSUHINODE-MARU' · MANIFEST", 122, 88);
+            c.fillStyle = "#59687d"; c.font = "12px Consolas, monospace";
+            c.fillText("LAST CROSSING OF 2026 · MAINLAND TO CAPE KIRI PIER 1", 122, 110);
+
+            c.fillStyle = "#2b241c"; c.font = "14px Georgia, serif";
+            const lines = [
+              "Scheduled Departure: 23:05 JST (Mainland Slip 3)",
+              "Scheduled Arrival:   23:50 JST (Cape Kiri Pier 1)",
+              "Passengers Aboard:   14 returning Cape Kiri families (38 souls)",
+              "Cargo:               New Year's soba crates & coastal mail sacks"
+            ];
+            lines.forEach((ln, i) => c.fillText(ln, 124, 160 + i * 32));
+
+            // Small weather addendum box at bottom
+            c.strokeStyle = "#914138"; c.lineWidth = 1.6;
+            c.strokeRect(124, 314, 550, 92);
+            c.fillStyle = "#914138"; c.font = "bold 11px Consolas, monospace";
+            c.fillText("HARBOR TELEGRAPH ADDENDUM (TINY PENCIL NOTE)", 140, 336);
+            c.fillStyle = "#7a6d5c"; c.font = "8px Consolas, monospace";
+            c.fillText("[Fine pencil script — inspect closely with 2.2x Brass Loupe]", 140, 366);
+          };
+          drawBase(n); drawBase(u); drawBase(l);
+
+          // Loupe high-detail reveal inside addendum box
+          l.save();
+          l.fillStyle = "#f7f0e0"; l.fillRect(126, 316, 546, 88);
+          l.fillStyle = "#8f2420"; l.font = "bold 11px Consolas, monospace";
+          l.fillText("23:38 TELEGRAPH · EAST STRAIT ICE-FLOE DETOUR:", 140, 340);
+          l.fillStyle = "#1c1813"; l.font = "bold 12px Georgia, serif";
+          l.fillText("ETA Pier 1 delayed from 23:50 to 00:03 JST.", 140, 364);
+          l.fillText("14 returning families still at sea at midnight.", 140, 386);
+          l.restore();
+        } else {
+          // Exhibit E: Joya no Kane Harbor Signal Card
+          const drawBase = (c) => {
+            drawPaperBase(c, 84, 40, 632, 440, "#efe4cd", "#8f7a56");
+            c.fillStyle = "#221b14"; c.font = "bold 19px Georgia, serif";
+            c.fillText("CAPE KIRI · JOYA NO KANE HARBOR CUSTOM", 126, 90);
+            c.fillStyle = "#6c5d48"; c.font = "12px Consolas, monospace";
+            c.fillText("CEDAR PLAQUE HUNG BESIDE THE BELFRY ROPE", 126, 114);
+
+            // Signal diagram bar
+            c.fillStyle = "#18202c"; c.fillRect(126, 146, 548, 86);
+            c.strokeStyle = "#d9a648"; c.lineWidth = 1.6; c.strokeRect(126, 146, 548, 86);
+            c.fillStyle = "#f2b84b";
+            c.fillRect(186, 178, 170, 22);
+            c.fillRect(424, 178, 170, 22);
+            c.fillStyle = "#18202c"; c.font = "bold 11px Consolas, monospace";
+            c.fillText("LONG BLAST I", 232, 193);
+            c.fillText("LONG BLAST II", 468, 193);
+
+            if (st.decodedFlag) {
+              c.fillStyle = "#1b5e4a"; c.font = "bold 13px Consolas, monospace";
+              c.fillText("DECODED · CAPE KIRI MIDNIGHT ARRIVAL CUSTOM:", 128, 274);
+              c.fillStyle = "#221b14"; c.font = "italic 15.5px Georgia, serif";
+              const lines = [
+                "\"Two long steam blasts from the New Year's Eve ferry signal",
+                "that every returning neighbor has stepped safely onto Pier 1.",
+                "",
+                "Only then is the 108th bronze chime rung — so nobody enters",
+                "the New Year alone out on the dark strait.\""
+              ];
+              lines.forEach((ln, i) => c.fillText(ln, 128, 304 + i * 24));
+            } else {
+              c.fillStyle = "#5c4d3b"; c.font = "italic 15px Georgia, serif";
+              c.fillText("Two long steam blasts form Cape Kiri's Midnight Ferry Signal.", 128, 286);
+              c.fillText("Click 'Play Two-Blast Signal & Decode Custom' below to sound", 128, 312);
+              c.fillText("the ferry whistle and log the Cape Kiri Belfry custom.", 128, 338);
+            }
+          };
+          drawBase(n); drawBase(u); drawBase(l);
+        }
+      }
+
       // ============================================================
       // CANVAS FIT, HOTSPOTS & RENDERING
       // ============================================================
@@ -1912,7 +2303,7 @@
               unlockClue("loupe_stamp", "Loupe Reveal (Ex. C): Clerk stamp confirms K. Mori keyed at 02:59!");
             }
           }
-        } else {
+        } else if (activeCaseId === "04") {
           // Case No. 04 Hotspots
           if (tool === "uv") {
             if (selectedId === "A" && Math.hypot(docX - 585, docY - 342) < 120) {
@@ -1928,6 +2319,24 @@
             }
             if (selectedId === "D" && Math.hypot(docX - 485, docY - 310) < 110) {
               unlockClue("loupe_chart", "Loupe Reveal (Ex. D): Wind-setdown -0.6m leaves only 1.8m over South Shoal!");
+            }
+          }
+        } else {
+          // Case No. 05 Hotspots
+          if (tool === "uv") {
+            if (selectedId === "A" && Math.hypot(docX - 430, docY - 245) < 165) {
+              unlockClue("uv_silk", "UV Reveal (Ex. A): Lantern-wax resin & 'HOLD 108TH · WAIT FOR TWO STEAM BLASTS'!");
+            }
+            if (selectedId === "C" && Math.hypot(docX - 610, docY - 304) < 115) {
+              unlockClue("uv_register", "UV Reveal (Ex. C): Matching lantern-wax smudge beside N. Watanabe!");
+            }
+          }
+          if (tool === "loupe") {
+            if (selectedId === "A" && Math.hypot(docX - 570, docY - 365) < 105) {
+              unlockClue("loupe_hem", "Loupe Reveal (Ex. A): Stitched linen tag 'N. WATANABE · CANAL LANTERN SHOP'!");
+            }
+            if (selectedId === "D" && docX > 120 && docX < 680 && docY > 305 && docY < 415) {
+              unlockClue("loupe_manifest", "Loupe Reveal (Ex. D): Ice-floe detour delayed Hatsuhinode-Maru to 00:03 JST!");
             }
           }
         }
@@ -2140,6 +2549,27 @@
             renderCanvas();
           });
           actions.appendChild(bChime);
+        } else if (activeCaseId === "05" && selectedId === "B") {
+          const bBelfry = document.createElement("button");
+          bBelfry.className = "btn primary";
+          bBelfry.textContent = "Play 23:59 Belfry & Ferry Tape";
+          bBelfry.addEventListener("click", () => {
+            playBelfryFerryTape();
+            unlockClue("audio_chime108", "Acoustic Trace (Ex. B): Two ferry blasts at 00:03, then the 108th chime at 00:04!");
+          });
+          actions.appendChild(bBelfry);
+        } else if (activeCaseId === "05" && selectedId === "E") {
+          const bFerry = document.createElement("button");
+          bFerry.className = "btn primary";
+          bFerry.textContent = st.decodedFlag ? "Decoded: Midnight Ferry Custom" : "Play Two-Blast Signal & Decode Custom";
+          bFerry.addEventListener("click", () => {
+            st.decodedFlag = true;
+            playFerrySignalBlasts();
+            unlockClue("ferry_custom", "Harbor Custom Logged (Ex. E): 108th chime waits until returning passengers are ashore!");
+            rebuildExhibitBuffers();
+            renderCanvas();
+          });
+          actions.appendChild(bFerry);
         }
 
         // Clue Ledger
