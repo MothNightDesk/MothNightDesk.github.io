@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cape Kiri Casebook — Case No. 03: The Unaddressed Parcel</title>
+  <title>Cape Kiri Casebook — Interactive 3:00 AM Detective Desk</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23141826'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
   <style>
     :root {
@@ -42,20 +42,20 @@
     /* Topbar */
     .topbar {
       height: 52px;
-      padding: 0 18px;
+      padding: 0 16px;
       background: linear-gradient(180deg, #161b26 0%, #10141d 100%);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       flex-shrink: 0;
     }
 
     .brand {
       display: flex;
-      align-items: baseline;
-      gap: 12px;
+      align-items: center;
+      gap: 10px;
       min-width: 0;
     }
 
@@ -70,27 +70,60 @@
 
     .brand h1 {
       font-family: var(--serif);
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 500;
       letter-spacing: 0.02em;
       color: #f6ecd7;
       white-space: nowrap;
     }
 
-    .brand .case-sub {
+    /* Case Folder Switcher */
+    .case-switcher {
+      display: inline-flex;
+      align-items: center;
+      background: #0d1118;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .case-tab {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-radius: 6px;
+      padding: 4px 10px;
       font-family: var(--mono);
       font-size: 11px;
-      color: var(--muted);
-      letter-spacing: 0.06em;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, color 0.15s;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
+    .case-tab:hover { color: var(--ink); background: rgba(255, 255, 255, 0.05); }
+    .case-tab.active {
+      background: rgba(242, 184, 75, 0.18);
+      color: #ffe3a3;
+      box-shadow: inset 0 0 0 1px rgba(242, 184, 75, 0.48);
+    }
+    .case-tab .solved-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--moss);
+      box-shadow: 0 0 6px var(--moss);
+      display: none;
+    }
+    .case-tab.solved .solved-dot { display: inline-block; }
 
     .toolbar {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
     }
 
     .btn {
@@ -98,14 +131,14 @@
       color: var(--ink);
       border: 1px solid var(--border);
       border-radius: 7px;
-      padding: 6px 11px;
+      padding: 6px 10px;
       font-size: 12px;
       font-family: var(--sans);
       cursor: pointer;
       transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       white-space: nowrap;
     }
     .btn:hover {
@@ -469,14 +502,21 @@
     <div class="brand">
       <a class="back-link" href="../index.html">&larr; Night Desk</a>
       <h1>Cape Kiri Casebook</h1>
-      <span class="case-sub">CASE NO. 03 &middot; THE UNADDRESSED PARCEL &middot; 03:14 JST</span>
+      <div class="case-switcher" id="case-switcher" role="tablist" aria-label="Select Case Folder">
+        <button class="case-tab active" data-case="03" id="tab-case-03">
+          <span class="solved-dot"></span>No. 03 &middot; Parcel
+        </button>
+        <button class="case-tab" data-case="04" id="tab-case-04">
+          <span class="solved-dot"></span>No. 04 &middot; Tide-Clock
+        </button>
+      </div>
     </div>
     <div class="toolbar">
       <button class="btn active-lamp" id="tool-lamp" title="Warm Banker's Lamp (Key 1)">1 &middot; Desk Lamp</button>
       <button class="btn" id="tool-uv" title="365nm UV Inspection Torch (Key 2)">2 &middot; 365nm UV Torch</button>
       <button class="btn" id="tool-loupe" title="2.2x Brass Magnifying Loupe (Key 3)">3 &middot; Brass Loupe</button>
       <button class="btn" id="btn-sound" title="Toggle WebAudio desk foley">Sound: On</button>
-      <button class="btn" id="btn-export" title="Export Case Dossier PNG">Export Dossier PNG</button>
+      <button class="btn" id="btn-export" title="Export Case Dossier PNG">Export PNG</button>
     </div>
   </header>
 
@@ -491,9 +531,7 @@
         <div class="progress-bar"><div class="progress-fill" id="clue-progress"></div></div>
       </div>
 
-      <div class="brief-box">
-        At <strong>03:14 JST</strong>, the Kiri Line midnight railcar arrived at Harbor Depot with an unmanifested cedar parcel tied in red linen twine. Inspect all five exhibits with your <strong>UV Torch</strong> and <strong>Brass Loupe</strong> to close the case.
-      </div>
+      <div class="brief-box" id="brief-box"></div>
 
       <div class="exhibit-list" id="exhibit-list"></div>
     </aside>
@@ -526,40 +564,22 @@
 
       <form class="deduction-form" id="deduction-form">
         <div class="field-group">
-          <label for="ans-sender">1. Who sent the unaddressed parcel?</label>
-          <select id="ans-sender">
-            <option value="">-- Select Correspondent --</option>
-            <option value="takahashi">H. Takahashi (Lighthouse Keeper)</option>
-            <option value="sato">M. Sato (Botanical Archivist)</option>
-            <option value="mori">K. Mori (East Jetty Signalman)</option>
-            <option value="endo">Capt. R. Endo (Mail Vessel Shio-Maru)</option>
-          </select>
+          <label for="ans-1" id="lbl-1"></label>
+          <select id="ans-1"></select>
         </div>
 
         <div class="field-group">
-          <label for="ans-station">2. Where was it placed on the train?</label>
-          <select id="ans-station">
-            <option value="">-- Select Kiri Line Stop --</option>
-            <option value="north">North Ridge Halt (02:35)</option>
-            <option value="pine">Pine Clearing Siding (02:48)</option>
-            <option value="trestle">East Cliff Trestle Halt (02:58)</option>
-            <option value="harbor">Harbor Depot Terminus (03:14)</option>
-          </select>
+          <label for="ans-2" id="lbl-2"></label>
+          <select id="ans-2"></select>
         </div>
 
         <div class="field-group">
-          <label for="ans-recipient">3. Intended recipient (02:59 Morse)?</label>
-          <select id="ans-recipient">
-            <option value="">-- Select Recipient --</option>
-            <option value="takahashi">H. Takahashi &middot; Kiri Light</option>
-            <option value="sato">M. Sato &middot; Studio Hill Press</option>
-            <option value="mori">K. Mori &middot; East Jetty</option>
-            <option value="endo">Capt. R. Endo &middot; Shio-Maru</option>
-          </select>
+          <label for="ans-3" id="lbl-3"></label>
+          <select id="ans-3"></select>
         </div>
 
         <button type="submit" class="btn primary" id="btn-submit" style="justify-content:center; padding: 9px 12px;">
-          Stamp &amp; Close Case No. 03
+          Stamp &amp; Close Case
         </button>
 
         <div class="closed-stamp" id="closed-stamp">CASE CLOSED &middot; CAPE KIRI ARCHIVE</div>
@@ -572,69 +592,247 @@
 
   <script>
     (() => {
-      const STORAGE_KEY = "moth_casebook_03_v1";
+      // ============================================================
+      // MULTI-CASE DEFINITIONS (CASE NO. 03 & CASE NO. 04)
+      // ============================================================
+      const CASES = {
+        "03": {
+          id: "03",
+          storageKey: "moth_casebook_03_v1",
+          title: "Case No. 03 — The Unaddressed Parcel",
+          timestamp: "03:14 JST",
+          exportFile: "cape-kiri-case-03-dossier.png",
+          submitLabel: "Stamp & Close Case No. 03",
+          briefHtml: `At <strong>03:14 JST</strong>, the Kiri Line midnight railcar arrived at Harbor Depot with an unmanifested cedar parcel tied in red linen twine. Inspect all five exhibits with your <strong>UV Torch</strong> and <strong>Brass Loupe</strong> to close the case.`,
+          epilogueHtml: `<strong>03:20 JST Epilogue:</strong> The harbor watch delivers M. Sato's red-twined parcel up the snowy cliff steps to Kiri Light. Keeper Takahashi opens the cedar paper to find a pressed winter camellia and a hand-ground spare Fresnel prism &mdash; just as the 03:20 fog lifts over Kiri Strait.`,
+          exhibits: [
+            {
+              id: "A", code: "EXHIBIT A", title: "The Unaddressed Parcel Tag",
+              sub: "Oiled cedar paper & red linen twine",
+              hint: "Sweep the 365nm UV Torch (2) across the lower-right corner of the tag.",
+              badges: [{ clue: "uv_tag", cls: "found-uv", text: "UV Clues" }]
+            },
+            {
+              id: "B", code: "EXHIBIT B", title: "Kiri Line 03:00 Timetable",
+              sub: "Conductor's torn midnight dispatch slip",
+              hint: "Inspect the 02:58 East Cliff Trestle margin closely with the 2.2x Brass Loupe (3).",
+              badges: [{ clue: "loupe_timetable", cls: "found-loupe", text: "Loupe Note" }]
+            },
+            {
+              id: "C", code: "EXHIBIT C", title: "East Jetty Morse Tape",
+              sub: "Embossed paper strip · 02:54–03:02 JST",
+              hint: "Decode the 02:59 Morse transmission below, or inspect the clerk's stamp with the Brass Loupe (3).",
+              badges: [
+                { clue: "morse_decoded", cls: "found-morse", text: "Morse Decoded" },
+                { clue: "loupe_stamp", cls: "found-loupe", text: "Stamp Read" }
+              ]
+            },
+            {
+              id: "D", code: "EXHIBIT D", title: "Cape Kiri Watch & Press Log",
+              sub: "Four stations awake at 03:00 JST",
+              hint: "Sweep the 365nm UV Torch (2) down the signatures to check for bioluminescent spore dust.",
+              badges: [{ clue: "uv_log", cls: "found-uv", text: "UV Match" }]
+            },
+            {
+              id: "E", code: "EXHIBIT E", title: "94.8 MHz Shortwave Transcript",
+              sub: "02:45 weather & coastal relay bulletin",
+              hint: "Listen to the 94.8 MHz relay clip to confirm what is wrapped inside the cedar parcel.",
+              badges: [{ clue: "radio_clip", cls: "found-morse", text: "Relay Logged" }]
+            }
+          ],
+          clues: [
+            { id: "uv_tag", kind: "uv", label: "Ex. A (UV): Glowing Polypodium kiri spores + invisible note 'MEET AT LOW WATER · 03:00'." },
+            { id: "loupe_timetable", kind: "loupe", label: "Ex. B (Loupe): Margin note at 02:58 East Cliff Trestle — 'Red twine snag on brass mail-chute latch'." },
+            { id: "morse_decoded", kind: "morse", label: "Ex. C (Morse): 02:59 transmission decodes to 'KIRI LIGHT'." },
+            { id: "loupe_stamp", kind: "loupe", label: "Ex. C (Loupe): Station stamp — 'Keyed 02:59 by K. Mori on seeing trestle semaphore drop'." },
+            { id: "uv_log", kind: "uv", label: "Ex. D (UV): Matching cyan Polypodium kiri thumbprint beside M. Sato's 02:15 entry." },
+            { id: "radio_clip", kind: "morse", label: "Ex. E (94.8 MHz): Parcel contains a pressed winter camellia & spare Fresnel prism for the headland watch." }
+          ],
+          questions: [
+            {
+              label: "1. Who sent the unaddressed parcel?",
+              answer: "sato",
+              wrongHint: "Check the sender again: sweep the 365nm UV Torch across Exhibit A and Exhibit D to match the glowing spore dust.",
+              options: [
+                ["", "-- Select Correspondent --"],
+                ["takahashi", "H. Takahashi (Lighthouse Keeper)"],
+                ["sato", "M. Sato (Botanical Archivist)"],
+                ["mori", "K. Mori (East Jetty Signalman)"],
+                ["endo", "Capt. R. Endo (Mail Vessel Shio-Maru)"]
+              ]
+            },
+            {
+              label: "2. Where was it placed on the train?",
+              answer: "trestle",
+              wrongHint: "Check where the parcel boarded: inspect Exhibit B's 02:58 margin note with the 2.2x Brass Loupe.",
+              options: [
+                ["", "-- Select Kiri Line Stop --"],
+                ["north", "North Ridge Halt (02:35)"],
+                ["pine", "Pine Clearing Siding (02:48)"],
+                ["trestle", "East Cliff Trestle Halt (02:58)"],
+                ["harbor", "Harbor Depot Terminus (03:14)"]
+              ]
+            },
+            {
+              label: "3. Intended recipient (02:59 Morse)?",
+              answer: "takahashi",
+              wrongHint: "Check the intended recipient: decode the 02:59 Morse strip on Exhibit C and check Exhibit E's Fresnel prism note.",
+              options: [
+                ["", "-- Select Recipient --"],
+                ["takahashi", "H. Takahashi · Kiri Light"],
+                ["sato", "M. Sato · Studio Hill Press"],
+                ["mori", "K. Mori · East Jetty"],
+                ["endo", "Capt. R. Endo · Shio-Maru"]
+              ]
+            }
+          ]
+        },
 
-      const EXHIBITS = [
-        {
-          id: "A",
-          code: "EXHIBIT A",
-          title: "The Unaddressed Parcel Tag",
-          sub: "Oiled cedar paper & red linen twine",
-          hint: "Try sweeping the 365nm UV Torch (2) across the lower-right corner of the tag."
-        },
-        {
-          id: "B",
-          code: "EXHIBIT B",
-          title: "Kiri Line 03:00 Timetable",
-          sub: "Conductor's torn midnight dispatch slip",
-          hint: "Inspect the 02:58 East Cliff Trestle margin closely with the 2.2x Brass Loupe (3)."
-        },
-        {
-          id: "C",
-          code: "EXHIBIT C",
-          title: "East Jetty Morse Tape",
-          sub: "Embossed paper strip · 02:54–03:02 JST",
-          hint: "Decode the 02:59 Morse transmission below, or inspect the clerk's stamp with the Brass Loupe (3)."
-        },
-        {
-          id: "D",
-          code: "EXHIBIT D",
-          title: "Cape Kiri Watch & Press Log",
-          sub: "Four stations awake at 03:00 JST",
-          hint: "Sweep the 365nm UV Torch (2) down the signatures to check for bioluminescent spore dust."
-        },
-        {
-          id: "E",
-          code: "EXHIBIT E",
-          title: "94.8 MHz Shortwave Transcript",
-          sub: "02:45 weather & coastal relay bulletin",
-          hint: "Listen to the 94.8 MHz relay clip to confirm what is wrapped inside the cedar parcel."
+        "04": {
+          id: "04",
+          storageKey: "moth_casebook_04_v1",
+          title: "Case No. 04 — The Stopped Tide-Clock",
+          timestamp: "02:47 JST",
+          exportFile: "cape-kiri-case-04-dossier.png",
+          submitLabel: "Stamp & Close Case No. 04",
+          briefHtml: `At <strong>02:47 JST</strong>, the brass South Pier Tide-Clock &mdash; which rings the harbor bell at high water &mdash; stopped dead with its cabinet door unlatched. Inspect all five exhibits with your <strong>UV Torch</strong>, <strong>Brass Loupe</strong>, and audio logs to uncover who stopped it and why.`,
+          epilogueHtml: `<strong>03:25 JST Epilogue:</strong> Captain Kuroda's coal barge <em>Kiri-Maru</em> drops anchor safely outside South Shoal, spared a grounding on the low winter reef. By first light, A. Fujita slips the folded ferry ticket back out of the escapement &mdash; and the South Pier Tide-Clock resumes its steady brass heartbeat over Cape Kiri.`,
+          exhibits: [
+            {
+              id: "A", code: "EXHIBIT A", title: "Stopped Escapement & Paper Wedge",
+              sub: "Brass verge wheel frozen at 02:47 JST",
+              hint: "Sweep the 365nm UV Torch (2) AND inspect the folded paper wedge closely with the Brass Loupe (3).",
+              badges: [
+                { clue: "uv_wedge", cls: "found-uv", text: "UV Cipher" },
+                { clue: "loupe_teeth", cls: "found-loupe", text: "Ticket #0419" }
+              ]
+            },
+            {
+              id: "B", code: "EXHIBIT B", title: "Tide-Gauge & Barograph Drum",
+              sub: "Smoked-paper tidal trace · 01:00–03:00",
+              hint: "Play the 02:47 Acoustic Clock & Foghorn Tape below to hear how the pendulum halted.",
+              badges: [{ clue: "audio_tick", cls: "found-morse", text: "Acoustic Log" }]
+            },
+            {
+              id: "C", code: "EXHIBIT C", title: "South Pier Watchman's Almanac",
+              sub: "Four harbor figures near Pier 2 · 30 Dec",
+              hint: "Sweep the 365nm UV Torch (2) down the almanac entries to match the glowing Noctiluca droplets.",
+              badges: [{ clue: "uv_almanac", cls: "found-uv", text: "UV Match" }]
+            },
+            {
+              id: "D", code: "EXHIBIT D", title: "South Shoal Hydrographic Chart",
+              sub: "Cape Kiri harbor mouth & reef soundings",
+              hint: "Inspect the tiny red-ink soundings over South Shoal with the 2.2x Brass Loupe (3).",
+              badges: [{ clue: "loupe_chart", cls: "found-loupe", text: "Shoal Depth" }]
+            },
+            {
+              id: "E", code: "EXHIBIT E", title: "Bell-Buoy & Chime Protocol Slip",
+              sub: "Tarred canvas tag tied to cabinet latch",
+              hint: "Play the 4-tone Brass Chime below to decode Harbor Rule 7.",
+              badges: [{ clue: "bell_rule", cls: "found-morse", text: "Rule 7 Decoded" }]
+            }
+          ],
+          clues: [
+            { id: "uv_wedge", kind: "uv", label: "Ex. A (UV): Glowing Noctiluca sea-plankton fingerprints + note '02:47 — HOLD THE BELL · SOUTH SHOAL'." },
+            { id: "loupe_teeth", kind: "loupe", label: "Ex. A (Loupe): Paper wedge folded from Pier-2 Ferry Ticket #0419 (stamped 02:40), protecting brass teeth." },
+            { id: "audio_tick", kind: "morse", label: "Ex. B (Audio): Pendulum stopped gently by hand at 02:47 — 13 minutes before the 03:00 high-water bell." },
+            { id: "uv_almanac", kind: "uv", label: "Ex. C (UV): Matching cyan Noctiluca droplets beside A. Fujita's 02:40 Ticket #0419 entry." },
+            { id: "loupe_chart", kind: "loupe", label: "Ex. D (Loupe): Winter wind-setdown lowers 03:00 tide by -0.6m — South Shoal has only 1.8m (Kiri-Maru draws 2.2m)." },
+            { id: "bell_rule", kind: "morse", label: "Ex. E (Chime): Harbor Rule 7 — if the 03:00 Tide-Bell does not ring, incoming barges MUST hold outside South Shoal." }
+          ],
+          questions: [
+            {
+              label: "1. Who stopped the South Pier Tide-Clock?",
+              answer: "fujita",
+              wrongHint: "Check the culprit: match the UV Noctiluca droplets and Ticket #0419 between Exhibit A and Exhibit C.",
+              options: [
+                ["", "-- Select Harbor Figure --"],
+                ["noda", "S. Noda (Harbor Clockmaker, Bell Alley)"],
+                ["fujita", "A. Fujita (Tide-Pool Naturalist, South Cove)"],
+                ["kuroda", "Capt. B. Kuroda (Coal Barge Kiri-Maru)"],
+                ["yoshida", "E. Yoshida (Pier Ticket Clerk, Booth 2)"]
+              ]
+            },
+            {
+              label: "2. How was the clock halted safely?",
+              answer: "wedge",
+              wrongHint: "Inspect the brass escapement teeth on Exhibit A with the Brass Loupe (3) and listen to Exhibit B.",
+              options: [
+                ["", "-- Select Method --"],
+                ["gear", "Removed the main brass crown gear with pliers"],
+                ["wedge", "Folded Ferry Ticket #0419 wedged gently in the escapement"],
+                ["weight", "Cut the lead pendulum cord with a rigging knife"],
+                ["salt", "Packed wet harbor sea-salt into the mainspring"]
+              ]
+            },
+            {
+              label: "3. Why silence the 03:00 Tide-Bell?",
+              answer: "shoal",
+              wrongHint: "Inspect South Shoal on Exhibit D with the Brass Loupe (3) and decode Harbor Rule 7 on Exhibit E.",
+              options: [
+                ["", "-- Select Motive --"],
+                ["sleep", "To keep the harbor bell from waking Bell Alley"],
+                ["smuggle", "To slip an unmanifested cargo past Pier 2"],
+                ["shoal", "To hold Kiri-Maru outside South Shoal during the -0.6m wind-setdown"],
+                ["repair", "To replace a cracked pendulum bob before dawn"]
+              ]
+            }
+          ]
         }
-      ];
+      };
 
-      const CLUES = [
-        { id: "uv_tag", kind: "uv", label: "Ex. A (UV): Glowing Polypodium kiri spores + invisible note 'MEET AT LOW WATER · 03:00'." },
-        { id: "loupe_timetable", kind: "loupe", label: "Ex. B (Loupe): Margin note at 02:58 East Cliff Trestle — 'Red twine snag on brass mail-chute latch'." },
-        { id: "morse_decoded", kind: "morse", label: "Ex. C (Morse): 02:59 transmission decodes to 'KIRI LIGHT'." },
-        { id: "loupe_stamp", kind: "loupe", label: "Ex. C (Loupe): Station stamp — 'Keyed 02:59 by K. Mori on seeing trestle semaphore drop'." },
-        { id: "uv_log", kind: "uv", label: "Ex. D (UV): Matching cyan Polypodium kiri thumbprint beside M. Sato's 02:15 entry." },
-        { id: "radio_clip", kind: "morse", label: "Ex. E (94.8 MHz): Parcel contains a pressed winter camellia & spare Fresnel prism for the headland watch." }
-      ];
-
-      // State
+      // ============================================================
+      // STATE MANAGEMENT (PER-CASE)
+      // ============================================================
+      let activeCaseId = "03";
       let selectedId = "A";
       let tool = "lamp"; // "lamp" | "uv" | "loupe"
       let soundOn = true;
-      let morseDecoded = false;
-      let caseSolved = false;
-      const discovered = new Set();
+
+      const caseStates = {};
+      Object.values(CASES).forEach(def => {
+        const st = {
+          discovered: new Set(),
+          decodedFlag: false, // morseDecoded (03) or bellRuleDecoded (04)
+          solved: false,
+          answers: ["", "", ""]
+        };
+        try {
+          const saved = JSON.parse(localStorage.getItem(def.storageKey) || "null");
+          if (saved) {
+            (saved.discovered || []).forEach(c => st.discovered.add(c));
+            st.decodedFlag = !!(saved.morseDecoded || saved.decodedFlag);
+            st.solved = !!(saved.caseSolved || saved.solved);
+            if (st.solved) {
+              st.answers = def.questions.map(q => q.answer);
+            }
+          }
+        } catch (_) {}
+        caseStates[def.id] = st;
+      });
+
+      function curDef() { return CASES[activeCaseId]; }
+      function curState() { return caseStates[activeCaseId]; }
+
+      function saveState() {
+        const def = curDef();
+        const st = curState();
+        try {
+          localStorage.setItem(def.storageKey, JSON.stringify({
+            discovered: Array.from(st.discovered),
+            morseDecoded: st.decodedFlag,
+            decodedFlag: st.decodedFlag,
+            caseSolved: st.solved,
+            solved: st.solved
+          }));
+        } catch (_) {}
+      }
 
       // Pointer in logical card space (800 x 520)
       let mouseCanvasX = 400;
       let mouseCanvasY = 260;
       let pointerInside = false;
 
-      // Offscreen buffers for crisp rendering & real 2.2x Loupe + UV mask compositing
       const DOC_W = 800;
       const DOC_H = 520;
       const normalBuf = document.createElement("canvas");
@@ -650,32 +848,9 @@
       const canvas = document.getElementById("desk-canvas");
       const ctx = canvas.getContext("2d");
 
-      // Load saved progress
-      try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-        if (saved) {
-          (saved.discovered || []).forEach(c => discovered.add(c));
-          morseDecoded = !!saved.morseDecoded;
-          caseSolved = !!saved.caseSolved;
-          if (caseSolved) {
-            document.getElementById("ans-sender").value = "sato";
-            document.getElementById("ans-station").value = "trestle";
-            document.getElementById("ans-recipient").value = "takahashi";
-          }
-        }
-      } catch (_) {}
-
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            discovered: Array.from(discovered),
-            morseDecoded,
-            caseSolved
-          }));
-        } catch (_) {}
-      }
-
-      // Procedural WebAudio Foley
+      // ============================================================
+      // PROCEDURAL WEBAUDIO FOLEY (STRICT USER-GESTURE HYGIENE)
+      // ============================================================
       let ac = null;
       function getAudio() {
         if (!soundOn) return null;
@@ -728,8 +903,7 @@
       function playClueChime() {
         const ctxA = getAudio();
         if (!ctxA) return;
-        const notes = [587.33, 880];
-        notes.forEach((n, i) => {
+        [587.33, 880].forEach((n, i) => {
           const t = ctxA.currentTime + i * 0.085;
           const osc = ctxA.createOscillator();
           const g = ctxA.createGain();
@@ -747,7 +921,6 @@
         const ctxA = getAudio();
         if (!ctxA) return;
         const t0 = ctxA.currentTime;
-        // Low thud
         const thud = ctxA.createOscillator();
         const tg = ctxA.createGain();
         thud.type = "sine";
@@ -758,7 +931,6 @@
         thud.connect(tg).connect(ctxA.destination);
         thud.start(t0);
         thud.stop(t0 + 0.18);
-        // Resolution chord
         [392, 493.88, 587.33, 783.99].forEach((freq, i) => {
           const osc = ctxA.createOscillator();
           const g = ctxA.createGain();
@@ -819,8 +991,6 @@
         g.gain.value = 0.14;
         src.connect(bp).connect(g).connect(ctxA.destination);
         src.start(t);
-
-        // Two-tone Cape Kiri 94.8 MHz relay chime
         [523.25, 659.25, 783.99].forEach((freq, i) => {
           const osc = ctxA.createOscillator();
           const og = ctxA.createGain();
@@ -834,25 +1004,105 @@
         });
       }
 
+      // Case 04 Audio: 02:47 Clock Ticks stopping gently + distant harbor foghorn
+      function playTideClockTape() {
+        const ctxA = getAudio();
+        if (!ctxA) return;
+        const t0 = ctxA.currentTime + 0.05;
+        // 4 steady brass ticks, then gentle paper-wedge stop
+        [0, 0.42, 0.84, 1.26].forEach((dt, idx) => {
+          const t = t0 + dt;
+          const osc = ctxA.createOscillator();
+          const g = ctxA.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(idx % 2 === 0 ? 1120 : 880, t);
+          osc.frequency.exponentialRampToValueAtTime(220, t + 0.045);
+          g.gain.setValueAtTime(0.09, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+          osc.connect(g).connect(ctxA.destination);
+          osc.start(t);
+          osc.stop(t + 0.06);
+        });
+        // Soft paper wedge brush at t0 + 1.55
+        const len = Math.floor(ctxA.sampleRate * 0.18);
+        const buf = ctxA.createBuffer(1, len, ctxA.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+        }
+        const src = ctxA.createBufferSource();
+        src.buffer = buf;
+        const bp = ctxA.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = 1400;
+        const ng = ctxA.createGain();
+        ng.gain.value = 0.07;
+        src.connect(bp).connect(ng).connect(ctxA.destination);
+        src.start(t0 + 1.52);
+
+        // Distant Cape Kiri Foghorn (low 110Hz + 165Hz)
+        [110, 165].forEach((f, i) => {
+          const osc = ctxA.createOscillator();
+          const g = ctxA.createGain();
+          const lp = ctxA.createBiquadFilter();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(f, t0 + 1.75);
+          lp.type = "lowpass";
+          lp.frequency.value = 340;
+          g.gain.setValueAtTime(0.0001, t0 + 1.75);
+          g.gain.linearRampToValueAtTime(i === 0 ? 0.055 : 0.025, t0 + 2.05);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.15);
+          osc.connect(lp).connect(g).connect(ctxA.destination);
+          osc.start(t0 + 1.75);
+          osc.stop(t0 + 3.2);
+        });
+      }
+
+      // Case 04 Audio: 4-tone Brass Harbor Bell Chime (D4, A4, F#4, D5)
+      function playBrassBellChime() {
+        const ctxA = getAudio();
+        if (!ctxA) return;
+        const t0 = ctxA.currentTime + 0.04;
+        const notes = [293.66, 440.0, 369.99, 587.33];
+        notes.forEach((freq, i) => {
+          const t = t0 + i * 0.28;
+          [1, 2.0, 2.98].forEach((mult, hi) => {
+            const osc = ctxA.createOscillator();
+            const g = ctxA.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq * mult, t);
+            const amp = hi === 0 ? 0.075 : hi === 1 ? 0.028 : 0.012;
+            g.gain.setValueAtTime(amp, t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + (hi === 0 ? 1.1 : 0.45));
+            osc.connect(g).connect(ctxA.destination);
+            osc.start(t);
+            osc.stop(t + 1.15);
+          });
+        });
+      }
+
       let toastTimer = null;
       function showToast(msg) {
         const el = document.getElementById("toast");
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2700);
       }
 
       function unlockClue(clueId, toastMsg) {
-        if (discovered.has(clueId)) return;
-        discovered.add(clueId);
+        const st = curState();
+        if (st.discovered.has(clueId)) return;
+        st.discovered.add(clueId);
         playClueChime();
         showToast(toastMsg || "New clue logged in the Case Ledger!");
         saveState();
         renderUI();
       }
 
-      // --- Procedural Document Rendering into Normal / UV / Loupe offscreen buffers ---
+      // ============================================================
+      // PROCEDURAL DOCUMENT RENDERING (CASE 03 & CASE 04)
+      // ============================================================
       function drawPaperBase(c, x, y, w, h, tint = "#efe4cb", border = "#a99674") {
         c.save();
         c.shadowColor = "rgba(0,0,0,0.45)";
@@ -862,7 +1112,6 @@
         c.fillRect(x, y, w, h);
         c.restore();
 
-        // Subtle paper grain
         c.save();
         c.strokeStyle = border;
         c.lineWidth = 2;
@@ -877,25 +1126,30 @@
         const n = normalBuf.getContext("2d");
         const u = uvBuf.getContext("2d");
         const l = loupeBuf.getContext("2d");
-
         [n, u, l].forEach(c => c.clearRect(0, 0, DOC_W, DOC_H));
 
+        if (activeCaseId === "03") {
+          renderCase03(n, u, l);
+        } else {
+          renderCase04(n, u, l);
+        }
+      }
+
+      // ---------------- CASE NO. 03 EXHIBITS ----------------
+      function renderCase03(n, u, l) {
+        const st = caseStates["03"];
         if (selectedId === "A") {
-          // EXHIBIT A: Oiled Cedar Parcel & Unaddressed Luggage Tag
           const drawBase = (c) => {
-            // Oiled cedar wrapping paper corner
             c.save();
             c.fillStyle = "#5c3b23";
             c.shadowColor = "rgba(0,0,0,0.5)";
             c.shadowBlur = 28;
             c.fillRect(70, 52, 660, 416);
             c.restore();
-
             c.strokeStyle = "#3a2212";
             c.lineWidth = 3;
             c.strokeRect(70, 52, 660, 416);
 
-            // Red linen twine cross-straps
             c.strokeStyle = "#a83333";
             c.lineWidth = 8;
             c.beginPath();
@@ -903,7 +1157,6 @@
             c.moveTo(310, 52); c.lineTo(310, 468);
             c.stroke();
 
-            // Twine highlights
             c.strokeStyle = "#d96666";
             c.lineWidth = 1.5;
             c.setLineDash([6, 5]);
@@ -913,7 +1166,6 @@
             c.stroke();
             c.setLineDash([]);
 
-            // Brass moth clasp knot
             c.fillStyle = "#d9a648";
             c.strokeStyle = "#6e4c14";
             c.lineWidth = 2.5;
@@ -926,7 +1178,6 @@
             c.textAlign = "center";
             c.fillText("M", 310, 264);
 
-            // Manila Luggage Tag angled slightly
             c.save();
             c.translate(525, 270);
             c.rotate(-0.04);
@@ -934,12 +1185,8 @@
             c.shadowBlur = 16;
             c.fillStyle = "#eadcc0";
             c.beginPath();
-            c.moveTo(-165, -96);
-            c.lineTo(135, -96);
-            c.lineTo(175, -56);
-            c.lineTo(175, 56);
-            c.lineTo(135, 96);
-            c.lineTo(-165, 96);
+            c.moveTo(-165, -96); c.lineTo(135, -96); c.lineTo(175, -56);
+            c.lineTo(175, 56); c.lineTo(135, 96); c.lineTo(-165, 96);
             c.closePath();
             c.fill();
             c.restore();
@@ -951,7 +1198,6 @@
             c.lineWidth = 2;
             c.strokeRect(-153, -84, 278, 168);
 
-            // Eyelet hole
             c.fillStyle = "#5c3b23";
             c.beginPath();
             c.arc(146, 0, 11, 0, Math.PI * 2);
@@ -960,7 +1206,6 @@
             c.lineWidth = 3;
             c.stroke();
 
-            // Tag text
             c.fillStyle = "#33271c";
             c.textAlign = "left";
             c.font = "bold 14px Consolas, monospace";
@@ -971,7 +1216,6 @@
             c.fillText("TO:   [ UNADDRESSED ]", -138, -6);
             c.fillText("FROM: [ NO SIGNATURE ]", -138, 16);
 
-            // Subtle sea-salt smudge
             c.fillStyle = "rgba(255,255,255,0.22)";
             c.beginPath();
             c.ellipse(54, 48, 42, 20, -0.15, 0, Math.PI * 2);
@@ -981,33 +1225,21 @@
             c.fillText("Faint scent of pressed camellia & sea-salt.", -138, 56);
             c.restore();
           };
+          drawBase(n); drawBase(l); drawBase(u);
 
-          drawBase(n);
-          drawBase(l);
-          drawBase(u);
-
-          // UV Layer on Exhibit A: glowing cyan Polypodium kiri spores & hidden ink
           u.save();
           u.fillStyle = "rgba(18, 14, 46, 0.42)";
           u.fillRect(0, 0, DOC_W, DOC_H);
           u.translate(525, 270);
           u.rotate(-0.04);
-          // Bioluminescent spore cluster
-          const spores = [
-            [30, 34, 4], [46, 44, 5.5], [64, 38, 3.5], [52, 58, 4.5],
-            [74, 52, 5], [88, 40, 3], [38, 56, 3], [68, 66, 4]
-          ];
-          spores.forEach(([sx, sy, sr]) => {
+          [[30,34,4],[46,44,5.5],[64,38,3.5],[52,58,4.5],[74,52,5],[88,40,3],[38,56,3],[68,66,4]].forEach(([sx, sy, sr]) => {
             const g = u.createRadialGradient(sx, sy, 0, sx, sy, sr * 3.5);
             g.addColorStop(0, "rgba(128, 255, 246, 0.98)");
             g.addColorStop(0.5, "rgba(86, 232, 238, 0.55)");
             g.addColorStop(1, "rgba(86, 232, 238, 0)");
             u.fillStyle = g;
-            u.beginPath();
-            u.arc(sx, sy, sr * 3.5, 0, Math.PI * 2);
-            u.fill();
+            u.beginPath(); u.arc(sx, sy, sr * 3.5, 0, Math.PI * 2); u.fill();
           });
-          // Invisible lemon-juice margin note
           u.fillStyle = "#8cfffa";
           u.shadowColor = "#59e8ff";
           u.shadowBlur = 10;
@@ -1018,9 +1250,7 @@
           u.fillText("MEET AT LOW WATER · 03:00", -138, 76);
           u.restore();
         }
-
         else if (selectedId === "B") {
-          // EXHIBIT B: Kiri Line 03:00 Dispatch Timetable
           const drawBase = (c, showMicro) => {
             drawPaperBase(c, 85, 36, 630, 448, "#efe6cf", "#8f7d60");
             c.fillStyle = "#2b2117";
@@ -1033,9 +1263,7 @@
 
             c.strokeStyle = "#8f7d60";
             c.lineWidth = 1.5;
-            c.beginPath();
-            c.moveTo(118, 120); c.lineTo(682, 120);
-            c.stroke();
+            c.beginPath(); c.moveTo(118, 120); c.lineTo(682, 120); c.stroke();
 
             const rows = [
               ["02:35", "North Ridge Halt", "Clear snow. Zero parcels boarded."],
@@ -1043,56 +1271,41 @@
               ["02:58", "East Cliff Trestle Halt", "Brief semaphore HOLD. Footsteps on boards; mail-chute clicked."],
               ["03:14", "Harbor Depot (Terminus)", "Unaddressed red-twined cedar parcel found in side mail-chute."]
             ];
-
             c.textAlign = "left";
             rows.forEach((r, idx) => {
               const y = 166 + idx * 72;
               c.fillStyle = idx === 2 ? "rgba(186, 122, 42, 0.12)" : "rgba(0,0,0,0.03)";
               c.fillRect(118, y - 24, 564, 56);
-
               c.fillStyle = "#8c3b2b";
               c.font = "bold 15px Consolas, monospace";
               c.fillText(r[0], 130, y);
-
               c.fillStyle = "#241b13";
               c.font = "bold 15px Georgia, serif";
               c.fillText(r[1], 195, y);
-
               c.fillStyle = "#524231";
               c.font = "12.5px Georgia, serif";
               c.fillText(r[2], 195, y + 20);
             });
 
-            // Tiny conductor's pencil margin note on Row 3 (East Cliff Trestle)
             if (showMicro) {
-              c.save();
               c.fillStyle = "#7a2323";
               c.font = "italic bold 12px Georgia, serif";
               c.fillText("↗ PENCIL NOTE: Red twine snag on brass mail-chute latch — 02:59!", 195, 344);
-              c.restore();
             } else {
               c.fillStyle = "rgba(105, 82, 62, 0.35)";
               c.font = "italic 8px Georgia, serif";
               c.fillText("...tiny faint pencil scribble in margin (use Brass Loupe)...", 195, 344);
             }
-
             c.fillStyle = "#735f48";
             c.font = "11px Consolas, monospace";
             c.textAlign = "right";
             c.fillText("SIGNED: CONDUCTOR T. HAYASHI", 676, 456);
           };
-
-          drawBase(n, false);
-          drawBase(u, false);
-          drawBase(l, true);
+          drawBase(n, false); drawBase(u, false); drawBase(l, true);
         }
-
         else if (selectedId === "C") {
-          // EXHIBIT C: East Jetty Morse Ticker Tape
           const drawBase = (c, showMicro) => {
-            // Mahogany telegraph desk mat
             drawPaperBase(c, 74, 48, 652, 424, "#e7dec9", "#8c7a5e");
-
             c.fillStyle = "#2b2117";
             c.textAlign = "center";
             c.font = "bold 19px Georgia, serif";
@@ -1101,70 +1314,48 @@
             c.fillStyle = "#6e5a42";
             c.fillText("SHUTTER LAMP LOG  ·  02:54 – 03:02 JST  ·  29 DEC", 400, 112);
 
-            // Paper Ticker Strip #1 (02:54)
             c.fillStyle = "#f9f3e3";
             c.strokeStyle = "#b3a181";
             c.lineWidth = 1.5;
-            c.fillRect(104, 138, 592, 54);
-            c.strokeRect(104, 138, 592, 54);
-            c.fillStyle = "#6b573e";
-            c.textAlign = "left";
-            c.font = "bold 12px Consolas, monospace";
+            c.fillRect(104, 138, 592, 54); c.strokeRect(104, 138, 592, 54);
+            c.fillStyle = "#6b573e"; c.textAlign = "left"; c.font = "bold 12px Consolas, monospace";
             c.fillText("02:54", 118, 170);
-            c.fillStyle = "#2b2016";
-            c.font = "bold 20px Consolas, monospace";
+            c.fillStyle = "#2b2016"; c.font = "bold 20px Consolas, monospace";
             c.fillText("..-.   ---   --.", 185, 171);
-            c.fillStyle = "#7a664b";
-            c.font = "12px Consolas, monospace";
+            c.fillStyle = "#7a664b"; c.font = "12px Consolas, monospace";
             c.fillText("=  F O G", 480, 170);
 
-            // Paper Ticker Strip #2 (02:59 — THE KEY CLUE)
             c.fillStyle = "#fff8e6";
             c.strokeStyle = "#b88435";
             c.lineWidth = 2;
-            c.fillRect(104, 212, 592, 74);
-            c.strokeRect(104, 212, 592, 74);
-            c.fillStyle = "#9e3628";
-            c.font = "bold 12px Consolas, monospace";
+            c.fillRect(104, 212, 592, 74); c.strokeRect(104, 212, 592, 74);
+            c.fillStyle = "#9e3628"; c.font = "bold 12px Consolas, monospace";
             c.fillText("02:59", 118, 246);
-            c.fillStyle = "#1f1710";
-            c.font = "bold 18px Consolas, monospace";
+            c.fillStyle = "#1f1710"; c.font = "bold 18px Consolas, monospace";
             c.fillText("-.-  ..  .-.  ..   /   .-..  ..  --.  ....  -", 180, 246);
 
-            if (morseDecoded) {
-              c.fillStyle = "#1d6b52";
-              c.font = "bold 14px Consolas, monospace";
+            if (st.decodedFlag) {
+              c.fillStyle = "#1d6b52"; c.font = "bold 14px Consolas, monospace";
               c.fillText("DECODED:  K  I  R  I   /   L  I  G  H  T", 180, 274);
             } else {
-              c.fillStyle = "#8a7558";
-              c.font = "italic 12px Georgia, serif";
+              c.fillStyle = "#8a7558"; c.font = "italic 12px Georgia, serif";
               c.fillText("Use the Brass Morse Plaque below or click 'Decode Morse Strip'.", 180, 274);
             }
 
-            // Mini Brass Morse Reference Plaque
-            c.fillStyle = "#241d15";
-            c.strokeStyle = "#c99842";
-            c.lineWidth = 2;
-            c.fillRect(104, 306, 592, 78);
-            c.strokeRect(104, 306, 592, 78);
-            c.fillStyle = "#f2c66d";
-            c.font = "bold 11px Consolas, monospace";
+            c.fillStyle = "#241d15"; c.strokeStyle = "#c99842"; c.lineWidth = 2;
+            c.fillRect(104, 306, 592, 78); c.strokeRect(104, 306, 592, 78);
+            c.fillStyle = "#f2c66d"; c.font = "bold 11px Consolas, monospace";
             c.fillText("BRASS MORSE KEY REFERENCE", 120, 326);
-            c.fillStyle = "#efe3c8";
-            c.font = "12px Consolas, monospace";
+            c.fillStyle = "#efe3c8"; c.font = "12px Consolas, monospace";
             c.fillText("G --.    H ....   I ..     K -.-    L .-..   R .-.    T -", 120, 350);
             c.fillStyle = "#a8987c";
             c.fillText("F ..-.   O ---    E .      N -.     S ...    A .-     M --", 120, 370);
 
-            // Station Clerk's tiny rubber stamp (Loupe Hotspot)
             c.save();
-            c.translate(545, 424);
-            c.rotate(-0.04);
-            c.strokeStyle = "#314b78";
-            c.lineWidth = 1.5;
+            c.translate(545, 424); c.rotate(-0.04);
+            c.strokeStyle = "#314b78"; c.lineWidth = 1.5;
             c.strokeRect(-130, -24, 260, 48);
-            c.fillStyle = "#2b426b";
-            c.textAlign = "center";
+            c.fillStyle = "#2b426b"; c.textAlign = "center";
             if (showMicro) {
               c.font = "bold 11px Consolas, monospace";
               c.fillText("CLERK STAMP · BLUE-BLACK INK", 0, -7);
@@ -1179,67 +1370,33 @@
             }
             c.restore();
           };
-
-          drawBase(n, false);
-          drawBase(u, false);
-          drawBase(l, true);
+          drawBase(n, false); drawBase(u, false); drawBase(l, true);
         }
-
         else if (selectedId === "D") {
-          // EXHIBIT D: Cape Kiri Watch & Botanical Press Log
           const drawBase = (c) => {
             drawPaperBase(c, 78, 34, 644, 452, "#f0e7d1", "#8d7b5f");
-            c.fillStyle = "#2b2117";
-            c.textAlign = "center";
-            c.font = "bold 19px Georgia, serif";
+            c.fillStyle = "#2b2117"; c.textAlign = "center"; c.font = "bold 19px Georgia, serif";
             c.fillText("CAPE KIRI NIGHT WATCH · STATION LOGBOOK", 400, 78);
-            c.font = "11.5px Consolas, monospace";
-            c.fillStyle = "#6b573e";
+            c.font = "11.5px Consolas, monospace"; c.fillStyle = "#6b573e";
             c.fillText("CORRESPONDENTS AWAKE  ·  02:00 – 03:30 JST  ·  29 DEC", 400, 99);
 
             const people = [
-              {
-                name: "H. Takahashi — Lighthouse Keeper (Kiri Light)",
-                line1: "On tower watch 02:00–05:00. Cannot leave Fresnel lamp.",
-                line2: "Green ink. Awaiting spare brass lens prism from mainland."
-              },
-              {
-                name: "M. Sato — Botanical Archivist (Studio Hill)",
-                line1: "02:15: Pressed Polypodium kiri fern & winter camellia.",
-                line2: "Uses red linen twine. Walked toward East Cliff Trestle at 02:55."
-              },
-              {
-                name: "K. Mori — Relief Signalman (East Jetty)",
-                line1: "On shutter lamp watch 02:30–03:30. Blue-black ink.",
-                line2: "Signaled headland at 02:59 after seeing trestle semaphore."
-              },
-              {
-                name: "Capt. R. Endo — Mail Vessel Shio-Maru",
-                line1: "Anchored 1 nautical mile offshore in Kiri Strait.",
-                line2: "Waiting for 03:00 low-tide fog to lift before pier approach."
-              }
+              ["H. Takahashi — Lighthouse Keeper (Kiri Light)", "On tower watch 02:00–05:00. Cannot leave Fresnel lamp.", "Green ink. Awaiting spare brass lens prism from mainland."],
+              ["M. Sato — Botanical Archivist (Studio Hill)", "02:15: Pressed Polypodium kiri fern & winter camellia.", "Uses red linen twine. Walked toward East Cliff Trestle at 02:55."],
+              ["K. Mori — Relief Signalman (East Jetty)", "On shutter lamp watch 02:30–03:30. Blue-black ink.", "Signaled headland at 02:59 after seeing trestle semaphore."],
+              ["Capt. R. Endo — Mail Vessel Shio-Maru", "Anchored 1 nautical mile offshore in Kiri Strait.", "Waiting for 03:00 low-tide fog to lift before pier approach."]
             ];
-
             c.textAlign = "left";
             people.forEach((p, idx) => {
               const y = 144 + idx * 82;
-              c.fillStyle = "rgba(90, 72, 48, 0.06)";
-              c.fillRect(110, y - 22, 580, 68);
-              c.fillStyle = "#231a12";
-              c.font = "bold 14px Georgia, serif";
-              c.fillText(p.name, 124, y);
-              c.fillStyle = "#4d3e2e";
-              c.font = "12px Georgia, serif";
-              c.fillText(p.line1, 124, y + 19);
-              c.fillText(p.line2, 124, y + 36);
+              c.fillStyle = "rgba(90, 72, 48, 0.06)"; c.fillRect(110, y - 22, 580, 68);
+              c.fillStyle = "#231a12"; c.font = "bold 14px Georgia, serif"; c.fillText(p[0], 124, y);
+              c.fillStyle = "#4d3e2e"; c.font = "12px Georgia, serif";
+              c.fillText(p[1], 124, y + 19); c.fillText(p[2], 124, y + 36);
             });
           };
+          drawBase(n); drawBase(l); drawBase(u);
 
-          drawBase(n);
-          drawBase(l);
-          drawBase(u);
-
-          // UV Layer on Exhibit D: Glowing cyan thumbprint beside M. Sato's entry!
           u.save();
           u.fillStyle = "rgba(18, 14, 46, 0.42)";
           u.fillRect(0, 0, DOC_W, DOC_H);
@@ -1248,51 +1405,31 @@
           rad.addColorStop(0, "rgba(128, 255, 246, 0.95)");
           rad.addColorStop(0.55, "rgba(86, 232, 238, 0.45)");
           rad.addColorStop(1, "rgba(86, 232, 238, 0)");
-          u.fillStyle = rad;
-          u.beginPath();
-          u.arc(gx, gy, 34, 0, Math.PI * 2);
-          u.fill();
-          // Fingerprint whorls
-          u.strokeStyle = "rgba(210, 255, 252, 0.85)";
-          u.lineWidth = 1.4;
+          u.fillStyle = rad; u.beginPath(); u.arc(gx, gy, 34, 0, Math.PI * 2); u.fill();
+          u.strokeStyle = "rgba(210, 255, 252, 0.85)"; u.lineWidth = 1.4;
           for (let r = 5; r <= 17; r += 4) {
-            u.beginPath();
-            u.ellipse(gx, gy, r * 0.78, r * 1.15, 0.2, 0, Math.PI * 2);
-            u.stroke();
+            u.beginPath(); u.ellipse(gx, gy, r * 0.78, r * 1.15, 0.2, 0, Math.PI * 2); u.stroke();
           }
-          u.fillStyle = "#94fff8";
-          u.font = "bold 11px Consolas, monospace";
-          u.textAlign = "right";
+          u.fillStyle = "#94fff8"; u.font = "bold 11px Consolas, monospace"; u.textAlign = "right";
           u.fillText("UV MATCH: POLYPODIUM SPORE THUMBPRINT", 680, 275);
           u.restore();
         }
-
         else if (selectedId === "E") {
-          // EXHIBIT E: 94.8 MHz Shortwave Transcript
           const drawBase = (c) => {
             drawPaperBase(c, 92, 54, 616, 412, "#e8e3d5", "#6e7a78");
-            c.fillStyle = "#1b282b";
-            c.textAlign = "center";
-            c.font = "bold 19px Consolas, monospace";
+            c.fillStyle = "#1b282b"; c.textAlign = "center"; c.font = "bold 19px Consolas, monospace";
             c.fillText("NIGHTBAND MK-III · 94.8 MHz TRANSCRIPT", 400, 98);
-            c.font = "12px Consolas, monospace";
-            c.fillStyle = "#4d6166";
+            c.font = "12px Consolas, monospace"; c.fillStyle = "#4d6166";
             c.fillText("RECORDED 02:45 JST  ·  CAPE KIRI RELAY STATION", 400, 120);
 
-            // Oscilloscope wave motif
-            c.strokeStyle = "#2e7d6e";
-            c.lineWidth = 2;
-            c.beginPath();
+            c.strokeStyle = "#2e7d6e"; c.lineWidth = 2; c.beginPath();
             for (let x = 134; x <= 666; x += 4) {
               const y = 152 + Math.sin(x * 0.08) * Math.sin((x - 134) / 532 * Math.PI) * 14;
               if (x === 134) c.moveTo(x, y); else c.lineTo(x, y);
             }
             c.stroke();
 
-            // Transcript body
-            c.fillStyle = "#22201c";
-            c.textAlign = "left";
-            c.font = "italic 16px Georgia, serif";
+            c.fillStyle = "#22201c"; c.textAlign = "left"; c.font = "italic 16px Georgia, serif";
             const lines = [
               "\"94.8 MHz Cape Kiri Relay — winter watch bulletin.",
               "Low water at 03:00 sharp; sea-fog holding off the east jetty.",
@@ -1304,22 +1441,447 @@
               "Inside is a pressed winter camellia and a hand-ground spare",
               "Fresnel prism for the headland lighthouse watch.\""
             ];
-            lines.forEach((ln, i) => {
-              c.fillText(ln, 138, 204 + i * 26);
-            });
-
-            c.fillStyle = "#5c6b6e";
-            c.font = "11px Consolas, monospace";
+            lines.forEach((ln, i) => c.fillText(ln, 138, 204 + i * 26));
+            c.fillStyle = "#5c6b6e"; c.font = "11px Consolas, monospace";
             c.fillText("SIGNAL STRENGTH: S9 +10dB  ·  CARRIER: CLEAN", 138, 438);
           };
-
-          drawBase(n);
-          drawBase(u);
-          drawBase(l);
+          drawBase(n); drawBase(u); drawBase(l);
         }
       }
 
-      // Compute fitted document rect inside canvas
+      // ---------------- CASE NO. 04 EXHIBITS ----------------
+      function renderCase04(n, u, l) {
+        const st = caseStates["04"];
+
+        if (selectedId === "A") {
+          // EXHIBIT A: Stopped Brass Tide-Clock Escapement & Folded Paper Wedge
+          const drawBase = (c, showMicro) => {
+            // Dark mahogany clock cabinet interior
+            c.save();
+            c.fillStyle = "#2c1d14";
+            c.shadowColor = "rgba(0,0,0,0.55)";
+            c.shadowBlur = 28;
+            c.fillRect(66, 40, 668, 440);
+            c.restore();
+            c.strokeStyle = "#8a6834";
+            c.lineWidth = 3;
+            c.strokeRect(72, 46, 656, 428);
+
+            // Left: Brass Tide-Clock Dial frozen at 02:47
+            const cx = 250, cy = 260, r = 136;
+            const rimGrad = c.createRadialGradient(cx - 30, cy - 30, 12, cx, cy, r + 14);
+            rimGrad.addColorStop(0, "#f5d482");
+            rimGrad.addColorStop(0.7, "#b88732");
+            rimGrad.addColorStop(1, "#5c3f14");
+            c.fillStyle = rimGrad;
+            c.beginPath(); c.arc(cx, cy, r + 14, 0, Math.PI * 2); c.fill();
+
+            c.fillStyle = "#f2e7cf";
+            c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
+            c.strokeStyle = "#5c4a32"; c.lineWidth = 2;
+            c.beginPath(); c.arc(cx, cy, r - 8, 0, Math.PI * 2); c.stroke();
+
+            // Hour ticks & numerals
+            c.fillStyle = "#2b2116";
+            c.textAlign = "center";
+            c.font = "bold 14px Georgia, serif";
+            for (let i = 1; i <= 12; i++) {
+              const ang = (i / 12) * Math.PI * 2 - Math.PI / 2;
+              const tx = cx + Math.cos(ang) * (r - 24);
+              const ty = cy + Math.sin(ang) * (r - 24) + 5;
+              c.fillText(String(i), tx, ty);
+            }
+            c.font = "bold 10px Consolas, monospace";
+            c.fillStyle = "#6e5538";
+            c.fillText("SOUTH PIER TIDE-CLOCK", cx, cy - 38);
+            c.fillText("FROZEN: 02:47 JST", cx, cy + 56);
+            c.fillStyle = "#1f5a5e";
+            c.fillText("TIDAL DIAL: HIGH +0.8m", cx, cy + 74);
+
+            // Hands at 02:47
+            const hAng = ((2 + 47 / 60) / 12) * Math.PI * 2 - Math.PI / 2;
+            const mAng = (47 / 60) * Math.PI * 2 - Math.PI / 2;
+            c.strokeStyle = "#1e1610"; c.lineCap = "round";
+            c.lineWidth = 6;
+            c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(hAng) * 66, cy + Math.sin(hAng) * 66); c.stroke();
+            c.lineWidth = 3.5;
+            c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(mAng) * 100, cy + Math.sin(mAng) * 100); c.stroke();
+            c.fillStyle = "#c48d30";
+            c.beginPath(); c.arc(cx, cy, 8, 0, Math.PI * 2); c.fill();
+
+            // Right: Brass Escapement Gear & Folded Cedar Paper Wedge
+            const gx = 560, gy = 232, gr = 92;
+            c.save();
+            c.translate(gx, gy);
+            c.fillStyle = "#c9963e";
+            c.strokeStyle = "#5c3f14";
+            c.lineWidth = 2;
+            // Gear teeth
+            const teeth = 18;
+            c.beginPath();
+            for (let i = 0; i < teeth * 2; i++) {
+              const a = (i / (teeth * 2)) * Math.PI * 2;
+              const rr = i % 2 === 0 ? gr + 12 : gr - 4;
+              const x = Math.cos(a) * rr, y = Math.sin(a) * rr;
+              if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+            }
+            c.closePath();
+            c.fill(); c.stroke();
+
+            // Inner brass spokes
+            c.fillStyle = "#2c1d14";
+            for (let i = 0; i < 5; i++) {
+              const a0 = (i / 5) * Math.PI * 2 + 0.14;
+              const a1 = ((i + 1) / 5) * Math.PI * 2 - 0.14;
+              c.beginPath();
+              c.arc(0, 0, gr - 18, a0, a1);
+              c.arc(0, 0, 24, a1, a0, true);
+              c.closePath();
+              c.fill();
+            }
+            c.fillStyle = "#e8be66";
+            c.beginPath(); c.arc(0, 0, 12, 0, Math.PI * 2); c.fill();
+            c.restore();
+
+            // Folded Paper Wedge slipped gently into the bottom-right tooth
+            c.save();
+            c.translate(585, 342);
+            c.rotate(-0.14);
+            c.shadowColor = "rgba(0,0,0,0.45)";
+            c.shadowBlur = 14;
+            c.fillStyle = "#ece0c5";
+            c.fillRect(-108, -42, 216, 84);
+            c.restore();
+
+            c.save();
+            c.translate(585, 342);
+            c.rotate(-0.14);
+            c.strokeStyle = "#947e5b"; c.lineWidth = 1.5;
+            c.strokeRect(-102, -36, 204, 72);
+            c.fillStyle = "#3b2e20"; c.textAlign = "left";
+            c.font = "bold 11px Consolas, monospace";
+            c.fillText("FOLDED PAPER WEDGE", -92, -16);
+            c.fillStyle = "#6e5a42"; c.font = "italic 11px Georgia, serif";
+            c.fillText("Damp with seawater; zero tooth damage.", -92, 4);
+            if (showMicro) {
+              c.fillStyle = "#8a2222";
+              c.font = "bold 11px Consolas, monospace";
+              c.fillText("HALLMARK: PIER-2 FERRY TICKET", -92, 22);
+              c.fillText("SERIAL #0419 · STAMPED 02:40 JST", -92, 34);
+            } else {
+              c.fillStyle = "rgba(110, 90, 66, 0.45)";
+              c.font = "8px Consolas, monospace";
+              c.fillText("(tiny stamped ticket edge — inspect with Loupe)", -92, 26);
+            }
+            c.restore();
+
+            // Label strip
+            c.fillStyle = "#d9c59e";
+            c.font = "11px Consolas, monospace";
+            c.textAlign = "center";
+            c.fillText("EXHIBIT A · OPEN CABINET INTERIOR · RECOVERED 02:55 JST", 400, 456);
+          };
+
+          drawBase(n, false);
+          drawBase(l, true);
+          drawBase(u, false);
+
+          // UV Layer on Exhibit A: glowing cyan Noctiluca fingerprints & cipher on wedge
+          u.save();
+          u.fillStyle = "rgba(16, 12, 44, 0.45)";
+          u.fillRect(0, 0, DOC_W, DOC_H);
+          u.translate(585, 342);
+          u.rotate(-0.14);
+          [[55,-14,5],[68,-2,4],[46,4,3.5],[74,14,5.5],[60,20,4],[34,-18,3]].forEach(([sx,sy,sr]) => {
+            const g = u.createRadialGradient(sx, sy, 0, sx, sy, sr * 3.4);
+            g.addColorStop(0, "rgba(115, 255, 248, 0.98)");
+            g.addColorStop(0.55, "rgba(68, 220, 242, 0.5)");
+            g.addColorStop(1, "rgba(68, 220, 242, 0)");
+            u.fillStyle = g;
+            u.beginPath(); u.arc(sx, sy, sr * 3.4, 0, Math.PI * 2); u.fill();
+          });
+          u.fillStyle = "#94fff8";
+          u.shadowColor = "#59e8ff";
+          u.shadowBlur = 10;
+          u.textAlign = "left";
+          u.font = "bold 11.5px Consolas, monospace";
+          u.fillText("UV: NOCTILUCA PLANKTON TRACE", -92, -16);
+          u.font = "bold 12.5px Georgia, serif";
+          u.fillText("02:47 — HOLD THE BELL", -92, 6);
+          u.fillText("SOUTH SHOAL!", -92, 24);
+          u.restore();
+        }
+
+        else if (selectedId === "B") {
+          // EXHIBIT B: Smoked-Paper Tide-Gauge & Barograph Drum
+          const drawBase = (c) => {
+            drawPaperBase(c, 74, 42, 652, 436, "#ece4d2", "#7a6f5d");
+            c.fillStyle = "#221b14"; c.textAlign = "center";
+            c.font = "bold 19px Georgia, serif";
+            c.fillText("CAPE KIRI HARBOR · TIDE-GAUGE DRUM STRIP", 400, 84);
+            c.font = "11.5px Consolas, monospace"; c.fillStyle = "#625644";
+            c.fillText("SMOKED-PAPER STYLUS TRACE  ·  30 DEC  ·  01:00 – 03:15 JST", 400, 105);
+
+            // Graph grid
+            const gx = 122, gy = 132, gw = 556, gh = 224;
+            c.fillStyle = "#192026";
+            c.fillRect(gx, gy, gw, gh);
+            c.strokeStyle = "rgba(235, 214, 174, 0.16)";
+            c.lineWidth = 1;
+            for (let i = 0; i <= 8; i++) {
+              const x = gx + (gw / 8) * i;
+              c.beginPath(); c.moveTo(x, gy); c.lineTo(x, gy + gh); c.stroke();
+            }
+            for (let j = 0; j <= 4; j++) {
+              const y = gy + (gh / 4) * j;
+              c.beginPath(); c.moveTo(gx, y); c.lineTo(gx + gw, y); c.stroke();
+            }
+
+            // Predicted King-Tide dashed curve (amber)
+            c.strokeStyle = "rgba(242, 184, 75, 0.65)";
+            c.lineWidth = 2;
+            c.setLineDash([6, 5]);
+            c.beginPath();
+            for (let x = 0; x <= gw; x += 6) {
+              const t = x / gw;
+              const y = gy + 160 - Math.sin(t * Math.PI * 0.85) * 112;
+              if (x === 0) c.moveTo(gx + x, y); else c.lineTo(gx + x, y);
+            }
+            c.stroke();
+            c.setLineDash([]);
+
+            // Actual Wind-Setdown Tide (bright cyan stylus scratch — 0.6m lower!)
+            c.strokeStyle = "#79f2e6";
+            c.lineWidth = 2.6;
+            c.beginPath();
+            for (let x = 0; x <= gw; x += 6) {
+              const t = x / gw;
+              const drop = t > 0.35 ? (t - 0.35) * 78 : 0;
+              const y = gy + 164 - Math.sin(t * Math.PI * 0.85) * 98 + drop;
+              if (x === 0) c.moveTo(gx + x, y); else c.lineTo(gx + x, y);
+            }
+            c.stroke();
+
+            // Red vertical marker at 02:47 JST
+            const stopX = gx + gw * 0.78;
+            c.strokeStyle = "#e05252";
+            c.lineWidth = 2;
+            c.beginPath(); c.moveTo(stopX, gy); c.lineTo(stopX, gy + gh); c.stroke();
+            c.fillStyle = "#ff8585";
+            c.font = "bold 11px Consolas, monospace";
+            c.textAlign = "right";
+            c.fillText("02:47 CLOCK HALTED →", stopX - 6, gy + 20);
+
+            // Legend labels
+            c.textAlign = "left";
+            c.fillStyle = "#f2b84b";
+            c.fillText("--- Predicted High Water (+0.8m)", gx + 12, gy + 20);
+            c.fillStyle = "#79f2e6";
+            c.fillText("─── Actual Tide (-0.6m Offshore Gale Setdown)", gx + 12, gy + 38);
+
+            // Time axis labels
+            c.fillStyle = "#5c4d3b";
+            c.font = "11px Consolas, monospace";
+            ["01:00", "01:30", "02:00", "02:30", "03:00"].forEach((lbl, idx) => {
+              c.fillText(lbl, gx + (gw / 4) * idx - 14, gy + gh + 18);
+            });
+
+            // Acoustic recorder note
+            c.fillStyle = "#2b2117";
+            c.font = "italic 13.5px Georgia, serif";
+            c.fillText("Harbor Watch Audio Note: The pier microphone recorded the Tide-Clock's steady", 122, 412);
+            c.fillText("brass ticking until 02:47:12 — listen to the acoustic tape below to verify the halt.", 122, 434);
+          };
+          drawBase(n); drawBase(u); drawBase(l);
+        }
+
+        else if (selectedId === "C") {
+          // EXHIBIT C: South Pier Watchman's Almanac (30 Dec)
+          const drawBase = (c) => {
+            drawPaperBase(c, 78, 34, 644, 452, "#f0e7d1", "#8d7b5f");
+            c.fillStyle = "#2b2117"; c.textAlign = "center"; c.font = "bold 19px Georgia, serif";
+            c.fillText("SOUTH PIER WATCHMAN'S ALMANAC · 30 DEC", 400, 78);
+            c.font = "11.5px Consolas, monospace"; c.fillStyle = "#6b573e";
+            c.fillText("PERSONS LOGGED NEAR PIER 2  ·  02:15 – 02:55 JST", 400, 99);
+
+            const people = [
+              ["S. Noda — Harbor Clockmaker (Bell Alley)", "Oiled the South Pier Tide-Clock at 22:00 with walnut oil.", "Locked workshop at 22:45; lantern out by 23:10."],
+              ["A. Fujita — Tide-Pool Naturalist (South Cove)", "Collected glowing Noctiluca sea-plankton vials at 02:30.", "Bought Pier-2 Ferry Ticket #0419 at 02:40; spotted near clock house."],
+              ["Capt. B. Kuroda — Coal Barge Kiri-Maru (2.2m draft)", "Holding 1/2 mile off South Shoal waiting for the 03:00 Tide-Bell.", "Radioed Pier 2 at 02:50 asking why the tide looked low."],
+              ["E. Yoshida — Pier Ticket Clerk (Booth 2)", "Issued Ticket #0419 at 02:40 to a passenger with a cedar lantern.", "Closed Booth 2 shutter at 02:42 and walked home to East Hill."]
+            ];
+            c.textAlign = "left";
+            people.forEach((p, idx) => {
+              const y = 144 + idx * 82;
+              c.fillStyle = "rgba(90, 72, 48, 0.06)"; c.fillRect(110, y - 22, 580, 68);
+              c.fillStyle = "#231a12"; c.font = "bold 14px Georgia, serif"; c.fillText(p[0], 124, y);
+              c.fillStyle = "#4d3e2e"; c.font = "12px Georgia, serif";
+              c.fillText(p[1], 124, y + 19); c.fillText(p[2], 124, y + 36);
+            });
+          };
+          drawBase(n); drawBase(l); drawBase(u);
+
+          // UV Layer on Exhibit C: Glowing cyan Noctiluca droplets beside A. Fujita!
+          u.save();
+          u.fillStyle = "rgba(18, 14, 46, 0.42)";
+          u.fillRect(0, 0, DOC_W, DOC_H);
+          [[612, 224, 5], [634, 238, 6], [648, 222, 4], [622, 250, 4.5], [656, 242, 3.5]].forEach(([gx, gy, gr]) => {
+            const rad = u.createRadialGradient(gx, gy, 1, gx, gy, gr * 3.6);
+            rad.addColorStop(0, "rgba(128, 255, 246, 0.96)");
+            rad.addColorStop(0.55, "rgba(86, 232, 238, 0.45)");
+            rad.addColorStop(1, "rgba(86, 232, 238, 0)");
+            u.fillStyle = rad; u.beginPath(); u.arc(gx, gy, gr * 3.6, 0, Math.PI * 2); u.fill();
+          });
+          u.fillStyle = "#94fff8"; u.font = "bold 11px Consolas, monospace"; u.textAlign = "right";
+          u.fillText("UV MATCH: NOCTILUCA DROPLETS (TICKET #0419)", 682, 275);
+          u.restore();
+        }
+
+        else if (selectedId === "D") {
+          // EXHIBIT D: South Shoal Hydrographic Chart
+          const drawBase = (c, showMicro) => {
+            drawPaperBase(c, 70, 38, 660, 444, "#e6dec8", "#746b57");
+            c.fillStyle = "#1c282e"; c.textAlign = "center";
+            c.font = "bold 18px Georgia, serif";
+            c.fillText("HYDROGRAPHIC CHART · CAPE KIRI SOUTH SHOAL", 400, 78);
+            c.font = "11px Consolas, monospace"; c.fillStyle = "#4d5e66";
+            c.fillText("SOUNDINGS IN METERS AT MEAN LOW WATER  ·  SCALE 1:4,000", 400, 98);
+
+            // Sea Chart Frame
+            c.fillStyle = "#192d36";
+            c.fillRect(104, 114, 592, 332);
+            c.strokeStyle = "#8a7a5c"; c.lineWidth = 2;
+            c.strokeRect(104, 114, 592, 332);
+
+            // Coastline (left/top landmass)
+            c.fillStyle = "#343b2e";
+            c.beginPath();
+            c.moveTo(104, 114); c.lineTo(310, 114); c.lineTo(270, 178);
+            c.lineTo(214, 240); c.lineTo(188, 340); c.lineTo(104, 370);
+            c.closePath();
+            c.fill();
+            c.strokeStyle = "#9e8e6c"; c.lineWidth = 2; c.stroke();
+
+            // South Pier & Tide-Clock House
+            c.strokeStyle = "#d9a648"; c.lineWidth = 6;
+            c.beginPath(); c.moveTo(218, 224); c.lineTo(336, 224); c.stroke();
+            c.fillStyle = "#f2b84b";
+            c.fillRect(326, 214, 16, 20);
+            c.fillStyle = "#efe3c8"; c.font = "bold 10px Consolas, monospace"; c.textAlign = "left";
+            c.fillText("SOUTH PIER", 224, 212);
+            c.fillText("TIDE-CLOCK", 348, 228);
+
+            // South Shoal Reef Contour (center-right)
+            c.strokeStyle = "rgba(235, 130, 100, 0.72)";
+            c.lineWidth = 2;
+            c.setLineDash([5, 4]);
+            c.beginPath();
+            c.ellipse(485, 298, 92, 54, -0.18, 0, Math.PI * 2);
+            c.stroke();
+            c.setLineDash([]);
+            c.fillStyle = "rgba(201, 70, 70, 0.16)";
+            c.fill();
+
+            c.fillStyle = "#f5b8a4"; c.textAlign = "center";
+            c.font = "bold 12px Consolas, monospace";
+            c.fillText("SOUTH SHOAL REEF", 485, 286);
+
+            // Kiri-Maru offshore position
+            c.fillStyle = "#79f2e6";
+            c.beginPath(); c.arc(624, 378, 6, 0, Math.PI * 2); c.fill();
+            c.font = "10.5px Consolas, monospace";
+            c.fillText("KIRI-MARU (2.2m draft)", 598, 400);
+            c.fillText("HOLDING OFFSHORE", 598, 414);
+
+            // Depth soundings & Harbormaster's Loupe Micro-Addendum
+            if (showMicro) {
+              c.fillStyle = "#ffd98a";
+              c.font = "bold 11.5px Consolas, monospace";
+              c.fillText("HARBORMASTER ADDENDUM (30 DEC):", 485, 306);
+              c.fillStyle = "#ff9191";
+              c.font = "bold 11.5px Consolas, monospace";
+              c.fillText("WIND-SETDOWN -0.6m AT 03:00!", 485, 323);
+              c.fillText("CLEARANCE: 1.8m (KIRI-MARU = 2.2m)", 485, 339);
+            } else {
+              c.fillStyle = "rgba(255, 210, 185, 0.45)";
+              c.font = "italic 8.5px Georgia, serif";
+              c.fillText("(tiny red depth addendum — inspect with Brass Loupe)", 485, 314);
+            }
+
+            // Compass rose
+            c.strokeStyle = "rgba(239, 230, 212, 0.4)"; c.lineWidth = 1.2;
+            c.beginPath(); c.arc(632, 168, 22, 0, Math.PI * 2); c.stroke();
+            c.fillStyle = "#efe6d4"; c.font = "bold 11px Georgia, serif";
+            c.fillText("N", 632, 141);
+          };
+          drawBase(n, false); drawBase(u, false); drawBase(l, true);
+        }
+
+        else if (selectedId === "E") {
+          // EXHIBIT E: Soaked Canvas Bell-Protocol Slip
+          const drawBase = (c) => {
+            drawPaperBase(c, 88, 52, 624, 416, "#e6dfc9", "#7b705a");
+            c.fillStyle = "#221b14"; c.textAlign = "center";
+            c.font = "bold 19px Georgia, serif";
+            c.fillText("CAPE KIRI HARBOR · BELL-BUOY PROTOCOL SLIP", 400, 96);
+            c.font = "11.5px Consolas, monospace"; c.fillStyle = "#665842";
+            c.fillText("TARRED CANVAS TAG  ·  TIED TO TIDE-CLOCK CABINET LATCH", 400, 118);
+
+            // 4-Tone Brass Chime Staff
+            c.fillStyle = "#1d242b";
+            c.strokeStyle = "#c99842";
+            c.lineWidth = 2;
+            c.fillRect(128, 144, 544, 92);
+            c.strokeRect(128, 144, 544, 92);
+
+            c.strokeStyle = "rgba(242, 184, 75, 0.35)";
+            c.lineWidth = 1;
+            for (let s = 0; s < 5; s++) {
+              const sy = 166 + s * 11;
+              c.beginPath(); c.moveTo(152, sy); c.lineTo(648, sy); c.stroke();
+            }
+            // 4 brass chime notes (D4, A4, F#4, D5)
+            const chimeNotes = [[240, 208, "D4"], [340, 182, "A4"], [440, 194, "F#4"], [540, 166, "D5"]];
+            chimeNotes.forEach(([nx, ny, lbl]) => {
+              c.fillStyle = "#f2b84b";
+              c.beginPath(); c.arc(nx, ny, 7, 0, Math.PI * 2); c.fill();
+              c.fillStyle = "#ffe8b0"; c.font = "bold 11px Consolas, monospace";
+              c.fillText(lbl, nx, 228);
+            });
+
+            c.textAlign = "left";
+            if (st.decodedFlag) {
+              c.fillStyle = "#1b5e4a";
+              c.font = "bold 13px Consolas, monospace";
+              c.fillText("DECODED · CAPE KIRI HARBOR RULE 7:", 134, 276);
+              c.fillStyle = "#221b14";
+              c.font = "italic 15.5px Georgia, serif";
+              const lines = [
+                "\"When the South Pier Tide-Clock rings the 03:00 high-water bell,",
+                "deep-draft vessels may cross South Shoal into Harbor Pier.",
+                "",
+                "If the 03:00 Tide-Bell DOES NOT RING, all incoming coal barges",
+                "MUST hold anchor outside South Shoal until daylight sounding.\""
+              ];
+              lines.forEach((ln, i) => c.fillText(ln, 134, 306 + i * 24));
+            } else {
+              c.fillStyle = "#5c4d3b";
+              c.font = "italic 15px Georgia, serif";
+              c.fillText("The four-tone brass chime sequence above indexes the Cape Kiri", 134, 286);
+              c.fillText("Harbor Bell Protocol. Click 'Play Brass Chime & Decode Rule'", 134, 312);
+              c.fillText("below to sound the sequence and decode Harbor Rule 7.", 134, 338);
+            }
+
+            c.fillStyle = "#6e604b"; c.font = "11px Consolas, monospace";
+            c.fillText("HARBORMASTER SEAL · SOUTH PIER WATCH", 134, 438);
+          };
+          drawBase(n); drawBase(u); drawBase(l);
+        }
+      }
+
+      // ============================================================
+      // CANVAS FIT, HOTSPOTS & RENDERING
+      // ============================================================
       function getDocRect() {
         const cw = canvas.clientWidth;
         const ch = canvas.clientHeight;
@@ -1333,20 +1895,40 @@
       }
 
       function checkHotspots(docX, docY) {
-        if (tool === "uv") {
-          if (selectedId === "A" && Math.hypot(docX - 560, docY - 315) < 110) {
-            unlockClue("uv_tag", "UV Reveal (Ex. A): Polypodium kiri spores & 'MEET AT LOW WATER · 03:00'!");
+        if (activeCaseId === "03") {
+          if (tool === "uv") {
+            if (selectedId === "A" && Math.hypot(docX - 560, docY - 315) < 110) {
+              unlockClue("uv_tag", "UV Reveal (Ex. A): Polypodium kiri spores & 'MEET AT LOW WATER · 03:00'!");
+            }
+            if (selectedId === "D" && Math.hypot(docX - 626, docY - 236) < 88) {
+              unlockClue("uv_log", "UV Reveal (Ex. D): Matching cyan spore thumbprint beside M. Sato!");
+            }
           }
-          if (selectedId === "D" && Math.hypot(docX - 626, docY - 236) < 88) {
-            unlockClue("uv_log", "UV Reveal (Ex. D): Matching cyan spore thumbprint beside M. Sato!");
+          if (tool === "loupe") {
+            if (selectedId === "B" && docX > 180 && docX < 620 && docY > 305 && docY < 370) {
+              unlockClue("loupe_timetable", "Loupe Reveal (Ex. B): Red twine snag on brass mail-chute at 02:59!");
+            }
+            if (selectedId === "C" && Math.hypot(docX - 545, docY - 424) < 110) {
+              unlockClue("loupe_stamp", "Loupe Reveal (Ex. C): Clerk stamp confirms K. Mori keyed at 02:59!");
+            }
           }
-        }
-        if (tool === "loupe") {
-          if (selectedId === "B" && docX > 180 && docX < 620 && docY > 305 && docY < 370) {
-            unlockClue("loupe_timetable", "Loupe Reveal (Ex. B): Red twine snag on brass mail-chute at 02:59!");
+        } else {
+          // Case No. 04 Hotspots
+          if (tool === "uv") {
+            if (selectedId === "A" && Math.hypot(docX - 585, docY - 342) < 120) {
+              unlockClue("uv_wedge", "UV Reveal (Ex. A): Noctiluca fingerprints & '02:47 — HOLD THE BELL · SOUTH SHOAL'!");
+            }
+            if (selectedId === "C" && Math.hypot(docX - 630, docY - 236) < 92) {
+              unlockClue("uv_almanac", "UV Reveal (Ex. C): Matching cyan Noctiluca droplets beside A. Fujita!");
+            }
           }
-          if (selectedId === "C" && Math.hypot(docX - 545, docY - 424) < 110) {
-            unlockClue("loupe_stamp", "Loupe Reveal (Ex. C): Clerk stamp confirms K. Mori keyed at 02:59!");
+          if (tool === "loupe") {
+            if (selectedId === "A" && Math.hypot(docX - 585, docY - 342) < 120) {
+              unlockClue("loupe_teeth", "Loupe Reveal (Ex. A): Wedge folded from Pier-2 Ferry Ticket #0419 (02:40)!");
+            }
+            if (selectedId === "D" && Math.hypot(docX - 485, docY - 310) < 110) {
+              unlockClue("loupe_chart", "Loupe Reveal (Ex. D): Wind-setdown -0.6m leaves only 1.8m over South Shoal!");
+            }
           }
         }
       }
@@ -1363,12 +1945,9 @@
         ctx.clearRect(0, 0, cw, ch);
 
         const rect = getDocRect();
-
-        // Draw normal document
         ctx.drawImage(normalBuf, rect.x, rect.y, rect.w, rect.h);
 
         if (tool === "lamp") {
-          // Warm 3:00 AM banker's lamp vignette
           const lx = pointerInside ? mouseCanvasX : cw * 0.45;
           const ly = pointerInside ? mouseCanvasY : ch * 0.4;
           const g = ctx.createRadialGradient(lx, ly, 40, lx, ly, Math.max(cw, ch) * 0.72);
@@ -1379,7 +1958,6 @@
           ctx.fillRect(0, 0, cw, ch);
         }
         else if (tool === "uv") {
-          // Dim room under 365nm UV mode
           ctx.fillStyle = "rgba(8, 7, 26, 0.62)";
           ctx.fillRect(0, 0, cw, ch);
 
@@ -1388,9 +1966,7 @@
           const r = 108;
 
           ctx.save();
-          ctx.beginPath();
-          ctx.arc(ux, uy, r, 0, Math.PI * 2);
-          ctx.clip();
+          ctx.beginPath(); ctx.arc(ux, uy, r, 0, Math.PI * 2); ctx.clip();
           ctx.drawImage(uvBuf, rect.x, rect.y, rect.w, rect.h);
           const beam = ctx.createRadialGradient(ux, uy, 10, ux, uy, r);
           beam.addColorStop(0, "rgba(138, 122, 255, 0.16)");
@@ -1400,12 +1976,9 @@
           ctx.fillRect(ux - r, uy - r, r * 2, r * 2);
           ctx.restore();
 
-          // Soft UV rim ring
           ctx.strokeStyle = "rgba(154, 140, 255, 0.55)";
           ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(ux, uy, r, 0, Math.PI * 2);
-          ctx.stroke();
+          ctx.beginPath(); ctx.arc(ux, uy, r, 0, Math.PI * 2); ctx.stroke();
         }
         else if (tool === "loupe") {
           const lx = pointerInside ? mouseCanvasX : cw * 0.52;
@@ -1416,33 +1989,20 @@
           const docX = (lx - rect.x) / rect.scale;
           const docY = (ly - rect.y) / rect.scale;
 
-          // Loupe shadow
           ctx.save();
           ctx.shadowColor = "rgba(0,0,0,0.65)";
           ctx.shadowBlur = 22;
           ctx.shadowOffsetY = 8;
           ctx.fillStyle = "#111";
-          ctx.beginPath();
-          ctx.arc(lx, ly, r + 6, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(lx, ly, r + 6, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
 
-          // Magnified optical inset from loupeBuf
           ctx.save();
-          ctx.beginPath();
-          ctx.arc(lx, ly, r, 0, Math.PI * 2);
-          ctx.clip();
+          ctx.beginPath(); ctx.arc(lx, ly, r, 0, Math.PI * 2); ctx.clip();
           ctx.fillStyle = "#101a16";
           ctx.fillRect(lx - r, ly - r, r * 2, r * 2);
           const drawScale = rect.scale * zoom;
-          ctx.drawImage(
-            loupeBuf,
-            lx - docX * drawScale,
-            ly - docY * drawScale,
-            DOC_W * drawScale,
-            DOC_H * drawScale
-          );
-          // Glass lens glare
+          ctx.drawImage(loupeBuf, lx - docX * drawScale, ly - docY * drawScale, DOC_W * drawScale, DOC_H * drawScale);
           const glare = ctx.createRadialGradient(lx - r * 0.35, ly - r * 0.35, 4, lx, ly, r);
           glare.addColorStop(0, "rgba(255, 250, 232, 0.22)");
           glare.addColorStop(0.5, "rgba(255, 255, 255, 0.02)");
@@ -1451,40 +2011,62 @@
           ctx.fillRect(lx - r, ly - r, r * 2, r * 2);
           ctx.restore();
 
-          // Heavy brass loupe rim
-          ctx.strokeStyle = "#d9a648";
-          ctx.lineWidth = 7;
-          ctx.beginPath();
-          ctx.arc(lx, ly, r + 3, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.strokeStyle = "#5c3d11";
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.arc(lx, ly, r + 6.5, 0, Math.PI * 2);
-          ctx.stroke();
+          ctx.strokeStyle = "#d9a648"; ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.arc(lx, ly, r + 3, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = "#5c3d11"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(lx, ly, r + 6.5, 0, Math.PI * 2); ctx.stroke();
         }
       }
 
-      // Render left tray, right clue ledger, and stage action buttons
+      // ============================================================
+      // UI SYNCHRONIZATION
+      // ============================================================
+      function rebuildDeductionForm() {
+        const def = curDef();
+        const st = curState();
+        def.questions.forEach((q, idx) => {
+          const i = idx + 1;
+          document.getElementById(`lbl-${i}`).textContent = q.label;
+          const sel = document.getElementById(`ans-${i}`);
+          sel.innerHTML = "";
+          q.options.forEach(([val, text]) => {
+            const opt = document.createElement("option");
+            opt.value = val;
+            opt.textContent = text;
+            sel.appendChild(opt);
+          });
+          sel.value = st.answers[idx] || "";
+        });
+        document.getElementById("btn-submit").textContent = def.submitLabel;
+      }
+
       function renderUI() {
+        const def = curDef();
+        const st = curState();
+
+        // Update case switcher tabs
+        document.querySelectorAll(".case-tab").forEach(btn => {
+          const cid = btn.dataset.case;
+          btn.classList.toggle("active", cid === activeCaseId);
+          btn.classList.toggle("solved", caseStates[cid].solved);
+        });
+
+        document.getElementById("brief-box").innerHTML = def.briefHtml;
+
         // Progress
-        const count = discovered.size;
-        document.getElementById("clue-count-label").textContent = `${count} / ${CLUES.length} CLUES`;
-        document.getElementById("clue-progress").style.width = `${(count / CLUES.length) * 100}%`;
+        const count = st.discovered.size;
+        document.getElementById("clue-count-label").textContent = `${count} / ${def.clues.length} CLUES`;
+        document.getElementById("clue-progress").style.width = `${(count / def.clues.length) * 100}%`;
 
         // Exhibit tray
         const list = document.getElementById("exhibit-list");
         list.innerHTML = "";
-        EXHIBITS.forEach(ex => {
+        def.exhibits.forEach(ex => {
           const btn = document.createElement("button");
           btn.className = "exhibit-tab" + (ex.id === selectedId ? " selected" : "");
-          const badges = [];
-          if (ex.id === "A" && discovered.has("uv_tag")) badges.push(`<span class="mini-badge found-uv">UV Clues</span>`);
-          if (ex.id === "B" && discovered.has("loupe_timetable")) badges.push(`<span class="mini-badge found-loupe">Loupe Note</span>`);
-          if (ex.id === "C" && discovered.has("morse_decoded")) badges.push(`<span class="mini-badge found-morse">Morse Decoded</span>`);
-          if (ex.id === "C" && discovered.has("loupe_stamp")) badges.push(`<span class="mini-badge found-loupe">Stamp Read</span>`);
-          if (ex.id === "D" && discovered.has("uv_log")) badges.push(`<span class="mini-badge found-uv">UV Match</span>`);
-          if (ex.id === "E" && discovered.has("radio_clip")) badges.push(`<span class="mini-badge found-morse">Relay Logged</span>`);
+          const badges = ex.badges
+            .filter(b => st.discovered.has(b.clue))
+            .map(b => `<span class="mini-badge ${b.cls}">${b.text}</span>`);
 
           btn.innerHTML = `
             <div class="exhibit-tab-head"><span>${ex.code}</span></div>
@@ -1503,12 +2085,12 @@
         });
 
         // Stage hint & exhibit-specific actions
-        const cur = EXHIBITS.find(e => e.id === selectedId);
+        const cur = def.exhibits.find(e => e.id === selectedId);
         document.getElementById("stage-hint").innerHTML = `<strong>${cur.code}:</strong> ${cur.hint}`;
 
         const actions = document.getElementById("stage-actions");
         actions.innerHTML = "";
-        if (selectedId === "C") {
+        if (activeCaseId === "03" && selectedId === "C") {
           const bPlay = document.createElement("button");
           bPlay.className = "btn";
           bPlay.textContent = "Play 02:59 Morse CW";
@@ -1518,9 +2100,9 @@
           });
           const bDecode = document.createElement("button");
           bDecode.className = "btn primary";
-          bDecode.textContent = morseDecoded ? "Decoded: KIRI LIGHT" : "Decode Morse Strip";
+          bDecode.textContent = st.decodedFlag ? "Decoded: KIRI LIGHT" : "Decode Morse Strip";
           bDecode.addEventListener("click", () => {
-            morseDecoded = true;
+            st.decodedFlag = true;
             playMorseKiriLight();
             unlockClue("morse_decoded", "Morse Decoded (Ex. C): 02:59 tape reads 'KIRI LIGHT'!");
             rebuildExhibitBuffers();
@@ -1528,7 +2110,7 @@
           });
           actions.appendChild(bPlay);
           actions.appendChild(bDecode);
-        } else if (selectedId === "E") {
+        } else if (activeCaseId === "03" && selectedId === "E") {
           const bRadio = document.createElement("button");
           bRadio.className = "btn primary";
           bRadio.textContent = "Play 94.8 MHz Relay Clip";
@@ -1537,13 +2119,34 @@
             unlockClue("radio_clip", "94.8 MHz Relay Logged: Spare Fresnel prism & winter camellia!");
           });
           actions.appendChild(bRadio);
+        } else if (activeCaseId === "04" && selectedId === "B") {
+          const bTape = document.createElement("button");
+          bTape.className = "btn primary";
+          bTape.textContent = "Play 02:47 Clock & Foghorn Tape";
+          bTape.addEventListener("click", () => {
+            playTideClockTape();
+            unlockClue("audio_tick", "Acoustic Log (Ex. B): Pendulum halted gently by hand at 02:47!");
+          });
+          actions.appendChild(bTape);
+        } else if (activeCaseId === "04" && selectedId === "E") {
+          const bChime = document.createElement("button");
+          bChime.className = "btn primary";
+          bChime.textContent = st.decodedFlag ? "Decoded: Harbor Rule 7" : "Play Brass Chime & Decode Rule";
+          bChime.addEventListener("click", () => {
+            st.decodedFlag = true;
+            playBrassBellChime();
+            unlockClue("bell_rule", "Harbor Rule 7 Decoded (Ex. E): Silent 03:00 bell holds barges outside South Shoal!");
+            rebuildExhibitBuffers();
+            renderCanvas();
+          });
+          actions.appendChild(bChime);
         }
 
         // Clue Ledger
         const box = document.getElementById("clues-box");
         box.innerHTML = "";
-        CLUES.forEach(c => {
-          const ok = discovered.has(c.id);
+        def.clues.forEach(c => {
+          const ok = st.discovered.has(c.id);
           const div = document.createElement("div");
           div.className = "clue-item" + (ok ? " unlocked" : "") + (c.kind === "uv" ? " uv-clue" : "");
           div.innerHTML = `<span class="clue-dot"></span><span>${ok ? c.label : "Unexamined lead — inspect exhibits with Lamp, UV, or Loupe."}</span>`;
@@ -1556,13 +2159,41 @@
         document.getElementById("tool-loupe").className = "btn" + (tool === "loupe" ? " active-loupe" : "");
 
         // Case Closed state
-        if (caseSolved) {
+        const stamp = document.getElementById("closed-stamp");
+        const fb = document.getElementById("feedback-note");
+        if (st.solved) {
           document.getElementById("status-tag").textContent = "CASE CLOSED";
-          document.getElementById("closed-stamp").classList.add("visible");
-          const fb = document.getElementById("feedback-note");
+          stamp.classList.add("visible");
           fb.className = "feedback-note solved";
-          fb.innerHTML = "<strong>03:20 JST Epilogue:</strong> The harbor watch delivers M. Sato's red-twined parcel up the snowy cliff steps to Kiri Light. Keeper Takahashi opens the cedar paper to find a pressed winter camellia and a hand-ground spare Fresnel prism — just as the 03:20 fog lifts over Kiri Strait.";
+          fb.innerHTML = def.epilogueHtml;
+        } else {
+          document.getElementById("status-tag").textContent = "OPEN CASE";
+          stamp.classList.remove("visible");
+          if (fb.classList.contains("solved")) {
+            fb.className = "feedback-note";
+            fb.textContent = "";
+          }
         }
+      }
+
+      function switchCase(nextCaseId) {
+        if (nextCaseId === activeCaseId) return;
+        // Save current select values in memory
+        curState().answers = [
+          document.getElementById("ans-1").value,
+          document.getElementById("ans-2").value,
+          document.getElementById("ans-3").value
+        ];
+        activeCaseId = nextCaseId;
+        selectedId = "A";
+        const fb = document.getElementById("feedback-note");
+        fb.className = "feedback-note";
+        fb.textContent = "";
+        playPaperRustle();
+        rebuildDeductionForm();
+        rebuildExhibitBuffers();
+        renderUI();
+        renderCanvas();
       }
 
       function setTool(next) {
@@ -1572,7 +2203,13 @@
         renderCanvas();
       }
 
-      // Events
+      // ============================================================
+      // EVENTS
+      // ============================================================
+      document.querySelectorAll(".case-tab").forEach(btn => {
+        btn.addEventListener("click", () => switchCase(btn.dataset.case));
+      });
+
       document.getElementById("tool-lamp").addEventListener("click", () => setTool("lamp"));
       document.getElementById("tool-uv").addEventListener("click", () => setTool("uv"));
       document.getElementById("tool-loupe").addEventListener("click", () => setTool("loupe"));
@@ -1610,76 +2247,69 @@
       // Deduction Submission
       document.getElementById("deduction-form").addEventListener("submit", (e) => {
         e.preventDefault();
-        const sender = document.getElementById("ans-sender").value;
-        const station = document.getElementById("ans-station").value;
-        const recipient = document.getElementById("ans-recipient").value;
+        const def = curDef();
+        const st = curState();
+        const vals = [
+          document.getElementById("ans-1").value,
+          document.getElementById("ans-2").value,
+          document.getElementById("ans-3").value
+        ];
+        st.answers = vals;
         const fb = document.getElementById("feedback-note");
 
-        if (!sender || !station || !recipient) {
+        if (vals.some(v => !v)) {
           fb.className = "feedback-note warn";
           fb.textContent = "Complete all three lines of the Inspector's Deduction before stamping the case.";
           playClick(260, 0.08);
           return;
         }
 
-        if (sender !== "sato") {
-          fb.className = "feedback-note warn";
-          fb.textContent = "Check the sender again: sweep the 365nm UV Torch across Exhibit A and Exhibit D to match the glowing spore dust.";
-          playClick(240, 0.09);
-          return;
-        }
-        if (station !== "trestle") {
-          fb.className = "feedback-note warn";
-          fb.textContent = "Check where the parcel boarded: inspect Exhibit B's 02:58 margin note with the 2.2x Brass Loupe.";
-          playClick(240, 0.09);
-          return;
-        }
-        if (recipient !== "takahashi") {
-          fb.className = "feedback-note warn";
-          fb.textContent = "Check the intended recipient: decode the 02:59 Morse strip on Exhibit C and check Exhibit E's Fresnel prism note.";
-          playClick(240, 0.09);
-          return;
+        for (let i = 0; i < 3; i++) {
+          if (vals[i] !== def.questions[i].answer) {
+            fb.className = "feedback-note warn";
+            fb.textContent = def.questions[i].wrongHint;
+            playClick(240, 0.09);
+            return;
+          }
         }
 
-        caseSolved = true;
+        st.solved = true;
         saveState();
         playStampSolved();
-        showToast("Case No. 03 Closed — Cape Kiri Archive Stamped!");
+        showToast(`Case No. ${def.id} Closed — Cape Kiri Archive Stamped!`);
         renderUI();
       });
 
       // Export Dossier PNG
       document.getElementById("btn-export").addEventListener("click", () => {
+        const def = curDef();
+        const st = curState();
         const exp = document.createElement("canvas");
         exp.width = 1200;
         exp.height = 760;
         const ec = exp.getContext("2d");
 
-        // Dark archival card background
         ec.fillStyle = "#10161e";
         ec.fillRect(0, 0, 1200, 760);
         ec.strokeStyle = "#d9a648";
         ec.lineWidth = 3;
         ec.strokeRect(24, 24, 1152, 712);
 
-        // Header
         ec.fillStyle = "#f2b84b";
         ec.font = "bold 14px Consolas, monospace";
         ec.fillText("MOTH'S NIGHT DESK · CAPE KIRI CASEBOOK", 56, 68);
         ec.fillStyle = "#f6edd9";
         ec.font = "bold 32px Georgia, serif";
-        ec.fillText("Case No. 03 — The Unaddressed Parcel", 56, 110);
+        ec.fillText(def.title, 56, 110);
 
-        // Draw active exhibit preview
         ec.drawImage(normalBuf, 56, 144, 680, 442);
 
-        // Right summary column
         ec.fillStyle = "#e8dcc4";
         ec.font = "bold 16px Consolas, monospace";
-        ec.fillText(`STATUS: ${caseSolved ? "CASE CLOSED" : "OPEN INVESTIGATION"}`, 768, 174);
+        ec.fillText(`STATUS: ${st.solved ? "CASE CLOSED" : "OPEN INVESTIGATION"}`, 768, 174);
         ec.fillStyle = "#b8ad98";
         ec.font = "14px Consolas, monospace";
-        ec.fillText(`CLUES LOGGED: ${discovered.size} / ${CLUES.length}`, 768, 202);
+        ec.fillText(`CLUES LOGGED: ${st.discovered.size} / ${def.clues.length}`, 768, 202);
 
         let y = 248;
         ec.fillStyle = "#f2b84b";
@@ -1687,11 +2317,10 @@
         ec.fillText("EVIDENCE LEDGER", 768, y);
         y += 26;
         ec.font = "13px Georgia, serif";
-        CLUES.forEach((c) => {
-          const ok = discovered.has(c.id);
+        def.clues.forEach((c) => {
+          const ok = st.discovered.has(c.id);
           ec.fillStyle = ok ? "#efe5d1" : "#666b75";
           const txt = ok ? "• " + c.label : "• [ Unexamined Lead ]";
-          // Simple wrap
           const words = txt.split(" ");
           let line = "";
           for (const w of words) {
@@ -1706,7 +2335,7 @@
           if (line.trim()) { ec.fillText(line, 768, y); y += 24; }
         });
 
-        if (caseSolved) {
+        if (st.solved) {
           ec.save();
           ec.translate(955, 650);
           ec.rotate(-0.07);
@@ -1722,19 +2351,20 @@
 
         ec.fillStyle = "#7a8291";
         ec.font = "12px Consolas, monospace";
-        ec.fillText("mothnightdesk.github.io/casebook · 03:14 JST", 56, 706);
+        ec.fillText(`mothnightdesk.github.io/casebook · ${def.timestamp}`, 56, 706);
 
         const a = document.createElement("a");
-        a.download = "cape-kiri-case-03-dossier.png";
+        a.download = def.exportFile;
         a.href = exp.toDataURL("image/png");
         a.click();
         playClick(720);
-        showToast("Exported cape-kiri-case-03-dossier.png");
+        showToast(`Exported ${def.exportFile}`);
       });
 
       window.addEventListener("resize", renderCanvas);
 
       // Init
+      rebuildDeductionForm();
       rebuildExhibitBuffers();
       renderUI();
       renderCanvas();
