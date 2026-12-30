@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b101b'/%3E%3Cpath d='M22 18 Q32 12 42 18 L48 50 Q32 54 16 50 Z' fill='%23578379' stroke='%23e8c680' stroke-width='2.5'/%3E%3Ccircle cx='38' cy='38' r='4' fill='%23f8e2a8'/%3E%3C/svg%3E">
+<title>Kiri Bell — Joya no Kane · Cape Kiri Cliffside Belfry</title>
+<style>
+  :root {
+    --ink: #0b101b;
+    --panel: rgba(12, 18, 30, 0.78);
+    --panel-border: rgba(232, 198, 128, 0.24);
+    --gold: #e8c680;
+    --gold-bright: #f8e2a8;
+    --cream: #efe6d5;
+    --muted: #9aa7bc;
+    --verdigris: #5f8c82;
+    --crimson: #c45447;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #080d17;
+    color: var(--cream);
+    font-family: 'Georgia', 'Times New Roman', serif;
+  }
+  canvas#scene {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: grab;
+  }
+  canvas#scene.dragging { cursor: grabbing; }
+
+  .hud {
+    position: fixed; inset: 0; pointer-events: none;
+    transition: opacity 0.45s ease;
+  }
+  .hud.hidden { opacity: 0; }
+  .hud.hidden * { pointer-events: none !important; }
+
+  .topbar {
+    position: absolute; top: 16px; left: 20px; right: 20px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    pointer-events: none;
+  }
+  .brand-card {
+    pointer-events: auto;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 10px;
+    padding: 10px 15px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    min-width: 245px;
+  }
+  .brand-row {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  }
+  .brand-title {
+    font-size: 16px; letter-spacing: 0.14em; color: var(--gold-bright);
+    text-transform: uppercase; font-weight: normal;
+  }
+  .chime-readout {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 13px; color: var(--gold);
+    letter-spacing: 0.06em;
+  }
+  .brand-sub {
+    font-size: 11px; color: var(--muted); letter-spacing: 0.05em;
+    margin-top: 3px; font-style: italic;
+  }
+  .progress-track {
+    margin-top: 8px; height: 3px; width: 100%;
+    background: rgba(232, 198, 128, 0.14);
+    border-radius: 2px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--verdigris), var(--gold), #fff1cc);
+    transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .controls-right {
+    pointer-events: auto;
+    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px;
+  }
+  .pill {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: var(--cream);
+    font-family: 'Georgia', serif;
+    font-size: 12px; letter-spacing: 0.04em;
+    padding: 8px 13px; border-radius: 999px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, color 0.2s, transform 0.12s;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    text-decoration: none;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .pill:hover {
+    border-color: rgba(248, 226, 168, 0.62);
+    background: rgba(22, 31, 48, 0.9);
+    color: var(--gold-bright);
+  }
+  .pill:active { transform: scale(0.97); }
+  .pill.active {
+    border-color: var(--gold);
+    background: rgba(232, 198, 128, 0.18);
+    color: var(--gold-bright);
+  }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--muted); display: inline-block;
+  }
+  .pill.active .dot {
+    background: var(--gold-bright);
+    box-shadow: 0 0 8px var(--gold);
+  }
+
+  .bottom-dock {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    width: min(860px, calc(100% - 28px));
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    pointer-events: none;
+  }
+  .scroll-note {
+    pointer-events: auto;
+    background: rgba(15, 22, 36, 0.82);
+    border: 1px solid rgba(232, 198, 128, 0.22);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 10px;
+    padding: 9px 18px;
+    text-align: center;
+    max-width: 640px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+  .note-kicker {
+    font-family: 'Consolas', monospace;
+    font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 3px;
+  }
+  .note-text {
+    font-size: 13.5px; line-height: 1.45; color: var(--cream);
+    font-style: italic;
+  }
+
+  .action-bar {
+    pointer-events: auto;
+    display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 999px;
+    padding: 7px 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+  }
+  .strike-btn {
+    background: linear-gradient(180deg, rgba(232, 198, 128, 0.26), rgba(182, 138, 66, 0.22));
+    border: 1px solid rgba(248, 226, 168, 0.65);
+    color: var(--gold-bright);
+    font-family: 'Georgia', serif;
+    font-size: 13px; letter-spacing: 0.06em;
+    padding: 8px 18px; border-radius: 999px;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.2s, background 0.2s;
+  }
+  .strike-btn:hover {
+    background: linear-gradient(180deg, rgba(248, 226, 168, 0.34), rgba(196, 152, 76, 0.28));
+    box-shadow: 0 0 16px rgba(232, 198, 128, 0.25);
+  }
+  .strike-btn:active, .strike-btn.charging {
+    transform: scale(0.96);
+    background: rgba(248, 226, 168, 0.38);
+  }
+  .sep {
+    width: 1px; height: 20px; background: rgba(232, 198, 128, 0.2); margin: 0 2px;
+  }
+  .tuning-group {
+    display: flex; align-items: center; gap: 4px;
+  }
+  .tune-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    font-family: 'Georgia', serif;
+    font-size: 11.5px;
+    padding: 5px 10px; border-radius: 999px;
+    cursor: pointer;
+    transition: color 0.18s, border-color 0.18s, background 0.18s;
+  }
+  .tune-btn:hover { color: var(--cream); }
+  .tune-btn.active {
+    color: var(--gold-bright);
+    border-color: rgba(232, 198, 128, 0.45);
+    background: rgba(232, 198, 128, 0.14);
+  }
+  .hint-mini {
+    font-family: 'Consolas', monospace;
+    font-size: 10.5px; color: var(--muted);
+    padding: 0 6px;
+  }
+
+  .unhide-pill {
+    position: fixed; top: 16px; right: 20px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  .unhide-pill.visible { opacity: 0.78; pointer-events: auto; }
+  .unhide-pill.visible:hover { opacity: 1; }
+
+  .toast {
+    position: fixed; top: 76px; left: 50%; transform: translateX(-50%) translateY(-8px);
+    background: rgba(14, 21, 34, 0.92);
+    border: 1px solid rgba(232, 198, 128, 0.45);
+    color: var(--gold-bright);
+    padding: 8px 16px; border-radius: 999px;
+    font-size: 12px; letter-spacing: 0.05em;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 720px) {
+    .brand-card { min-width: 0; padding: 8px 11px; }
+    .brand-sub { display: none; }
+    .hint-mini { display: none; }
+    .pill { padding: 6px 10px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Cape Kiri Cliffside Belfry Interactive Canvas"></canvas>
+
+<div class="hud" id="hud">
+  <div class="topbar">
+    <div class="brand-card">
+      <div class="brand-row">
+        <h1 class="brand-title">Kiri Bell</h1>
+        <span class="chime-readout" id="chimeReadout">000 / 108</span>
+      </div>
+      <div class="brand-sub">Joya no Kane &middot; Cape Kiri Cliffside Belfry</div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="controls-right">
+      <a class="pill" href="../index.html" title="Return to Moth's Night Desk">&larr; Night Desk</a>
+      <button class="pill active" id="btnSound" type="button"><span class="dot"></span>Sound</button>
+      <button class="pill" id="btnAuto" type="button"><span class="dot"></span>Auto-Toll</button>
+      <button class="pill active" id="btnSnow" type="button"><span class="dot"></span>Snow</button>
+      <button class="pill" id="btnPostcard" type="button">Postcard PNG</button>
+      <button class="pill" id="btnReset" type="button" title="Reset chime count to 0">Reset</button>
+      <button class="pill" id="btnHide" type="button" title="Hide UI (H)">Hide UI</button>
+    </div>
+  </div>
+
+  <div class="bottom-dock">
+    <div class="scroll-note" id="scrollNote">
+      <div class="note-kicker" id="noteKicker">NEW YEAR'S EVE WATCH &middot; 3:00 AM</div>
+      <div class="note-text" id="noteText">Pull the cedar striker beam to the right and release — or hold Space — to ring the cliffside bronze bell over Cape Kiri Strait.</div>
+    </div>
+
+    <div class="action-bar">
+      <button class="strike-btn" id="btnStrike" type="button">Hold &amp; Release to Strike</button>
+      <span class="sep"></span>
+      <div class="tuning-group" role="group" aria-label="Bell Tuning">
+        <button class="tune-btn active" data-tune="bronze" type="button">Cape Kiri Bronze</button>
+        <button class="tune-btn" data-tune="cedar" type="button">Deep Temple</button>
+        <button class="tune-btn" data-tune="frost" type="button">Frost Iron</button>
+        <button class="tune-btn" data-tune="brass" type="button">Harbor Brass</button>
+      </div>
+      <span class="sep"></span>
+      <span class="hint-mini">Drag beam &middot; Space &middot; H hide</span>
+    </div>
+  </div>
+</div>
+
+<button class="pill unhide-pill" id="btnUnhide" type="button">Show UI (H)</button>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+
+  // UI elements
+  const hud = document.getElementById('hud');
+  const btnUnhide = document.getElementById('btnUnhide');
+  const chimeReadout = document.getElementById('chimeReadout');
+  const progressFill = document.getElementById('progressFill');
+  const noteKicker = document.getElementById('noteKicker');
+  const noteText = document.getElementById('noteText');
+  const btnSound = document.getElementById('btnSound');
+  const btnAuto = document.getElementById('btnAuto');
+  const btnSnow = document.getElementById('btnSnow');
+  const btnPostcard = document.getElementById('btnPostcard');
+  const btnReset = document.getElementById('btnReset');
+  const btnHide = document.getElementById('btnHide');
+  const btnStrike = document.getElementById('btnStrike');
+  const tuneButtons = Array.from(document.querySelectorAll('.tune-btn'));
+  const toastEl = document.getElementById('toast');
+
+  const STORAGE_KEY = 'kiribell_state_v1';
+
+  const TUNINGS = {
+    bronze: {
+      name: 'Cape Kiri Bronze',
+      f0: 112.0, beat: 1.15,
+      partials: [
+        { mult: 1.000, gain: 0.42, decay: 11.5 },
+        { mult: 1.0103, gain: 0.36, decay: 10.8 },
+        { mult: 2.008, gain: 0.24, decay: 7.4 },
+        { mult: 2.756, gain: 0.14, decay: 5.2 },
+        { mult: 3.982, gain: 0.08, decay: 3.6 },
+        { mult: 5.410, gain: 0.04, decay: 2.2 }
+      ],
+      woodHz: 165,
+      patina: '#578379',
+      bodyDark: '#1b2625',
+      bodyMid: '#2d3f3c',
+      rim: '#d4b276'
+    },
+    cedar: {
+      name: 'Deep Temple',
+      f0: 88.0, beat: 0.85,
+      partials: [
+        { mult: 1.000, gain: 0.46, decay: 13.0 },
+        { mult: 1.0096, gain: 0.38, decay: 12.2 },
+        { mult: 1.995, gain: 0.20, decay: 8.1 },
+        { mult: 2.710, gain: 0.11, decay: 5.8 },
+        { mult: 3.890, gain: 0.06, decay: 3.9 },
+        { mult: 5.180, gain: 0.03, decay: 2.5 }
+      ],
+      woodHz: 135,
+      patina: '#465f5a',
+      bodyDark: '#171c1e',
+      bodyMid: '#283234',
+      rim: '#c8a36c'
+    },
+    frost: {
+      name: 'Frost Iron',
+      f0: 138.6, beat: 1.55,
+      partials: [
+        { mult: 1.000, gain: 0.36, decay: 9.8 },
+        { mult: 1.0112, gain: 0.30, decay: 9.2 },
+        { mult: 2.022, gain: 0.26, decay: 6.4 },
+        { mult: 2.840, gain: 0.16, decay: 4.5 },
+        { mult: 4.120, gain: 0.10, decay: 3.1 },
+        { mult: 5.640, gain: 0.05, decay: 1.9 }
+      ],
+      woodHz: 195,
+      patina: '#718fa2',
+      bodyDark: '#19212c',
+      bodyMid: '#2c3949',
+      rim: '#c9d7e6'
+    },
+    brass: {
+      name: 'Harbor Brass',
+      f0: 146.8, beat: 1.32,
+      partials: [
+        { mult: 1.000, gain: 0.38, decay: 10.2 },
+        { mult: 1.009, gain: 0.32, decay: 9.6 },
+        { mult: 2.002, gain: 0.28, decay: 6.8 },
+        { mult: 3.005, gain: 0.15, decay: 4.6 },
+        { mult: 4.018, gain: 0.09, decay: 3.2 },
+        { mult: 5.340, gain: 0.05, decay: 2.0 }
+      ],
+      woodHz: 185,
+      patina: '#8e7b49',
+      bodyDark: '#2a2216',
+      bodyMid: '#4c3c24',
+      rim: '#f4d996'
+    }
+  };
+
+  const MILESTONES = [
+    { at: 0, kicker: "NEW YEAR'S EVE WATCH · 3:00 AM", text: "Pull the cedar striker beam to the right and release — or hold Space — to ring the cliffside bronze bell over Cape Kiri Strait." },
+    { at: 1, kicker: "CHIME 001 OF 108 · FIRST RESONANCE", text: "Snow shakes loose from the cedar eaves. Down in the harbor village, the first paper lantern lifts into the cold strait air." },
+    { at: 7, kicker: "CHIME 007 OF 108 · HARBOR ECHO", text: "Across the dark water, Cape Kiri Lighthouse sweeps past the belfry pillars. Even the sea-fog seems to listen between strikes." },
+    { at: 18, kicker: "CHIME 018 OF 108 · EIGHTEEN LAMPS", text: "Eighteen small lights drift upward — one for every desk drawer, brass instrument, and late-night map kept at the cape this year." },
+    { at: 36, kicker: "CHIME 036 OF 108 · ONE THIRD OF THE WATCH", text: "The bronze holds warmth inside its hum. Each slow beat of the unari settles like tea cooling beside an open notebook." },
+    { at: 54, kicker: "CHIME 054 OF 108 · HALFWAY TO MIDNIGHT", text: "Half the old year's static has drifted out to sea. Lanterns now form a quiet constellation above the snowy headland." },
+    { at: 72, kicker: "CHIME 072 OF 108 · TWO THIRDS", text: "The cedar ropes creak softly in the offshore breeze. On the Kiri Line trestle below, the midnight mail car flashes its amber lamp in reply." },
+    { at: 90, kicker: "CHIME 090 OF 108 · THE LAST EIGHTEEN", text: "A faint slate-violet band gathers along the eastern strait. Eighteen chimes left before the turn of the year." },
+    { at: 107, kicker: "CHIME 107 OF 108 · THE THRESHOLD", text: "One hundred and seven chimes for the year now ending. Pause a breath — the 108th chime belongs to the new morning." },
+    { at: 108, kicker: "CHIME 108 OF 108 · FIRST LIGHT OF 2027", text: "Dawn-gold breaks across Cape Kiri Strait as all 108 lanterns float into the clear winter sky. Akemashite omedetō — welcome to the new year." }
+  ];
+
+  // Persistent state
+  let state = {
+    chimes: 0,
+    tuning: 'bronze',
+    soundOn: true,
+    snowOn: true,
+    autoToll: false
+  };
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      if (Number.isInteger(saved.chimes) && saved.chimes >= 0 && saved.chimes <= 108) state.chimes = saved.chimes;
+      if (saved.tuning && TUNINGS[saved.tuning]) state.tuning = saved.tuning;
+      if (typeof saved.snowOn === 'boolean') state.snowOn = saved.snowOn;
+    }
+  } catch (_) {}
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        chimes: state.chimes,
+        tuning: state.tuning,
+        snowOn: state.snowOn
+      }));
+    } catch (_) {}
+  }
+
+  // Toast helper
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+  }
+
+  // Procedural WebAudio Engine
+  let audioCtx = null;
+  let masterGain = null;
+  let windGain = null;
+
+  function ensureAudio() {
+    if (!state.soundOn) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.85;
+
+      // Soft warm compressor so multiple overlapping tolls stay velvety
+      const comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 18;
+      comp.ratio.value = 3.5;
+      comp.attack.value = 0.01;
+      comp.release.value = 0.35;
+      masterGain.connect(comp);
+      comp.connect(audioCtx.destination);
+
+      // Gentle winter coastal wind bed
+      const bufLen = audioCtx.sampleRate * 3;
+      const noiseBuf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < bufLen; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + w * 0.029;
+        b1 = 0.985 * b1 + w * 0.032;
+        b2 = 0.950 * b2 + w * 0.048;
+        data[i] = (b0 + b1 + b2) * 0.35;
+      }
+      const windSrc = audioCtx.createBufferSource();
+      windSrc.buffer = noiseBuf;
+      windSrc.loop = true;
+
+      const windFilter = audioCtx.createBiquadFilter();
+      windFilter.type = 'bandpass';
+      windFilter.frequency.value = 320;
+      windFilter.Q.value = 0.7;
+
+      windGain = audioCtx.createGain();
+      windGain.gain.value = 0.065;
+
+      // Slow breeze swell LFO
+      const lfo = audioCtx.createOscillator();
+      lfo.frequency.value = 0.09;
+      const lfoGain = audioCtx.createGain();
+      lfoGain.gain.value = 110;
+      lfo.connect(lfoGain);
+      lfoGain.connect(windFilter.frequency);
+      lfo.start();
+
+      windSrc.connect(windFilter);
+      windFilter.connect(windGain);
+      windGain.connect(masterGain);
+      windSrc.start();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playBonshoStrike(power, isFinal108) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const tune = TUNINGS[state.tuning];
+    const amp = Math.max(0.28, Math.min(1.0, power));
+
+    // 1. Cedar beam wood impact transient
+    const woodOsc = ac.createOscillator();
+    woodOsc.type = 'triangle';
+    woodOsc.frequency.setValueAtTime(tune.woodHz * 1.15, now);
+    woodOsc.frequency.exponentialRampToValueAtTime(tune.woodHz * 0.52, now + 0.14);
+    const woodGain = ac.createGain();
+    woodGain.gain.setValueAtTime(0.001, now);
+    woodGain.gain.linearRampToValueAtTime(0.32 * amp, now + 0.006);
+    woodGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.22);
+    woodOsc.connect(woodGain);
+    woodGain.connect(masterGain);
+    woodOsc.start(now);
+    woodOsc.stop(now + 0.25);
+
+    // Subtle mallet thump noise
+    const nBuf = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.09), ac.sampleRate);
+    const nd = nBuf.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) {
+      nd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ac.sampleRate * 0.018));
+    }
+    const nSrc = ac.createBufferSource();
+    nSrc.buffer = nBuf;
+    const nFilt = ac.createBiquadFilter();
+    nFilt.type = 'lowpass';
+    nFilt.frequency.value = 480 + 380 * amp;
+    const nGain = ac.createGain();
+    nGain.gain.value = 0.24 * amp;
+    nSrc.connect(nFilt);
+    nFilt.connect(nGain);
+    nGain.connect(masterGain);
+    nSrc.start(now);
+
+    // 2. Bronze bell partials with authentic unari slow beating
+    tune.partials.forEach((p, idx) => {
+      const osc = ac.createOscillator();
+      osc.type = idx < 2 ? 'sine' : 'sine';
+      const freq = tune.f0 * p.mult;
+      osc.frequency.setValueAtTime(freq, now);
+
+      const g = ac.createGain();
+      const peak = p.gain * amp * (idx >= 3 ? (0.55 + 0.45 * amp) : 1.0);
+      const attack = idx < 2 ? 0.035 : 0.012;
+      const decay = p.decay * (0.78 + 0.28 * amp);
+
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(peak, now + attack);
+      g.gain.exponentialRampToValueAtTime(0.0002, now + decay);
+
+      // Slight stereo spread for upper bronze shimmer
+      let outNode = g;
+      if (ac.createStereoPanner) {
+        const pan = ac.createStereoPanner();
+        pan.pan.value = idx % 2 === 0 ? -0.14 * (idx / 5) : 0.14 * (idx / 5);
+        g.connect(pan);
+        outNode = pan;
+      }
+      osc.connect(g);
+      outNode.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + decay + 0.15);
+    });
+
+    // 3. Soft lantern-rise pentatonic sparkle
+    const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+    const chimeFreq = scale[state.chimes % scale.length];
+    const spOsc = ac.createOscillator();
+    spOsc.type = 'sine';
+    spOsc.frequency.setValueAtTime(chimeFreq, now + 0.45);
+    const spGain = ac.createGain();
+    spGain.gain.setValueAtTime(0.0001, now + 0.45);
+    spGain.gain.linearRampToValueAtTime(0.028 * amp, now + 0.55);
+    spGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.2);
+    spOsc.connect(spGain);
+    spGain.connect(masterGain);
+    spOsc.start(now + 0.45);
+    spOsc.stop(now + 3.3);
+
+    // 4. Special 108th chime New Year dawn chord
+    if (isFinal108) {
+      const dawnNotes = [261.63, 329.63, 392.0, 523.25, 659.25];
+      dawnNotes.forEach((f, i) => {
+        const o = ac.createOscillator();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f, now + 0.6 + i * 0.22);
+        const g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, now + 0.6 + i * 0.22);
+        g.gain.linearRampToValueAtTime(0.055, now + 1.0 + i * 0.22);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 9.5);
+        o.connect(g);
+        g.connect(masterGain);
+        o.start(now + 0.6 + i * 0.22);
+        o.stop(now + 9.8);
+      });
+    }
+  }
+
+  // Scene geometry & physics
+  let W = 1280, H = 720, DPR = 1;
+  let time = 0;
+
+  // Bell pendulum physics
+  const bell = {
+    angle: 0,
+    vel: 0,
+    glow: 0,
+    vibrate: 0
+  };
+
+  // Cedar striker beam (shumoku) physics
+  // pull = 0 is resting near the bell; pull = 1 is fully pulled back right
+  const striker = {
+    pull: 0.14,
+    vel: 0,
+    dragging: false,
+    chargingKey: false,
+    chargeStart: 0,
+    dragStartX: 0,
+    dragStartPull: 0,
+    impactLock: 0
+  };
+
+  // Dynamic visual particles
+  const stars = [];
+  const snowflakes = [];
+  const eaveSnowPuffs = [];
+  const rings = [];
+  const lanterns = [];
+
+  function initStars() {
+    stars.length = 0;
+    for (let i = 0; i < 110; i++) {
+      stars.push({
+        x: Math.random(),
+        y: Math.random() * 0.56,
+        r: 0.6 + Math.random() * 1.4,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.4 + Math.random() * 1.3
+      });
+    }
+  }
+
+  function initSnow() {
+    snowflakes.length = 0;
+    for (let i = 0; i < 130; i++) {
+      snowflakes.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 0.9 + Math.random() * 2.4,
+        vy: 16 + Math.random() * 34,
+        vx: -10 - Math.random() * 18,
+        sway: Math.random() * Math.PI * 2,
+        alpha: 0.25 + Math.random() * 0.6
+      });
+    }
+  }
+
+  function seedExistingLanterns(count) {
+    lanterns.length = 0;
+    const visible = Math.min(count, 108);
+    for (let i = 0; i < visible; i++) {
+      lanterns.push({
+        x: (0.08 + Math.random() * 0.84) * W,
+        y: (0.14 + Math.random() * 0.52) * H,
+        vx: (Math.random() - 0.5) * 6,
+        vy: -5 - Math.random() * 8,
+        size: 3.5 + Math.random() * 4.2,
+        phase: Math.random() * Math.PI * 2,
+        hue: 32 + Math.random() * 14,
+        alpha: 0.55 + Math.random() * 0.42
+      });
+    }
+  }
+
+  function spawnLantern(burstCount = 1) {
+    for (let i = 0; i < burstCount; i++) {
+      if (lanterns.length >= 120) lanterns.shift();
+      const fromVillage = Math.random() < 0.72;
+      lanterns.push({
+        x: fromVillage ? W * (0.14 + Math.random() * 0.72) : W * (0.38 + Math.random() * 0.24),
+        y: H * (0.74 + Math.random() * 0.14),
+        vx: (Math.random() - 0.5) * 9,
+        vy: -14 - Math.random() * 12,
+        size: 4.5 + Math.random() * 3.8,
+        phase: Math.random() * Math.PI * 2,
+        hue: 30 + Math.random() * 16,
+        alpha: 0.0
+      });
+    }
+  }
+
+  function spawnEaveSnow(power) {
+    const count = Math.floor(14 + power * 24);
+    for (let i = 0; i < count; i++) {
+      eaveSnowPuffs.push({
+        x: W * (0.16 + Math.random() * 0.68),
+        y: H * (0.11 + Math.random() * 0.05),
+        vx: (Math.random() - 0.5) * 45,
+        vy: 18 + Math.random() * 42,
+        r: 1.5 + Math.random() * 3.2,
+        life: 1.0,
+        decay: 0.35 + Math.random() * 0.45
+      });
+    }
+  }
+
+  function layoutMetrics() {
+    const cx = W * 0.47;
+    const roofY = H * 0.125;
+    const bellTopY = roofY + H * 0.055;
+    const bellH = Math.min(H * 0.42, W * 0.27);
+    const bellW = bellH * 0.64;
+    const bellCenterY = bellTopY + bellH * 0.52;
+    const strikeY = bellTopY + bellH * 0.74;
+    const beamRestX = cx + bellW * 0.53;
+    const beamLen = Math.min(W * 0.27, 300);
+    return { cx, roofY, bellTopY, bellH, bellW, bellCenterY, strikeY, beamRestX, beamLen };
+  }
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (snowflakes.length === 0) initSnow();
+  }
+
+  function updateHUD() {
+    const padded = String(state.chimes).padStart(3, '0');
+    chimeReadout.textContent = `${padded} / 108`;
+    progressFill.style.width = `${(state.chimes / 108) * 100}%`;
+
+    // Find latest reached milestone
+    let active = MILESTONES[0];
+    for (const m of MILESTONES) {
+      if (state.chimes >= m.at) active = m;
+    }
+    noteKicker.textContent = active.kicker;
+    noteText.textContent = active.text;
+
+    btnSound.classList.toggle('active', state.soundOn);
+    btnAuto.classList.toggle('active', state.autoToll);
+    btnSnow.classList.toggle('active', state.snowOn);
+    tuneButtons.forEach(b => b.classList.toggle('active', b.dataset.tune === state.tuning));
+  }
+
+  function triggerBellImpact(power) {
+    const clamped = Math.max(0.25, Math.min(1.0, power));
+    const wasComplete = state.chimes >= 108;
+    if (state.chimes < 108) {
+      state.chimes += 1;
+      saveState();
+    }
+    const isFinal108 = !wasComplete && state.chimes === 108;
+
+    bell.vel -= (0.42 + clamped * 0.85);
+    bell.glow = 1.0;
+    bell.vibrate = 0.55 + clamped * 0.45;
+
+    const m = layoutMetrics();
+    const hitX = m.cx + m.bellW * 0.34;
+    const hitY = m.strikeY;
+
+    rings.push({
+      x: hitX, y: hitY,
+      r: 18,
+      maxR: Math.max(W, H) * (0.62 + clamped * 0.35),
+      alpha: 0.72 * clamped + 0.18,
+      width: 2.2 + clamped * 2.4,
+      gold: isFinal108
+    });
+    if (clamped > 0.65 || isFinal108) {
+      rings.push({
+        x: hitX, y: hitY,
+        r: 6,
+        maxR: Math.max(W, H) * 0.48,
+        alpha: 0.46,
+        width: 1.4,
+        gold: true
+      });
+    }
+
+    spawnEaveSnow(clamped);
+    spawnLantern(isFinal108 ? 8 : 1);
+    playBonshoStrike(clamped, isFinal108);
+    updateHUD();
+
+    if (isFinal108) {
+      showToast('108 / 108 — First Light of 2027 over Cape Kiri');
+    }
+  }
+
+  function releaseStrike(powerOverride) {
+    const p = typeof powerOverride === 'number' ? powerOverride : Math.max(0.26, striker.pull);
+    striker.pull = Math.max(striker.pull, p);
+    striker.vel = -(2.4 + p * 3.8);
+    striker.impactLock = 0;
+  }
+
+  // Auto-toll timer
+  let autoTimer = 0;
+
+  // Input handlers
+  function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const pt = e.touches ? e.touches[0] : e;
+    return { x: pt.clientX - rect.left, y: pt.clientY - rect.top };
+  }
+
+  function isNearBeamOrBell(x, y) {
+    const m = layoutMetrics();
+    const beamX = m.beamRestX + striker.pull * Math.min(W * 0.17, 175);
+    const hitBeam = x >= beamX - 55 && x <= beamX + m.beamLen + 45 && Math.abs(y - m.strikeY) < 75;
+    const hitBell = Math.abs(x - m.cx) < m.bellW * 0.72 && y >= m.bellTopY && y <= m.bellTopY + m.bellH * 1.08;
+    return { hitBeam, hitBell };
+  }
+
+  function onPointerDown(e) {
+    if (e.target !== canvas) return;
+    ensureAudio();
+    const p = getPointerPos(e);
+    const hit = isNearBeamOrBell(p.x, p.y);
+    if (hit.hitBeam || hit.hitBell) {
+      striker.dragging = true;
+      striker.dragStartX = p.x;
+      striker.dragStartPull = Math.max(0.16, striker.pull);
+      striker.vel = 0;
+      canvas.classList.add('dragging');
+      if (hit.hitBell && !hit.hitBeam) {
+        // Gentle pull-back started from clicking the bell directly
+        striker.pull = 0.52;
+      }
+    }
+  }
+
+  function onPointerMove(e) {
+    if (!striker.dragging) return;
+    const p = getPointerPos(e);
+    const dx = p.x - striker.dragStartX;
+    const span = Math.min(W * 0.22, 210);
+    striker.pull = Math.max(0.12, Math.min(1.0, striker.dragStartPull + dx / span));
+  }
+
+  function onPointerUp() {
+    if (!striker.dragging) return;
+    striker.dragging = false;
+    canvas.classList.remove('dragging');
+    const power = Math.max(0.32, striker.pull);
+    releaseStrike(power);
+  }
+
+  canvas.addEventListener('mousedown', onPointerDown);
+  window.addEventListener('mousemove', onPointerMove);
+  window.addEventListener('mouseup', onPointerUp);
+  canvas.addEventListener('touchstart', (e) => { onPointerDown(e); }, { passive: true });
+  window.addEventListener('touchmove', (e) => { if (striker.dragging) onPointerMove(e); }, { passive: true });
+  window.addEventListener('touchend', onPointerUp);
+
+  // Strike button (hold to draw back, release to strike)
+  function startCharge() {
+    ensureAudio();
+    striker.chargingKey = true;
+    striker.chargeStart = performance.now();
+    striker.vel = 0;
+    btnStrike.classList.add('charging');
+  }
+  function endCharge() {
+    if (!striker.chargingKey) return;
+    striker.chargingKey = false;
+    btnStrike.classList.remove('charging');
+    const power = Math.max(0.38, striker.pull);
+    releaseStrike(power);
+  }
+
+  btnStrike.addEventListener('mousedown', startCharge);
+  window.addEventListener('mouseup', endCharge);
+  btnStrike.addEventListener('touchstart', (e) => { e.preventDefault(); startCharge(); });
+  window.addEventListener('touchend', endCharge);
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      startCharge();
+    } else if (e.key === 'h' || e.key === 'H') {
+      toggleHideUI();
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      endCharge();
+    }
+  });
+
+  // Control buttons
+  btnSound.addEventListener('click', () => {
+    state.soundOn = !state.soundOn;
+    if (state.soundOn) {
+      ensureAudio();
+      if (masterGain) masterGain.gain.setTargetAtTime(0.85, audioCtx.currentTime, 0.08);
+    } else if (masterGain && audioCtx) {
+      masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
+    }
+    updateHUD();
+  });
+
+  btnAuto.addEventListener('click', () => {
+    ensureAudio();
+    state.autoToll = !state.autoToll;
+    autoTimer = 0.6;
+    updateHUD();
+    showToast(state.autoToll ? 'Auto-Toll active — striking every 6 seconds' : 'Auto-Toll paused');
+  });
+
+  btnSnow.addEventListener('click', () => {
+    state.snowOn = !state.snowOn;
+    saveState();
+    updateHUD();
+  });
+
+  btnReset.addEventListener('click', () => {
+    state.chimes = 0;
+    state.autoToll = false;
+    lanterns.length = 0;
+    saveState();
+    updateHUD();
+    showToast('Belfry watch reset to 000 / 108');
+  });
+
+  function toggleHideUI() {
+    const isHidden = hud.classList.toggle('hidden');
+    btnUnhide.classList.toggle('visible', isHidden);
+  }
+  btnHide.addEventListener('click', toggleHideUI);
+  btnUnhide.addEventListener('click', toggleHideUI);
+
+  tuneButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      ensureAudio();
+      state.tuning = btn.dataset.tune;
+      saveState();
+      updateHUD();
+      showToast(`Bell tuning: ${TUNINGS[state.tuning].name}`);
+    });
+  });
+
+  // Archival Postcard PNG Export
+  btnPostcard.addEventListener('click', () => {
+    const out = document.createElement('canvas');
+    out.width = 1200;
+    out.height = 760;
+    const octx = out.getContext('2d');
+
+    // Cream archival border
+    octx.fillStyle = '#efe6d5';
+    octx.fillRect(0, 0, out.width, out.height);
+
+    // Draw current scene cropped cleanly into inner frame
+    const pad = 28;
+    const frameW = out.width - pad * 2;
+    const frameH = out.height - pad * 2 - 74;
+    const srcAspect = canvas.width / canvas.height;
+    const dstAspect = frameW / frameH;
+    let sx = 0, sy = 0, sw = canvas.width, sh = canvas.height;
+    if (srcAspect > dstAspect) {
+      sw = canvas.height * dstAspect;
+      sx = (canvas.width - sw) * 0.5;
+    } else {
+      sh = canvas.width / dstAspect;
+      sy = (canvas.height - sh) * 0.5;
+    }
+    octx.drawImage(canvas, sx, sy, sw, sh, pad, pad, frameW, frameH);
+
+    // Inner hairline frame
+    octx.strokeStyle = 'rgba(30, 38, 52, 0.35)';
+    octx.lineWidth = 1.5;
+    octx.strokeRect(pad, pad, frameW, frameH);
+
+    // Caption bar
+    octx.fillStyle = '#1e2532';
+    octx.font = '20px Georgia, serif';
+    octx.fillText('KIRI BELL  ·  JOYA NO KANE AT CAPE KIRI BELFRY', pad, out.height - 46);
+    octx.fillStyle = '#5a6373';
+    octx.font = 'italic 14px Georgia, serif';
+    const chimeLabel = `Chime ${String(state.chimes).padStart(3, '0')} of 108  ·  ${TUNINGS[state.tuning].name}  ·  New Year's Eve 2026–2027`;
+    octx.fillText(chimeLabel, pad, out.height - 23);
+
+    // Red hanko studio seal "M"
+    const sealX = out.width - pad - 44;
+    const sealY = out.height - 64;
+    octx.strokeStyle = '#b43e33';
+    octx.lineWidth = 2.5;
+    octx.strokeRect(sealX, sealY, 42, 42);
+    octx.fillStyle = '#b43e33';
+    octx.font = 'bold 24px Georgia, serif';
+    octx.textAlign = 'center';
+    octx.fillText('M', sealX + 21, sealY + 29);
+
+    const url = out.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `kiri-bell-chime-${String(state.chimes).padStart(3, '0')}.png`;
+    a.click();
+    showToast('Saved Cape Kiri Bell Postcard PNG');
+  });
+
+  // Drawing helpers
+  function drawSkyAndStrait(dawnMix) {
+    // Sky gradient transitions from midnight indigo to dawn gold-violet near 108
+    const sky = ctx.createLinearGradient(0, 0, 0, H * 0.72);
+    const lerp = (a, b, t) => Math.round(a + (b - a) * t);
+    const topR = lerp(8, 22, dawnMix), topG = lerp(13, 28, dawnMix), topB = lerp(26, 52, dawnMix);
+    const midR = lerp(15, 58, dawnMix), midG = lerp(25, 48, dawnMix), midB = lerp(46, 74, dawnMix);
+    const horR = lerp(26, 178, dawnMix), horG = lerp(38, 118, dawnMix), horB = lerp(62, 86, dawnMix);
+    sky.addColorStop(0, `rgb(${topR},${topG},${topB})`);
+    sky.addColorStop(0.55, `rgb(${midR},${midG},${midB})`);
+    sky.addColorStop(1, `rgb(${horR},${horG},${horB})`);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H * 0.74);
+
+    // Stars (fade softly with dawn)
+    const starAlphaScale = 1 - dawnMix * 0.65;
+    for (const s of stars) {
+      const tw = 0.45 + 0.55 * Math.sin(time * s.speed + s.phase);
+      ctx.fillStyle = `rgba(240, 244, 255, ${tw * 0.75 * starAlphaScale})`;
+      ctx.beginPath();
+      ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Crescent winter moon on upper-left sky
+    const moonX = W * 0.19, moonY = H * 0.23, moonR = 22;
+    const moonGlow = ctx.createRadialGradient(moonX, moonY, 6, moonX, moonY, 85);
+    moonGlow.addColorStop(0, 'rgba(244, 234, 200, 0.22)');
+    moonGlow.addColorStop(1, 'rgba(244, 234, 200, 0)');
+    ctx.fillStyle = moonGlow;
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 85, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.fillStyle = '#f5ebd0';
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, moonR, 0.35 * Math.PI, 1.82 * Math.PI, false);
+    ctx.quadraticCurveTo(moonX - moonR * 0.25, moonY + moonR * 0.05, moonX + Math.cos(0.35 * Math.PI) * moonR, moonY + Math.sin(0.35 * Math.PI) * moonR);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Strait water
+    const seaY = H * 0.69;
+    const sea = ctx.createLinearGradient(0, seaY, 0, H);
+    sea.addColorStop(0, `rgb(${lerp(18, 86, dawnMix)},${lerp(28, 66, dawnMix)},${lerp(46, 68, dawnMix)})`);
+    sea.addColorStop(0.4, `rgb(${lerp(11, 26, dawnMix)},${lerp(18, 32, dawnMix)},${lerp(31, 46, dawnMix)})`);
+    sea.addColorStop(1, '#070b14');
+    ctx.fillStyle = sea;
+    ctx.fillRect(0, seaY, W, H - seaY);
+
+    // Subtle water shimmer lines
+    ctx.strokeStyle = `rgba(232, 204, 152, ${0.08 + dawnMix * 0.14})`;
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 16; i++) {
+      const yy = seaY + 12 + i * ((H - seaY) / 18);
+      const wave = Math.sin(time * 0.8 + i * 1.4) * 24;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.12 + wave, yy);
+      ctx.lineTo(W * 0.34 + wave, yy);
+      ctx.stroke();
+    }
+
+    // Distant Cape Kiri Headland & Lighthouse on left
+    const lhX = W * 0.165;
+    const lhBaseY = seaY + 4;
+    ctx.fillStyle = '#0c1320';
+    ctx.beginPath();
+    ctx.moveTo(0, seaY + 26);
+    ctx.lineTo(0, seaY - 22);
+    ctx.quadraticCurveTo(W * 0.08, seaY - 46, W * 0.18, seaY - 14);
+    ctx.quadraticCurveTo(W * 0.25, seaY + 2, W * 0.31, seaY + 12);
+    ctx.lineTo(W * 0.31, seaY + 34);
+    ctx.closePath();
+    ctx.fill();
+
+    // Snow ridge on headland
+    ctx.strokeStyle = 'rgba(220, 232, 245, 0.25)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, seaY - 22);
+    ctx.quadraticCurveTo(W * 0.08, seaY - 46, W * 0.18, seaY - 14);
+    ctx.stroke();
+
+    // Lighthouse tower
+    ctx.fillStyle = '#182233';
+    ctx.beginPath();
+    ctx.moveTo(lhX - 6, lhBaseY - 14);
+    ctx.lineTo(lhX - 3.5, lhBaseY - 52);
+    ctx.lineTo(lhX + 3.5, lhBaseY - 52);
+    ctx.lineTo(lhX + 6, lhBaseY - 14);
+    ctx.closePath();
+    ctx.fill();
+
+    // Rotating lighthouse Fresnel beam
+    const beamPhase = Math.sin(time * 0.55);
+    const beamAlpha = Math.max(0, beamPhase) * 0.22;
+    if (beamAlpha > 0.01) {
+      const bGrad = ctx.createLinearGradient(lhX, lhBaseY - 50, lhX + W * 0.42, lhBaseY - 95);
+      bGrad.addColorStop(0, `rgba(255, 224, 146, ${beamAlpha})`);
+      bGrad.addColorStop(1, 'rgba(255, 224, 146, 0)');
+      ctx.fillStyle = bGrad;
+      ctx.beginPath();
+      ctx.moveTo(lhX, lhBaseY - 51);
+      ctx.lineTo(lhX + W * 0.45, lhBaseY - 135);
+      ctx.lineTo(lhX + W * 0.45, lhBaseY - 35);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Lighthouse lantern dot
+    ctx.fillStyle = '#ffe5a0';
+    ctx.beginPath();
+    ctx.arc(lhX, lhBaseY - 51, 3 + Math.max(0, beamPhase) * 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Distant right coastal hills & warm village windows
+    ctx.fillStyle = '#0b121e';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.68, seaY + 14);
+    ctx.quadraticCurveTo(W * 0.80, seaY - 34, W, seaY - 18);
+    ctx.lineTo(W, seaY + 34);
+    ctx.closePath();
+    ctx.fill();
+
+    // Warm village lights twinkling along shoreline
+    for (let i = 0; i < 18; i++) {
+      const vx = W * (0.71 + (i * 0.0155) % 0.27);
+      const vy = seaY - 2 + (i % 3) * 5;
+      const flk = 0.5 + 0.5 * Math.sin(time * 2.1 + i * 2.7);
+      ctx.fillStyle = `rgba(255, 206, 128, ${0.38 + flk * 0.45})`;
+      ctx.fillRect(vx, vy, 2.4, 2.4);
+    }
+
+    // Floating New Year sky lanterns
+    for (const l of lanterns) {
+      const glow = ctx.createRadialGradient(l.x, l.y, 1, l.x, l.y, l.size * 3.8);
+      glow.addColorStop(0, `hsla(${l.hue}, 95%, 78%, ${l.alpha * 0.55})`);
+      glow.addColorStop(1, `hsla(${l.hue}, 90%, 60%, 0)`);
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(l.x, l.y, l.size * 3.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = `hsla(${l.hue}, 95%, 82%, ${l.alpha})`;
+      ctx.beginPath();
+      ctx.ellipse(l.x, l.y, l.size * 0.62, l.size * 0.85, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawBelfryFrame(m) {
+    // Timber corner pillars
+    const pillarW = Math.max(26, W * 0.032);
+    const leftX = W * 0.075;
+    const rightX = W * 0.925 - pillarW;
+
+    const woodGradL = ctx.createLinearGradient(leftX, 0, leftX + pillarW, 0);
+    woodGradL.addColorStop(0, '#130f0e');
+    woodGradL.addColorStop(0.6, '#271e19');
+    woodGradL.addColorStop(1, '#3a2b22');
+    ctx.fillStyle = woodGradL;
+    ctx.fillRect(leftX, m.roofY, pillarW, H - m.roofY);
+
+    const woodGradR = ctx.createLinearGradient(rightX, 0, rightX + pillarW, 0);
+    woodGradR.addColorStop(0, '#3a2b22');
+    woodGradR.addColorStop(0.4, '#271e19');
+    woodGradR.addColorStop(1, '#130f0e');
+    ctx.fillStyle = woodGradR;
+    ctx.fillRect(rightX, m.roofY, pillarW, H - m.roofY);
+
+    // Low wooden balustrade at bottom
+    const railY = H * 0.84;
+    ctx.fillStyle = '#1b1512';
+    ctx.fillRect(0, railY, W, H - railY);
+    ctx.fillStyle = '#2d221c';
+    ctx.fillRect(0, railY, W, 9);
+    // Snow resting on balustrade
+    ctx.fillStyle = 'rgba(222, 232, 246, 0.24)';
+    ctx.fillRect(0, railY - 3, W, 4);
+
+    // Overhead cedar crossbeam
+    ctx.fillStyle = '#221a15';
+    ctx.fillRect(leftX - 30, m.roofY - 12, rightX - leftX + pillarW + 60, 26);
+
+    // Curved belfry eaves silhouette at top
+    ctx.fillStyle = '#101218';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(W, 0);
+    ctx.lineTo(W, m.roofY - 14);
+    ctx.quadraticCurveTo(W * 0.5, m.roofY + 20, 0, m.roofY - 14);
+    ctx.closePath();
+    ctx.fill();
+
+    // Snow drift rim along roof eaves
+    ctx.strokeStyle = 'rgba(226, 236, 250, 0.48)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, m.roofY - 14);
+    ctx.quadraticCurveTo(W * 0.5, m.roofY + 20, W, m.roofY - 14);
+    ctx.stroke();
+
+    // Two warm swaying paper chochin lanterns under the eaves
+    drawChochin(leftX + pillarW + 34, m.roofY + 34, 0);
+    drawChochin(rightX - 34, m.roofY + 34, 1.7);
+  }
+
+  function drawChochin(x, y, phase) {
+    const sway = Math.sin(time * 1.15 + phase) * 5;
+    const lx = x + sway;
+    const ly = y + 32;
+
+    // Cord
+    ctx.strokeStyle = '#5c4b3c';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 22);
+    ctx.lineTo(lx, ly - 20);
+    ctx.stroke();
+
+    // Warm glow halo
+    const g = ctx.createRadialGradient(lx, ly, 4, lx, ly, 95);
+    g.addColorStop(0, 'rgba(255, 198, 112, 0.34)');
+    g.addColorStop(0.5, 'rgba(240, 152, 74, 0.10)');
+    g.addColorStop(1, 'rgba(240, 152, 74, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(lx, ly, 95, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Lantern body
+    const body = ctx.createRadialGradient(lx, ly, 2, lx, ly, 22);
+    body.addColorStop(0, '#fff2cf');
+    body.addColorStop(0.6, '#f2b866');
+    body.addColorStop(1, '#b86730');
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.ellipse(lx, ly, 15, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bamboo ribs
+    ctx.strokeStyle = 'rgba(70, 35, 16, 0.38)';
+    ctx.lineWidth = 1;
+    for (let dy = -12; dy <= 12; dy += 6) {
+      const rw = Math.sqrt(Math.max(0, 1 - (dy / 22) ** 2)) * 15;
+      ctx.beginPath();
+      ctx.moveTo(lx - rw, ly + dy);
+      ctx.lineTo(lx + rw, ly + dy);
+      ctx.stroke();
+    }
+    // Top & bottom caps
+    ctx.fillStyle = '#1b1411';
+    ctx.fillRect(lx - 9, ly - 24, 18, 4);
+    ctx.fillRect(lx - 8, ly + 20, 16, 4);
+  }
+
+  function drawBonshoBell(m) {
+    const tune = TUNINGS[state.tuning];
+
+    ctx.save();
+    ctx.translate(m.cx, m.roofY + 8);
+    ctx.rotate(bell.angle);
+
+    // Subtle micro-vibration shimmer right after impact
+    const vibX = bell.vibrate > 0.01 ? Math.sin(time * 95) * bell.vibrate * 1.4 : 0;
+    ctx.translate(vibX, 0);
+
+    // Braided suspension chain / hemp rope
+    ctx.strokeStyle = '#6c5a44';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, m.bellTopY - m.roofY);
+    ctx.stroke();
+
+    const topY = m.bellTopY - m.roofY;
+    const h = m.bellH;
+    const w = m.bellW;
+
+    // Dragon-loop crown (ryuzu)
+    ctx.strokeStyle = tune.patina;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(0, topY + 4, w * 0.14, Math.PI, 0);
+    ctx.stroke();
+
+    // Bell silhouette path
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.34, topY + h * 0.09);
+    ctx.quadraticCurveTo(0, topY - h * 0.02, w * 0.34, topY + h * 0.09);
+    ctx.bezierCurveTo(w * 0.44, topY + h * 0.36, w * 0.48, topY + h * 0.72, w * 0.54, topY + h);
+    ctx.quadraticCurveTo(0, topY + h * 1.05, -w * 0.54, topY + h);
+    ctx.bezierCurveTo(-w * 0.48, topY + h * 0.72, -w * 0.44, topY + h * 0.36, -w * 0.34, topY + h * 0.09);
+    ctx.closePath();
+
+    // Metallic bronze & verdigris shading
+    const bGrad = ctx.createLinearGradient(-w * 0.55, 0, w * 0.55, 0);
+    bGrad.addColorStop(0, tune.bodyDark);
+    bGrad.addColorStop(0.24, tune.bodyMid);
+    bGrad.addColorStop(0.48, tune.patina);
+    bGrad.addColorStop(0.75, tune.bodyMid);
+    bGrad.addColorStop(1, '#0e1316');
+    ctx.fillStyle = bGrad;
+    ctx.fill();
+
+    // Warm rim highlight from chochin lanterns & strike glow
+    ctx.strokeStyle = tune.rim;
+    ctx.lineWidth = 1.6;
+    ctx.globalAlpha = 0.45 + bell.glow * 0.45;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Horizontal relief bands (kesadasuki)
+    ctx.strokeStyle = 'rgba(232, 206, 150, 0.22)';
+    ctx.lineWidth = 2.2;
+    [0.24, 0.56, 0.86].forEach(frac => {
+      const y = topY + h * frac;
+      const hw = w * (0.37 + frac * 0.145);
+      ctx.beginPath();
+      ctx.moveTo(-hw, y);
+      ctx.quadraticCurveTo(0, y + 6, hw, y);
+      ctx.stroke();
+    });
+
+    // Vertical panel dividers
+    ctx.lineWidth = 1.6;
+    [-0.18, 0.18].forEach(fx => {
+      ctx.beginPath();
+      ctx.moveTo(w * fx, topY + h * 0.24);
+      ctx.lineTo(w * fx * 1.15, topY + h * 0.86);
+      ctx.stroke();
+    });
+
+    // Cast bronze boss studs (chi / nyu) in upper panels
+    ctx.fillStyle = 'rgba(220, 205, 168, 0.34)';
+    for (let row = 0; row < 3; row++) {
+      for (let col = -2; col <= 2; col++) {
+        if (col === 0) continue;
+        const bx = col * w * 0.115;
+        const by = topY + h * (0.31 + row * 0.065);
+        ctx.beginPath();
+        ctx.arc(bx, by, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Lotus strike medallion (tsukiza) on the right side where the beam hits
+    const lotusX = w * 0.34;
+    const lotusY = topY + h * 0.74;
+    const lotusR = w * 0.095;
+    if (bell.glow > 0.02) {
+      const g = ctx.createRadialGradient(lotusX, lotusY, 2, lotusX, lotusY, lotusR * 3.8);
+      g.addColorStop(0, `rgba(255, 226, 150, ${bell.glow * 0.75})`);
+      g.addColorStop(1, 'rgba(255, 226, 150, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(lotusX, lotusY, lotusR * 3.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = `rgba(244, 214, 148, ${0.48 + bell.glow * 0.5})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(lotusX, lotusY, lotusR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(lotusX, lotusY, lotusR * 0.45, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner dark mouth shadow
+    ctx.fillStyle = 'rgba(5, 8, 12, 0.78)';
+    ctx.beginPath();
+    ctx.ellipse(0, topY + h + 2, w * 0.5, h * 0.036, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawStrikerBeam(m) {
+    const pullPx = striker.pull * Math.min(W * 0.17, 175);
+    const beamX = m.beamRestX + pullPx;
+    const beamY = m.strikeY - striker.pull * 18;
+    const len = m.beamLen;
+    const thick = Math.max(20, m.bellH * 0.105);
+
+    // Twin suspension ropes from overhead crossbeam
+    const anchor1X = m.beamRestX + len * 0.24;
+    const anchor2X = m.beamRestX + len * 0.76;
+    const ropeEnd1X = beamX + len * 0.24;
+    const ropeEnd2X = beamX + len * 0.76;
+
+    ctx.strokeStyle = '#9c8565';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(anchor1X, m.roofY + 12);
+    ctx.lineTo(ropeEnd1X, beamY - thick * 0.45);
+    ctx.moveTo(anchor2X, m.roofY + 12);
+    ctx.lineTo(ropeEnd2X, beamY - thick * 0.45);
+    ctx.stroke();
+
+    // Cedar log (shumoku)
+    const logGrad = ctx.createLinearGradient(0, beamY - thick * 0.5, 0, beamY + thick * 0.5);
+    logGrad.addColorStop(0, '#6a4b35');
+    logGrad.addColorStop(0.45, '#4c3322');
+    logGrad.addColorStop(1, '#261810');
+    ctx.fillStyle = logGrad;
+    ctx.beginPath();
+    ctx.roundRect(beamX, beamY - thick * 0.5, len, thick, thick * 0.35);
+    ctx.fill();
+
+    // Brass iron bands holding the ropes
+    ctx.fillStyle = '#c4a162';
+    ctx.fillRect(ropeEnd1X - 4, beamY - thick * 0.52, 8, thick * 1.04);
+    ctx.fillRect(ropeEnd2X - 4, beamY - thick * 0.52, 8, thick * 1.04);
+
+    // Striking end cap
+    ctx.fillStyle = '#8b684c';
+    ctx.beginPath();
+    ctx.ellipse(beamX + 3, beamY, 5, thick * 0.44, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pulling rope dangling from right end of cedar beam
+    const tailX = beamX + len;
+    const tailSway = Math.sin(time * 1.8) * 4 + striker.pull * 14;
+    ctx.strokeStyle = '#c9b18a';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(tailX, beamY);
+    ctx.quadraticCurveTo(tailX + 18 + tailSway * 0.5, beamY + 42, tailX + 12 + tailSway, beamY + 86);
+    ctx.stroke();
+
+    // Knot tassel
+    ctx.fillStyle = '#d9b574';
+    ctx.beginPath();
+    ctx.arc(tailX + 12 + tailSway, beamY + 88, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle tension indicator when pulling/charging
+    if (striker.dragging || striker.chargingKey) {
+      const pct = Math.min(1, Math.max(0, (striker.pull - 0.14) / 0.86));
+      ctx.save();
+      ctx.strokeStyle = `rgba(248, 226, 168, ${0.35 + pct * 0.55})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(beamX + len * 0.5, beamY, thick * 1.35, -Math.PI * 0.8, -Math.PI * 0.8 + pct * Math.PI * 1.6);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawRingsAndSnow() {
+    // Acoustic resonance rings
+    for (const r of rings) {
+      ctx.save();
+      ctx.strokeStyle = r.gold
+        ? `rgba(255, 228, 156, ${r.alpha})`
+        : `rgba(222, 232, 245, ${r.alpha})`;
+      ctx.lineWidth = r.width;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Eave snow puffs shaken loose by impact
+    for (const p of eaveSnowPuffs) {
+      ctx.fillStyle = `rgba(235, 242, 255, ${p.life * 0.72})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Falling snow
+    if (state.snowOn) {
+      for (const s of snowflakes) {
+        ctx.fillStyle = `rgba(232, 240, 252, ${s.alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // Main animation loop
+  let lastT = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    time += dt;
+
+    // Auto-toll cadence
+    if (state.autoToll && !striker.dragging && !striker.chargingKey) {
+      autoTimer -= dt;
+      if (autoTimer <= 0) {
+        if (state.chimes >= 108) {
+          state.autoToll = false;
+          updateHUD();
+        } else {
+          striker.pull = 0.68;
+          releaseStrike(0.68);
+          autoTimer = 6.0;
+        }
+      }
+    }
+
+    // Key/button hold charging
+    if (striker.chargingKey) {
+      striker.pull = Math.min(1.0, striker.pull + dt * 0.85);
+    } else if (!striker.dragging) {
+      // Striker pendulum return & impact physics
+      const springK = 14.0;
+      const damping = 3.2;
+      const restPull = 0.14;
+      striker.vel += (-springK * (striker.pull - restPull) - damping * striker.vel) * dt;
+      striker.pull += striker.vel * dt;
+
+      if (striker.impactLock > 0) striker.impactLock -= dt;
+
+      // Impact with bell when beam swings past 0
+      if (striker.pull <= 0.01 && striker.vel < -0.55 && striker.impactLock <= 0) {
+        const impactPower = Math.min(1.0, Math.abs(striker.vel) / 5.2);
+        striker.pull = 0.01;
+        striker.vel = Math.abs(striker.vel) * 0.36;
+        striker.impactLock = 0.42;
+        triggerBellImpact(impactPower);
+      }
+    }
+
+    // Bell damped pendulum physics
+    bell.vel += (-9.5 * bell.angle - 1.15 * bell.vel) * dt;
+    bell.angle += bell.vel * dt;
+    bell.glow = Math.max(0, bell.glow - dt * 0.24);
+    bell.vibrate = Math.max(0, bell.vibrate - dt * 0.35);
+
+    // Update acoustic rings
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const r = rings[i];
+      r.r += (155 + r.maxR * 0.18) * dt;
+      r.alpha *= Math.pow(0.28, dt);
+      if (r.r >= r.maxR || r.alpha < 0.01) rings.splice(i, 1);
+    }
+
+    // Update floating sky lanterns
+    for (const l of lanterns) {
+      l.alpha = Math.min(0.92, l.alpha + dt * 0.6);
+      l.x += (l.vx + Math.sin(time * 0.6 + l.phase) * 5) * dt;
+      l.y += l.vy * dt;
+      if (l.y < H * 0.08) {
+        l.y = H * 0.72;
+        l.x = W * (0.12 + Math.random() * 0.76);
+        l.alpha = 0.1;
+      }
+    }
+
+    // Update eave snow puffs
+    for (let i = eaveSnowPuffs.length - 1; i >= 0; i--) {
+      const p = eaveSnowPuffs[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 40 * dt;
+      p.life -= p.decay * dt;
+      if (p.life <= 0) eaveSnowPuffs.splice(i, 1);
+    }
+
+    // Update falling snow
+    if (state.snowOn) {
+      for (const s of snowflakes) {
+        s.x += (s.vx + Math.sin(time * 0.9 + s.sway) * 14) * dt;
+        s.y += s.vy * dt;
+        if (s.y > H + 6) { s.y = -6; s.x = Math.random() * W; }
+        if (s.x < -6) s.x = W + 6;
+        if (s.x > W + 6) s.x = -6;
+      }
+    }
+
+    // Dawn warmth progresses smoothly from chime 85 -> 108
+    const dawnMix = state.chimes >= 108
+      ? 1.0
+      : Math.max(0, (state.chimes - 80) / 28) * 0.72;
+
+    // Render scene
+    ctx.clearRect(0, 0, W, H);
+    const m = layoutMetrics();
+    drawSkyAndStrait(dawnMix);
+    drawBelfryFrame(m);
+    drawBonshoBell(m);
+    drawStrikerBeam(m);
+    drawRingsAndSnow();
+
+    requestAnimationFrame(tick);
+  }
+
+  // Initialize
+  initStars();
+  resize();
+  window.addEventListener('resize', resize);
+  if (state.chimes > 0) seedExistingLanterns(state.chimes);
+  updateHUD();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
