@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Horloge — Mechanical Clockwork &amp; Chime Bench</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23171311'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23e5b254' stroke-width='3' stroke-dasharray='3 2'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23d9384a'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #120f0d;
+      --panel: rgba(24, 20, 17, 0.94);
+      --border: rgba(229, 178, 84, 0.24);
+      --border-bright: rgba(242, 196, 107, 0.62);
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.65);
+      --brass: #e5b254;
+      --ruby: #d9384a;
+      --emerald: #64c99b;
+      --steel: #7ba6d6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 35%, #231c17 0%, var(--bg) 72%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      user-select: none;
+    }
+    .app {
+      display: grid;
+      grid-template-rows: 52px 1fr;
+      grid-template-columns: 1fr 278px;
+      width: 100vw;
+      height: 100vh;
+    }
+    header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      background: rgba(16, 13, 11, 0.95);
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .brand h1 {
+      font-family: "Georgia", "Times New Roman", serif;
+      font-weight: 400;
+      font-size: 1.24rem;
+      letter-spacing: 0.06em;
+      color: #f6d58b;
+    }
+    .brand .sub {
+      font-size: 0.76rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      background: rgba(36, 29, 24, 0.9);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    .btn:hover {
+      border-color: var(--border-bright);
+      background: rgba(54, 43, 33, 0.95);
+    }
+    .btn.active {
+      border-color: var(--brass);
+      background: rgba(229, 178, 84, 0.18);
+      color: #ffe3a3;
+    }
+    .btn.primary {
+      border-color: rgba(229, 178, 84, 0.52);
+      color: #f6d58b;
+    }
+    .stage {
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 48%, #211b16 0%, #110e0c 82%);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+    .status-pill {
+      position: absolute;
+      left: 16px;
+      bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(16, 13, 11, 0.86);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+    .dot.jammed {
+      background: var(--ruby);
+      box-shadow: 0 0 10px var(--ruby);
+    }
+    .dot.paused {
+      background: var(--brass);
+      box-shadow: 0 0 8px var(--brass);
+    }
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 10px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow-y: auto;
+    }
+    .sec-title {
+      font-size: 0.66rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--brass);
+      margin-bottom: 4px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      color: var(--muted);
+      gap: 10px;
+    }
+    .slider-head strong {
+      color: #f6d58b;
+      font-weight: 500;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--brass);
+      cursor: pointer;
+    }
+    .swatch-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      justify-content: center;
+      padding: 6px 8px;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+    .hint-box {
+      font-size: 0.74rem;
+      line-height: 1.5;
+      color: var(--muted);
+      background: rgba(12, 10, 9, 0.55);
+      border: 1px solid rgba(229, 178, 84, 0.14);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+    .hint-box b { color: #f6d58b; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>HORLOGE</h1>
+        <span class="sub">Swiss Brass Clockwork &amp; Chime Bench</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn primary" id="btn-play" title="Space">Pause Escapement</button>
+        <button class="btn" id="btn-sound" title="M">Sound: Off</button>
+        <button class="btn" id="btn-undo" title="Z">Undo</button>
+        <button class="btn" id="btn-export" title="P">Export Blueprint PNG</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <canvas id="bench"></canvas>
+      <div class="status-pill">
+        <span class="dot" id="status-dot"></span>
+        <span id="status-text">Running &middot; 6 Gears &middot; 4 Bells</span>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div>
+        <div class="sec-title">Calibre Presets</div>
+        <div class="grid-2" id="preset-btns">
+          <button class="btn active" data-preset="regulator">Regulator</button>
+          <button class="btn" data-preset="carillon">Carillon</button>
+          <button class="btn" data-preset="tourbillon">Tourbillon</button>
+          <button class="btn" data-preset="blank">Blank Plate</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Watchmaker Tool</div>
+        <div class="grid-2" id="tool-btns">
+          <button class="btn active" data-tool="gear">1 &middot; Add Gear</button>
+          <button class="btn" data-tool="bell">2 &middot; Add Bell</button>
+          <button class="btn" data-tool="pin">3 &middot; Cam Pin</button>
+          <button class="btn" data-tool="remove">4 &middot; Remove</button>
+        </div>
+      </div>
+
+      <div id="gear-opts">
+        <div class="sec-title">Gear Teeth</div>
+        <div class="grid-3" id="teeth-btns">
+          <button class="btn" data-teeth="8">8T</button>
+          <button class="btn" data-teeth="12">12T</button>
+          <button class="btn active" data-teeth="16">16T</button>
+          <button class="btn" data-teeth="20">20T</button>
+          <button class="btn" data-teeth="24">24T</button>
+          <button class="btn" data-teeth="32">32T</button>
+        </div>
+      </div>
+
+      <div id="mat-opts">
+        <div class="sec-title">Alloy Finish</div>
+        <div class="grid-2" id="mat-btns">
+          <button class="btn swatch-btn active" data-mat="brass"><span class="swatch" style="background:#d6a44b"></span>Brass</button>
+          <button class="btn swatch-btn" data-mat="steel"><span class="swatch" style="background:#486c96"></span>Steel</button>
+          <button class="btn swatch-btn" data-mat="copper"><span class="swatch" style="background:#c47555"></span>Copper</button>
+          <button class="btn swatch-btn" data-mat="silver"><span class="swatch" style="background:#b8c0c8"></span>Silver</button>
+        </div>
+      </div>
+
+      <div id="bell-opts">
+        <div class="sec-title">Chime Bell Pitch</div>
+        <div class="grid-4" id="note-btns">
+          <button class="btn active" data-note="C5">C5</button>
+          <button class="btn" data-note="D5">D5</button>
+          <button class="btn" data-note="E5">E5</button>
+          <button class="btn" data-note="G5">G5</button>
+          <button class="btn" data-note="A5">A5</button>
+          <button class="btn" data-note="C6">C6</button>
+          <button class="btn" data-note="D6">D6</button>
+          <button class="btn" data-note="E6">E6</button>
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head">
+          <span>Escapement Beat</span>
+          <strong id="bpm-val">96 BPM</strong>
+        </div>
+        <input type="range" id="bpm-slider" min="48" max="168" step="4" value="96" />
+      </div>
+
+      <div class="hint-box" id="hint-box">
+        <b>Add Gear:</b> Hover near any gear to snap at exact pitch-circle mesh, or click a gear&rsquo;s center to stack a coaxial compound arbor. <b>Cam Pin</b> adds brass striker pins; <b>Add Bell</b> mounts a tuned chime hammer around any gear.
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      MODULE,
+      BELL_NOTES,
+      MATERIALS,
+      pitchRadius,
+      outerRadius,
+      rootRadius,
+      createGear,
+      createBell,
+      solveTrain,
+      findSnapPosition,
+      stepClockwork,
+      normalizeAngle,
+      buildPreset,
+    } from './gears.js';
+
+    const STORAGE_KEY = 'moth_horloge_v1';
+    const canvas = document.getElementById('bench');
+    const ctx = canvas.getContext('2d');
+
+    // Movement plate virtual coordinate space (1000 x 660 centered cleanly in stage)
+    const PLATE = { x: 40, y: 34, w: 920, h: 592 };
+    let viewScale = 1, viewOx = 0, viewOy = 0;
+
+    let state = loadState() || buildPreset('regulator', 500, 330);
+    let undoStack = [];
+    let tool = 'gear';
+    let selectedTeeth = 16;
+    let selectedMat = 'brass';
+    let selectedNote = 'C5';
+    let pointer = { x: -999, y: -999, inside: false };
+    let soundOn = false;
+    let audioCtx = null;
+    let lastTickBeat = 0;
+    let ripples = [];
+    let nextId = 100;
+
+    // --- WebAudio Horological Synthesizer ---
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTick(isTock) {
+      if (!soundOn || !audioCtx) return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(isTock ? 1480 : 1820, t);
+      osc.frequency.exponentialRampToValueAtTime(320, t + 0.018);
+      gain.gain.setValueAtTime(0.032, t);
+      gain.gain.exponentialRampToValueAtTime(0.0005, t + 0.022);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.026);
+    }
+
+    function playBell(noteId) {
+      if (!soundOn || !audioCtx) return;
+      const note = BELL_NOTES.find((n) => n.id === noteId) || BELL_NOTES[0];
+      const t = audioCtx.currentTime;
+      const partials = [
+        { mul: 1.0, amp: 0.12, dec: 2.1 },
+        { mul: 2.0, amp: 0.05, dec: 1.4 },
+        { mul: 2.756, amp: 0.045, dec: 1.1 },
+        { mul: 4.07, amp: 0.02, dec: 0.6 },
+      ];
+      for (const p of partials) {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(note.freq * p.mul, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(p.amp, t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0003, t + p.dec);
+        osc.connect(g).connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + p.dec + 0.05);
+      }
+    }
+
+    function playPlaceClick() {
+      if (!soundOn || !audioCtx) return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(920, t);
+      osc.frequency.exponentialRampToValueAtTime(410, t + 0.04);
+      g.gain.setValueAtTime(0.06, t);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.045);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.05);
+    }
+
+    // --- Persistence & Undo ---
+    function snapshotState() {
+      return JSON.stringify({
+        preset: state.preset,
+        bpm: state.bpm,
+        gears: state.gears.map((g) => ({
+          id: g.id, x: g.x, y: g.y, teeth: g.teeth, material: g.material,
+          isMainspring: g.isMainspring, isEscapement: g.isEscapement,
+          hasHand: g.hasHand, pins: [...g.pins], coaxialWith: g.coaxialWith,
+        })),
+        bells: state.bells.map((b) => ({
+          id: b.id, x: b.x, y: b.y, gearId: b.gearId, noteId: b.noteId, angle: b.angle,
+        })),
+      });
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, snapshotState()); } catch {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!Array.isArray(data.gears) || data.gears.length === 0) return null;
+        const gears = data.gears.map((g) => createGear(g));
+        const bells = (data.bells || []).map((b) => createBell(b));
+        const solved = solveTrain(gears);
+        return {
+          preset: data.preset || 'regulator',
+          gears,
+          bells,
+          bpm: data.bpm || 96,
+          running: true,
+          driverAngle: 0,
+          jammed: solved.jammed,
+          poweredCount: solved.poweredCount,
+        };
+      } catch {
+        return null;
+      }
+    }
+
+    function pushUndo() {
+      undoStack.push(snapshotState());
+      if (undoStack.length > 30) undoStack.shift();
+    }
+
+    function doUndo() {
+      if (undoStack.length === 0) return;
+      const prev = JSON.parse(undoStack.pop());
+      state.gears = prev.gears.map((g) => createGear(g));
+      state.bells = prev.bells.map((b) => createBell(b));
+      state.bpm = prev.bpm;
+      recompute();
+      saveState();
+      syncUI();
+    }
+
+    function recompute() {
+      const res = solveTrain(state.gears);
+      state.jammed = res.jammed;
+      state.poweredCount = res.poweredCount;
+      updateStatus();
+    }
+
+    function updateStatus() {
+      const dot = document.getElementById('status-dot');
+      const txt = document.getElementById('status-text');
+      const gCount = state.gears.length;
+      const bCount = state.bells.length;
+      if (state.jammed) {
+        dot.className = 'dot jammed';
+        txt.textContent = `JAMMED (Odd-Cycle Gear Conflict) \u00b7 Remove a gear or Undo`;
+      } else if (!state.running) {
+        dot.className = 'dot paused';
+        txt.textContent = `Paused \u00b7 ${gCount} Gears (${state.poweredCount} Powered) \u00b7 ${bCount} Bells`;
+      } else {
+        dot.className = 'dot';
+        txt.textContent = `Running ${state.bpm} BPM \u00b7 ${gCount} Gears (${state.poweredCount} Powered) \u00b7 ${bCount} Bells`;
+      }
+    }
+
+    // --- Coordinate Mapping ---
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const sx = rect.width / 1000;
+      const sy = rect.height / 660;
+      viewScale = Math.min(sx, sy);
+      viewOx = (rect.width - 1000 * viewScale) * 0.5;
+      viewOy = (rect.height - 660 * viewScale) * 0.5;
+    }
+
+    function toWorld(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (clientX - rect.left - viewOx) / viewScale,
+        y: (clientY - rect.top - viewOy) / viewScale,
+      };
+    }
+
+    function findGearAt(wx, wy) {
+      // Iterate in reverse so coaxial top gear is picked first
+      for (let i = state.gears.length - 1; i >= 0; i--) {
+        const g = state.gears[i];
+        if (Math.hypot(wx - g.x, wy - g.y) <= outerRadius(g.teeth)) return g;
+      }
+      return null;
+    }
+
+    function findBellAt(wx, wy) {
+      for (let i = state.bells.length - 1; i >= 0; i--) {
+        const b = state.bells[i];
+        if (Math.hypot(wx - b.x, wy - b.y) <= 22) return b;
+      }
+      return null;
+    }
+
+    // --- Rendering ---
+    function drawMovementPlate(g, w, h) {
+      // Outer walnut border
+      g.fillStyle = '#191411';
+      g.fillRect(0, 0, w, h);
+
+      // Machined chamfered brass movement plate
+      const { x, y, w: pw, h: ph } = PLATE;
+      g.save();
+      g.shadowColor = 'rgba(0,0,0,0.65)';
+      g.shadowBlur = 28;
+      g.shadowOffsetY = 10;
+      const plateGrad = g.createLinearGradient(x, y, x + pw, y + ph);
+      plateGrad.addColorStop(0, '#2c2620');
+      plateGrad.addColorStop(0.5, '#241f1a');
+      plateGrad.addColorStop(1, '#1c1815');
+      roundRect(g, x, y, pw, ph, 18);
+      g.fillStyle = plateGrad;
+      g.fill();
+      g.restore();
+
+      // Côtes de Genève (Geneva-stripe) vertical machined bands clipped to plate
+      g.save();
+      roundRect(g, x, y, pw, ph, 18);
+      g.clip();
+      const stripeW = 46;
+      for (let sx = x; sx < x + pw; sx += stripeW) {
+        const sg = g.createLinearGradient(sx, y, sx + stripeW, y);
+        sg.addColorStop(0, 'rgba(255,232,185,0.035)');
+        sg.addColorStop(0.5, 'rgba(255,232,185,0.005)');
+        sg.addColorStop(1, 'rgba(0,0,0,0.06)');
+        g.fillStyle = sg;
+        g.fillRect(sx, y, stripeW, ph);
+      }
+      // Fine engraved horological hairlines
+      g.strokeStyle = 'rgba(229, 178, 84, 0.08)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(x + 24, y + ph * 0.5);
+      g.lineTo(x + pw - 24, y + ph * 0.5);
+      g.moveTo(x + pw * 0.5, y + 24);
+      g.lineTo(x + pw * 0.5, y + ph - 24);
+      g.stroke();
+      g.restore();
+
+      // Beveled brass rim
+      roundRect(g, x, y, pw, ph, 18);
+      g.strokeStyle = 'rgba(229, 178, 84, 0.42)';
+      g.lineWidth = 2;
+      g.stroke();
+      roundRect(g, x + 7, y + 7, pw - 14, ph - 14, 13);
+      g.strokeStyle = 'rgba(229, 178, 84, 0.14)';
+      g.lineWidth = 1;
+      g.stroke();
+
+      // 4 corner blued-steel slotted screws
+      const screws = [
+        [x + 22, y + 22],
+        [x + pw - 22, y + 22],
+        [x + 22, y + ph - 22],
+        [x + pw - 22, y + ph - 22],
+      ];
+      for (const [sx, sy] of screws) {
+        g.save();
+        g.translate(sx, sy);
+        g.fillStyle = '#3a5c85';
+        g.beginPath();
+        g.arc(0, 0, 7.5, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = '#92bce8';
+        g.lineWidth = 1;
+        g.stroke();
+        g.strokeStyle = '#131f2e';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(-5, -3);
+        g.lineTo(5, 3);
+        g.stroke();
+        g.restore();
+      }
+
+      // Engraved calibre plate inscription
+      g.save();
+      g.fillStyle = 'rgba(229, 178, 84, 0.36)';
+      g.font = 'italic 12px Georgia, serif';
+      g.textAlign = 'left';
+      g.fillText('CALIBRE MOTH NO. 31 \u00b7 CAPE KIRI HOROLOGY', x + 44, y + 27);
+      g.textAlign = 'right';
+      g.fillText('XVII JEWELS \u00b7 ADJUSTED 4 SEASONS', x + pw - 44, y + 27);
+      g.restore();
+    }
+
+    function drawGear(g, gear, alpha = 1.0, ghostColor = null) {
+      const mat = MATERIALS[gear.material] || MATERIALS.brass;
+      const pr = pitchRadius(gear.teeth);
+      const or = outerRadius(gear.teeth);
+      const rr = rootRadius(gear.teeth);
+
+      g.save();
+      g.translate(gear.x, gear.y);
+      g.rotate(gear.angle);
+      g.globalAlpha = alpha;
+
+      // Drop shadow
+      if (!ghostColor) {
+        g.save();
+        g.shadowColor = 'rgba(0,0,0,0.55)';
+        g.shadowBlur = 12;
+        g.shadowOffsetY = 5;
+        g.beginPath();
+        g.arc(0, 0, rr, 0, Math.PI * 2);
+        g.fillStyle = 'rgba(0,0,0,0.3)';
+        g.fill();
+        g.restore();
+      }
+
+      // Gear teeth polygon (involute-style trapezoid teeth)
+      const step = (Math.PI * 2) / gear.teeth;
+      g.beginPath();
+      for (let i = 0; i < gear.teeth; i++) {
+        const a0 = i * step;
+        const a1 = a0 + step * 0.18;
+        const a2 = a0 + step * 0.34;
+        const a3 = a0 + step * 0.62;
+        const a4 = a0 + step * 0.78;
+        const p0x = Math.cos(a0) * rr, p0y = Math.sin(a0) * rr;
+        const p1x = Math.cos(a1) * pr, p1y = Math.sin(a1) * pr;
+        const p2x = Math.cos(a2) * or, p2y = Math.sin(a2) * or;
+        const p3x = Math.cos(a3) * or, p3y = Math.sin(a3) * or;
+        const p4x = Math.cos(a4) * pr, p4y = Math.sin(a4) * pr;
+        if (i === 0) g.moveTo(p0x, p0y);
+        else g.lineTo(p0x, p0y);
+        g.lineTo(p1x, p1y);
+        g.lineTo(p2x, p2y);
+        g.lineTo(p3x, p3y);
+        g.lineTo(p4x, p4y);
+      }
+      g.closePath();
+
+      if (ghostColor) {
+        g.fillStyle = ghostColor;
+        g.fill();
+        g.strokeStyle = '#ffffff';
+        g.lineWidth = 1.4;
+        g.stroke();
+        g.restore();
+        return;
+      }
+
+      const grad = g.createRadialGradient(-or * 0.25, -or * 0.25, 4, 0, 0, or);
+      grad.addColorStop(0, mat.rim);
+      grad.addColorStop(0.55, mat.fill);
+      grad.addColorStop(1, mat.dark);
+      g.fillStyle = grad;
+      g.fill();
+      g.strokeStyle = gear.jammed ? '#ff4d5e' : mat.dark;
+      g.lineWidth = gear.jammed ? 2.4 : 1.2;
+      g.stroke();
+
+      // Inner rim & spokes cutout for gears >= 12 teeth
+      if (gear.teeth >= 12) {
+        const innerRim = rr - 8;
+        const hubR = Math.max(11, rr * 0.28);
+        const spokes = gear.teeth >= 20 ? 5 : 4;
+        g.save();
+        g.fillStyle = '#201b17';
+        for (let s = 0; s < spokes; s++) {
+          const sa0 = (s * Math.PI * 2) / spokes + 0.16;
+          const sa1 = ((s + 1) * Math.PI * 2) / spokes - 0.16;
+          g.beginPath();
+          g.arc(0, 0, innerRim, sa0, sa1);
+          g.arc(0, 0, hubR, sa1, sa0, true);
+          g.closePath();
+          g.fill();
+          g.strokeStyle = mat.dark;
+          g.lineWidth = 1;
+          g.stroke();
+        }
+        g.restore();
+      }
+
+      // Mainspring coiled barrel motif
+      if (gear.isMainspring) {
+        g.strokeStyle = 'rgba(255, 240, 190, 0.55)';
+        g.lineWidth = 2;
+        g.beginPath();
+        for (let t = 0; t < Math.PI * 4.5; t += 0.2) {
+          const r = 8 + t * 2.2;
+          const sx = Math.cos(t) * r;
+          const sy = Math.sin(t) * r;
+          if (t === 0) g.moveTo(sx, sy);
+          else g.lineTo(sx, sy);
+        }
+        g.stroke();
+      }
+
+      // Striker cam pins
+      for (const pinAng of gear.pins) {
+        const pinR = rr - 4.5;
+        const px = Math.cos(pinAng) * pinR;
+        const py = Math.sin(pinAng) * pinR;
+        g.fillStyle = '#fff3c4';
+        g.beginPath();
+        g.arc(px, py, 4.2, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = '#7a551c';
+        g.lineWidth = 1.4;
+        g.stroke();
+      }
+
+      // Center brass bushing + glowing crimson ruby jewel bearing
+      g.fillStyle = '#e8c474';
+      g.beginPath();
+      g.arc(0, 0, 8.5, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = '#5e4012';
+      g.lineWidth = 1.2;
+      g.stroke();
+
+      const rubyGrad = g.createRadialGradient(-2, -2, 0.5, 0, 0, 5.2);
+      rubyGrad.addColorStop(0, '#ff8a9e');
+      rubyGrad.addColorStop(0.55, '#cf2540');
+      rubyGrad.addColorStop(1, '#6e0d1d');
+      g.fillStyle = rubyGrad;
+      g.beginPath();
+      g.arc(0, 0, 5.2, 0, Math.PI * 2);
+      g.fill();
+
+      // Blued-steel Breguet clock hand on featured wheels
+      if (gear.hasHand) {
+        const handLen = rr * 0.92;
+        g.fillStyle = '#315785';
+        g.strokeStyle = '#a3c8f0';
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(-12, -2.5);
+        g.lineTo(handLen, 0);
+        g.lineTo(-12, 2.5);
+        g.closePath();
+        g.fill();
+        g.stroke();
+      }
+
+      g.restore();
+
+      // Escapement Anchor Pallet Fork rocking above escapement wheels
+      if (gear.isEscapement && !ghostColor) {
+        const rock = Math.sin(state.driverAngle * 12) * 0.14;
+        g.save();
+        g.translate(gear.x, gear.y - or - 18);
+        g.rotate(rock);
+        g.strokeStyle = '#d6a44b';
+        g.lineWidth = 3.5;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(-24, 14);
+        g.quadraticCurveTo(0, -6, 24, 14);
+        g.stroke();
+        g.fillStyle = '#cf2540';
+        g.beginPath();
+        g.arc(0, 0, 4, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
+    }
+
+    function drawBell(g, bell) {
+      const note = BELL_NOTES.find((n) => n.id === bell.noteId) || BELL_NOTES[0];
+      const targetGear = state.gears.find((gr) => gr.id === bell.gearId);
+      g.save();
+
+      // Hammer arm connecting bell mount toward gear edge
+      if (targetGear) {
+        const dx = targetGear.x - bell.x;
+        const dy = targetGear.y - bell.y;
+        const ang = Math.atan2(dy, dx);
+        const lift = bell.hammerLift * 0.28;
+        g.save();
+        g.translate(bell.x, bell.y);
+        g.rotate(ang + lift);
+        g.strokeStyle = '#c49642';
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.lineTo(20, 0);
+        g.stroke();
+        g.fillStyle = '#f7d88b';
+        g.beginPath();
+        g.arc(21, 0, 4, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
+
+      // Glow aura on strike
+      if (bell.strikeGlow > 0.02) {
+        const glow = g.createRadialGradient(bell.x, bell.y, 4, bell.x, bell.y, 38);
+        glow.addColorStop(0, `rgba(255, 230, 150, ${bell.strikeGlow * 0.72})`);
+        glow.addColorStop(1, 'rgba(255, 230, 150, 0)');
+        g.fillStyle = glow;
+        g.beginPath();
+        g.arc(bell.x, bell.y, 38, 0, Math.PI * 2);
+        g.fill();
+      }
+
+      // Domed brass chime bell
+      const bg = g.createRadialGradient(bell.x - 5, bell.y - 5, 2, bell.x, bell.y, 17);
+      bg.addColorStop(0, '#fff4cf');
+      bg.addColorStop(0.5, note.color);
+      bg.addColorStop(1, '#785219');
+      g.fillStyle = bg;
+      g.beginPath();
+      g.arc(bell.x, bell.y, 16, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = '#472f0d';
+      g.lineWidth = 1.5;
+      g.stroke();
+
+      // Note pitch engraving
+      g.fillStyle = '#241707';
+      g.font = 'bold 10px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(note.label, bell.x, bell.y + 0.5);
+      g.restore();
+    }
+
+    function renderScene(g, width, height, forExport = false) {
+      drawMovementPlate(g, width, height);
+
+      // Draw acoustic chime ripples
+      if (!forExport) {
+        for (const r of ripples) {
+          g.save();
+          g.strokeStyle = `rgba(255, 224, 138, ${r.alpha})`;
+          g.lineWidth = 2;
+          g.beginPath();
+          g.arc(r.x, r.y, r.rad, 0, Math.PI * 2);
+          g.stroke();
+          g.restore();
+        }
+      }
+
+      // Draw all gears (larger first so coaxial smaller pinions sit on top)
+      const sortedGears = [...state.gears].sort((a, b) => b.teeth - a.teeth);
+      for (const gear of sortedGears) {
+        drawGear(g, gear);
+      }
+
+      // Draw all chime bells
+      for (const bell of state.bells) {
+        drawBell(g, bell);
+      }
+
+      // Interactive cursor placement ghost
+      if (!forExport && pointer.inside) {
+        if (tool === 'gear') {
+          const snap = findSnapPosition(state.gears, pointer.x, pointer.y, selectedTeeth, PLATE);
+          const ghost = createGear({
+            id: 'ghost',
+            x: snap.x,
+            y: snap.y,
+            teeth: selectedTeeth,
+            material: selectedMat,
+          });
+          drawGear(
+            g,
+            ghost,
+            0.48,
+            snap.valid ? 'rgba(100, 201, 155, 0.42)' : 'rgba(217, 56, 74, 0.45)'
+          );
+          if (snap.valid && snap.snapType !== 'free') {
+            g.save();
+            g.strokeStyle = '#64c99b';
+            g.setLineDash([4, 4]);
+            g.lineWidth = 1.5;
+            g.beginPath();
+            g.arc(snap.x, snap.y, pitchRadius(selectedTeeth), 0, Math.PI * 2);
+            g.stroke();
+            g.restore();
+          }
+        } else if (tool === 'bell') {
+          const near = findNearestGear(pointer.x, pointer.y, 130);
+          if (near) {
+            const ang = Math.atan2(pointer.y - near.y, pointer.x - near.x);
+            const r = outerRadius(near.teeth) + 26;
+            const bx = near.x + Math.cos(ang) * r;
+            const by = near.y + Math.sin(ang) * r;
+            g.save();
+            g.globalAlpha = 0.65;
+            drawBell(g, createBell({ id: 'gb', x: bx, y: by, gearId: near.id, noteId: selectedNote, angle: ang }));
+            g.restore();
+          }
+        }
+      }
+    }
+
+    function findNearestGear(wx, wy, maxDist = 140) {
+      let best = null, bestD = maxDist;
+      for (const gr of state.gears) {
+        const d = Math.abs(Math.hypot(wx - gr.x, wy - gr.y) - outerRadius(gr.teeth));
+        if (d < bestD) { bestD = d; best = gr; }
+      }
+      return best;
+    }
+
+    // --- Interaction ---
+    canvas.addEventListener('pointermove', (e) => {
+      const p = toWorld(e.clientX, e.clientY);
+      pointer = { x: p.x, y: p.y, inside: true };
+    });
+    canvas.addEventListener('pointerleave', () => { pointer.inside = false; });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const p = toWorld(e.clientX, e.clientY);
+      if (tool === 'gear') {
+        const snap = findSnapPosition(state.gears, p.x, p.y, selectedTeeth, PLATE);
+        if (!snap.valid) return;
+        pushUndo();
+        const ng = createGear({
+          id: 'g' + (++nextId),
+          x: snap.x,
+          y: snap.y,
+          teeth: selectedTeeth,
+          material: selectedMat,
+          coaxialWith: snap.snapType === 'coaxial' ? snap.parentId : null,
+          pins: [0],
+        });
+        state.gears.push(ng);
+        recompute();
+        saveState();
+        playPlaceClick();
+      } else if (tool === 'bell') {
+        const near = findNearestGear(p.x, p.y, 130);
+        if (!near) return;
+        pushUndo();
+        const ang = Math.atan2(p.y - near.y, p.x - near.x);
+        const r = outerRadius(near.teeth) + 26;
+        const nb = createBell({
+          id: 'b' + (++nextId),
+          x: near.x + Math.cos(ang) * r,
+          y: near.y + Math.sin(ang) * r,
+          gearId: near.id,
+          noteId: selectedNote,
+          angle: normalizeAngle(ang),
+        });
+        if (near.pins.length === 0) near.pins.push(0);
+        state.bells.push(nb);
+        updateStatus();
+        saveState();
+        playBell(selectedNote);
+      } else if (tool === 'pin') {
+        const g = findGearAt(p.x, p.y);
+        if (!g) return;
+        pushUndo();
+        const localAng = normalizeAngle(Math.atan2(p.y - g.y, p.x - g.x) - g.angle);
+        // Toggle off if clicking near an existing pin, otherwise add new pin
+        const existingIdx = g.pins.findIndex((pa) => {
+          const diff = Math.abs(normalizeAngle(pa - localAng));
+          return diff < 0.35 || diff > Math.PI * 2 - 0.35;
+        });
+        if (existingIdx >= 0) g.pins.splice(existingIdx, 1);
+        else g.pins.push(localAng);
+        saveState();
+        playPlaceClick();
+      } else if (tool === 'remove') {
+        const b = findBellAt(p.x, p.y);
+        if (b) {
+          pushUndo();
+          state.bells = state.bells.filter((x) => x.id !== b.id);
+          updateStatus();
+          saveState();
+          return;
+        }
+        const g = findGearAt(p.x, p.y);
+        if (g && !g.isMainspring) {
+          pushUndo();
+          state.gears = state.gears.filter((x) => x.id !== g.id);
+          state.bells = state.bells.filter((x) => x.gearId !== g.id);
+          recompute();
+          saveState();
+        }
+      }
+    });
+
+    // --- UI Controls ---
+    function syncUI() {
+      document.getElementById('btn-play').textContent = state.running ? 'Pause Escapement' : 'Wind Escapement';
+      document.getElementById('bpm-slider').value = state.bpm;
+      document.getElementById('bpm-val').textContent = `${state.bpm} BPM`;
+      document.querySelectorAll('#preset-btns .btn').forEach((b) =>
+        b.classList.toggle('active', b.dataset.preset === state.preset)
+      );
+      document.querySelectorAll('#tool-btns .btn').forEach((b) =>
+        b.classList.toggle('active', b.dataset.tool === tool)
+      );
+      document.querySelectorAll('#teeth-btns .btn').forEach((b) =>
+        b.classList.toggle('active', Number(b.dataset.teeth) === selectedTeeth)
+      );
+      document.querySelectorAll('#mat-btns .btn').forEach((b) =>
+        b.classList.toggle('active', b.dataset.mat === selectedMat)
+      );
+      document.querySelectorAll('#note-btns .btn').forEach((b) =>
+        b.classList.toggle('active', b.dataset.note === selectedNote)
+      );
+      updateStatus();
+    }
+
+    document.getElementById('preset-btns').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-preset]');
+      if (!btn) return;
+      pushUndo();
+      state = buildPreset(btn.dataset.preset, 500, 330);
+      saveState();
+      syncUI();
+    });
+    document.getElementById('tool-btns').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-tool]');
+      if (!btn) return;
+      tool = btn.dataset.tool;
+      syncUI();
+    });
+    document.getElementById('teeth-btns').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-teeth]');
+      if (!btn) return;
+      selectedTeeth = Number(btn.dataset.teeth);
+      tool = 'gear';
+      syncUI();
+    });
+    document.getElementById('mat-btns').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-mat]');
+      if (!btn) return;
+      selectedMat = btn.dataset.mat;
+      tool = 'gear';
+      syncUI();
+    });
+    document.getElementById('note-btns').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-note]');
+      if (!btn) return;
+      selectedNote = btn.dataset.note;
+      tool = 'bell';
+      ensureAudio();
+      if (soundOn) playBell(selectedNote);
+      syncUI();
+    });
+
+    document.getElementById('bpm-slider').addEventListener('input', (e) => {
+      state.bpm = Number(e.target.value);
+      document.getElementById('bpm-val').textContent = `${state.bpm} BPM`;
+      updateStatus();
+      saveState();
+    });
+
+    document.getElementById('btn-play').addEventListener('click', () => {
+      state.running = !state.running;
+      syncUI();
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      soundOn = !soundOn;
+      if (soundOn) ensureAudio();
+      const b = document.getElementById('btn-sound');
+      b.textContent = soundOn ? 'Sound: On' : 'Sound: Off';
+      b.classList.toggle('active', soundOn);
+    });
+
+    document.getElementById('btn-undo').addEventListener('click', doUndo);
+
+    function exportPlatePNG() {
+      const exp = document.createElement('canvas');
+      exp.width = 1600;
+      exp.height = 1000;
+      const eg = exp.getContext('2d');
+      eg.fillStyle = '#14100d';
+      eg.fillRect(0, 0, 1600, 1000);
+
+      // Fit 1000x660 movement plate centered inside 1600x1000 framed gallery plate
+      eg.save();
+      const s = 1.38;
+      eg.translate((1600 - 1000 * s) / 2, 58);
+      eg.scale(s, s);
+      renderScene(eg, 1000, 660, true);
+      eg.restore();
+
+      // Archival footer colophon
+      eg.fillStyle = '#efe5d1';
+      eg.font = '24px Georgia, serif';
+      eg.fillText('HORLOGE \u2014 Mechanical Clockwork & Chime Calibre', 92, 954);
+      eg.fillStyle = 'rgba(239, 229, 209, 0.65)';
+      eg.font = '15px system-ui, sans-serif';
+      eg.fillText(
+        `${state.gears.length} Gears \u00b7 ${state.bells.length} Chime Bells \u00b7 ${state.bpm} BPM \u00b7 Moth\u2019s Night Desk`,
+        92,
+        980
+      );
+      // Vermilion hanko seal
+      eg.fillStyle = '#c93b2b';
+      roundRect(eg, 1474, 932, 34, 34, 5);
+      eg.fill();
+      eg.fillStyle = '#fff3e0';
+      eg.font = 'bold 20px Georgia, serif';
+      eg.textAlign = 'center';
+      eg.textBaseline = 'middle';
+      eg.fillText('M', 1491, 950);
+
+      const a = document.createElement('a');
+      a.download = `horloge-${state.preset}.png`;
+      a.href = exp.toDataURL('image/png');
+      a.click();
+    }
+
+    document.getElementById('btn-export').addEventListener('click', exportPlatePNG);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === ' ') { e.preventDefault(); state.running = !state.running; syncUI(); }
+      else if (e.key === '1') { tool = 'gear'; syncUI(); }
+      else if (e.key === '2') { tool = 'bell'; syncUI(); }
+      else if (e.key === '3') { tool = 'pin'; syncUI(); }
+      else if (e.key === '4' || e.key === 'x' || e.key === 'X') { tool = 'remove'; syncUI(); }
+      else if (e.key === 'z' || e.key === 'Z') { doUndo(); }
+      else if (e.key === 'm' || e.key === 'M') { document.getElementById('btn-sound').click(); }
+      else if (e.key === 'p' || e.key === 'P') { exportPlatePNG(); }
+    });
+
+    function roundRect(g, x, y, w, h, r) {
+      g.beginPath();
+      g.moveTo(x + r, y);
+      g.arcTo(x + w, y, x + w, y + h, r);
+      g.arcTo(x + w, y + h, x, y + h, r);
+      g.arcTo(x, y + h, x, y, r);
+      g.arcTo(x, y, x + w, y, r);
+      g.closePath();
+    }
+
+    // --- Animation Loop ---
+    let lastTime = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const strikes = stepClockwork(state, dt);
+      for (const b of strikes) {
+        ripples.push({ x: b.x, y: b.y, rad: 16, alpha: 0.78 });
+        playBell(b.noteId);
+      }
+
+      // Escapement beat tick-tock audio
+      if (state.running && !state.jammed) {
+        const beatIndex = Math.floor((state.driverAngle * 24) / (Math.PI * 2));
+        if (beatIndex !== lastTickBeat) {
+          lastTickBeat = beatIndex;
+          playTick(beatIndex % 2 === 1);
+        }
+      }
+
+      // Update acoustic ripples
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        ripples[i].rad += dt * 78;
+        ripples[i].alpha -= dt * 1.1;
+        if (ripples[i].alpha <= 0) ripples.splice(i, 1);
+      }
+
+      // Render canvas
+      const rect = canvas.parentElement.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      ctx.save();
+      ctx.translate(viewOx, viewOy);
+      ctx.scale(viewScale, viewScale);
+      renderScene(ctx, 1000, 660, false);
+      ctx.restore();
+
+      requestAnimationFrame(frame);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    syncUI();
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
