@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Paperwing — Sunlit Washi Glider &amp; Thermal Flight</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23f6f0e2'/%3E%3Cpolygon points='8,38 56,16 32,48 26,38' fill='%23c93b2b'/%3E%3Cpolygon points='8,38 56,16 26,38' fill='%23fdf9f0' stroke='%232c3e50' stroke-width='2'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --washi: #f6f0e2;
+    --washi-deep: #ebe2ce;
+    --washi-card: #faf5e9;
+    --ink: #24303c;
+    --ink-soft: #546474;
+    --vermilion: #c93b2b;
+    --vermilion-soft: #e06150;
+    --indigo: #2e4a62;
+    --gold: #c4872c;
+    --moss: #5a7a5e;
+    --border: #d5c9b2;
+    --shadow: rgba(36, 48, 60, 0.09);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--washi);
+    color: var(--ink);
+    font-family: "Georgia", "Noto Serif JP", "Times New Roman", serif;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .app {
+    display: grid;
+    grid-template-rows: 54px 1fr;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* Top Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    background: var(--washi-card);
+    border-bottom: 1.5px solid var(--border);
+    box-shadow: 0 2px 8px var(--shadow);
+    z-index: 5;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .hanko {
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--vermilion);
+    border-radius: 5px;
+    color: var(--vermilion);
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 1.05;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    letter-spacing: 0.02em;
+    background: rgba(201, 59, 43, 0.05);
+  }
+
+  .brand-title {
+    display: flex;
+    flex-direction: column;
+  }
+  .brand-title h1 {
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .brand-title span {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10.5px;
+    color: var(--ink-soft);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .header-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tab-btn, .tool-btn {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--washi);
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .tab-btn:hover, .tool-btn:hover {
+    border-color: var(--indigo);
+    background: #fffdf8;
+  }
+  .tab-btn.active {
+    background: var(--indigo);
+    color: #fbf7ee;
+    border-color: var(--indigo);
+  }
+  .tool-btn.active {
+    background: var(--vermilion);
+    color: #fffaf2;
+    border-color: var(--vermilion);
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ledger-pill {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--indigo);
+    background: var(--washi-deep);
+    padding: 5px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+  }
+
+  /* Main Layout */
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 312px;
+    height: calc(100vh - 54px);
+    overflow: hidden;
+  }
+
+  .stage-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 14px;
+    background: radial-gradient(circle at 30% 15%, #fbf7ec 0%, #ede3cd 100%);
+    overflow: hidden;
+  }
+
+  .canvas-frame {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 1040px;
+    max-height: 645px;
+    aspect-ratio: 1000 / 620;
+    border: 1.5px solid #c9bba0;
+    border-radius: 8px;
+    box-shadow: 0 10px 28px rgba(36, 48, 60, 0.14);
+    background: #f6f0e2;
+    overflow: hidden;
+  }
+
+  canvas#stage {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+
+  /* Floating Stage Overlays */
+  .course-banner {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    background: rgba(250, 245, 233, 0.88);
+    backdrop-filter: blur(4px);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 11px;
+    pointer-events: none;
+  }
+  .course-banner .kicker {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--vermilion);
+    font-weight: 700;
+  }
+  .course-banner .title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .course-banner .sub {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+
+  .telemetry-bar {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    display: flex;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .tele-chip {
+    background: rgba(250, 245, 233, 0.88);
+    backdrop-filter: blur(4px);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 9px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: var(--ink);
+  }
+  .tele-chip b { color: var(--indigo); }
+
+  .flight-controls {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(250, 245, 233, 0.92);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 5px 10px;
+    box-shadow: 0 4px 14px var(--shadow);
+  }
+  .flight-controls button {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: var(--washi);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .flight-controls button:hover { background: #fffdf8; border-color: var(--indigo); }
+  .flight-controls button.primary {
+    background: var(--vermilion);
+    border-color: var(--vermilion);
+    color: #fffaf2;
+  }
+  .flight-controls button.primary:hover { background: #b33223; }
+
+  .status-toast {
+    position: absolute;
+    bottom: 58px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(36, 48, 60, 0.92);
+    color: #faf5e9;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    text-align: center;
+  }
+  .status-toast.show { opacity: 1; }
+  .status-toast.win {
+    background: rgba(46, 74, 98, 0.95);
+    border: 1.5px solid #e6b85c;
+  }
+
+  /* Right Inspector Panel */
+  aside.panel {
+    background: var(--washi-card);
+    border-left: 1.5px solid var(--border);
+    padding: 12px 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .section {
+    background: var(--washi);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 11px;
+  }
+
+  .section h2 {
+    margin: 0 0 8px 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Course Grid */
+  .course-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+  }
+  .course-btn {
+    position: relative;
+    font-family: Georgia, serif;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 0;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--washi-card);
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .course-btn:hover { border-color: var(--indigo); }
+  .course-btn.active {
+    background: var(--indigo);
+    color: #fffaf0;
+    border-color: var(--indigo);
+  }
+  .course-btn.solved::after {
+    content: '●';
+    position: absolute;
+    top: 1px;
+    right: 3px;
+    font-size: 7px;
+    color: var(--vermilion);
+  }
+  .course-btn.active.solved::after { color: #f3c86a; }
+
+  .course-note {
+    margin: 8px 0 0 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11.5px;
+    line-height: 1.42;
+    color: var(--ink-soft);
+  }
+
+  /* Fold Selector */
+  .fold-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .fold-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 7px 4px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border);
+    background: var(--washi-card);
+    cursor: pointer;
+    transition: all 0.14s ease;
+    text-align: center;
+  }
+  .fold-card:hover { border-color: var(--indigo); }
+  .fold-card.active {
+    border-color: var(--vermilion);
+    background: #fffdf8;
+    box-shadow: 0 2px 8px rgba(201, 59, 43, 0.14);
+  }
+  .fold-card .kanji {
+    font-size: 17px;
+    color: var(--vermilion);
+    line-height: 1.1;
+  }
+  .fold-card .fname {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-top: 2px;
+  }
+  .fold-desc {
+    margin: 7px 0 0 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    color: var(--ink-soft);
+    text-align: center;
+  }
+
+  /* Sliders */
+  .control-row {
+    margin-bottom: 8px;
+  }
+  .control-row:last-child { margin-bottom: 0; }
+  .control-head {
+    display: flex;
+    justify-content: space-between;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11.5px;
+    margin-bottom: 3px;
+  }
+  .control-head span:last-child {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--indigo);
+    font-weight: 700;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--vermilion);
+    cursor: pointer;
+  }
+
+  /* Sandbox tools */
+  .sandbox-tools {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+  }
+  .sb-btn {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 6px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--washi-card);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .sb-btn.active {
+    background: var(--vermilion);
+    color: #fffaf2;
+    border-color: var(--vermilion);
+  }
+
+  .keys-hint {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10.5px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+  .keys-hint kbd {
+    background: var(--washi-card);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 4px;
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    color: var(--ink);
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="hanko">紙<br/>翼</div>
+      <div class="brand-title">
+        <h1>PAPERWING</h1>
+        <span>Sunlit Washi Glider &amp; Thermal Flight</span>
+      </div>
+    </div>
+
+    <div class="header-tabs">
+      <button id="tabCourses" class="tab-btn active">10 Courses</button>
+      <button id="tabSandbox" class="tab-btn">Courtyard Sandbox</button>
+    </div>
+
+    <div class="header-right">
+      <span id="ledgerPill" class="ledger-pill">0 / 10 Landed</span>
+      <button id="btnWind" class="tool-btn active" title="Toggle wind streamlines (G)">Wind: On</button>
+      <button id="btnSpeed" class="tool-btn" title="Toggle flight speed (F)">1.0×</button>
+      <button id="btnAudio" class="tool-btn active" title="Toggle koto & wind-chime audio (M)">Sound: On</button>
+      <button id="btnExport" class="tool-btn" title="Save 1600x1000 Ukiyo-e Flight Print (P)">Print PNG</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="stage-wrap">
+      <div class="canvas-frame">
+        <canvas id="stage" width="1000" height="620"></canvas>
+
+        <div class="course-banner">
+          <div id="bannerKicker" class="kicker">COURSE I · 縁側</div>
+          <div id="bannerTitle" class="title">Veranda Breeze</div>
+          <div id="bannerSub" class="sub">Morning air across the gravel garden</div>
+        </div>
+
+        <div class="telemetry-bar">
+          <div class="tele-chip">AIRSPEED <b id="teleSpeed">0</b></div>
+          <div class="tele-chip">RINGS <b id="teleRings">0/1</b></div>
+          <div class="tele-chip">BREEZE <b id="teleWind">+28</b></div>
+        </div>
+
+        <div id="statusToast" class="status-toast"></div>
+
+        <div class="flight-controls">
+          <button id="btnLaunch" class="primary">Launch (Space)</button>
+          <button id="btnReset">Reset (R)</button>
+          <button id="btnPitchUp" title="Hold or press W / Up Arrow in flight">Nose Up (W)</button>
+          <button id="btnPitchDown" title="Hold or press S / Down Arrow in flight">Nose Down (S)</button>
+          <button id="btnNext" class="hidden">Next Course →</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <!-- Course Picker -->
+      <div id="coursesSection" class="section">
+        <h2><span>Courtyard Charts</span><span id="courseCountLabel">I — X</span></h2>
+        <div id="courseGrid" class="course-grid"></div>
+        <p id="courseNote" class="course-note"></p>
+      </div>
+
+      <!-- Sandbox Controls -->
+      <div id="sandboxSection" class="section hidden">
+        <h2><span>Courtyard Sandbox</span><span>Click Canvas</span></h2>
+        <div class="sandbox-tools">
+          <button class="sb-btn active" data-tool="thermal">+ Thermal</button>
+          <button class="sb-btn" data-tool="wall">+ Plaster Wall</button>
+          <button class="sb-btn" data-tool="ring">+ Paper Ring</button>
+          <button class="sb-btn" data-tool="pad">Move Tatami</button>
+          <button class="sb-btn" data-tool="erase">Erase Item</button>
+          <button id="sbClear" class="sb-btn">Clear All</button>
+        </div>
+        <div class="control-row" style="margin-top:9px;">
+          <div class="control-head"><span>Ambient Breeze</span><span id="valSbWind">+16</span></div>
+          <input id="slSbWind" type="range" min="-60" max="60" step="2" value="16" />
+        </div>
+      </div>
+
+      <!-- Paper Fold -->
+      <div class="section">
+        <h2><span>Paper Fold</span><span>Washi Craft</span></h2>
+        <div id="foldGrid" class="fold-grid"></div>
+        <p id="foldDesc" class="fold-desc"></p>
+      </div>
+
+      <!-- Launch & Trim -->
+      <div class="section">
+        <h2><span>Launch &amp; Tail Trim</span><span>Drag Veranda</span></h2>
+        <div class="control-row">
+          <div class="control-head"><span>Launch Angle</span><span id="valAngle">-10°</span></div>
+          <input id="slAngle" type="range" min="-42" max="28" step="1" value="-10" />
+        </div>
+        <div class="control-row">
+          <div class="control-head"><span>Throw Power</span><span id="valPower">70%</span></div>
+          <input id="slPower" type="range" min="35" max="100" step="1" value="70" />
+        </div>
+        <div class="control-row">
+          <div class="control-head"><span>Tail Elevator Trim</span><span id="valTrim">0.00</span></div>
+          <input id="slTrim" type="range" min="-100" max="100" step="5" value="0" />
+        </div>
+      </div>
+
+      <!-- Keys & Craft Guide -->
+      <div class="section">
+        <h2><span>Flight Notes</span><span>Controls</span></h2>
+        <div class="keys-hint">
+          • Drag from the veranda to aim, or tune sliders.<br/>
+          • <kbd>Space</kbd> Launch / Retry · <kbd>R</kbd> Reset · <kbd>F</kbd> Speed<br/>
+          • In flight: fly hands-free, or hold <kbd>W</kbd>/<kbd>↑</kbd> (pull up) &amp; <kbd>S</kbd>/<kbd>↓</kbd> (dive) to ride thermals.<br/>
+          • <kbd>G</kbd> Wind lines · <kbd>M</kbd> Sound · <kbd>P</kbd> Export 1600×1000 Print
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script type="module">
+import { WORLD_W, WORLD_H, FOLDS, sampleWind, createGliderState, stepGlider, simulateFlight, clamp } from './sim.js';
+import { COURSES } from './courses.js';
+
+// ---------- Procedural Sunlit Koto & Wind-Chime WebAudio ----------
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+  }
+  ensure() {
+    if (!this.enabled) return null;
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+  playPluck(freq, duration = 0.7, gainPeak = 0.12, type = 'triangle') {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(freq * 2, now);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(freq * 5, now);
+    filter.frequency.exponentialRampToValueAtTime(freq * 1.4, now + duration);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + duration + 0.02);
+    osc2.stop(now + duration + 0.02);
+  }
+  playLaunch() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    // Soft paper whoosh (filtered noise) + warm koto note
+    const now = ctx.currentTime;
+    const bufLen = Math.floor(ctx.sampleRate * 0.22);
+    const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / bufLen);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(900, now);
+    bp.frequency.exponentialRampToValueAtTime(420, now + 0.22);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.09, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(ctx.destination);
+    src.start(now);
+    this.playPluck(293.66, 0.55, 0.08); // D4
+  }
+  playRing(index) {
+    // Japanese Hirajoshi / pentatonic wind-chime
+    const notes = [587.33, 659.25, 880.0, 1046.5, 1174.66];
+    const f = notes[index % notes.length];
+    this.playPluck(f, 0.9, 0.11, 'sine');
+    setTimeout(() => this.playPluck(f * 1.5, 0.65, 0.05, 'sine'), 55);
+  }
+  playLand(allRings) {
+    const chord = allRings ? [293.66, 440.0, 587.33, 739.99, 880.0] : [293.66, 440.0, 587.33];
+    chord.forEach((f, idx) => {
+      setTimeout(() => this.playPluck(f, 1.2, 0.09, 'triangle'), idx * 85);
+    });
+  }
+  playBump() {
+    this.playPluck(146.83, 0.25, 0.08, 'sine');
+  }
+}
+
+const sound = new SoundEngine();
+
+// ---------- State ----------
+const STORAGE_KEY = 'paperwing_solved_v1';
+let solvedMap = {};
+try {
+  solvedMap = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+} catch { solvedMap = {}; }
+
+function saveSolved() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(solvedMap)); } catch {}
+}
+
+let mode = 'courses'; // 'courses' | 'sandbox'
+let courseIdx = 0;
+let showWind = true;
+let speedMult = 1;
+let sandboxTool = 'thermal';
+
+const sandboxCourse = {
+  id: 0,
+  roman: '∞',
+  title: 'Courtyard Wind-Tunnel',
+  kanji: '自由',
+  subtitle: 'Click canvas to place thermals, walls, rings, or tatami',
+  note: 'Experiment freely with folds, thermals, and breezes.',
+  windX: 16,
+  windY: 0,
+  groundY: 584,
+  launch: { x: 84, y: 310 },
+  defaultLaunch: { foldId: 'swallow', angleDeg: -10, power: 0.7, trim: 0.1 },
+  pad: { x: 785, y: 425, w: 125 },
+  rings: [{ x: 470, y: 270, r: 34 }],
+  thermals: [{ x: 310, y: 120, w: 175, h: 460, vx: 18, vy: -200, kind: 'thermal' }],
+  obstacles: [
+    { x: 20, y: 350, w: 106, h: 234, kind: 'veranda', label: 'veranda' },
+    { x: 768, y: 425, w: 158, h: 159, kind: 'platform', label: 'tatami deck' },
+  ],
+};
+
+function currentCourse() {
+  return mode === 'sandbox' ? sandboxCourse : COURSES[courseIdx];
+}
+
+let params = { foldId: 'swallow', angleDeg: 14, power: 0.48, trim: -0.25 };
+let glider = null;
+let liveTrail = [];
+let ghostTrail = [];
+let previewTrail = [];
+let prevCollectedCount = 0;
+let confetti = [];
+let petals = [];
+let windParticles = [];
+let keysHeld = { up: false, down: false };
+let draggingAim = false;
+let animClock = 0;
+let toastTimer = null;
+
+// Seed ambient petals & wind streaks
+for (let i = 0; i < 24; i++) {
+  petals.push({
+    x: Math.random() * WORLD_W,
+    y: Math.random() * (WORLD_H - 60),
+    size: 2.5 + Math.random() * 2.5,
+    phase: Math.random() * Math.PI * 2,
+    speed: 0.6 + Math.random() * 0.7,
+  });
+}
+for (let i = 0; i < 72; i++) {
+  windParticles.push({
+    x: Math.random() * WORLD_W,
+    y: 25 + Math.random() * (WORLD_H - 80),
+    life: Math.random(),
+    len: 14 + Math.random() * 20,
+  });
+}
+
+// ---------- DOM Refs ----------
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+const elCourseGrid = document.getElementById('courseGrid');
+const elCourseNote = document.getElementById('courseNote');
+const elFoldGrid = document.getElementById('foldGrid');
+const elFoldDesc = document.getElementById('foldDesc');
+const slAngle = document.getElementById('slAngle');
+const slPower = document.getElementById('slPower');
+const slTrim = document.getElementById('slTrim');
+const valAngle = document.getElementById('valAngle');
+const valPower = document.getElementById('valPower');
+const valTrim = document.getElementById('valTrim');
+const slSbWind = document.getElementById('slSbWind');
+const valSbWind = document.getElementById('valSbWind');
+const bannerKicker = document.getElementById('bannerKicker');
+const bannerTitle = document.getElementById('bannerTitle');
+const bannerSub = document.getElementById('bannerSub');
+const teleSpeed = document.getElementById('teleSpeed');
+const teleRings = document.getElementById('teleRings');
+const teleWind = document.getElementById('teleWind');
+const ledgerPill = document.getElementById('ledgerPill');
+const statusToast = document.getElementById('statusToast');
+const btnLaunch = document.getElementById('btnLaunch');
+const btnReset = document.getElementById('btnReset');
+const btnPitchUp = document.getElementById('btnPitchUp');
+const btnPitchDown = document.getElementById('btnPitchDown');
+const btnNext = document.getElementById('btnNext');
+const btnWind = document.getElementById('btnWind');
+const btnSpeed = document.getElementById('btnSpeed');
+const btnAudio = document.getElementById('btnAudio');
+const btnExport = document.getElementById('btnExport');
+const tabCourses = document.getElementById('tabCourses');
+const tabSandbox = document.getElementById('tabSandbox');
+const coursesSection = document.getElementById('coursesSection');
+const sandboxSection = document.getElementById('sandboxSection');
+
+function showToast(msg, isWin = false, ms = 2600) {
+  statusToast.textContent = msg;
+  statusToast.classList.toggle('win', isWin);
+  statusToast.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  if (ms > 0) {
+    toastTimer = setTimeout(() => statusToast.classList.remove('show'), ms);
+  }
+}
+
+function hideToast() {
+  statusToast.classList.remove('show');
+}
+
+function recomputePreview() {
+  const c = currentCourse();
+  // Short 1.5s preview arc (90 frames) so player sees initial trajectory without spoiling the whole flight
+  const sim = simulateFlight(c, params, 95, 2);
+  previewTrail = sim.trail;
+}
+
+function syncUI() {
+  const c = currentCourse();
+  bannerKicker.textContent = mode === 'sandbox' ? `SANDBOX · ${c.kanji}` : `COURSE ${c.roman} · ${c.kanji}`;
+  bannerTitle.textContent = c.title;
+  bannerSub.textContent = c.subtitle;
+  elCourseNote.textContent = c.note;
+
+  slAngle.value = String(Math.round(params.angleDeg));
+  slPower.value = String(Math.round(params.power * 100));
+  slTrim.value = String(Math.round(params.trim * 100));
+  valAngle.textContent = `${Math.round(params.angleDeg)}°`;
+  valPower.textContent = `${Math.round(params.power * 100)}%`;
+  valTrim.textContent = (params.trim >= 0 ? '+' : '') + params.trim.toFixed(2);
+
+  const wSign = c.windX > 0 ? '+' : '';
+  teleWind.textContent = `${wSign}${c.windX}`;
+  const ringCount = glider ? glider.collectedRings.length : 0;
+  teleRings.textContent = `${ringCount}/${c.rings.length}`;
+
+  // Update fold cards
+  document.querySelectorAll('.fold-card').forEach((el) => {
+    el.classList.toggle('active', el.dataset.fold === params.foldId);
+  });
+  elFoldDesc.textContent = FOLDS[params.foldId].desc;
+
+  // Update course buttons & ledger
+  const solvedCount = COURSES.filter((cr) => solvedMap[cr.id]).length;
+  ledgerPill.textContent = `${solvedCount} / ${COURSES.length} Landed`;
+  document.querySelectorAll('.course-btn').forEach((el, idx) => {
+    const cr = COURSES[idx];
+    el.classList.toggle('active', mode === 'courses' && idx === courseIdx);
+    el.classList.toggle('solved', Boolean(solvedMap[cr.id]));
+  });
+
+  btnNext.classList.toggle('hidden', !(mode === 'courses' && glider && glider.status === 'landed' && courseIdx < COURSES.length - 1));
+  recomputePreview();
+}
+
+function loadCourse(idx, keepGhost = false) {
+  courseIdx = clamp(idx, 0, COURSES.length - 1);
+  const c = COURSES[courseIdx];
+  params = { ...c.defaultLaunch };
+  glider = null;
+  liveTrail = [];
+  if (!keepGhost) ghostTrail = [];
+  confetti = [];
+  hideToast();
+  syncUI();
+}
+
+function resetFlight() {
+  if (liveTrail.length > 8) {
+    ghostTrail = liveTrail.slice();
+  }
+  glider = null;
+  liveTrail = [];
+  prevCollectedCount = 0;
+  confetti = [];
+  hideToast();
+  btnLaunch.textContent = 'Launch (Space)';
+  syncUI();
+}
+
+function launchGlider() {
+  const c = currentCourse();
+  if (liveTrail.length > 8) {
+    ghostTrail = liveTrail.slice();
+  }
+  glider = createGliderState(c, params);
+  liveTrail = [{ x: glider.x, y: glider.y, pitch: glider.pitch, stall: 0 }];
+  prevCollectedCount = 0;
+  confetti = [];
+  hideToast();
+  btnLaunch.textContent = 'Retry (Space)';
+  sound.playLaunch();
+  syncUI();
+}
+
+function spawnRingConfetti(x, y) {
+  for (let i = 0; i < 16; i++) {
+    const a = (Math.PI * 2 * i) / 16 + Math.random() * 0.3;
+    const sp = 35 + Math.random() * 75;
+    confetti.push({
+      x, y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp - 20,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 8,
+      life: 1,
+      color: i % 3 === 0 ? '#d99b38' : '#c93b2b',
+    });
+  }
+}
+
+// Build Course Grid & Fold Cards
+COURSES.forEach((c, idx) => {
+  const b = document.createElement('button');
+  b.className = 'course-btn';
+  b.textContent = c.roman;
+  b.title = `${c.roman}. ${c.title}`;
+  b.addEventListener('click', () => {
+    mode = 'courses';
+    tabCourses.classList.add('active');
+    tabSandbox.classList.remove('active');
+    coursesSection.classList.remove('hidden');
+    sandboxSection.classList.add('hidden');
+    loadCourse(idx, false);
+  });
+  elCourseGrid.appendChild(b);
+});
+
+Object.values(FOLDS).forEach((f) => {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'fold-card';
+  card.dataset.fold = f.id;
+  card.innerHTML = `<div class="kanji">${f.kanji}</div><div class="fname">${f.name}</div>`;
+  card.addEventListener('click', () => {
+    params.foldId = f.id;
+    if (glider) resetFlight();
+    else syncUI();
+  });
+  elFoldGrid.appendChild(card);
+});
+
+// Controls Events
+slAngle.addEventListener('input', () => {
+  params.angleDeg = Number(slAngle.value);
+  if (glider && glider.status !== 'flying') resetFlight();
+  else syncUI();
+});
+slPower.addEventListener('input', () => {
+  params.power = Number(slPower.value) / 100;
+  if (glider && glider.status !== 'flying') resetFlight();
+  else syncUI();
+});
+slTrim.addEventListener('input', () => {
+  params.trim = Number(slTrim.value) / 100;
+  if (glider && glider.status === 'flying') {
+    glider.trim = params.trim;
+  }
+  syncUI();
+});
+
+slSbWind.addEventListener('input', () => {
+  sandboxCourse.windX = Number(slSbWind.value);
+  valSbWind.textContent = (sandboxCourse.windX > 0 ? '+' : '') + sandboxCourse.windX;
+  syncUI();
+});
+
+btnLaunch.addEventListener('click', () => launchGlider());
+btnReset.addEventListener('click', () => resetFlight());
+btnNext.addEventListener('click', () => loadCourse(courseIdx + 1, false));
+
+btnWind.addEventListener('click', () => {
+  showWind = !showWind;
+  btnWind.classList.toggle('active', showWind);
+  btnWind.textContent = showWind ? 'Wind: On' : 'Wind: Off';
+});
+btnSpeed.addEventListener('click', () => {
+  speedMult = speedMult === 1 ? 1.5 : 1;
+  btnSpeed.textContent = `${speedMult.toFixed(1)}×`;
+  btnSpeed.classList.toggle('active', speedMult > 1);
+});
+btnAudio.addEventListener('click', () => {
+  sound.enabled = !sound.enabled;
+  btnAudio.classList.toggle('active', sound.enabled);
+  btnAudio.textContent = sound.enabled ? 'Sound: On' : 'Sound: Off';
+});
+btnExport.addEventListener('click', () => exportUkiyoePrint());
+
+tabCourses.addEventListener('click', () => {
+  mode = 'courses';
+  tabCourses.classList.add('active');
+  tabSandbox.classList.remove('active');
+  coursesSection.classList.remove('hidden');
+  sandboxSection.classList.add('hidden');
+  loadCourse(courseIdx, false);
+});
+tabSandbox.addEventListener('click', () => {
+  mode = 'sandbox';
+  tabSandbox.classList.add('active');
+  tabCourses.classList.remove('active');
+  sandboxSection.classList.remove('hidden');
+  coursesSection.classList.add('hidden');
+  params = { ...sandboxCourse.defaultLaunch };
+  ghostTrail = [];
+  resetFlight();
+});
+
+document.querySelectorAll('.sb-btn[data-tool]').forEach((b) => {
+  b.addEventListener('click', () => {
+    sandboxTool = b.dataset.tool;
+    document.querySelectorAll('.sb-btn[data-tool]').forEach((x) => x.classList.remove('active'));
+    b.classList.add('active');
+  });
+});
+document.getElementById('sbClear').addEventListener('click', () => {
+  sandboxCourse.thermals = [];
+  sandboxCourse.rings = [];
+  sandboxCourse.obstacles = [
+    { x: 20, y: 350, w: 106, h: 234, kind: 'veranda', label: 'veranda' },
+    { x: sandboxCourse.pad.x - 17, y: sandboxCourse.pad.y, w: 158, h: 584 - sandboxCourse.pad.y, kind: 'platform', label: 'tatami deck' },
+  ];
+  resetFlight();
+});
+
+// Touch/mouse hold on Pitch buttons
+function bindHold(btn, key) {
+  const down = (e) => { e.preventDefault(); keysHeld[key] = true; };
+  const up = () => { keysHeld[key] = false; };
+  btn.addEventListener('pointerdown', down);
+  window.addEventListener('pointerup', up);
+  btn.addEventListener('pointerleave', up);
+}
+bindHold(btnPitchUp, 'up');
+bindHold(btnPitchDown, 'down');
+
+// Keyboard shortcuts
+window.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'w' || e.key === 'ArrowUp') { keysHeld.up = true; e.preventDefault(); }
+  if (k === 's' || e.key === 'ArrowDown') { keysHeld.down = true; e.preventDefault(); }
+  if (e.code === 'Space') { e.preventDefault(); launchGlider(); }
+  if (k === 'r') { resetFlight(); }
+  if (k === 'g') { btnWind.click(); }
+  if (k === 'f') { btnSpeed.click(); }
+  if (k === 'm') { btnAudio.click(); }
+  if (k === 'p') { exportUkiyoePrint(); }
+});
+window.addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  if (k === 'w' || e.key === 'ArrowUp') keysHeld.up = false;
+  if (k === 's' || e.key === 'ArrowDown') keysHeld.down = false;
+});
+
+// Canvas Pointer Interaction (Drag to aim OR Sandbox placement)
+function canvasCoords(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((e.clientX - rect.left) / rect.width) * WORLD_W,
+    y: ((e.clientY - rect.top) / rect.height) * WORLD_H,
+  };
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  const pt = canvasCoords(e);
+  const c = currentCourse();
+  const distLaunch = Math.hypot(pt.x - c.launch.x, pt.y - c.launch.y);
+
+  if (mode === 'sandbox' && distLaunch > 75) {
+    handleSandboxClick(pt.x, pt.y);
+    return;
+  }
+
+  if (!glider || glider.status !== 'flying') {
+    draggingAim = true;
+    updateAimFromPoint(pt.x, pt.y);
+  }
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!draggingAim) return;
+  const pt = canvasCoords(e);
+  updateAimFromPoint(pt.x, pt.y);
+});
+
+window.addEventListener('pointerup', () => {
+  draggingAim = false;
+});
+
+function updateAimFromPoint(x, y) {
+  const c = currentCourse();
+  const dx = Math.max(20, x - c.launch.x);
+  const dy = y - c.launch.y;
+  const deg = clamp((Math.atan2(dy, dx) * 180) / Math.PI, -42, 28);
+  const dist = Math.hypot(dx, dy);
+  const pow = clamp((dist - 25) / 185, 0.35, 1.0);
+  params.angleDeg = Math.round(deg);
+  params.power = Math.round(pow * 100) / 100;
+  if (glider && glider.status !== 'flying') glider = null;
+  syncUI();
+}
+
+function handleSandboxClick(x, y) {
+  if (sandboxTool === 'thermal') {
+    sandboxCourse.thermals.push({
+      x: clamp(x - 75, 130, 820),
+      y: clamp(y - 220, 60, 260),
+      w: 150,
+      h: 584 - clamp(y - 220, 60, 260),
+      vx: 16,
+      vy: -210,
+      kind: 'thermal',
+    });
+  } else if (sandboxTool === 'wall') {
+    const wy = clamp(y, 180, 500);
+    sandboxCourse.obstacles.push({
+      x: clamp(x - 24, 150, 860),
+      y: wy,
+      w: 48,
+      h: 584 - wy,
+      kind: 'wall',
+      label: 'plaster wall',
+    });
+  } else if (sandboxTool === 'ring') {
+    sandboxCourse.rings.push({ x: clamp(x, 150, 880), y: clamp(y, 90, 520), r: 34 });
+  } else if (sandboxTool === 'pad') {
+    const px = clamp(x - 62, 280, 840);
+    const py = clamp(y, 200, 520);
+    sandboxCourse.pad = { x: px, y: py, w: 125 };
+    sandboxCourse.obstacles = sandboxCourse.obstacles.filter((o) => o.kind !== 'platform');
+    sandboxCourse.obstacles.push({ x: px - 17, y: py, w: 158, h: 584 - py, kind: 'platform', label: 'tatami deck' });
+  } else if (sandboxTool === 'erase') {
+    sandboxCourse.rings = sandboxCourse.rings.filter((r) => Math.hypot(r.x - x, r.y - y) > 42);
+    sandboxCourse.thermals = sandboxCourse.thermals.filter((t) => !(x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h));
+    sandboxCourse.obstacles = sandboxCourse.obstacles.filter(
+      (o) => o.kind === 'veranda' || o.kind === 'platform' || !(x >= o.x && x <= o.x + o.w && y >= o.y && y <= o.y + o.h)
+    );
+  }
+  resetFlight();
+}
+
+// ---------- Rendering ----------
+function drawScene(targetCtx, W, H, forPrint = false) {
+  const c = currentCourse();
+  targetCtx.save();
+  targetCtx.scale(W / WORLD_W, H / WORLD_H);
+
+  // 1. Morning Washi Sky Gradient
+  const skyGrad = targetCtx.createLinearGradient(0, 0, 0, WORLD_H);
+  skyGrad.addColorStop(0, '#d7e6ef');
+  skyGrad.addColorStop(0.42, '#eef1e6');
+  skyGrad.addColorStop(0.82, '#f6f0e2');
+  skyGrad.addColorStop(1, '#e8dcc3');
+  targetCtx.fillStyle = skyGrad;
+  targetCtx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+  // Morning Sun disc (soft vermilion-gold ukiyo-e halo)
+  const sunGrad = targetCtx.createRadialGradient(845, 115, 12, 845, 115, 115);
+  sunGrad.addColorStop(0, 'rgba(242, 198, 122, 0.55)');
+  sunGrad.addColorStop(0.45, 'rgba(235, 175, 108, 0.18)');
+  sunGrad.addColorStop(1, 'rgba(246, 240, 226, 0)');
+  targetCtx.fillStyle = sunGrad;
+  targetCtx.beginPath();
+  targetCtx.arc(845, 115, 115, 0, Math.PI * 2);
+  targetCtx.fill();
+
+  targetCtx.fillStyle = 'rgba(253, 245, 228, 0.85)';
+  targetCtx.beginPath();
+  targetCtx.arc(845, 115, 34, 0, Math.PI * 2);
+  targetCtx.fill();
+
+  // 2. Distant Misty Mountains (ink-wash layers)
+  drawMountainRange(targetCtx, 420, 48, 0.0042, 1.2, 'rgba(148, 173, 189, 0.34)');
+  drawMountainRange(targetCtx, 470, 38, 0.0058, 3.1, 'rgba(116, 144, 162, 0.28)');
+
+  // Soft sunlit morning clouds
+  drawCloud(targetCtx, 230 + Math.sin(animClock * 0.08) * 14, 96, 1.0);
+  drawCloud(targetCtx, 580 + Math.cos(animClock * 0.06) * 16, 74, 0.82);
+
+  // 3. Thermals (golden rising air columns + stone braziers)
+  for (const t of c.thermals) {
+    const g = targetCtx.createLinearGradient(t.x, t.y + t.h, t.x, t.y);
+    g.addColorStop(0, 'rgba(217, 155, 56, 0.24)');
+    g.addColorStop(0.55, 'rgba(217, 155, 56, 0.12)');
+    g.addColorStop(1, 'rgba(217, 155, 56, 0.01)');
+    targetCtx.fillStyle = g;
+    targetCtx.fillRect(t.x, t.y, t.w, t.h);
+
+    // Animated rising calligraphy ribbons inside thermal
+    targetCtx.strokeStyle = 'rgba(196, 135, 44, 0.42)';
+    targetCtx.lineWidth = 1.6;
+    const cols = Math.max(3, Math.floor(t.w / 42));
+    for (let k = 0; k < cols; k++) {
+      const bx = t.x + ((k + 0.5) / cols) * t.w;
+      const offset = ((animClock * 75 + k * 63) % t.h);
+      const yBottom = t.y + t.h - offset;
+      const segH = Math.min(72, yBottom - t.y);
+      if (segH > 12) {
+        targetCtx.beginPath();
+        for (let dy = 0; dy <= segH; dy += 6) {
+          const py = yBottom - dy;
+          const px = bx + Math.sin(py * 0.045 + animClock * 3 + k) * 6;
+          if (dy === 0) targetCtx.moveTo(px, py);
+          else targetCtx.lineTo(px, py);
+        }
+        targetCtx.stroke();
+      }
+    }
+
+    // Stone brazier / kiln hearth at bottom of thermal if touching ground
+    if (t.y + t.h >= (c.groundY || 584) - 20) {
+      const cx = t.x + t.w * 0.5;
+      const gy = c.groundY || 584;
+      targetCtx.fillStyle = '#5c554c';
+      targetCtx.beginPath();
+      targetCtx.roundRect(cx - 26, gy - 16, 52, 16, 4);
+      targetCtx.fill();
+      targetCtx.fillStyle = '#d96b38';
+      targetCtx.beginPath();
+      targetCtx.ellipse(cx, gy - 16, 17, 5, 0, 0, Math.PI * 2);
+      targetCtx.fill();
+    }
+  }
+
+  // 4. Ambient Wind Streamlines
+  if (showWind) {
+    targetCtx.strokeStyle = 'rgba(46, 74, 98, 0.22)';
+    targetCtx.lineWidth = 1.2;
+    for (const wp of windParticles) {
+      const { wx, wy } = sampleWind(wp.x, wp.y, c);
+      const sp = Math.hypot(wx, wy);
+      if (sp < 4) continue;
+      const nx = wx / sp;
+      const ny = wy / sp;
+      const alpha = Math.sin(wp.life * Math.PI) * 0.34;
+      targetCtx.strokeStyle = wy < -45 ? `rgba(196, 135, 44, ${alpha * 1.4})` : `rgba(46, 74, 98, ${alpha})`;
+      targetCtx.beginPath();
+      targetCtx.moveTo(wp.x, wp.y);
+      targetCtx.lineTo(wp.x + nx * wp.len, wp.y + ny * wp.len);
+      targetCtx.stroke();
+    }
+  }
+
+  // 5. Courtyard Gravel Ground
+  const groundY = c.groundY || 584;
+  targetCtx.fillStyle = '#dfd3bc';
+  targetCtx.fillRect(0, groundY, WORLD_W, WORLD_H - groundY);
+  targetCtx.strokeStyle = '#bfb094';
+  targetCtx.lineWidth = 1.5;
+  targetCtx.beginPath();
+  targetCtx.moveTo(0, groundY);
+  targetCtx.lineTo(WORLD_W, groundY);
+  targetCtx.stroke();
+  // Raked gravel lines
+  targetCtx.strokeStyle = 'rgba(155, 140, 114, 0.35)';
+  targetCtx.lineWidth = 1;
+  for (let ry = groundY + 8; ry < WORLD_H; ry += 8) {
+    targetCtx.beginPath();
+    targetCtx.moveTo(0, ry);
+    targetCtx.lineTo(WORLD_W, ry);
+    targetCtx.stroke();
+  }
+
+  // 6. Architectural Obstacles
+  for (const ob of c.obstacles) {
+    drawObstacle(targetCtx, ob);
+  }
+
+  // 7. Tatami Landing Pad
+  if (c.pad) {
+    const p = c.pad;
+    // Woven tatami green-gold mat
+    targetCtx.fillStyle = '#8fa66a';
+    targetCtx.fillRect(p.x, p.y - 6, p.w, 8);
+    // Vermilion silk brocade borders
+    targetCtx.fillStyle = '#c93b2b';
+    targetCtx.fillRect(p.x, p.y - 6, 8, 8);
+    targetCtx.fillRect(p.x + p.w - 8, p.y - 6, 8, 8);
+    targetCtx.strokeStyle = '#3d4f32';
+    targetCtx.lineWidth = 1.2;
+    targetCtx.strokeRect(p.x, p.y - 6, p.w, 8);
+
+    // Small fluttering wind pennant on far edge of pad
+    const fx = p.x + p.w - 4;
+    const fy = p.y - 6;
+    targetCtx.strokeStyle = '#4a3a2c';
+    targetCtx.lineWidth = 1.8;
+    targetCtx.beginPath();
+    targetCtx.moveTo(fx, fy);
+    targetCtx.lineTo(fx, fy - 34);
+    targetCtx.stroke();
+    const wDir = c.windX >= 0 ? 1 : -1;
+    const flutter = Math.sin(animClock * 7) * 3;
+    targetCtx.fillStyle = '#c93b2b';
+    targetCtx.beginPath();
+    targetCtx.moveTo(fx, fy - 33);
+    targetCtx.lineTo(fx + wDir * 18, fy - 28 + flutter);
+    targetCtx.lineTo(fx, fy - 23);
+    targetCtx.closePath();
+    targetCtx.fill();
+  }
+
+  // 8. Vermilion Paper Rings
+  c.rings.forEach((r, idx) => {
+    const collected = glider && glider.collectedRings.includes(idx);
+    targetCtx.save();
+    targetCtx.translate(r.x, r.y);
+    if (collected) {
+      targetCtx.globalAlpha = 0.25;
+    }
+    // Delicate hanging string
+    targetCtx.strokeStyle = 'rgba(74, 58, 44, 0.28)';
+    targetCtx.lineWidth = 1;
+    targetCtx.beginPath();
+    targetCtx.moveTo(0, -r.r);
+    targetCtx.lineTo(0, -r.r - 22);
+    targetCtx.stroke();
+
+    // Outer vermilion ring
+    targetCtx.strokeStyle = collected ? '#7a9a7e' : '#c93b2b';
+    targetCtx.lineWidth = 4;
+    targetCtx.beginPath();
+    targetCtx.ellipse(0, 0, r.r * 0.34, r.r, 0, 0, Math.PI * 2);
+    targetCtx.stroke();
+
+    // Inner gold shimmer
+    targetCtx.strokeStyle = '#e5b864';
+    targetCtx.lineWidth = 1.3;
+    targetCtx.beginPath();
+    targetCtx.ellipse(0, 0, r.r * 0.26, r.r - 4, 0, 0, Math.PI * 2);
+    targetCtx.stroke();
+
+    // Tassel
+    const sway = Math.sin(animClock * 3 + idx) * 3;
+    targetCtx.strokeStyle = '#c93b2b';
+    targetCtx.lineWidth = 2;
+    targetCtx.beginPath();
+    targetCtx.moveTo(0, r.r);
+    targetCtx.lineTo(sway, r.r + 14);
+    targetCtx.stroke();
+    targetCtx.restore();
+  });
+
+  // 9. Ghost Trail (previous launch)
+  if (ghostTrail.length > 1) {
+    targetCtx.save();
+    targetCtx.strokeStyle = 'rgba(46, 74, 98, 0.22)';
+    targetCtx.lineWidth = 1.6;
+    targetCtx.setLineDash([4, 5]);
+    targetCtx.beginPath();
+    ghostTrail.forEach((pt, i) => (i === 0 ? targetCtx.moveTo(pt.x, pt.y) : targetCtx.lineTo(pt.x, pt.y)));
+    targetCtx.stroke();
+    targetCtx.restore();
+  }
+
+  // 10. Launch Protractor & Initial Preview Arc (when ready to launch)
+  if (!glider || glider.status !== 'flying') {
+    if (previewTrail.length > 1) {
+      targetCtx.save();
+      targetCtx.strokeStyle = 'rgba(201, 59, 43, 0.45)';
+      targetCtx.lineWidth = 2;
+      targetCtx.setLineDash([5, 5]);
+      targetCtx.beginPath();
+      previewTrail.forEach((pt, i) => (i === 0 ? targetCtx.moveTo(pt.x, pt.y) : targetCtx.lineTo(pt.x, pt.y)));
+      targetCtx.stroke();
+      targetCtx.restore();
+    }
+
+    // Protractor arc around launch point
+    const lx = c.launch.x;
+    const ly = c.launch.y;
+    const rad = (params.angleDeg * Math.PI) / 180;
+    const vecLen = 36 + params.power * 62;
+    targetCtx.save();
+    targetCtx.strokeStyle = 'rgba(46, 74, 98, 0.28)';
+    targetCtx.lineWidth = 1.2;
+    targetCtx.beginPath();
+    targetCtx.arc(lx, ly, 46, (-44 * Math.PI) / 180, (30 * Math.PI) / 180);
+    targetCtx.stroke();
+
+    // Aim vector arrow
+    targetCtx.strokeStyle = '#c93b2b';
+    targetCtx.lineWidth = 2;
+    targetCtx.beginPath();
+    targetCtx.moveTo(lx, ly);
+    targetCtx.lineTo(lx + Math.cos(rad) * vecLen, ly + Math.sin(rad) * vecLen);
+    targetCtx.stroke();
+    targetCtx.fillStyle = '#c93b2b';
+    targetCtx.beginPath();
+    targetCtx.arc(lx + Math.cos(rad) * vecLen, ly + Math.sin(rad) * vecLen, 3.5, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.restore();
+  }
+
+  // 11. Live Flight Trail
+  if (liveTrail.length > 1) {
+    targetCtx.save();
+    targetCtx.strokeStyle = 'rgba(36, 48, 60, 0.55)';
+    targetCtx.lineWidth = 2.2;
+    targetCtx.beginPath();
+    liveTrail.forEach((pt, i) => (i === 0 ? targetCtx.moveTo(pt.x, pt.y) : targetCtx.lineTo(pt.x, pt.y)));
+    targetCtx.stroke();
+    targetCtx.restore();
+  }
+
+  // 12. Paper Glider
+  const gx = glider ? glider.x : c.launch.x;
+  const gy = glider ? glider.y : c.launch.y;
+  const gPitch = glider ? glider.pitch : (params.angleDeg * Math.PI) / 180;
+  const gFold = glider ? glider.foldId : params.foldId;
+  drawPaperGlider(targetCtx, gx, gy, gPitch, gFold, glider ? glider.stallFactor : 0);
+
+  // 13. Drifting Cherry Petals & Ring Confetti
+  for (const p of petals) {
+    targetCtx.save();
+    targetCtx.translate(p.x, p.y);
+    targetCtx.rotate(p.phase);
+    targetCtx.fillStyle = 'rgba(232, 165, 160, 0.55)';
+    targetCtx.beginPath();
+    targetCtx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.restore();
+  }
+  for (const cf of confetti) {
+    targetCtx.save();
+    targetCtx.globalAlpha = Math.max(0, cf.life);
+    targetCtx.translate(cf.x, cf.y);
+    targetCtx.rotate(cf.rot);
+    targetCtx.fillStyle = cf.color;
+    targetCtx.fillRect(-3.5, -2, 7, 4);
+    targetCtx.restore();
+  }
+
+  // 14. Archival Print Frame & Hanko Stamp (only when exporting PNG)
+  if (forPrint) {
+    targetCtx.strokeStyle = '#24303c';
+    targetCtx.lineWidth = 3;
+    targetCtx.strokeRect(14, 14, WORLD_W - 28, WORLD_H - 28);
+    // Title cartouche
+    targetCtx.fillStyle = 'rgba(250, 245, 233, 0.94)';
+    targetCtx.fillRect(28, 28, 260, 62);
+    targetCtx.strokeStyle = '#24303c';
+    targetCtx.lineWidth = 1.4;
+    targetCtx.strokeRect(28, 28, 260, 62);
+    targetCtx.fillStyle = '#c93b2b';
+    targetCtx.font = 'bold 11px system-ui, sans-serif';
+    targetCtx.fillText(`PAPERWING · ${mode === 'sandbox' ? 'SANDBOX' : 'COURSE ' + c.roman} (${c.kanji})`, 40, 48);
+    targetCtx.fillStyle = '#24303c';
+    targetCtx.font = 'bold 18px Georgia, serif';
+    targetCtx.fillText(c.title, 40, 72);
+    // Hanko seal bottom-right
+    targetCtx.strokeStyle = '#c93b2b';
+    targetCtx.lineWidth = 2.5;
+    targetCtx.strokeRect(WORLD_W - 72, WORLD_H - 72, 42, 42);
+    targetCtx.fillStyle = '#c93b2b';
+    targetCtx.font = 'bold 18px Georgia, serif';
+    targetCtx.fillText('紙', WORLD_W - 60, WORLD_H - 52);
+    targetCtx.fillText('翼', WORLD_W - 60, WORLD_H - 35);
+  }
+
+  targetCtx.restore();
+}
+
+function drawMountainRange(c, baseY, amp, freq, phase, color) {
+  c.fillStyle = color;
+  c.beginPath();
+  c.moveTo(0, WORLD_H);
+  for (let x = 0; x <= WORLD_W; x += 14) {
+    const y = baseY - Math.sin(x * freq + phase) * amp - Math.cos(x * freq * 2.1 + phase) * (amp * 0.42);
+    c.lineTo(x, y);
+  }
+  c.lineTo(WORLD_W, WORLD_H);
+  c.closePath();
+  c.fill();
+}
+
+function drawCloud(c, x, y, s) {
+  c.save();
+  c.translate(x, y);
+  c.scale(s, s);
+  c.fillStyle = 'rgba(255, 252, 244, 0.72)';
+  c.beginPath();
+  c.ellipse(0, 0, 44, 14, 0, 0, Math.PI * 2);
+  c.ellipse(-22, 4, 28, 11, 0, 0, Math.PI * 2);
+  c.ellipse(26, 5, 30, 10, 0, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+}
+
+function drawObstacle(c, ob) {
+  c.save();
+  if (ob.kind === 'veranda' || ob.kind === 'platform') {
+    // Warm cedar timber body
+    c.fillStyle = '#a4784d';
+    c.fillRect(ob.x, ob.y, ob.w, ob.h);
+    // Stone base
+    c.fillStyle = '#8b8375';
+    c.fillRect(ob.x, ob.y + ob.h - 22, ob.w, 22);
+    // Top cedar plank overhang
+    c.fillStyle = '#7c5634';
+    c.fillRect(ob.x - 4, ob.y, ob.w + 8, 9);
+    // Vertical timber posts
+    c.fillStyle = '#69472a';
+    c.fillRect(ob.x + 8, ob.y + 9, 8, ob.h - 31);
+    c.fillRect(ob.x + ob.w - 16, ob.y + 9, 8, ob.h - 31);
+    c.strokeStyle = '#4a331e';
+    c.lineWidth = 1.2;
+    c.strokeRect(ob.x, ob.y, ob.w, ob.h);
+  } else if (ob.kind === 'wall') {
+    // Shikkui white plaster wall + indigo tile coping
+    c.fillStyle = '#f2eadb';
+    c.fillRect(ob.x, ob.y + 10, ob.w, ob.h - 10);
+    c.strokeStyle = '#695c4c';
+    c.lineWidth = 1.5;
+    c.strokeRect(ob.x, ob.y + 10, ob.w, ob.h - 10);
+    // Timber crossbeam
+    c.fillStyle = '#5c4430';
+    c.fillRect(ob.x, ob.y + 42, ob.w, 7);
+    // Kawara slate coping roof
+    c.fillStyle = '#384c5e';
+    c.beginPath();
+    c.moveTo(ob.x - 8, ob.y + 12);
+    c.lineTo(ob.x + ob.w * 0.5, ob.y - 3);
+    c.lineTo(ob.x + ob.w + 8, ob.y + 12);
+    c.closePath();
+    c.fill();
+  } else if (ob.kind === 'roof' || ob.kind === 'eave') {
+    c.fillStyle = '#35495c';
+    c.fillRect(ob.x, ob.y, ob.w, ob.h);
+    // Tile ribs
+    c.strokeStyle = 'rgba(255, 250, 240, 0.14)';
+    c.lineWidth = 1.2;
+    for (let tx = ob.x + 12; tx < ob.x + ob.w; tx += 14) {
+      c.beginPath();
+      c.moveTo(tx, ob.y);
+      c.lineTo(tx, ob.y + ob.h);
+      c.stroke();
+    }
+    // Curved eave fascia
+    c.fillStyle = '#243442';
+    if (ob.kind === 'eave') {
+      c.fillRect(ob.x - 8, ob.y + ob.h - 10, ob.w + 16, 10);
+    } else {
+      c.fillRect(ob.x - 8, ob.y, ob.w + 16, 10);
+    }
+  } else if (ob.kind === 'bridge') {
+    c.fillStyle = '#8d5b36';
+    c.fillRect(ob.x, ob.y, ob.w, ob.h);
+    // Decorative arch cutout look on bottom
+    c.fillStyle = '#6b4225';
+    c.fillRect(ob.x - 6, ob.y, ob.w + 12, 12);
+    c.fillRect(ob.x - 6, ob.y + ob.h - 10, ob.w + 12, 10);
+    c.strokeStyle = '#4a2c16';
+    c.lineWidth = 1.4;
+    c.strokeRect(ob.x, ob.y, ob.w, ob.h);
+  } else if (ob.kind === 'pillar') {
+    // Vermilion shrine gate pillar
+    c.fillStyle = '#b93628';
+    c.fillRect(ob.x, ob.y, ob.w, ob.h);
+    c.fillStyle = '#2c343d';
+    c.fillRect(ob.x - 6, ob.y === 0 ? ob.h - 10 : ob.y, ob.w + 12, 10);
+    c.strokeStyle = '#751f16';
+    c.lineWidth = 1.2;
+    c.strokeRect(ob.x, ob.y, ob.w, ob.h);
+  } else {
+    // Coastal ink-wash cliff
+    c.fillStyle = '#6e787e';
+    c.fillRect(ob.x, ob.y, ob.w, ob.h);
+    c.fillStyle = '#5c785c';
+    c.fillRect(ob.x, ob.y, ob.w, 8);
+    c.strokeStyle = '#3f494f';
+    c.lineWidth = 1.4;
+    c.strokeRect(ob.x, ob.y, ob.w, ob.h);
+  }
+  c.restore();
+}
+
+function drawPaperGlider(c, x, y, pitch, foldId, stallFactor) {
+  const fold = FOLDS[foldId] || FOLDS.swallow;
+  c.save();
+  c.translate(x, y);
+  c.rotate(pitch);
+
+  // Subtle stall shimmer if angle of attack is high
+  if (stallFactor > 0.25) {
+    c.strokeStyle = `rgba(201, 59, 43, ${stallFactor * 0.6})`;
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.arc(0, 0, 20, -0.5, 0.5);
+    c.stroke();
+  }
+
+  // Distinct craft silhouette per fold
+  if (foldId === 'dart') {
+    // Sleek long needle dart
+    c.fillStyle = '#e2d8c5';
+    c.beginPath();
+    c.moveTo(19, 0);
+    c.lineTo(-14, 7);
+    c.lineTo(-9, 0);
+    c.closePath();
+    c.fill();
+
+    c.fillStyle = fold.color;
+    c.beginPath();
+    c.moveTo(19, 0);
+    c.lineTo(-15, -5);
+    c.lineTo(-11, 1);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = '#24303c';
+    c.lineWidth = 1.3;
+    c.stroke();
+
+    // Vermilion wing stripe
+    c.strokeStyle = fold.accent;
+    c.lineWidth = 1.8;
+    c.beginPath();
+    c.moveTo(12, -0.5);
+    c.lineTo(-11, -3);
+    c.stroke();
+  } else if (foldId === 'crane') {
+    // Wide high-lift folded glider
+    c.fillStyle = '#e2d6be';
+    c.beginPath();
+    c.moveTo(15, 0);
+    c.lineTo(-13, 9);
+    c.lineTo(-7, 1);
+    c.closePath();
+    c.fill();
+
+    c.fillStyle = fold.color;
+    c.beginPath();
+    c.moveTo(15, 0);
+    c.lineTo(-12, -10);
+    c.lineTo(-15, -2);
+    c.lineTo(-8, 1);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = '#24303c';
+    c.lineWidth = 1.3;
+    c.stroke();
+
+    c.strokeStyle = fold.accent;
+    c.lineWidth = 1.8;
+    c.beginPath();
+    c.moveTo(9, -1);
+    c.lineTo(-11, -6.5);
+    c.stroke();
+  } else {
+    // Swallow: balanced classic origami plane
+    c.fillStyle = '#dfd5c2';
+    c.beginPath();
+    c.moveTo(16, 0);
+    c.lineTo(-13, 8);
+    c.lineTo(-8, 1);
+    c.closePath();
+    c.fill();
+
+    c.fillStyle = fold.color;
+    c.beginPath();
+    c.moveTo(16, 0);
+    c.lineTo(-14, -7.5);
+    c.lineTo(-10, 1);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = '#24303c';
+    c.lineWidth = 1.3;
+    c.stroke();
+
+    c.strokeStyle = fold.accent;
+    c.lineWidth = 1.8;
+    c.beginPath();
+    c.moveTo(10, -0.5);
+    c.lineTo(-11, -4.5);
+    c.stroke();
+  }
+
+  c.restore();
+}
+
+function exportUkiyoePrint() {
+  const out = document.createElement('canvas');
+  out.width = 1600;
+  out.height = 1000;
+  const octx = out.getContext('2d');
+  drawScene(octx, 1600, 1000, true);
+  const a = document.createElement('a');
+  const slug = currentCourse().title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  a.download = `paperwing-${slug}.png`;
+  a.href = out.toDataURL('image/png');
+  a.click();
+  showToast('Saved 1600×1000 Ukiyo-e Flight Print PNG', false, 2000);
+}
+
+// ---------- Main Loop ----------
+let lastTime = performance.now();
+
+function tick(now) {
+  const dtSec = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  animClock += dtSec;
+
+  const c = currentCourse();
+
+  // Animate ambient petals & wind streaks
+  for (const p of petals) {
+    const { wx, wy } = sampleWind(p.x, p.y, c);
+    p.x += (wx * 0.45 + 14) * dtSec * p.speed;
+    p.y += (wy * 0.25 + 16) * dtSec * p.speed;
+    p.phase += dtSec * 1.9;
+    if (p.x > WORLD_W + 10) p.x = -10;
+    if (p.x < -10) p.x = WORLD_W + 10;
+    if (p.y > WORLD_H - 36) { p.y = -8; p.x = Math.random() * WORLD_W; }
+    if (p.y < -15) p.y = WORLD_H - 42;
+  }
+
+  for (const wp of windParticles) {
+    const { wx, wy } = sampleWind(wp.x, wp.y, c);
+    wp.x += wx * dtSec * 1.1;
+    wp.y += wy * dtSec * 1.1;
+    wp.life += dtSec * 0.7;
+    if (wp.life >= 1 || wp.x < 0 || wp.x > WORLD_W || wp.y < 0 || wp.y > WORLD_H - 36) {
+      wp.x = Math.random() * WORLD_W;
+      wp.y = 20 + Math.random() * (WORLD_H - 70);
+      wp.life = 0;
+    }
+  }
+
+  // Confetti
+  for (const cf of confetti) {
+    cf.x += cf.vx * dtSec;
+    cf.y += cf.vy * dtSec;
+    cf.vy += 120 * dtSec;
+    cf.rot += cf.vrot * dtSec;
+    cf.life -= dtSec * 0.9;
+  }
+  confetti = confetti.filter((cf) => cf.life > 0);
+
+  // Step glider
+  if (glider && glider.status === 'flying') {
+    const pitchInput = (keysHeld.up ? 1 : 0) - (keysHeld.down ? 1 : 0);
+    const steps = speedMult > 1 ? 2 : 1;
+    for (let s = 0; s < steps; s++) {
+      if (glider.status !== 'flying') break;
+      stepGlider(glider, c, pitchInput);
+      liveTrail.push({ x: glider.x, y: glider.y, pitch: glider.pitch, stall: glider.stallFactor });
+
+      if (glider.collectedRings.length > prevCollectedCount) {
+        const newIdx = glider.collectedRings[glider.collectedRings.length - 1];
+        const ring = c.rings[newIdx];
+        if (ring) spawnRingConfetti(ring.x, ring.y);
+        sound.playRing(glider.collectedRings.length - 1);
+        prevCollectedCount = glider.collectedRings.length;
+      }
+
+      if (glider.status === 'landed') {
+        const gotAll = glider.collectedRings.length === c.rings.length;
+        sound.playLand(gotAll);
+        if (mode === 'courses') {
+          const prev = solvedMap[c.id];
+          solvedMap[c.id] = {
+            rings: Math.max(prev ? prev.rings : 0, glider.collectedRings.length),
+            total: c.rings.length,
+          };
+          saveSolved();
+        }
+        const badge = gotAll && c.rings.length > 0 ? ' · All Vermilion Rings!' : '';
+        showToast(`Soft landing! (${glider.time.toFixed(1)}s${badge})`, true, 0);
+        syncUI();
+      } else if (glider.status === 'crashed' || glider.status === 'oob') {
+        sound.playBump();
+        showToast(`${glider.reason} — adjust angle, fold, or trim and press Space`, false, 2800);
+        syncUI();
+      }
+    }
+  }
+
+  // Telemetry readout
+  teleSpeed.textContent = glider ? Math.round(glider.airspeed) : Math.round(175 + params.power * 235);
+  teleRings.textContent = `${glider ? glider.collectedRings.length : 0}/${c.rings.length}`;
+
+  drawScene(ctx, WORLD_W, WORLD_H, false);
+  requestAnimationFrame(tick);
+}
+
+// Expose deterministic test hook for automated Playwright verification
+window.__paperwing = {
+  loadCourse,
+  launchWith(p) {
+    params = { ...params, ...p };
+    syncUI();
+    launchGlider();
+  },
+  getState: () => ({ mode, courseIdx, params, glider }),
+};
+
+loadCourse(0, false);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
