@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Keeper's Rounds — 3:00 AM Cape Kiri Walk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23101522'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23f4bc54'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23fff4d2'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #080c15;
+      --panel: rgba(13, 18, 30, 0.84);
+      --border: rgba(238, 224, 194, 0.22);
+      --amber: #f2b84b;
+      --celadon: #8fd1b4;
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.68);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: Georgia, "Times New Roman", serif;
+    }
+    #game {
+      display: block; width: 100vw; height: 100vh; cursor: crosshair;
+    }
+    .hud {
+      position: fixed; inset: 0; pointer-events: none;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 14px 18px;
+    }
+    .top-bar {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    }
+    .card {
+      pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+    }
+    .title-row {
+      display: flex; align-items: baseline; gap: 10px;
+    }
+    .title-row h1 {
+      font-size: 1.08rem; font-weight: 400; letter-spacing: 0.03em; color: #f8e9cb;
+    }
+    .clock-pill {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.78rem; color: var(--amber);
+      background: rgba(242, 184, 75, 0.12);
+      border: 1px solid rgba(242, 184, 75, 0.32);
+      border-radius: 999px; padding: 2px 9px;
+    }
+    .pips {
+      display: flex; align-items: center; gap: 6px; margin-top: 7px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.72rem; color: var(--muted);
+    }
+    .pip {
+      width: 10px; height: 10px; border-radius: 50%;
+      border: 1px solid rgba(242, 184, 75, 0.55);
+      background: rgba(242, 184, 75, 0.12);
+      transition: all 0.35s ease;
+    }
+    .pip.done {
+      background: var(--celadon);
+      border-color: #d6f7e6;
+      box-shadow: 0 0 8px rgba(143, 209, 180, 0.75);
+    }
+    .controls {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;
+    }
+    .compass {
+      display: flex; align-items: center; gap: 9px;
+      padding: 8px 13px;
+    }
+    .compass-dial {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 1px solid rgba(242, 184, 75, 0.55);
+      background: radial-gradient(circle, #1e2638 0%, #0d121d 100%);
+      position: relative; flex-shrink: 0;
+    }
+    .compass-needle {
+      position: absolute; left: 50%; top: 50%;
+      width: 2px; height: 20px; margin-left: -1px; margin-top: -10px;
+      background: linear-gradient(to bottom, #f2b84b 50%, rgba(239,229,209,0.28) 50%);
+      transform-origin: center center;
+    }
+    .compass-text {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.74rem; line-height: 1.25;
+    }
+    .compass-text strong { color: #f7e7c8; display: block; font-weight: 600; }
+    .compass-text span { color: var(--muted); }
+    .btn {
+      pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.76rem;
+      padding: 8px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: border-color 0.2s, background 0.2s, color 0.2s;
+    }
+    .btn:hover { border-color: rgba(242, 184, 75, 0.65); color: #fff6e4; }
+    .btn.active { border-color: rgba(143, 209, 180, 0.68); color: var(--celadon); }
+
+    .bottom-area {
+      display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;
+    }
+    .whisper-box {
+      max-width: 540px;
+      margin: 0 auto;
+      text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .prompt-pill {
+      pointer-events: auto;
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(20, 27, 42, 0.92);
+      border: 1px solid rgba(242, 184, 75, 0.62);
+      color: #ffe9ba;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.82rem;
+      cursor: pointer;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
+      opacity: 0; transform: translateY(8px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .prompt-pill.show { opacity: 1; transform: translateY(0); }
+    .prompt-key {
+      display: inline-block; padding: 1px 6px; border-radius: 5px;
+      background: rgba(242, 184, 75, 0.22); border: 1px solid rgba(242, 184, 75, 0.55);
+      color: #ffdfa0; font-weight: 700; font-size: 0.75rem;
+    }
+    .whisper {
+      background: rgba(11, 15, 25, 0.82);
+      border: 1px solid rgba(238, 224, 194, 0.16);
+      border-radius: 10px;
+      padding: 8px 15px;
+      font-size: 0.88rem;
+      color: #ede2cc;
+      line-height: 1.45;
+      backdrop-filter: blur(6px);
+      transition: opacity 0.35s ease;
+    }
+    .help-hint {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.71rem; color: rgba(239, 229, 209, 0.56);
+      background: rgba(11, 15, 25, 0.68);
+      border: 1px solid rgba(238, 224, 194, 0.12);
+      border-radius: 8px; padding: 6px 10px;
+      pointer-events: auto;
+    }
+    .minimap-wrap {
+      pointer-events: auto;
+      background: rgba(12, 17, 28, 0.9);
+      border: 1px solid rgba(242, 184, 75, 0.38);
+      border-radius: 12px;
+      padding: 7px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .minimap-wrap.hidden { opacity: 0; pointer-events: none; transform: translateY(10px); }
+    #minimap { display: block; border-radius: 7px; }
+    .dawn-banner {
+      position: fixed; left: 50%; top: 76px; transform: translateX(-50%);
+      background: linear-gradient(135deg, rgba(36, 26, 22, 0.94), rgba(18, 24, 38, 0.94));
+      border: 1px solid rgba(242, 184, 75, 0.65);
+      border-radius: 14px; padding: 12px 20px;
+      text-align: center; pointer-events: auto;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.6);
+      display: none;
+    }
+    .dawn-banner.show { display: block; }
+    .dawn-banner h2 { font-size: 1.05rem; font-weight: 400; color: #ffe29e; margin-bottom: 4px; }
+    .dawn-banner p { font-family: system-ui, sans-serif; font-size: 0.78rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div class="hud">
+    <div class="top-bar">
+      <div class="card">
+        <div class="title-row">
+          <h1>The Keeper&rsquo;s Rounds</h1>
+          <span class="clock-pill" id="clock-pill">03:00 JST</span>
+        </div>
+        <div class="pips" id="pips">
+          <span>Watch:</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="card compass" id="compass-card">
+          <div class="compass-dial"><div class="compass-needle" id="compass-needle"></div></div>
+          <div class="compass-text">
+            <strong id="compass-name">Lighthouse Lens</strong>
+            <span id="compass-dist">South Headland</span>
+          </div>
+        </div>
+        <button class="btn" id="btn-audio" title="Toggle WebAudio soundscape (M)">Sound: Off</button>
+        <button class="btn active" id="btn-map" title="Toggle Cape Kiri Minimap (Tab)">Map</button>
+        <button class="btn" id="btn-postcard" title="Export Night Round Postcard PNG (P)">Postcard PNG</button>
+        <button class="btn" id="btn-reset" title="Begin a fresh 3:00 AM watch (R)">New Watch</button>
+      </div>
+    </div>
+
+    <div class="dawn-banner" id="dawn-banner">
+      <h2>First Light Over Cape Kiri &middot; 06:51 JST</h2>
+      <p>All eight watch stations are lit. Walk freely through the sunrise, or press <strong>Postcard PNG</strong> to save your watch log.</p>
+    </div>
+
+    <div class="bottom-area">
+      <div class="help-hint">WASD / Arrows or Click to walk &middot; E / Space to tend station &middot; Tab Map &middot; M Sound &middot; P Postcard</div>
+
+      <div class="whisper-box">
+        <button class="prompt-pill" id="prompt-pill">
+          <span class="prompt-key">E</span>
+          <span id="prompt-text">Tend Watch Station</span>
+        </button>
+        <div class="whisper" id="whisper">
+          03:00 JST. Your brass lantern is warm in your hand. Follow the pocket compass to tend all eight stations of Cape Kiri before First Light.
+        </div>
+      </div>
+
+      <div class="minimap-wrap" id="minimap-wrap">
+        <canvas id="minimap" width="188" height="140"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const lightCanvas = document.createElement("canvas");
+    const lctx = lightCanvas.getContext("2d");
+    const mini = document.getElementById("minimap");
+    const mctx = mini.getContext("2d");
+
+    const WORLD_W = 2400;
+    const WORLD_H = 1800;
+
+    // Coastline polygon (Cape Kiri Peninsula)
+    const LAND = [
+      [140, 220], [560, 170], [1080, 160], [1560, 210], [1920, 340],
+      [2040, 560], [1980, 820], [1860, 1020], [1920, 1220], [1760, 1420],
+      [1520, 1550], [1220, 1610], [920, 1580], [720, 1430], [640, 1240],
+      [480, 1140], [280, 1080], [160, 860], [120, 540]
+    ];
+
+    // Canal path cutting through village to southern cove
+    const CANAL = [
+      [880, 420], [940, 620], [1020, 820], [1120, 1020], [1240, 1240], [1320, 1460], [1380, 1640]
+    ];
+
+    // Kiri Line railway track across the northern ridge & eastern timber trestle
+    const RAIL = [
+      [180, 460], [540, 380], [960, 340], [1380, 380], [1720, 520], [1850, 760], [1760, 1040], [1560, 1260]
+    ];
+
+    // Footpaths connecting the watch stations
+    const PATHS = [
+      [[820, 780], [1060, 910], [1260, 1140], [1220, 1450]],
+      [[820, 780], [620, 620], [520, 460]],
+      [[820, 780], [1180, 640], [1480, 500]],
+      [[1060, 910], [1440, 960], [1780, 1140]],
+      [[1220, 1450], [1520, 1380], [1780, 1140]],
+      [[1480, 500], [1760, 620]]
+    ];
+
+    // 8 Watch Stations across Cape Kiri
+    const STATIONS = [
+      {
+        id: "studio",
+        name: "Studio Hill Bench",
+        region: "West Ridge",
+        action: "Pour Roasted Moth Tea",
+        x: 780, y: 760,
+        done: false,
+        color: "#f4bc54",
+        whisper: "Steaming hojicha warms the celadon cup beside the cherrywood press. A luna moth lifts from the windowsill to follow your lantern."
+      },
+      {
+        id: "conservatory",
+        name: "Botanical Glasshouse",
+        region: "Northwest Pine Grove",
+        action: "Switch On 365nm UV Lamp",
+        x: 520, y: 470,
+        done: false,
+        color: "#6ef2c4",
+        whisper: "Under the 365nm lamp, pressed polypody spores and Actias kiriensis wing scales wake in pale cyan moonlight."
+      },
+      {
+        id: "belfry",
+        name: "Cliffside Belfry",
+        region: "North Ridge",
+        action: "Strike the Bronze Bonshō",
+        x: 1470, y: 490,
+        done: false,
+        color: "#f7c772",
+        whisper: "A deep, slow-beating unari hum rolls out over Cape Kiri Strait as a warm paper sky lantern drifts up into the stars."
+      },
+      {
+        id: "switchyard",
+        name: "Kiri Line Switchyard",
+        region: "Northeast Trestle",
+        action: "Throw Brass Turnout Lever",
+        x: 1755, y: 630,
+        done: false,
+        color: "#7dd6c2",
+        whisper: "The semaphore flips from crimson to sea-glass green. Far along the timber trestle, the 3:00 AM mail train answers with two soft whistles."
+      },
+      {
+        id: "canal",
+        name: "Cedar Canal Footbridge",
+        region: "Village Center",
+        action: "Set a Washi Lantern Adrift",
+        x: 1075, y: 920,
+        done: false,
+        color: "#ffbe6b",
+        whisper: "You set a folded washi lantern onto the dark winter current. Its reflection doubles itself beneath the cedar arch."
+      },
+      {
+        id: "jetty",
+        name: "East Jetty Signal House",
+        region: "Eastern Seawall",
+        action: "Flash K-I-R-I Signal Lamp",
+        x: 1785, y: 1140,
+        done: false,
+        color: "#f9d678",
+        whisper: "The brass shutter clacks K-I-R-I into the winter mist. A mile offshore near the sea-stack torii, a masthead lamp blinks twice in reply."
+      },
+      {
+        id: "tideclock",
+        name: "South Pier Tide-Clock",
+        region: "Harbor Cove",
+        action: "Wind the Brass Tide-Gauge",
+        x: 1525, y: 1385,
+        done: false,
+        color: "#7cc8e8",
+        whisper: "Frost flakes off the brass escapement and the tide hand resumes its sweep. Below the pilings, Noctiluca plankton sparks electric cyan."
+      },
+      {
+        id: "lighthouse",
+        name: "Cape Kiri Lighthouse",
+        region: "South Headland",
+        action: "Wind the Fresnel Beacon",
+        x: 1215, y: 1465,
+        done: false,
+        color: "#ffe184",
+        whisper: "The clockwork weights lift and the great Fresnel lens begins its steady fourteen-second sweep across the dark strait."
+      }
+    ];
+
+    // Village cottages (decorative warm windows)
+    const COTTAGES = [
+      { x: 670, y: 840, w: 66, h: 46, roof: "#2a2026" },
+      { x: 920, y: 740, w: 58, h: 42, roof: "#24222c" },
+      { x: 1190, y: 810, w: 68, h: 48, roof: "#2b2126" },
+      { x: 1360, y: 980, w: 60, h: 44, roof: "#24212a" },
+      { x: 940, y: 1120, w: 64, h: 46, roof: "#292026" }
+    ];
+
+    // Deterministic winter pine trees
+    const TREES = [];
+    let seed = 20270101;
+    function rand() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+
+    function pointInPoly(px, py, poly) {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i][0], yi = poly[i][1];
+        const xj = poly[j][0], yj = poly[j][1];
+        if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) {
+          inside = !inside;
+        }
+      }
+      return inside;
+    }
+
+    function distToSegment(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const len2 = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / len2));
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    }
+
+    function distToPolyline(px, py, pts) {
+      let best = Infinity;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const d = distToSegment(px, py, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+        if (d < best) best = d;
+      }
+      return best;
+    }
+
+    for (let i = 0; i < 230; i++) {
+      const tx = 180 + rand() * 1820;
+      const ty = 200 + rand() * 1380;
+      if (!pointInPoly(tx, ty, LAND)) continue;
+      if (distToPolyline(tx, ty, CANAL) < 62) continue;
+      if (distToPolyline(tx, ty, RAIL) < 52) continue;
+      let clear = true;
+      for (const s of STATIONS) if (Math.hypot(tx - s.x, ty - s.y) < 105) clear = false;
+      for (const c of COTTAGES) if (Math.hypot(tx - (c.x + c.w/2), ty - (c.y + c.h/2)) < 85) clear = false;
+      for (const p of PATHS) if (distToPolyline(tx, ty, p) < 42) clear = false;
+      if (clear) TREES.push({ x: tx, y: ty, r: 16 + rand() * 15, shade: rand() });
+    }
+
+    // Sea-stack Torii in eastern strait
+    const TORII = { x: 2140, y: 1090 };
+
+    // Drifting canal lanterns
+    const canalLanterns = [];
+    for (let i = 0; i < 9; i++) {
+      canalLanterns.push({ t: i / 9, offset: (rand() - 0.5) * 16, phase: rand() * 6.28 });
+    }
+
+    // Rising sky lanterns (spawned from Belfry / Dawn)
+    const skyLanterns = [];
+    // Expanding sound rings
+    const rings = [];
+    // Snow footprints
+    const footprints = [];
+    // Companion moths orbiting the keeper
+    const moths = [
+      { ang: 0.4, rad: 44, speed: 1.4, phase: 0, color: "#9ee5c7" }
+    ];
+    // Falling snow particles
+    const snow = [];
+    for (let i = 0; i < 110; i++) {
+      snow.push({ x: rand(), y: rand(), r: 1 + rand() * 1.9, vx: -0.015 - rand() * 0.025, vy: 0.03 + rand() * 0.04 });
+    }
+
+    // Player & Camera state
+    const player = {
+      x: 845, y: 810,
+      vx: 0, vy: 0,
+      dirX: 0.7, dirY: 0.7,
+      walkPhase: 0,
+      stepAccum: 0,
+      targetX: null, targetY: null
+    };
+    const cam = { x: player.x, y: player.y };
+    const keys = {};
+    let t = 0;
+    let showMap = true;
+    let dawnShown = false;
+    let trainT = 0.15;
+    let lighthouseAngle = 0.4;
+    let audioCtx = null;
+    let audioOn = false;
+    let windGain = null;
+
+    // UI Elements
+    const clockPill = document.getElementById("clock-pill");
+    const pipsEl = document.getElementById("pips");
+    const compassNeedle = document.getElementById("compass-needle");
+    const compassName = document.getElementById("compass-name");
+    const compassDist = document.getElementById("compass-dist");
+    const promptPill = document.getElementById("prompt-pill");
+    const promptText = document.getElementById("prompt-text");
+    const whisperEl = document.getElementById("whisper");
+    const btnAudio = document.getElementById("btn-audio");
+    const btnMap = document.getElementById("btn-map");
+    const minimapWrap = document.getElementById("minimap-wrap");
+    const dawnBanner = document.getElementById("dawn-banner");
+
+    // Build 8 watch pips
+    STATIONS.forEach(s => {
+      const pip = document.createElement("span");
+      pip.className = "pip";
+      pip.title = s.name;
+      pip.dataset.id = s.id;
+      pipsEl.appendChild(pip);
+    });
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      lightCanvas.width = Math.max(1, Math.floor(window.innerWidth * 0.5));
+      lightCanvas.height = Math.max(1, Math.floor(window.innerHeight * 0.5));
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    // --- Procedural WebAudio ---
+    function initAudio() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      // Subtle winter sea breeze bed
+      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 3, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < data.length; i++) {
+        const w = Math.random() * 2 - 1;
+        data[i] = (last + 0.025 * w) / 1.025;
+        last = data[i];
+      }
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 340;
+      windGain = audioCtx.createGain();
+      windGain.gain.value = 0.0;
+      src.connect(filter).connect(windGain).connect(audioCtx.destination);
+      src.start();
+    }
+
+    function setAudio(on) {
+      audioOn = on;
+      if (on) {
+        initAudio();
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        if (windGain) windGain.gain.setTargetAtTime(0.09, audioCtx.currentTime, 0.35);
+        btnAudio.textContent = "Sound: On";
+        btnAudio.classList.add("active");
+      } else {
+        if (windGain && audioCtx) windGain.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.25);
+        btnAudio.textContent = "Sound: Off";
+        btnAudio.classList.remove("active");
+      }
+    }
+
+    function playStep() {
+      if (!audioOn || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.045), audioCtx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) {
+        ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ch.length * 0.32));
+      }
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 900 + Math.random() * 450;
+      bp.Q.value = 1.6;
+      const g = audioCtx.createGain();
+      g.gain.value = 0.06;
+      src.connect(bp).connect(g).connect(audioCtx.destination);
+      src.start(now);
+    }
+
+    function playStationSound(id) {
+      if (!audioOn || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      if (id === "belfry") {
+        // Deep bronze bonsho bell with slow unari beating
+        [110, 111.4, 220.6, 332].forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(f, now);
+          g.gain.setValueAtTime(idx < 2 ? 0.14 : 0.04, now);
+          g.gain.exponentialRampToValueAtTime(0.0005, now + 5.2);
+          osc.connect(g).connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 5.3);
+        });
+      } else {
+        // Warm nocturnal pentatonic brass chime arpeggio
+        const notes = [392, 440, 523.25, 659.25];
+        notes.forEach((f, i) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = i % 2 === 0 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(f, now + i * 0.09);
+          g.gain.setValueAtTime(0.001, now + i * 0.09);
+          g.gain.linearRampToValueAtTime(0.09, now + i * 0.09 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0006, now + i * 0.09 + 1.45);
+          osc.connect(g).connect(audioCtx.destination);
+          osc.start(now + i * 0.09); osc.stop(now + i * 0.09 + 1.5);
+        });
+      }
+    }
+
+    // --- Progress & Station Interaction ---
+    function completedCount() {
+      return STATIONS.reduce((acc, s) => acc + (s.done ? 1 : 0), 0);
+    }
+
+    function updateClockAndPips() {
+      const n = completedCount();
+      // Interpolate 03:00 (180 min) -> 06:51 (411 min)
+      const mins = Math.round(180 + (n / STATIONS.length) * (411 - 180));
+      const hh = String(Math.floor(mins / 60)).padStart(2, "0");
+      const mm = String(mins % 60).padStart(2, "0");
+      clockPill.textContent = `${hh}:${mm} JST`;
+      document.querySelectorAll(".pip").forEach(pip => {
+        const st = STATIONS.find(s => s.id === pip.dataset.id);
+        pip.classList.toggle("done", !!(st && st.done));
+      });
+      if (n === STATIONS.length && !dawnShown) {
+        dawnShown = true;
+        dawnBanner.classList.add("show");
+        for (let i = 0; i < 6; i++) {
+          skyLanterns.push({
+            x: player.x + (rand() - 0.5) * 260,
+            y: player.y + (rand() - 0.5) * 140,
+            vy: -18 - rand() * 14,
+            vx: 6 + rand() * 10,
+            life: 1
+          });
+        }
+      }
+    }
+
+    function nearestStation(onlyPending) {
+      let best = null, bestD = Infinity;
+      for (const s of STATIONS) {
+        if (onlyPending && s.done) continue;
+        const d = Math.hypot(s.x - player.x, s.y - player.y);
+        if (d < bestD) { bestD = d; best = s; }
+      }
+      return { station: best, dist: bestD };
+    }
+
+    function tendStation(s) {
+      if (!s) return;
+      const firstTime = !s.done;
+      s.done = true;
+      rings.push({ x: s.x, y: s.y, r: 12, maxR: s.id === "belfry" ? 320 : 170, color: s.color, alpha: 0.9 });
+      playStationSound(s.id);
+      whisperEl.textContent = s.whisper;
+      if (s.id === "belfry") {
+        skyLanterns.push({ x: s.x, y: s.y - 16, vy: -24, vx: 12, life: 1 });
+      }
+      if (s.id === "canal") {
+        canalLanterns.push({ t: 0.42, offset: 0, phase: rand() * 6.28 });
+      }
+      if (firstTime) {
+        moths.push({
+          ang: rand() * 6.28,
+          rad: 36 + rand() * 34,
+          speed: (rand() > 0.5 ? 1 : -1) * (1.0 + rand() * 0.9),
+          phase: rand() * 6.28,
+          color: s.color
+        });
+      }
+      updateClockAndPips();
+    }
+
+    function resetWatch() {
+      STATIONS.forEach(s => s.done = false);
+      dawnShown = false;
+      dawnBanner.classList.remove("show");
+      player.x = 845; player.y = 810;
+      player.targetX = null; player.targetY = null;
+      moths.length = 1;
+      footprints.length = 0;
+      whisperEl.textContent = "03:00 JST. A fresh watch begins on Cape Kiri. Follow your brass pocket compass across the headland.";
+      updateClockAndPips();
+    }
+
+    // --- Input ---
+    window.addEventListener("keydown", e => {
+      const k = e.key.toLowerCase();
+      keys[k] = true;
+      if (["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(k)) {
+        player.targetX = null; player.targetY = null;
+      }
+      if (k === "e" || k === " ") {
+        e.preventDefault();
+        const { station, dist } = nearestStation(false);
+        if (station && dist < 115) tendStation(station);
+      } else if (k === "m") {
+        setAudio(!audioOn);
+      } else if (k === "tab") {
+        e.preventDefault();
+        showMap = !showMap;
+        minimapWrap.classList.toggle("hidden", !showMap);
+        btnMap.classList.toggle("active", showMap);
+      } else if (k === "p") {
+        exportPostcard();
+      } else if (k === "r") {
+        resetWatch();
+      }
+    });
+    window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+
+    canvas.addEventListener("pointerdown", e => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const wx = cam.x - window.innerWidth / 2 + sx;
+      const wy = cam.y - window.innerHeight / 2 + sy;
+      // Check if clicked near an interactive station while close
+      const { station, dist } = nearestStation(false);
+      if (station && dist < 120 && Math.hypot(wx - station.x, wy - station.y) < 70) {
+        tendStation(station);
+        return;
+      }
+      player.targetX = Math.max(120, Math.min(WORLD_W - 120, wx));
+      player.targetY = Math.max(120, Math.min(WORLD_H - 120, wy));
+    });
+
+    promptPill.addEventListener("click", () => {
+      const { station, dist } = nearestStation(false);
+      if (station && dist < 120) tendStation(station);
+    });
+    btnAudio.addEventListener("click", () => setAudio(!audioOn));
+    btnMap.addEventListener("click", () => {
+      showMap = !showMap;
+      minimapWrap.classList.toggle("hidden", !showMap);
+      btnMap.classList.toggle("active", showMap);
+    });
+    document.getElementById("btn-postcard").addEventListener("click", exportPostcard);
+    document.getElementById("btn-reset").addEventListener("click", resetWatch);
+
+    // --- Helper: sample point along polyline ---
+    function samplePolyline(pts, u) {
+      const segs = pts.length - 1;
+      const f = Math.max(0, Math.min(0.9999, u)) * segs;
+      const i = Math.floor(f);
+      const frac = f - i;
+      const x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * frac;
+      const y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * frac;
+      const ang = Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]);
+      return { x, y, ang };
+    }
+
+    function lerp(a, b, f) { return a + (b - a) * f; }
+    function lerpColor(c1, c2, f) {
+      const r = Math.round(lerp(c1[0], c2[0], f));
+      const g = Math.round(lerp(c1[1], c2[1], f));
+      const b = Math.round(lerp(c1[2], c2[2], f));
+      return `rgb(${r},${g},${b})`;
+    }
+
+    // --- Update ---
+    function update(dt) {
+      t += dt;
+      const dawnFrac = completedCount() / STATIONS.length;
+
+      // Movement
+      let ix = 0, iy = 0;
+      if (keys["w"] || keys["arrowup"]) iy -= 1;
+      if (keys["s"] || keys["arrowdown"]) iy += 1;
+      if (keys["a"] || keys["arrowleft"]) ix -= 1;
+      if (keys["d"] || keys["arrowright"]) ix += 1;
+
+      if (ix === 0 && iy === 0 && player.targetX !== null) {
+        const dx = player.targetX - player.x;
+        const dy = player.targetY - player.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 10) { ix = dx / d; iy = dy / d; }
+        else { player.targetX = null; player.targetY = null; }
+      }
+
+      const len = Math.hypot(ix, iy);
+      const speed = 225;
+      if (len > 0.01) {
+        ix /= len; iy /= len;
+        player.vx = lerp(player.vx, ix * speed, 10 * dt);
+        player.vy = lerp(player.vy, iy * speed, 10 * dt);
+        player.dirX = lerp(player.dirX, ix, 8 * dt);
+        player.dirY = lerp(player.dirY, iy, 8 * dt);
+      } else {
+        player.vx *= Math.pow(0.001, dt);
+        player.vy *= Math.pow(0.001, dt);
+      }
+
+      const nx = player.x + player.vx * dt;
+      const ny = player.y + player.vy * dt;
+      // Keep keeper on Cape Kiri peninsula (allow bridges/piers)
+      if (pointInPoly(nx, ny, LAND)) {
+        player.x = nx; player.y = ny;
+      } else {
+        player.targetX = null; player.targetY = null;
+      }
+
+      const spd = Math.hypot(player.vx, player.vy);
+      if (spd > 28) {
+        player.walkPhase += dt * 9;
+        player.stepAccum += spd * dt;
+        if (player.stepAccum > 34) {
+          player.stepAccum = 0;
+          footprints.push({ x: player.x, y: player.y + 8, alpha: 0.45 });
+          if (footprints.length > 75) footprints.shift();
+          playStep();
+        }
+      }
+
+      // Smooth camera follow
+      cam.x = lerp(cam.x, player.x, 6.5 * dt);
+      cam.y = lerp(cam.y, player.y, 6.5 * dt);
+
+      // Train, lighthouse, lanterns, moths, rings
+      trainT = (trainT + dt * 0.028) % 1;
+      const lhDone = STATIONS.find(s => s.id === "lighthouse").done;
+      lighthouseAngle += dt * (lhDone ? 0.55 : 0.14);
+
+      canalLanterns.forEach(l => { l.t = (l.t + dt * 0.014) % 1; });
+      for (let i = skyLanterns.length - 1; i >= 0; i--) {
+        const s = skyLanterns[i];
+        s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt * 0.055;
+        if (s.life <= 0) skyLanterns.splice(i, 1);
+      }
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const r = rings[i];
+        r.r += dt * 115;
+        r.alpha = Math.max(0, 1 - r.r / r.maxR);
+        if (r.r >= r.maxR) rings.splice(i, 1);
+      }
+      footprints.forEach(f => f.alpha = Math.max(0, f.alpha - dt * 0.028));
+      moths.forEach(m => { m.ang += m.speed * dt; m.phase += dt * 12; });
+
+      snow.forEach(p => {
+        p.x = (p.x + p.vx * dt + 1) % 1;
+        p.y = (p.y + p.vy * dt + 1) % 1;
+      });
+
+      // Update Compass & Prompt
+      const pending = nearestStation(true);
+      if (pending.station) {
+        const ang = Math.atan2(pending.station.y - player.y, pending.station.x - player.x) + Math.PI / 2;
+        compassNeedle.style.transform = `rotate(${ang}rad)`;
+        compassName.textContent = pending.station.name;
+        compassDist.textContent = `${pending.station.region} · ${Math.round(pending.dist / 10)}m`;
+      } else {
+        compassNeedle.style.transform = `rotate(${Math.PI / 2}rad)`;
+        compassName.textContent = "First Light · 06:51";
+        compassDist.textContent = "All 8 stations lit";
+      }
+
+      const nearAny = nearestStation(false);
+      if (nearAny.station && nearAny.dist < 112) {
+        promptText.textContent = nearAny.station.done
+          ? `${nearAny.station.name} (Re-sound)`
+          : `${nearAny.station.action} — ${nearAny.station.name}`;
+        promptPill.classList.add("show");
+      } else {
+        promptPill.classList.remove("show");
+      }
+    }
+
+    // --- Render ---
+    function drawWorld(targetCtx, vw, vh, cx, cy) {
+      const dawnFrac = completedCount() / STATIONS.length;
+      // Ocean background (shifts from deep midnight navy to dawn teal-slate)
+      targetCtx.fillStyle = lerpColor([10, 20, 36], [24, 52, 74], dawnFrac);
+      targetCtx.fillRect(0, 0, vw, vh);
+
+      targetCtx.save();
+      targetCtx.translate(vw / 2 - cx, vh / 2 - cy);
+
+      // Subtle ocean wave shimmer & sunrise gold path in east
+      targetCtx.strokeStyle = dawnFrac > 0.35 ? `rgba(255, 205, 132, ${0.08 + dawnFrac * 0.22})` : "rgba(110, 155, 195, 0.10)";
+      targetCtx.lineWidth = 2;
+      for (let y = 160; y < WORLD_H; y += 64) {
+        for (let x = 80; x < WORLD_W; x += 180) {
+          const ox = Math.sin(t * 0.8 + y * 0.02 + x * 0.01) * 14;
+          targetCtx.beginPath();
+          targetCtx.moveTo(x + ox, y);
+          targetCtx.lineTo(x + ox + 46, y);
+          targetCtx.stroke();
+        }
+      }
+
+      // Eastern sunrise reflection glow on water when stations are lit
+      if (dawnFrac > 0.15) {
+        const sg = targetCtx.createRadialGradient(2260, 1080, 40, 2260, 1080, 620);
+        sg.addColorStop(0, `rgba(255, 218, 145, ${dawnFrac * 0.55})`);
+        sg.addColorStop(0.5, `rgba(235, 146, 92, ${dawnFrac * 0.24})`);
+        sg.addColorStop(1, "rgba(235, 146, 92, 0)");
+        targetCtx.fillStyle = sg;
+        targetCtx.fillRect(1500, 460, 900, 1200);
+      }
+
+      // Sea-stack & Torii Gate in Eastern Strait
+      targetCtx.fillStyle = "#182132";
+      targetCtx.beginPath();
+      targetCtx.ellipse(TORII.x, TORII.y + 12, 48, 22, 0, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.fillStyle = "#b93d32";
+      targetCtx.fillRect(TORII.x - 18, TORII.y - 26, 6, 36);
+      targetCtx.fillRect(TORII.x + 12, TORII.y - 26, 6, 36);
+      targetCtx.fillRect(TORII.x - 28, TORII.y - 30, 56, 6);
+      targetCtx.fillRect(TORII.x - 22, TORII.y - 18, 44, 4);
+
+      // Peninsula coastal foam halo
+      targetCtx.beginPath();
+      LAND.forEach((p, i) => i === 0 ? targetCtx.moveTo(p[0], p[1]) : targetCtx.lineTo(p[0], p[1]));
+      targetCtx.closePath();
+      targetCtx.lineWidth = 26;
+      targetCtx.strokeStyle = "rgba(128, 186, 206, 0.14)";
+      targetCtx.stroke();
+      targetCtx.lineWidth = 10;
+      targetCtx.strokeStyle = "rgba(42, 52, 68, 0.78)";
+      targetCtx.stroke();
+      // Snowy winter headland ground
+      targetCtx.fillStyle = lerpColor([28, 36, 52], [54, 60, 74], dawnFrac);
+      targetCtx.fill();
+
+      // Subtle snowdrift patches on land
+      targetCtx.fillStyle = lerpColor([40, 50, 68], [84, 86, 98], dawnFrac);
+      targetCtx.beginPath();
+      targetCtx.ellipse(980, 680, 420, 260, -0.15, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.beginPath();
+      targetCtx.ellipse(1420, 1180, 320, 200, 0.2, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      // Stone Footpaths
+      targetCtx.lineCap = "round";
+      targetCtx.lineJoin = "round";
+      targetCtx.strokeStyle = "rgba(218, 202, 174, 0.18)";
+      targetCtx.lineWidth = 26;
+      PATHS.forEach(p => {
+        targetCtx.beginPath();
+        p.forEach((pt, i) => i === 0 ? targetCtx.moveTo(pt[0], pt[1]) : targetCtx.lineTo(pt[0], pt[1]));
+        targetCtx.stroke();
+      });
+
+      // Cape Kiri Canal
+      targetCtx.strokeStyle = "#16354d";
+      targetCtx.lineWidth = 40;
+      targetCtx.beginPath();
+      CANAL.forEach((p, i) => i === 0 ? targetCtx.moveTo(p[0], p[1]) : targetCtx.lineTo(p[0], p[1]));
+      targetCtx.stroke();
+      targetCtx.strokeStyle = "rgba(130, 212, 224, 0.18)";
+      targetCtx.lineWidth = 4;
+      targetCtx.stroke();
+
+      // Cedar Footbridge over Canal
+      targetCtx.save();
+      targetCtx.translate(1075, 920);
+      targetCtx.rotate(-0.35);
+      targetCtx.fillStyle = "#5c3b28";
+      targetCtx.fillRect(-44, -22, 88, 44);
+      targetCtx.strokeStyle = "#916244";
+      targetCtx.lineWidth = 3;
+      targetCtx.strokeRect(-44, -22, 88, 44);
+      targetCtx.restore();
+
+      // Drifting Canal Washi Lanterns
+      canalLanterns.forEach(l => {
+        const pt = samplePolyline(CANAL, l.t);
+        const lx = pt.x + Math.cos(l.phase + t) * 4 + l.offset * 0.4;
+        const ly = pt.y + Math.sin(l.phase + t) * 3;
+        targetCtx.fillStyle = "rgba(255, 198, 108, 0.28)";
+        targetCtx.beginPath(); targetCtx.arc(lx, ly, 15, 0, Math.PI * 2); targetCtx.fill();
+        targetCtx.fillStyle = "#ffdfa0";
+        targetCtx.fillRect(lx - 4, ly - 4, 8, 8);
+      });
+
+      // Kiri Line Railway Track & Passing 2-Car Mail Train
+      targetCtx.strokeStyle = "#4c3b32";
+      targetCtx.lineWidth = 14;
+      targetCtx.beginPath();
+      RAIL.forEach((p, i) => i === 0 ? targetCtx.moveTo(p[0], p[1]) : targetCtx.lineTo(p[0], p[1]));
+      targetCtx.stroke();
+      targetCtx.strokeStyle = "#aeb6c2";
+      targetCtx.lineWidth = 2;
+      targetCtx.stroke();
+
+      // Moving 2-car lit mail train
+      [trainT, (trainT - 0.032 + 1) % 1].forEach((u, idx) => {
+        const tp = samplePolyline(RAIL, u);
+        targetCtx.save();
+        targetCtx.translate(tp.x, tp.y);
+        targetCtx.rotate(tp.ang);
+        targetCtx.fillStyle = idx === 0 ? "#24354c" : "#1f2e42";
+        targetCtx.fillRect(-20, -9, 40, 18);
+        targetCtx.fillStyle = "#ffd982";
+        targetCtx.fillRect(-13, -5, 8, 10);
+        targetCtx.fillRect(3, -5, 8, 10);
+        targetCtx.restore();
+      });
+
+      // Village Cottages
+      COTTAGES.forEach(c => {
+        targetCtx.fillStyle = "rgba(8, 10, 16, 0.45)";
+        targetCtx.fillRect(c.x + 6, c.y + 8, c.w, c.h);
+        targetCtx.fillStyle = c.roof;
+        targetCtx.fillRect(c.x, c.y, c.w, c.h);
+        targetCtx.strokeStyle = "rgba(235, 224, 206, 0.25)";
+        targetCtx.lineWidth = 2;
+        targetCtx.strokeRect(c.x, c.y, c.w, c.h);
+        // Warm glowing window on south wall
+        targetCtx.fillStyle = "#f4be62";
+        targetCtx.fillRect(c.x + c.w * 0.35, c.y + c.h - 6, 16, 6);
+      });
+
+      // Snow Footprints
+      footprints.forEach(f => {
+        targetCtx.fillStyle = `rgba(14, 20, 32, ${f.alpha})`;
+        targetCtx.beginPath(); targetCtx.arc(f.x, f.y, 3.2, 0, Math.PI * 2); targetCtx.fill();
+      });
+
+      // Watch Stations (distinct landmarks)
+      STATIONS.forEach(s => {
+        // Soft beacon aura
+        const pulse = 0.78 + 0.22 * Math.sin(t * 2.6 + s.x);
+        const auraR = s.done ? 64 : 46 * pulse;
+        const ag = targetCtx.createRadialGradient(s.x, s.y, 6, s.x, s.y, auraR);
+        ag.addColorStop(0, s.done ? "rgba(143, 209, 180, 0.44)" : "rgba(242, 184, 75, 0.38)");
+        ag.addColorStop(1, "rgba(0,0,0,0)");
+        targetCtx.fillStyle = ag;
+        targetCtx.beginPath(); targetCtx.arc(s.x, s.y, auraR, 0, Math.PI * 2); targetCtx.fill();
+
+        // Landmark icon
+        targetCtx.save();
+        targetCtx.translate(s.x, s.y);
+        if (s.id === "lighthouse") {
+          targetCtx.fillStyle = "#efe4cd";
+          targetCtx.beginPath(); targetCtx.arc(0, 0, 22, 0, Math.PI * 2); targetCtx.fill();
+          targetCtx.fillStyle = "#c94335";
+          targetCtx.beginPath(); targetCtx.arc(0, 0, 12, 0, Math.PI * 2); targetCtx.fill();
+          targetCtx.fillStyle = "#fff1b8";
+          targetCtx.beginPath(); targetCtx.arc(0, 0, 6, 0, Math.PI * 2); targetCtx.fill();
+          // Volumetric Fresnel beam
+          targetCtx.rotate(lighthouseAngle);
+          const bg = targetCtx.createLinearGradient(0, 0, 380, 0);
+          bg.addColorStop(0, s.done ? "rgba(255, 228, 145, 0.48)" : "rgba(255, 215, 130, 0.16)");
+          bg.addColorStop(1, "rgba(255, 228, 145, 0)");
+          targetCtx.fillStyle = bg;
+          targetCtx.beginPath();
+          targetCtx.moveTo(0, 0); targetCtx.lineTo(380, -82); targetCtx.lineTo(380, 82); targetCtx.closePath();
+          targetCtx.fill();
+        } else if (s.id === "belfry") {
+          targetCtx.fillStyle = "#3c261c";
+          targetCtx.fillRect(-26, -22, 52, 44);
+          targetCtx.strokeStyle = "#8a6144"; targetCtx.lineWidth = 2.5;
+          targetCtx.strokeRect(-26, -22, 52, 44);
+          targetCtx.fillStyle = "#4d786a";
+          targetCtx.beginPath(); targetCtx.arc(0, 0, 11, 0, Math.PI * 2); targetCtx.fill();
+        } else {
+          targetCtx.fillStyle = s.done ? "#243b38" : "#2b2530";
+          targetCtx.beginPath(); targetCtx.arc(0, 0, 19, 0, Math.PI * 2); targetCtx.fill();
+          targetCtx.strokeStyle = s.done ? "#8fd1b4" : "#f2b84b";
+          targetCtx.lineWidth = 2.5;
+          targetCtx.stroke();
+          targetCtx.fillStyle = s.color;
+          targetCtx.beginPath(); targetCtx.arc(0, 0, 7, 0, Math.PI * 2); targetCtx.fill();
+        }
+        targetCtx.restore();
+
+        // Station label
+        targetCtx.font = "600 12px system-ui, sans-serif";
+        targetCtx.textAlign = "center";
+        targetCtx.fillStyle = s.done ? "#c5f5de" : "#f6e5c3";
+        targetCtx.fillText(s.name, s.x, s.y + 38);
+      });
+
+      // Winter Pine Trees
+      TREES.forEach(tr => {
+        targetCtx.fillStyle = "rgba(6, 10, 16, 0.36)";
+        targetCtx.beginPath(); targetCtx.arc(tr.x + 5, tr.y + 6, tr.r, 0, Math.PI * 2); targetCtx.fill();
+        targetCtx.fillStyle = tr.shade > 0.5 ? "#1b3432" : "#152a2b";
+        targetCtx.beginPath(); targetCtx.arc(tr.x, tr.y, tr.r, 0, Math.PI * 2); targetCtx.fill();
+        // Snow dusting on upper-left crown
+        targetCtx.fillStyle = "rgba(222, 232, 244, 0.28)";
+        targetCtx.beginPath(); targetCtx.arc(tr.x - tr.r * 0.22, tr.y - tr.r * 0.22, tr.r * 0.56, 0, Math.PI * 2); targetCtx.fill();
+      });
+
+      // Sound / Bell Rings
+      rings.forEach(r => {
+        targetCtx.strokeStyle = r.color;
+        targetCtx.globalAlpha = r.alpha * 0.7;
+        targetCtx.lineWidth = 3;
+        targetCtx.beginPath(); targetCtx.arc(r.x, r.y, r.r, 0, Math.PI * 2); targetCtx.stroke();
+        targetCtx.globalAlpha = 1;
+      });
+
+      // Walkable Cape Kiri Keeper Sprite
+      const bob = Math.sin(player.walkPhase) * 2.2;
+      const lx = player.x + player.dirX * 18;
+      const ly = player.y + player.dirY * 18 + bob * 0.4;
+      // Shadow
+      targetCtx.fillStyle = "rgba(4, 6, 12, 0.52)";
+      targetCtx.beginPath(); targetCtx.ellipse(player.x, player.y + 11, 13, 6, 0, 0, Math.PI * 2); targetCtx.fill();
+      // Indigo winter cloak
+      targetCtx.fillStyle = "#263652";
+      targetCtx.beginPath(); targetCtx.arc(player.x, player.y + bob, 12, 0, Math.PI * 2); targetCtx.fill();
+      // Warm amber scarf
+      targetCtx.fillStyle = "#d99245";
+      targetCtx.beginPath(); targetCtx.arc(player.x - player.dirX * 4, player.y - 3 + bob, 7.5, 0, Math.PI * 2); targetCtx.fill();
+      // Head / knit cap
+      targetCtx.fillStyle = "#efe5d1";
+      targetCtx.beginPath(); targetCtx.arc(player.x, player.y - 6 + bob, 6.5, 0, Math.PI * 2); targetCtx.fill();
+      // Handheld Brass Lantern
+      const lg = targetCtx.createRadialGradient(lx, ly, 2, lx, ly, 26);
+      lg.addColorStop(0, "rgba(255, 244, 200, 0.95)");
+      lg.addColorStop(0.4, "rgba(242, 184, 75, 0.55)");
+      lg.addColorStop(1, "rgba(242, 184, 75, 0)");
+      targetCtx.fillStyle = lg;
+      targetCtx.beginPath(); targetCtx.arc(lx, ly, 26, 0, Math.PI * 2); targetCtx.fill();
+      targetCtx.fillStyle = "#fff4cf";
+      targetCtx.beginPath(); targetCtx.arc(lx, ly, 4, 0, Math.PI * 2); targetCtx.fill();
+
+      // Companion Celadon Moths orbiting the lantern
+      moths.forEach(m => {
+        const mx = lx + Math.cos(m.ang) * m.rad;
+        const my = ly + Math.sin(m.ang) * (m.rad * 0.72);
+        const flap = 3 + Math.abs(Math.sin(m.phase)) * 4;
+        targetCtx.fillStyle = m.color;
+        targetCtx.beginPath();
+        targetCtx.ellipse(mx - 3, my, flap, 2.5, -0.3, 0, Math.PI * 2);
+        targetCtx.ellipse(mx + 3, my, flap, 2.5, 0.3, 0, Math.PI * 2);
+        targetCtx.fill();
+      });
+
+      // Rising Sky Lanterns
+      skyLanterns.forEach(s => {
+        targetCtx.globalAlpha = Math.max(0, s.life);
+        targetCtx.fillStyle = "rgba(255, 198, 108, 0.35)";
+        targetCtx.beginPath(); targetCtx.arc(s.x, s.y, 18, 0, Math.PI * 2); targetCtx.fill();
+        targetCtx.fillStyle = "#ffe39a";
+        targetCtx.fillRect(s.x - 5, s.y - 6, 10, 12);
+        targetCtx.globalAlpha = 1;
+      });
+
+      targetCtx.restore();
+
+      // --- Atmospheric 3:00 AM Darkness + Lantern Light Mask ---
+      const darkAlpha = lerp(0.76, 0.16, dawnFrac);
+      const lw = lightCanvas.width, lh = lightCanvas.height;
+      const sx = lw / vw, sy = lh / vh;
+      lctx.globalCompositeOperation = "source-over";
+      lctx.clearRect(0, 0, lw, lh);
+      lctx.fillStyle = dawnFrac > 0.5
+        ? `rgba(28, 22, 34, ${darkAlpha})`
+        : `rgba(5, 9, 18, ${darkAlpha})`;
+      lctx.fillRect(0, 0, lw, lh);
+
+      lctx.globalCompositeOperation = "destination-out";
+      const punch = (wx, wy, rad) => {
+        const px = (wx - cx + vw / 2) * sx;
+        const py = (wy - cy + vh / 2) * sy;
+        const pr = rad * sx;
+        if (px < -pr || py < -pr || px > lw + pr || py > lh + pr) return;
+        const g = lctx.createRadialGradient(px, py, pr * 0.08, px, py, pr);
+        g.addColorStop(0, "rgba(0,0,0,1)");
+        g.addColorStop(0.55, "rgba(0,0,0,0.62)");
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        lctx.fillStyle = g;
+        lctx.beginPath(); lctx.arc(px, py, pr, 0, Math.PI * 2); lctx.fill();
+      };
+
+      const flicker = 250 + Math.sin(t * 7.3) * 8 + Math.cos(t * 11.1) * 5;
+      punch(lx, ly, flicker);
+      STATIONS.forEach(s => punch(s.x, s.y, s.done ? 220 : 125));
+      COTTAGES.forEach(c => punch(c.x + c.w / 2, c.y + c.h, 95));
+      canalLanterns.forEach(l => { const pt = samplePolyline(CANAL, l.t); punch(pt.x, pt.y, 65); });
+
+      targetCtx.drawImage(lightCanvas, 0, 0, vw, vh);
+
+      // Gentle falling snow overlay
+      targetCtx.fillStyle = "rgba(236, 244, 255, 0.55)";
+      snow.forEach(p => {
+        targetCtx.beginPath();
+        targetCtx.arc(p.x * vw, p.y * vh, p.r, 0, Math.PI * 2);
+        targetCtx.fill();
+      });
+    }
+
+    function drawMinimap() {
+      if (!showMap) return;
+      const w = mini.width, h = mini.height;
+      const sx = w / WORLD_W, sy = h / WORLD_H;
+      mctx.fillStyle = "#0a1524";
+      mctx.fillRect(0, 0, w, h);
+
+      mctx.fillStyle = "#223045";
+      mctx.beginPath();
+      LAND.forEach((p, i) => i === 0 ? mctx.moveTo(p[0] * sx, p[1] * sy) : mctx.lineTo(p[0] * sx, p[1] * sy));
+      mctx.closePath();
+      mctx.fill();
+
+      mctx.strokeStyle = "#2d5c78";
+      mctx.lineWidth = 2.5;
+      mctx.beginPath();
+      CANAL.forEach((p, i) => i === 0 ? mctx.moveTo(p[0] * sx, p[1] * sy) : mctx.lineTo(p[0] * sx, p[1] * sy));
+      mctx.stroke();
+
+      STATIONS.forEach(s => {
+        mctx.fillStyle = s.done ? "#8fd1b4" : "#f2b84b";
+        mctx.beginPath(); mctx.arc(s.x * sx, s.y * sy, 3.6, 0, Math.PI * 2); mctx.fill();
+      });
+
+      // Keeper dot
+      mctx.fillStyle = "#ffffff";
+      mctx.beginPath(); mctx.arc(player.x * sx, player.y * sy, 4, 0, Math.PI * 2); mctx.fill();
+    }
+
+    // --- Export Framed Night Round Postcard PNG ---
+    function exportPostcard() {
+      const out = document.createElement("canvas");
+      out.width = 1600; out.height = 1000;
+      const octx = out.getContext("2d");
+      octx.fillStyle = "#efe5d1";
+      octx.fillRect(0, 0, 1600, 1000);
+
+      // Render current view into inner frame
+      const view = document.createElement("canvas");
+      view.width = 1480; view.height = 820;
+      drawWorld(view.getContext("2d"), 1480, 820, cam.x, cam.y);
+      octx.drawImage(view, 60, 56);
+      octx.strokeStyle = "#232a3a";
+      octx.lineWidth = 3;
+      octx.strokeRect(60, 56, 1480, 820);
+
+      // Caption footer & vermilion hanko seal
+      octx.fillStyle = "#1d2230";
+      octx.font = "400 28px Georgia, serif";
+      octx.fillText("The Keeper's Rounds — Cape Kiri Watch Log", 62, 932);
+      octx.fillStyle = "#6b6150";
+      octx.font = "16px system-ui, sans-serif";
+      octx.fillText(`${clockPill.textContent}  ·  ${completedCount()} / ${STATIONS.length} Watch Stations Lit  ·  mothnightdesk.github.io`, 62, 962);
+
+      // Vermilion hanko seal
+      octx.fillStyle = "#c83b2e";
+      octx.fillRect(1486, 902, 54, 54);
+      octx.strokeStyle = "#f7eedc";
+      octx.lineWidth = 2.6;
+      octx.strokeRect(1492, 908, 42, 42);
+      octx.fillStyle = "#f7eedc";
+      octx.font = "bold 22px Georgia, serif";
+      octx.textAlign = "center";
+      octx.fillText("M", 1513, 937);
+
+      const a = document.createElement("a");
+      a.download = `cape-kiri-keepers-rounds-${completedCount()}of8.png`;
+      a.href = out.toDataURL("image/png");
+      a.click();
+    }
+
+    // --- Main Loop ---
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      drawWorld(ctx, window.innerWidth, window.innerHeight, cam.x, cam.y);
+      drawMinimap();
+      requestAnimationFrame(loop);
+    }
+    updateClockAndPips();
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
