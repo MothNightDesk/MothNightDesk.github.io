@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lantern Watch — 3:00 AM Cape Kiri Solitaire</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230e241d'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%23f2b84b'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23fff6d6'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-wood: #17110d;
+      --baize-top: #143228;
+      --baize-mid: #0e241d;
+      --baize-edge: #071410;
+      --brass: #e4b457;
+      --brass-dim: rgba(228, 180, 87, 0.34);
+      --cream: #efe5d1;
+      --cream-dim: rgba(239, 229, 209, 0.72);
+      --moss: #8fc7a6;
+      --teal: #6cc5c9;
+      --crimson: #e06d60;
+      --card-light: #f4ebd8;
+      --card-dark: #161d29;
+      --ink: #1b1713;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-wood);
+      color: var(--cream);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+    }
+
+    .desk {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(ellipse 68% 58% at 50% 18%, rgba(242, 184, 75, 0.14) 0%, rgba(242, 184, 75, 0.03) 45%, transparent 72%),
+        radial-gradient(ellipse 92% 92% at 50% 50%, var(--baize-top) 0%, var(--baize-mid) 56%, var(--baize-edge) 100%);
+      border: 10px solid #1b130e;
+      box-shadow: inset 0 0 0 1px rgba(228, 180, 87, 0.25), inset 0 0 90px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Subtle baize grain overlay */
+    .desk::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.06;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.5) 0.6px, transparent 0.6px),
+        radial-gradient(rgba(0, 0, 0, 0.7) 0.6px, transparent 0.6px);
+      background-size: 6px 6px;
+      background-position: 0 0, 3px 3px;
+    }
+
+    /* Top Brass Bar */
+    .topbar {
+      position: relative;
+      z-index: 5;
+      height: 58px;
+      padding: 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: linear-gradient(180deg, rgba(10, 18, 16, 0.88), rgba(10, 18, 16, 0.52));
+      border-bottom: 1px solid rgba(228, 180, 87, 0.22);
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.24rem;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      color: #f6d58b;
+    }
+
+    .brand .watch-clock {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.82rem;
+      color: var(--moss);
+      padding: 2px 8px;
+      border: 1px solid rgba(143, 199, 166, 0.3);
+      border-radius: 999px;
+      background: rgba(143, 199, 166, 0.08);
+    }
+
+    .vitals {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .oil-meter {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(8, 15, 13, 0.72);
+      border: 1px solid rgba(228, 180, 87, 0.28);
+    }
+
+    .oil-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--cream-dim);
+    }
+
+    .oil-track {
+      width: 132px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      border: 1px solid rgba(228, 180, 87, 0.22);
+    }
+
+    .oil-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #d87a38, #f2b84b 55%, #ffe094);
+      border-radius: 999px;
+      transition: width 0.32s ease, background 0.32s ease;
+    }
+
+    .oil-fill.low {
+      background: linear-gradient(90deg, #b83b32, #e06d60);
+    }
+
+    .oil-num {
+      font-family: Georgia, serif;
+      font-size: 0.96rem;
+      color: #f6d58b;
+      min-width: 48px;
+      text-align: right;
+    }
+
+    .seed-pill {
+      font-family: "Consolas", monospace;
+      font-size: 0.74rem;
+      color: var(--cream-dim);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(239, 229, 209, 0.14);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(228, 180, 87, 0.32);
+      background: rgba(16, 28, 24, 0.82);
+      color: var(--cream);
+      font-size: 0.76rem;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: rgba(228, 180, 87, 0.18);
+      border-color: var(--brass);
+      color: #fff5df;
+    }
+
+    .btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .btn.primary {
+      background: rgba(228, 180, 87, 0.2);
+      border-color: var(--brass);
+      color: #f8dfa4;
+    }
+
+    /* Main Table */
+    .table {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 34px 20px;
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .spread-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .spread-title {
+      font-family: Georgia, serif;
+      font-size: 0.92rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(246, 213, 139, 0.82);
+    }
+
+    .spread-hint {
+      font-size: 0.82rem;
+      color: var(--cream-dim);
+    }
+
+    .spread-hint strong {
+      color: #f6d58b;
+      font-weight: 600;
+    }
+
+    /* 4-Card Spread Row */
+    .spread-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(170px, 198px));
+      justify-content: center;
+      gap: 24px;
+      min-height: 292px;
+      align-items: center;
+    }
+
+    .card-slot {
+      width: 100%;
+      height: 282px;
+      border-radius: 14px;
+      border: 1.5px dashed rgba(228, 180, 87, 0.2);
+      background: rgba(6, 15, 12, 0.26);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .card-slot.empty::after {
+      content: "CLEARED";
+      font-size: 0.68rem;
+      letter-spacing: 0.18em;
+      color: rgba(228, 180, 87, 0.22);
+    }
+
+    /* Playing Card */
+    .card {
+      position: relative;
+      width: 100%;
+      height: 282px;
+      border-radius: 13px;
+      padding: 11px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.48), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      animation: dealIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes dealIn {
+      from { opacity: 0; transform: translateY(-18px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 18px 34px rgba(0, 0, 0, 0.62), 0 0 0 1.5px var(--brass);
+    }
+
+    .card.suit-storm {
+      background: linear-gradient(165deg, #1b2434 0%, #111824 100%);
+      border: 1.5px solid rgba(108, 197, 201, 0.38);
+      color: #e6eef5;
+    }
+
+    .card.suit-reef {
+      background: linear-gradient(165deg, #241b24 0%, #141118 100%);
+      border: 1.5px solid rgba(224, 109, 96, 0.42);
+      color: #f3e6e4;
+    }
+
+    .card.suit-lens {
+      background: linear-gradient(165deg, #f6edd8 0%, #e7d7b4 100%);
+      border: 1.5px solid #c99a3e;
+      color: #20180e;
+    }
+
+    .card.suit-tea {
+      background: linear-gradient(165deg, #eff2e3 0%, #d8e2c9 100%);
+      border: 1.5px solid #6e9d7f;
+      color: #15241b;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      line-height: 1;
+    }
+
+    .card-rank {
+      font-family: Georgia, serif;
+      font-size: 1.48rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .card-suit-tag {
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      padding: 3px 6px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .suit-storm .card-suit-tag { background: rgba(108, 197, 201, 0.16); color: #8be0e4; }
+    .suit-reef .card-suit-tag { background: rgba(224, 109, 96, 0.18); color: #f39a90; }
+    .suit-lens .card-suit-tag { background: rgba(160, 108, 18, 0.16); color: #7a4f07; }
+    .suit-tea .card-suit-tag { background: rgba(45, 112, 74, 0.16); color: #205c3a; }
+
+    .card-art {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 4px 0;
+    }
+
+    .card-art svg {
+      width: 108px;
+      height: 108px;
+      display: block;
+    }
+
+    .card-name {
+      font-family: Georgia, serif;
+      font-size: 0.82rem;
+      text-align: center;
+      margin-bottom: 7px;
+      opacity: 0.92;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .act-pill {
+      width: 100%;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .act-shield { background: rgba(228, 180, 87, 0.22); color: #f8dfa4; border: 1px solid rgba(228, 180, 87, 0.45); }
+    .act-brave { background: rgba(224, 109, 96, 0.22); color: #ffb4ab; border: 1px solid rgba(224, 109, 96, 0.42); }
+    .act-brave-sub {
+      background: rgba(0, 0, 0, 0.28);
+      color: rgba(239, 229, 209, 0.78);
+      border: 1px solid rgba(239, 229, 209, 0.2);
+      font-size: 0.63rem;
+      padding: 3px 6px;
+      font-weight: 600;
+    }
+    .act-brave-sub:hover { background: rgba(224, 109, 96, 0.28); color: #ffd4cf; border-color: rgba(224, 109, 96, 0.55); }
+    .act-equip { background: #2b2012; color: #f5d487; }
+    .act-tea { background: #1e4630; color: #d8f2e1; }
+    .act-tea.dim { background: rgba(30, 70, 48, 0.35); color: #395545; }
+
+    /* Bottom Keeper's Desk Strip */
+    .desk-strip {
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr) 290px;
+      gap: 20px;
+      align-items: stretch;
+      padding-top: 14px;
+      border-top: 1px solid rgba(228, 180, 87, 0.18);
+    }
+
+    .panel {
+      background: rgba(8, 17, 14, 0.62);
+      border: 1px solid rgba(228, 180, 87, 0.2);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .panel-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--brass);
+      font-weight: 600;
+    }
+
+    .panel-sub {
+      font-size: 0.72rem;
+      color: var(--cream-dim);
+    }
+
+    /* Draw Deck Widget */
+    .deck-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .deck-stack {
+      width: 66px;
+      height: 92px;
+      border-radius: 8px;
+      background: linear-gradient(155deg, #1b2434, #0f141e);
+      border: 1.5px solid rgba(228, 180, 87, 0.55);
+      box-shadow: 3px 3px 0 #131a26, 4px 4px 0 rgba(228, 180, 87, 0.28), 0 8px 16px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .deck-count {
+      font-family: Georgia, serif;
+      font-size: 1.4rem;
+      color: #f6d58b;
+      line-height: 1;
+    }
+
+    .deck-word {
+      font-size: 0.58rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cream-dim);
+      margin-top: 3px;
+    }
+
+    .shelter-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .shelter-btn {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(228, 180, 87, 0.45);
+      background: rgba(228, 180, 87, 0.14);
+      color: #f8dfa4;
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .shelter-btn:hover:not(:disabled) {
+      background: rgba(228, 180, 87, 0.26);
+    }
+
+    .shelter-btn:disabled {
+      opacity: 0.34;
+      cursor: not-allowed;
+    }
+
+    .shelter-note {
+      font-size: 0.71rem;
+      line-height: 1.38;
+      color: var(--cream-dim);
+    }
+
+    /* Equipped Lens Tray */
+    .lens-tray {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 98px;
+    }
+
+    .mini-card {
+      width: 78px;
+      height: 104px;
+      border-radius: 8px;
+      padding: 6px 7px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex-shrink: 0;
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .mini-card.lens {
+      background: linear-gradient(165deg, #f6edd8, #e6d4ae);
+      border: 1.5px solid #c99a3e;
+      color: #20180e;
+    }
+
+    .mini-card.empty-lens {
+      border: 1.5px dashed rgba(228, 180, 87, 0.26);
+      background: rgba(0, 0, 0, 0.18);
+      color: rgba(239, 229, 209, 0.4);
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 0.66rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      box-shadow: none;
+    }
+
+    .mini-rank {
+      font-family: Georgia, serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .mini-sub {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.8;
+    }
+
+    .slain-fan {
+      display: flex;
+      align-items: center;
+      flex: 1;
+      overflow: hidden;
+      padding-left: 6px;
+    }
+
+    .slain-chip {
+      width: 54px;
+      height: 78px;
+      border-radius: 7px;
+      padding: 5px 6px;
+      margin-left: -14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: -3px 3px 10px rgba(0, 0, 0, 0.45);
+      font-family: Georgia, serif;
+      font-weight: 700;
+      font-size: 0.88rem;
+      flex-shrink: 0;
+    }
+
+    .slain-chip:first-child { margin-left: 0; }
+    .slain-chip.storm { background: #1a2434; color: #8be0e4; border-color: rgba(108, 197, 201, 0.45); }
+    .slain-chip.reef { background: #261b24; color: #f39a90; border-color: rgba(224, 109, 96, 0.45); }
+
+    .lens-cap-badge {
+      font-size: 0.72rem;
+      font-family: "Consolas", monospace;
+      color: var(--moss);
+      background: rgba(143, 199, 166, 0.1);
+      border: 1px solid rgba(143, 199, 166, 0.28);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* Watch Log */
+    .log-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.75rem;
+      line-height: 1.38;
+      color: var(--cream-dim);
+      min-height: 62px;
+    }
+
+    .log-list li:first-child {
+      color: #f6e7c8;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: rgba(239, 229, 209, 0.62);
+      padding-top: 6px;
+      border-top: 1px solid rgba(228, 180, 87, 0.14);
+    }
+
+    .stats-row strong { color: var(--brass); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(5, 10, 9, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: linear-gradient(175deg, #132520, #0b1613);
+      border: 1.5px solid rgba(228, 180, 87, 0.45);
+      border-radius: 16px;
+      padding: 24px 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal h2 {
+      font-family: Georgia, serif;
+      font-size: 1.45rem;
+      font-weight: 400;
+      color: #f6d58b;
+      margin-bottom: 10px;
+    }
+
+    .modal p {
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: rgba(239, 229, 209, 0.85);
+      margin-bottom: 12px;
+    }
+
+    .rules-list {
+      margin: 0 0 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.84rem;
+      line-height: 1.52;
+      color: rgba(239, 229, 209, 0.88);
+    }
+
+    .rules-list strong { color: #f6d58b; }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 14px;
+    }
+
+    .end-score-box {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .score-cell {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(228, 180, 87, 0.22);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .score-cell .k {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--cream-dim);
+      margin-bottom: 4px;
+    }
+
+    .score-cell .v {
+      font-family: Georgia, serif;
+      font-size: 1.28rem;
+      color: #f6d58b;
+    }
+
+    @media (max-width: 960px) {
+      .desk { overflow-y: auto; }
+      .spread-row { grid-template-columns: repeat(2, minmax(150px, 190px)); gap: 14px; }
+      .desk-strip { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="desk">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Lantern Watch</h1>
+        <span class="watch-clock" id="watchClock">00:00 JST</span>
+      </div>
+      <div class="vitals">
+        <div class="oil-meter" title="Lantern Oil — keep above 0 until 06:51 Dawn">
+          <span class="oil-label">Oil</span>
+          <div class="oil-track"><div class="oil-fill" id="oilFill"></div></div>
+          <span class="oil-num" id="oilNum">20 / 20</span>
+        </div>
+        <span class="seed-pill" id="seedPill">DAILY 2027-01-01</span>
+      </div>
+      <div class="controls">
+        <button class="btn primary" id="dailyBtn" title="Play today's seeded Watch">Daily</button>
+        <button class="btn" id="newBtn" title="Deal a fresh random Watch">New Deal</button>
+        <button class="btn" id="undoBtn" title="Undo last card (Z)" disabled>Undo</button>
+        <button class="btn" id="soundBtn" title="Toggle WebAudio foley (M)">Sound: On</button>
+        <button class="btn" id="postcardBtn" title="Export Watch Record PNG (P)">Postcard</button>
+        <button class="btn" id="rulesBtn" title="How to Play (?)">Rules</button>
+      </div>
+    </header>
+
+    <main class="table">
+      <div>
+        <div class="spread-header">
+          <div class="spread-title" id="watchLabel">Watch I &middot; Four Cards on the Baize</div>
+          <div class="spread-hint" id="spreadHint">Resolve <strong>3 of 4</strong> cards to draw the next Watch — the 4th carries over.</div>
+        </div>
+        <section class="spread-row" id="spreadRow" aria-label="Current 4-card Watch spread"></section>
+      </div>
+
+      <section class="desk-strip" aria-label="Keeper's desk controls">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-label">Watch Deck</span>
+            <span class="panel-sub" id="clearedCount">0 / 44 cleared</span>
+          </div>
+          <div class="deck-box">
+            <div class="deck-stack">
+              <div class="deck-count" id="deckCount">40</div>
+              <div class="deck-word">Left</div>
+            </div>
+            <div class="shelter-col">
+              <button class="shelter-btn" id="shelterBtn">Shelter (Skip)</button>
+              <div class="shelter-note" id="shelterNote">Tuck all 4 cards under the deck. Cannot skip twice in a row.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-label">Equipped Brass Lens</span>
+            <span class="lens-cap-badge" id="lensCapBadge">NO LENS EQUIPPED</span>
+          </div>
+          <div class="lens-tray">
+            <div id="equippedLensSlot"></div>
+            <div class="slain-fan" id="slainFan"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-label">Keeper&rsquo;s Log</span>
+            <span class="panel-sub" id="teaStatus">Tea ready</span>
+          </div>
+          <ul class="log-list" id="logList"></ul>
+          <div class="stats-row">
+            <span>Dawns: <strong id="statDawns">0</strong></span>
+            <span>Best Score: <strong id="statBest">—</strong></span>
+            <span>Played: <strong id="statPlayed">0</strong></span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Rules Modal -->
+  <div class="modal-backdrop" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="modal">
+      <h2 id="rulesTitle">How to Keep the Lantern Watch</h2>
+      <p>Guide Cape Kiri&rsquo;s 3:00 AM desk through a <strong>44-card nocturnal deck</strong> until <strong>06:51 Dawn</strong> without letting your Lantern Oil hit zero.</p>
+      <ul class="rules-list">
+        <li><strong>Resolve 3 of 4 Cards:</strong> Each Watch lays 4 cards on the baize. Clear 3 of them; the 4th carries over into the next Watch.</li>
+        <li><strong>Brass Lenses (Lanterns 2&ndash;10):</strong> Equip a Lens to shield against Storms. Shielding costs only <em>max(0, Storm &minus; Lens)</em> Oil. Each Storm dims the Lens — its next Storm must be <strong>strictly lower</strong> than the last Storm it cleared!</li>
+        <li><strong>Sea Gales &amp; Shoal Reefs (2&ndash;A):</strong> Values 2&ndash;14 (J=11, Q=12, K=13, A=14). Shield with your Lens or click <em>Brave Bare</em> to take full Oil loss and preserve your Lens.</li>
+        <li><strong>Moth Tea (Moths 2&ndash;10):</strong> Restores Oil up to 20. Only your <strong>first Tea per Watch</strong> restores Oil; a second Tea in the same Watch warms your hands for +0.</li>
+        <li><strong>Shelter (Skip Watch):</strong> Before touching any of the 4 cards, you may tuck the whole spread under the deck — just not twice in a row.</li>
+      </ul>
+      <div class="modal-actions">
+        <button class="btn primary" id="closeRulesBtn">Return to the Desk</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End Modal -->
+  <div class="modal-backdrop" id="endModal" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <div class="modal">
+      <h2 id="endTitle">First Light Reached</h2>
+      <p id="endBody"></p>
+      <div class="end-score-box">
+        <div class="score-cell"><div class="k">Final Score</div><div class="v" id="endScore">0</div></div>
+        <div class="score-cell"><div class="k">Watch Time</div><div class="v" id="endTime">06:51</div></div>
+        <div class="score-cell"><div class="k">Cards Cleared</div><div class="v" id="endCleared">44/44</div></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="endPostcardBtn">Export Postcard PNG</button>
+        <button class="btn" id="endDailyBtn">Replay Daily</button>
+        <button class="btn primary" id="endNewBtn">New Random Deal</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const MAX_OIL = 20;
+      const STORAGE_KEY = "moth_lantern_watch_stats_v1";
+
+      const RANK_LABELS = { 2:"2",3:"3",4:"4",5:"5",6:"6",7:"7",8:"8",9:"9",10:"10",11:"J",12:"Q",13:"K",14:"A" };
+
+      const CARD_TITLES = {
+        storm: {
+          2:"Channel Drizzle", 3:"East Jetty Gust", 4:"Harbor Squall", 5:"Salt Spray",
+          6:"North Pier Fog", 7:"Crosswind Swell", 8:"Strait Whitecaps", 9:"Midnight Sleet",
+          10:"Bell-Cliff Gale", 11:"Winter Northeaster", 12:"Tempest of the Strait",
+          13:"Black-Tide Squall", 14:"Cape Kiri Winter Gale"
+        },
+        reef: {
+          2:"Low-Tide Pebbles", 3:"Driftwood Snag", 4:"Kelp Shallows", 5:"Submerged Sill",
+          6:"Basalt Tooth", 7:"Fogbound Buoy", 8:"South Pier Pilings", 9:"Broken Breakwater",
+          10:"Sunken Bell-Rock", 11:"Riptide Ledge", 12:"Obsidian Shoal",
+          13:"Iron-Coast Reef", 14:"The Drowned Headland"
+        },
+        lens: {
+          2:"Pocket Wick", 3:"Tallow Candle", 4:"Copper Oil-Lamp", 5:"Signal Shutter",
+          6:"Desk Banker's Lamp", 7:"Pier Storm-Lantern", 8:"Polished Mirror",
+          9:"Prism Condenser", 10:"Brass Fresnel Array"
+        },
+        tea: {
+          2:"Warm Barley Cup", 3:"Roasted Hojicha", 4:"Cedar & Ginger", 5:"Honeyed Sencha",
+          6:"Pine-Needle Steep", 7:"Chamomile & Moss", 8:"Midnight Oolong",
+          9:"Spiced Yuzu Kettle", 10:"First-Light Matcha"
+        }
+      };
+
+      function todayISO() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+
+      function hashStr(str) {
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function() {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      // Procedural WebAudio Foley
+      let audioCtx = null;
+      let soundOn = true;
+
+      function ensureAudio() {
+        if (!soundOn) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+
+      function playNoise(duration, filterFreq, q, gainAmt) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const len = Math.floor(ctx.sampleRate * duration);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const filt = ctx.createBiquadFilter();
+        filt.type = "bandpass";
+        filt.frequency.value = filterFreq;
+        filt.Q.value = q;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(gainAmt, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + duration);
+        src.connect(filt).connect(g).connect(ctx.destination);
+        src.start();
+      }
+
+      function playTone(freq, dur, type = "sine", vol = 0.08, delay = 0) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(vol, now + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0006, now + dur);
+        osc.connect(g).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      const SFX = {
+        deal() { playNoise(0.085, 1600, 1.4, 0.14); },
+        equip() { playTone(523.25, 0.22, "triangle", 0.09); playTone(783.99, 0.3, "sine", 0.07, 0.05); },
+        tea() { playTone(440, 0.28, "sine", 0.07); playTone(587.33, 0.34, "sine", 0.06, 0.07); playTone(880, 0.4, "sine", 0.05, 0.14); },
+        shield() { playNoise(0.11, 700, 1.1, 0.14); playTone(392, 0.2, "triangle", 0.07, 0.02); },
+        brave() { playNoise(0.15, 320, 0.9, 0.18); playTone(164.81, 0.28, "sawtooth", 0.055); },
+        shelter() {
+          for (let i = 0; i < 4; i++) setTimeout(() => playNoise(0.06, 1300 + i * 140, 1.6, 0.09), i * 45);
+        },
+        dawn() {
+          [293.66, 329.63, 440, 493.88, 587.33, 880].forEach((f, i) => playTone(f, 0.7, "sine", 0.07, i * 0.11));
+        },
+        dark() {
+          [220, 196, 146.83].forEach((f, i) => playTone(f, 0.55, "triangle", 0.065, i * 0.16));
+        }
+      };
+
+      // Woodcut SVG Art Generator per suit
+      function cardSvg(suit, val) {
+        if (suit === "lens") {
+          const rays = val >= 7 ? 10 : 6;
+          let rayLines = "";
+          for (let i = 0; i < rays; i++) {
+            const ang = (i / rays) * Math.PI * 2;
+            const x1 = 54 + Math.cos(ang) * 23;
+            const y1 = 54 + Math.sin(ang) * 23;
+            const x2 = 54 + Math.cos(ang) * 44;
+            const y2 = 54 + Math.sin(ang) * 44;
+            rayLines += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#b8811d" stroke-width="2" stroke-linecap="round" opacity="0.72"/>`;
+          }
+          return `<svg viewBox="0 0 108 108" aria-hidden="true">
+            <circle cx="54" cy="54" r="46" fill="none" stroke="#c99a3e" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.65"/>
+            ${rayLines}
+            <circle cx="54" cy="54" r="21" fill="#f9e3a6" stroke="#7a4f07" stroke-width="2.6"/>
+            <circle cx="54" cy="54" r="13" fill="#e8b244" stroke="#7a4f07" stroke-width="1.6"/>
+            <circle cx="54" cy="54" r="5" fill="#fff8de"/>
+            <path d="M40 84 L68 84 L63 95 L45 95 Z" fill="#7a4f07"/>
+          </svg>`;
+        }
+        if (suit === "tea") {
+          return `<svg viewBox="0 0 108 108" aria-hidden="true">
+            <circle cx="54" cy="54" r="45" fill="none" stroke="#6e9d7f" stroke-width="1.2" stroke-dasharray="2 3" opacity="0.65"/>
+            <path d="M51 24 Q47 16 42 15 M57 24 Q61 16 66 15" fill="none" stroke="#183825" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M54 30 C39 14, 15 21, 22 39 C26 48, 39 48, 49 41 C41 49, 34 55, 42 57 C47 58, 52 51, 54 44 C56 51, 61 58, 66 57 C74 55, 67 49, 59 41 C69 48, 82 48, 86 39 C93 21, 69 14, 54 30 Z" fill="#2c6343" stroke="#183825" stroke-width="1.9" stroke-linejoin="round"/>
+            <circle cx="33" cy="34" r="3.4" fill="#e8f3dc"/>
+            <circle cx="75" cy="34" r="3.4" fill="#e8f3dc"/>
+            <path d="M34 65 L74 65 C73 81, 65 89, 54 89 C43 89, 35 81, 34 65 Z" fill="#f7f4e9" stroke="#1e4630" stroke-width="2.4"/>
+            <path d="M74 69 C83 69, 84 80, 73 81" fill="none" stroke="#1e4630" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M46 60 Q44 55 48 52 M54 59 Q52 54 56 51 M62 60 Q60 55 64 52" fill="none" stroke="#4f8865" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>`;
+        }
+        if (suit === "storm") {
+          const heavy = val >= 11;
+          return `<svg viewBox="0 0 108 108" aria-hidden="true">
+            <circle cx="54" cy="54" r="45" fill="none" stroke="rgba(108,197,201,0.34)" stroke-width="1.2"/>
+            <path d="M22 44 C26 28, 45 24, 56 32 C66 25, 84 30, 86 44 Z" fill="${heavy ? '#4f9fa5' : '#2d5c66'}" stroke="#8be0e4" stroke-width="1.8"/>
+            <path d="M18 65 Q30 53 42 65 T66 65 T90 65" fill="none" stroke="#8be0e4" stroke-width="3" stroke-linecap="round"/>
+            <path d="M22 78 Q34 68 46 78 T70 78 T88 78" fill="none" stroke="rgba(139,224,228,0.6)" stroke-width="2.2" stroke-linecap="round"/>
+            ${heavy ? '<path d="M56 38 L47 56 L56 56 L49 71" fill="none" stroke="#f6d58b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>' : '<line x1="38" y1="49" x2="34" y2="57" stroke="#8be0e4" stroke-width="1.8" stroke-linecap="round"/><line x1="54" y1="49" x2="50" y2="57" stroke="#8be0e4" stroke-width="1.8" stroke-linecap="round"/><line x1="70" y1="49" x2="66" y2="57" stroke="#8be0e4" stroke-width="1.8" stroke-linecap="round"/>'}
+          </svg>`;
+        }
+        // reef
+        const crown = val >= 11;
+        return `<svg viewBox="0 0 108 108" aria-hidden="true">
+          <circle cx="54" cy="54" r="45" fill="none" stroke="rgba(224,109,96,0.34)" stroke-width="1.2"/>
+          <path d="M20 82 L36 48 L48 60 L58 30 L74 56 L88 82 Z" fill="#3a232a" stroke="#f39a90" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M16 82 Q35 76 54 82 T92 82" fill="none" stroke="#f39a90" stroke-width="2.4" stroke-linecap="round"/>
+          ${crown ? '<circle cx="58" cy="24" r="5" fill="#f6d58b"/><path d="M58 14 L58 34 M48 24 L68 24" stroke="#f6d58b" stroke-width="1.6"/>' : '<circle cx="58" cy="46" r="3" fill="#f39a90"/>'}
+        </svg>`;
+      }
+
+      // Game State
+      let state = null;
+      let history = [];
+      let stats = loadStats();
+
+      function loadStats() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (_) {}
+        return { dawns: 0, best: null, played: 0 };
+      }
+
+      function saveStats() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stats)); } catch (_) {}
+      }
+
+      function buildDeck(seedLabel) {
+        const cards = [];
+        let id = 1;
+        for (let v = 2; v <= 14; v++) {
+          cards.push({ id: id++, suit: "storm", val: v, rank: RANK_LABELS[v], name: CARD_TITLES.storm[v] });
+          cards.push({ id: id++, suit: "reef", val: v, rank: RANK_LABELS[v], name: CARD_TITLES.reef[v] });
+        }
+        for (let v = 2; v <= 10; v++) {
+          cards.push({ id: id++, suit: "lens", val: v, rank: RANK_LABELS[v], name: CARD_TITLES.lens[v] });
+          cards.push({ id: id++, suit: "tea", val: v, rank: RANK_LABELS[v], name: CARD_TITLES.tea[v] });
+        }
+        const rng = mulberry32(hashStr(seedLabel));
+        for (let i = cards.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          [cards[i], cards[j]] = [cards[j], cards[i]];
+        }
+        return cards;
+      }
+
+      function cloneState(s) {
+        return JSON.parse(JSON.stringify(s));
+      }
+
+      function startGame(isDaily, silent = false) {
+        const seedLabel = isDaily ? `DAILY ${todayISO()}` : `#${Math.floor(1000 + Math.random() * 9000)}`;
+        const deck = buildDeck(seedLabel);
+        const spread = [deck.shift(), deck.shift(), deck.shift(), deck.shift()];
+        history = [];
+        state = {
+          seedLabel,
+          isDaily,
+          oil: MAX_OIL,
+          deck,
+          spread,
+          watchNum: 1,
+          lens: null,
+          slain: [],
+          cleared: 0,
+          teaUsedThisWatch: false,
+          skippedLastWatch: false,
+          actedThisWatch: false,
+          lastCardWasTea: 0,
+          over: false,
+          won: false,
+          logs: [`Watch I begins under the banker's lamp (${seedLabel}).`]
+        };
+        document.getElementById("endModal").classList.remove("open");
+        if (!silent) SFX.deal();
+        render();
+      }
+
+      function pushHistory() {
+        history.push(cloneState(state));
+        if (history.length > 60) history.shift();
+      }
+
+      function canShield(card) {
+        if (!state.lens) return false;
+        if (state.slain.length === 0) return true;
+        const lastVal = state.slain[state.slain.length - 1].val;
+        return card.val < lastVal;
+      }
+
+      function addLog(msg) {
+        state.logs.unshift(msg);
+        if (state.logs.length > 4) state.logs.pop();
+      }
+
+      function resolveCard(slotIdx, forceBare = false) {
+        if (state.over) return;
+        const card = state.spread[slotIdx];
+        if (!card) return;
+
+        pushHistory();
+        state.spread[slotIdx] = null;
+        state.actedThisWatch = true;
+        state.cleared += 1;
+        state.lastCardWasTea = 0;
+
+        if (card.suit === "lens") {
+          state.lens = card;
+          state.slain = [];
+          addLog(`Equipped ${card.name} (Lens ${card.val}).`);
+          SFX.equip();
+        } else if (card.suit === "tea") {
+          if (!state.teaUsedThisWatch) {
+            const before = state.oil;
+            state.oil = Math.min(MAX_OIL, state.oil + card.val);
+            const gained = state.oil - before;
+            state.teaUsedThisWatch = true;
+            state.lastCardWasTea = card.val;
+            addLog(`Steeped ${card.name} (+${gained} Oil → ${state.oil}).`);
+          } else {
+            addLog(`Sipped ${card.name} (2nd tea this Watch: +0 Oil).`);
+          }
+          SFX.tea();
+        } else {
+          // Storm or Reef
+          const useLens = !forceBare && canShield(card);
+          if (useLens) {
+            const dmg = Math.max(0, card.val - state.lens.val);
+            state.oil = Math.max(0, state.oil - dmg);
+            state.slain.push(card);
+            addLog(`Shielded ${card.name} (${card.rank}) with Lens ${state.lens.val}: −${dmg} Oil.`);
+            SFX.shield();
+          } else {
+            state.oil = Math.max(0, state.oil - card.val);
+            addLog(`Braved ${card.name} (${card.rank}) bare-handed: −${card.val} Oil.`);
+            SFX.brave();
+          }
+        }
+
+        // Check Defeat
+        if (state.oil <= 0) {
+          finishGame(false);
+          return;
+        }
+
+        // Check Victory or Next Watch Deal
+        const remainingInSpread = state.spread.filter(Boolean).length;
+        if (remainingInSpread === 0 && state.deck.length === 0) {
+          finishGame(true);
+          return;
+        }
+
+        if (remainingInSpread <= 1 && state.deck.length > 0) {
+          // Advance to next watch: keep remaining card, deal up to 4
+          const survivor = state.spread.find(Boolean) || null;
+          const nextSpread = [survivor, null, null, null];
+          let idx = survivor ? 1 : 0;
+          while (idx < 4 && state.deck.length > 0) {
+            nextSpread[idx++] = state.deck.shift();
+          }
+          state.spread = nextSpread;
+          state.watchNum += 1;
+          state.teaUsedThisWatch = false;
+          state.actedThisWatch = false;
+          state.skippedLastWatch = false;
+          SFX.deal();
+        }
+
+        render();
+      }
+
+      function shelterWatch() {
+        if (state.over || state.actedThisWatch || state.skippedLastWatch) return;
+        const active = state.spread.filter(Boolean);
+        if (active.length < 4 || state.deck.length === 0) return;
+
+        pushHistory();
+        // Tuck all 4 under the deck
+        for (const c of active) state.deck.push(c);
+        state.spread = [
+          state.deck.shift() || null,
+          state.deck.shift() || null,
+          state.deck.shift() || null,
+          state.deck.shift() || null
+        ];
+        state.watchNum += 1;
+        state.teaUsedThisWatch = false;
+        state.actedThisWatch = false;
+        state.skippedLastWatch = true;
+        addLog(`Sheltered from Watch ${state.watchNum - 1} — tucked 4 cards under the deck.`);
+        SFX.shelter();
+        render();
+      }
+
+      function computeScore() {
+        if (state.won) {
+          return state.oil === MAX_OIL && state.lastCardWasTea > 0
+            ? state.oil + state.lastCardWasTea
+            : state.oil;
+        }
+        // Remaining storm/reef values subtract from oil (classic Scoundrel scoring)
+        const unCleared = [...state.spread.filter(Boolean), ...state.deck];
+        const stormSum = unCleared
+          .filter(c => c.suit === "storm" || c.suit === "reef")
+          .reduce((acc, c) => acc + c.val, 0);
+        return -stormSum;
+      }
+
+      function watchTimeString() {
+        // Maps 0..44 cleared cards onto 00:00 .. 06:51 JST (411 minutes)
+        const mins = Math.round((state.cleared / 44) * 411);
+        const hh = String(Math.floor(mins / 60)).padStart(2, "0");
+        const mm = String(mins % 60).padStart(2, "0");
+        return `${hh}:${mm} JST`;
+      }
+
+      function finishGame(won) {
+        state.over = true;
+        state.won = won;
+        const score = computeScore();
+        stats.played += 1;
+        if (won) stats.dawns += 1;
+        if (stats.best === null || score > stats.best) stats.best = score;
+        saveStats();
+
+        if (won) {
+          addLog(`06:51 JST — First Light reached! Score: ${score}.`);
+          SFX.dawn();
+        } else {
+          addLog(`Lantern extinguished at ${watchTimeString()}. Score: ${score}.`);
+          SFX.dark();
+        }
+        render();
+
+        document.getElementById("endTitle").textContent = won
+          ? "First Light Reached (06:51 JST)"
+          : "The Lantern Dimmed";
+        document.getElementById("endBody").textContent = won
+          ? `The winter gale clears off Cape Kiri Strait. Your banker's lamp burned steady all the way to sunrise with ${state.oil} Oil to spare.`
+          : `The sea-squalls overtook the desk at ${watchTimeString()}. Pour a fresh cup of tea and try the watch again.`;
+        document.getElementById("endScore").textContent = score > 0 ? `+${score}` : String(score);
+        document.getElementById("endTime").textContent = watchTimeString().replace(" JST", "");
+        document.getElementById("endCleared").textContent = `${state.cleared}/44`;
+        document.getElementById("endModal").classList.add("open");
+      }
+
+      function undoMove() {
+        if (history.length === 0) return;
+        state = history.pop();
+        document.getElementById("endModal").classList.remove("open");
+        SFX.deal();
+        render();
+      }
+
+      function roman(n) {
+        const vals = [[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]];
+        let out = "", x = n;
+        for (const [v, s] of vals) { while (x >= v) { out += s; x -= v; } }
+        return out || String(n);
+      }
+
+      function render() {
+        // Vitals
+        const pct = Math.max(0, Math.min(100, (state.oil / MAX_OIL) * 100));
+        const fill = document.getElementById("oilFill");
+        fill.style.width = `${pct}%`;
+        fill.classList.toggle("low", state.oil <= 6);
+        document.getElementById("oilNum").textContent = `${state.oil} / ${MAX_OIL}`;
+        document.getElementById("watchClock").textContent = watchTimeString();
+        document.getElementById("seedPill").textContent = state.seedLabel;
+        document.getElementById("deckCount").textContent = String(state.deck.length);
+        document.getElementById("clearedCount").textContent = `${state.cleared} / 44 cleared`;
+        document.getElementById("undoBtn").disabled = history.length === 0;
+
+        // Watch header
+        const leftInSpread = state.spread.filter(Boolean).length;
+        document.getElementById("watchLabel").textContent =
+          `Watch ${roman(state.watchNum)} · ${leftInSpread} Card${leftInSpread === 1 ? "" : "s"} on the Baize`;
+        const hintEl = document.getElementById("spreadHint");
+        if (state.deck.length === 0) {
+          hintEl.innerHTML = `Final Watch — clear all remaining cards to reach <strong>06:51 Dawn</strong>.`;
+        } else {
+          const need = Math.max(0, leftInSpread - 1);
+          hintEl.innerHTML = `Clear <strong>${need} more</strong> card${need === 1 ? "" : "s"} to draw the next Watch — the last carries over.`;
+        }
+
+        // Shelter button
+        const canSkip = !state.over && !state.actedThisWatch && !state.skippedLastWatch && leftInSpread === 4 && state.deck.length > 0;
+        const shelterBtn = document.getElementById("shelterBtn");
+        shelterBtn.disabled = !canSkip;
+        document.getElementById("shelterNote").textContent = state.skippedLastWatch
+          ? "You sheltered last Watch — must face this one."
+          : state.actedThisWatch
+          ? "Already acted this Watch."
+          : "Tuck all 4 cards under the deck. Cannot skip twice in a row.";
+
+        // Spread cards
+        const row = document.getElementById("spreadRow");
+        row.innerHTML = "";
+        state.spread.forEach((card, idx) => {
+          const slot = document.createElement("div");
+          slot.className = "card-slot" + (card ? "" : " empty");
+          if (card) {
+            const el = document.createElement("div");
+            el.className = `card suit-${card.suit}`;
+            const suitName = card.suit === "storm" ? "Sea Gale"
+              : card.suit === "reef" ? "Shoal Reef"
+              : card.suit === "lens" ? "Brass Lens" : "Moth Tea";
+
+            let actionHtml = "";
+            if (card.suit === "lens") {
+              actionHtml = `<button class="act-pill act-equip" type="button">Equip Lens ${card.val}</button>`;
+            } else if (card.suit === "tea") {
+              if (!state.teaUsedThisWatch) {
+                const gain = Math.min(MAX_OIL - state.oil, card.val);
+                actionHtml = `<button class="act-pill act-tea" type="button">Steep (+${gain} Oil)</button>`;
+              } else {
+                actionHtml = `<button class="act-pill act-tea dim" type="button">Warm Hands (+0 Oil)</button>`;
+              }
+            } else {
+              const shieldOk = canShield(card);
+              if (shieldOk) {
+                const dmg = Math.max(0, card.val - state.lens.val);
+                actionHtml = `
+                  <button class="act-pill act-shield" type="button" data-mode="shield">${dmg === 0 ? "Shield (No Loss)" : `Shield (−${dmg} Oil)`}</button>
+                  <button class="act-pill act-brave-sub" type="button" data-mode="bare">Brave Bare (−${card.val} Oil)</button>
+                `;
+              } else {
+                const why = state.lens ? ` · Dimmed` : "";
+                actionHtml = `<button class="act-pill act-brave" type="button" data-mode="bare">Brave (−${card.val} Oil)${why}</button>`;
+              }
+            }
+
+            el.innerHTML = `
+              <div class="card-top">
+                <span class="card-rank">${card.rank}</span>
+                <span class="card-suit-tag">${suitName}</span>
+              </div>
+              <div class="card-art">${cardSvg(card.suit, card.val)}</div>
+              <div>
+                <div class="card-name">${card.name}</div>
+                <div class="card-actions">${actionHtml}</div>
+              </div>
+            `;
+
+            el.addEventListener("click", (e) => {
+              const modeBtn = e.target.closest("[data-mode]");
+              if (modeBtn && modeBtn.dataset.mode === "bare") {
+                resolveCard(idx, true);
+              } else {
+                resolveCard(idx, false);
+              }
+            });
+            slot.appendChild(el);
+          }
+          row.appendChild(slot);
+        });
+
+        // Equipped Lens & Slain Stack
+        const lensSlot = document.getElementById("equippedLensSlot");
+        const slainFan = document.getElementById("slainFan");
+        const capBadge = document.getElementById("lensCapBadge");
+        if (state.lens) {
+          lensSlot.innerHTML = `
+            <div class="mini-card lens">
+              <div class="mini-rank">${state.lens.rank}</div>
+              <div class="mini-sub">${state.lens.name}</div>
+              <div class="mini-sub">Shield ${state.lens.val}</div>
+            </div>
+          `;
+          if (state.slain.length === 0) {
+            capBadge.textContent = "FRESH · ANY STORM";
+          } else {
+            const cap = state.slain[state.slain.length - 1].val - 1;
+            capBadge.textContent = cap >= 2 ? `MAX NEXT STORM: ≤ ${RANK_LABELS[cap] || cap}` : "LENS SPENT";
+          }
+        } else {
+          lensSlot.innerHTML = `<div class="mini-card empty-lens">No Brass<br/>Lens</div>`;
+          capBadge.textContent = "NO LENS EQUIPPED";
+        }
+
+        slainFan.innerHTML = "";
+        state.slain.forEach(s => {
+          const chip = document.createElement("div");
+          chip.className = `slain-chip ${s.suit}`;
+          chip.title = `${s.name} (${s.rank})`;
+          chip.innerHTML = `<span>${s.rank}</span><span style="font-size:0.55rem;font-family:sans-serif;opacity:0.75;">${s.suit === "storm" ? "GALE" : "REEF"}</span>`;
+          slainFan.appendChild(chip);
+        });
+
+        // Log & Stats
+        const logList = document.getElementById("logList");
+        logList.innerHTML = state.logs.slice(0, 3).map(l => `<li>${l}</li>`).join("");
+        document.getElementById("teaStatus").textContent = state.teaUsedThisWatch ? "Tea steeped" : "Tea ready";
+        document.getElementById("statDawns").textContent = String(stats.dawns);
+        document.getElementById("statBest").textContent = stats.best === null ? "—" : (stats.best > 0 ? `+${stats.best}` : String(stats.best));
+        document.getElementById("statPlayed").textContent = String(stats.played);
+      }
+
+      // Export Archival Watch Record Postcard PNG
+      function exportPostcard() {
+        const c = document.createElement("canvas");
+        c.width = 1200;
+        c.height = 750;
+        const g = c.getContext("2d");
+
+        // Walnut border + Emerald baize
+        g.fillStyle = "#18110c";
+        g.fillRect(0, 0, 1200, 750);
+        const grad = g.createRadialGradient(600, 220, 40, 600, 380, 660);
+        grad.addColorStop(0, "#17392e");
+        grad.addColorStop(0.6, "#0d221b");
+        grad.addColorStop(1, "#06110e");
+        g.fillStyle = grad;
+        g.fillRect(28, 28, 1144, 694);
+
+        g.strokeStyle = "rgba(228, 180, 87, 0.5)";
+        g.lineWidth = 2;
+        g.strokeRect(42, 42, 1116, 666);
+
+        // Header
+        g.fillStyle = "#f6d58b";
+        g.font = "44px Georgia, serif";
+        g.fillText("LANTERN WATCH", 82, 126);
+
+        g.fillStyle = "#8fc7a6";
+        g.font = "20px Consolas, monospace";
+        g.fillText(`CAPE KIRI 3:00 AM SOLITAIRE  ·  ${state.seedLabel}`, 84, 162);
+
+        // Status banner
+        const statusText = state.over
+          ? (state.won ? "FIRST LIGHT REACHED · 06:51 JST" : `LAMP DIMMED · ${watchTimeString()}`)
+          : `WATCH IN PROGRESS · ${watchTimeString()}`;
+        g.fillStyle = state.won ? "#f6d58b" : "#efe5d1";
+        g.font = "italic 30px Georgia, serif";
+        g.fillText(statusText, 84, 240);
+
+        // 4 Stat boxes
+        const score = computeScore();
+        const boxes = [
+          ["LANTERN OIL", `${state.oil} / ${MAX_OIL}`],
+          ["CARDS CLEARED", `${state.cleared} / 44`],
+          ["EQUIPPED LENS", state.lens ? `Lens ${state.lens.val}` : "None"],
+          ["WATCH SCORE", score > 0 ? `+${score}` : String(score)]
+        ];
+        boxes.forEach(([k, v], i) => {
+          const x = 84 + i * 265;
+          g.fillStyle = "rgba(6, 15, 12, 0.65)";
+          g.fillRect(x, 290, 242, 130);
+          g.strokeStyle = "rgba(228, 180, 87, 0.35)";
+          g.strokeRect(x, 290, 242, 130);
+          g.fillStyle = "rgba(239, 229, 209, 0.65)";
+          g.font = "14px sans-serif";
+          g.fillText(k, x + 22, 330);
+          g.fillStyle = "#f6d58b";
+          g.font = "34px Georgia, serif";
+          g.fillText(v, x + 22, 386);
+        });
+
+        // Recent Log
+        g.fillStyle = "rgba(228, 180, 87, 0.85)";
+        g.font = "15px sans-serif";
+        g.fillText("KEEPER'S LOG", 84, 486);
+        g.fillStyle = "rgba(239, 229, 209, 0.84)";
+        g.font = "21px Georgia, serif";
+        state.logs.slice(0, 3).forEach((line, i) => {
+          g.fillText(`•  ${line}`, 84, 526 + i * 38);
+        });
+
+        // Red hanko studio seal
+        g.fillStyle = "#b83b32";
+        g.fillRect(1042, 588, 68, 68);
+        g.strokeStyle = "#f4ebd8";
+        g.lineWidth = 2.5;
+        g.strokeRect(1048, 594, 56, 56);
+        g.fillStyle = "#f4ebd8";
+        g.font = "bold 36px Georgia, serif";
+        g.fillText("M", 1059, 635);
+
+        g.fillStyle = "rgba(239, 229, 209, 0.55)";
+        g.font = "16px Consolas, monospace";
+        g.fillText("mothnightdesk.github.io/lanternwatch", 84, 668);
+
+        const a = document.createElement("a");
+        a.download = `lantern-watch-${todayISO()}.png`;
+        a.href = c.toDataURL("image/png");
+        a.click();
+      }
+
+      // Wire Controls
+      document.getElementById("dailyBtn").addEventListener("click", () => startGame(true));
+      document.getElementById("newBtn").addEventListener("click", () => startGame(false));
+      document.getElementById("undoBtn").addEventListener("click", undoMove);
+      document.getElementById("shelterBtn").addEventListener("click", shelterWatch);
+      document.getElementById("postcardBtn").addEventListener("click", exportPostcard);
+      document.getElementById("endPostcardBtn").addEventListener("click", exportPostcard);
+      document.getElementById("endDailyBtn").addEventListener("click", () => startGame(true));
+      document.getElementById("endNewBtn").addEventListener("click", () => startGame(false));
+
+      document.getElementById("soundBtn").addEventListener("click", (e) => {
+        soundOn = !soundOn;
+        e.target.textContent = `Sound: ${soundOn ? "On" : "Off"}`;
+      });
+
+      const rulesModal = document.getElementById("rulesModal");
+      document.getElementById("rulesBtn").addEventListener("click", () => rulesModal.classList.add("open"));
+      document.getElementById("closeRulesBtn").addEventListener("click", () => rulesModal.classList.remove("open"));
+      rulesModal.addEventListener("click", (e) => { if (e.target === rulesModal) rulesModal.classList.remove("open"); });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "z" || e.key === "Z") undoMove();
+        else if (e.key === "m" || e.key === "M") document.getElementById("soundBtn").click();
+        else if (e.key === "p" || e.key === "P") exportPostcard();
+        else if (e.key === "?") rulesModal.classList.toggle("open");
+        else if (e.key === "Escape") rulesModal.classList.remove("open");
+      });
+
+      // Launch Daily Watch (2027-01-01)
+      startGame(true, true);
+    })();
+  </script>
+</body>
+</html>
