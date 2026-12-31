@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tisser — 4-Shaft Handloom &amp; Woven Tapestry Studio · Moth's Night Desk</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%23243a5e'/><path d='M12 22h40M12 42h40M22 12v40M42 12v40' stroke='%23ebe1cc' stroke-width='6'/></svg>" />
+<style>
+  :root {
+    --bg: #181410;
+    --panel: #221d18;
+    --border: #3a3128;
+    --ink: #efe6d6;
+    --muted: #a69987;
+    --gold: #cfa052;
+    --accent: #c45b3e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Georgia", "Times New Roman", serif;
+    overflow: hidden;
+    user-select: none;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    height: 100vh;
+    width: 100vw;
+  }
+  .stage-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 20px;
+    background:
+      radial-gradient(ellipse at 35% 20%, rgba(207, 160, 82, 0.09), transparent 62%),
+      linear-gradient(155deg, #1d1814 0%, #13100d 100%);
+  }
+  .loom-frame {
+    position: relative;
+    width: min(100%, calc((100vh - 38px) * 1.56));
+    aspect-ratio: 1000 / 640;
+    border-radius: 6px;
+    box-shadow:
+      0 24px 56px rgba(0, 0, 0, 0.68),
+      0 0 0 1px rgba(207, 160, 82, 0.24);
+    overflow: hidden;
+    background: #231d17;
+  }
+  #loomCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: pointer;
+  }
+  .hud-pill {
+    position: absolute;
+    bottom: 11px;
+    left: 14px;
+    background: rgba(24, 20, 16, 0.84);
+    border: 1px solid rgba(207, 160, 82, 0.3);
+    color: #eadfc9;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    pointer-events: none;
+  }
+  .sidebar {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    overflow: hidden;
+  }
+  .header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 7px;
+  }
+  .title {
+    font-size: 18px;
+    letter-spacing: 0.04em;
+    color: #f6eedc;
+  }
+  .subtitle {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--muted);
+  }
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .label-row strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .btn-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+  }
+  .btn-grid.three {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  button {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    background: #2c251f;
+    color: #e2d7c5;
+    border: 1px solid #42382e;
+    border-radius: 5px;
+    padding: 5px 6px;
+    cursor: pointer;
+    transition: background 0.14s, border-color 0.14s;
+  }
+  button:hover {
+    background: #382f27;
+    border-color: #635344;
+  }
+  button.active {
+    background: #3e3124;
+    border-color: var(--gold);
+    color: #fff6e5;
+  }
+  button.primary {
+    background: #8e3b28;
+    border-color: #c45b3e;
+    color: #fff4ec;
+    font-weight: 600;
+  }
+  button.primary:hover {
+    background: #a5452f;
+  }
+  .tieup-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .tieup-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 24px);
+    grid-template-rows: repeat(4, 24px);
+    gap: 3px;
+    background: #171310;
+    padding: 5px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+  }
+  .tie-cell {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border-radius: 3px;
+    border: 1px solid #453a2f;
+    background: #26201a;
+  }
+  .tie-cell.on {
+    background: var(--gold);
+    border-color: #f3d089;
+  }
+  .stats-box {
+    flex: 1;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10.5px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .stats-box .verdict {
+    display: inline-block;
+    font-weight: 600;
+    color: #9ed19c;
+    margin-bottom: 2px;
+  }
+  .stats-box .verdict.warn { color: #e89268; }
+  .pal-row {
+    display: flex;
+    gap: 5px;
+  }
+  .pal-btn {
+    flex: 1;
+    height: 24px;
+    padding: 0;
+    border-radius: 5px;
+    border: 2px solid #443a30;
+    overflow: hidden;
+    display: flex;
+  }
+  .pal-btn.active {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px rgba(207, 160, 82, 0.5);
+  }
+  .pal-btn span { flex: 1; height: 100%; }
+  .bobbin-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .bobbin-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.35);
+    display: inline-block;
+  }
+  .divider { height: 1px; background: var(--border); }
+  .footer-note {
+    margin-top: auto;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .footer-note a { color: var(--gold); text-decoration: none; }
+  .footer-note a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="stage-wrap">
+    <div class="loom-frame">
+      <canvas id="loomCanvas" width="1000" height="640"></canvas>
+      <div class="hud-pill" id="hudStatus">Herringbone Twill · Indigo &amp; Linen · Space to throw shuttle</div>
+    </div>
+  </main>
+
+  <aside class="sidebar">
+    <div class="header">
+      <div>
+        <div class="title">Tisser</div>
+        <div class="subtitle">4-Shaft Handloom &amp; Tapestry</div>
+      </div>
+      <div class="subtitle">No. 33</div>
+    </div>
+
+    <div class="section">
+      <div class="label-row"><span>Heritage Weave Draft</span><strong id="draftLabel">Herringbone</strong></div>
+      <div class="btn-grid">
+        <button data-draft="herringbone" class="active">Herringbone</button>
+        <button data-draft="tartan">Highland Tartan</button>
+        <button data-draft="rosepath">Rosepath Brocade</button>
+        <button data-draft="kasuri">Kasuri Basket</button>
+      </div>
+      <button data-draft="tabby">Plain Tabby (1/1 Linen)</button>
+    </div>
+
+    <div class="section">
+      <div class="label-row"><span>4×4 Tie-Up Matrix</span><span>Click to re-lace</span></div>
+      <div class="tieup-wrap">
+        <div class="tieup-grid" id="tieUpGrid"></div>
+        <div class="stats-box">
+          <div class="verdict" id="verdictText">Balanced Cloth</div>
+          <div id="floatStats">Warp float: 2 · Weft: 2</div>
+          <div id="ratioStats">Warp face: 50%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="label-row"><span>Natural Dye Palette</span><strong id="palLabel">Indigo &amp; Linen</strong></div>
+      <div class="pal-row" id="paletteRow"></div>
+    </div>
+
+    <div class="section">
+      <div class="label-row"><span>Shuttle Bobbin Yarn</span><strong id="bobbinLabel">Auto Pattern</strong></div>
+      <div class="bobbin-row">
+        <button class="bobbin-btn active" data-bobbin="auto">Auto</button>
+        <button class="bobbin-btn" data-bobbin="weftB"><i class="dot" id="dotWeftB"></i>Light</button>
+        <button class="bobbin-btn" data-bobbin="accent"><i class="dot" id="dotAccent"></i>Accent</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="btn-grid">
+        <button id="throwBtn" class="primary">Throw Shuttle (Space)</button>
+        <button id="autoBtn">Auto-Weave: Off</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <div class="btn-grid">
+        <button id="muteBtn">Sound On (M)</button>
+        <button id="exportBtn">Sample Card (P)</button>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      <span>48 warp ends · 30 picks</span>
+      <a href="../index.html">Night Desk ↗</a>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import { DYE_PALETTES, DRAFT_PRESETS, LoomDraft } from './loom.js';
+
+const W = 1000;
+const H = 640;
+const canvas = document.getElementById('loomCanvas');
+const ctx = canvas.getContext('2d');
+
+const loom = new LoomDraft(48, 30);
+let soundEnabled = true;
+let autoWeave = false;
+let bobbinMode = 'auto'; // 'auto' | 'weftB' | 'accent'
+let pickCounter = 0;
+
+// Shuttle & reed beater animation state
+let shuttleAnim = {
+  active: false,
+  dir: 1,       // 1 = left->right, -1 = right->left
+  progress: 0,  // 0..1 shuttle flight, 1..1.45 beater thump
+  color: '#d8c8a8',
+  pendingTreadle: 0,
+  pendingColorKey: 'weftB',
+  committed: false,
+};
+
+// --- Procedural WebAudio (Wooden Shuttle Zip + Reed Beater Thump) ---
+let audioCtx = null;
+function ensureAudio() {
+  if (!soundEnabled) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function playShuttleSound() {
+  const ac = ensureAudio();
+  if (!ac) return;
+  const now = ac.currentTime;
+  // Crisp wooden clack + soft wool slide
+  const osc = ac.createOscillator();
+  const g = ac.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(340, now);
+  osc.frequency.exponentialRampToValueAtTime(140, now + 0.06);
+  g.gain.setValueAtTime(0.12, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+  osc.connect(g);
+  g.connect(ac.destination);
+  osc.start(now);
+  osc.stop(now + 0.09);
+}
+
+function playBeaterThump() {
+  const ac = ensureAudio();
+  if (!ac) return;
+  const now = ac.currentTime;
+  const osc = ac.createOscillator();
+  const g = ac.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(118, now);
+  osc.frequency.exponentialRampToValueAtTime(48, now + 0.11);
+  g.gain.setValueAtTime(0.22, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+  osc.connect(g);
+  g.connect(ac.destination);
+  osc.start(now);
+  osc.stop(now + 0.14);
+}
+
+// --- Color shading helpers for 3D cylindrical yarn ---
+function shadeHex(hex, factor) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, Math.max(0, Math.round(((n >> 16) & 255) * factor)));
+  const g = Math.min(255, Math.max(0, Math.round(((n >> 8) & 255) * factor)));
+  const b = Math.min(255, Math.max(0, Math.round((n & 255) * factor)));
+  return `rgb(${r},${g},${b})`;
+}
+
+// --- Render the Sunlit Beechwood Handloom & 3D Interlaced Cloth ---
+function renderLoom(targetCtx = ctx) {
+  const dd = loom.computeDrawdown();
+
+  // Warm sunlit atelier backdrop
+  const bg = targetCtx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#2a221b');
+  bg.addColorStop(0.5, '#211b16');
+  bg.addColorStop(1, '#191410');
+  targetCtx.fillStyle = bg;
+  targetCtx.fillRect(0, 0, W, H);
+
+  // Subtle sunlit window glow from upper left
+  const glow = targetCtx.createRadialGradient(220, 80, 20, 340, 220, 560);
+  glow.addColorStop(0, 'rgba(245, 220, 175, 0.14)');
+  glow.addColorStop(1, 'rgba(245, 220, 175, 0)');
+  targetCtx.fillStyle = glow;
+  targetCtx.fillRect(0, 0, W, H);
+
+  // Beechwood side uprights (castle posts)
+  const postGradL = targetCtx.createLinearGradient(28, 0, 68, 0);
+  postGradL.addColorStop(0, '#6e4c2e');
+  postGradL.addColorStop(0.5, '#966c45');
+  postGradL.addColorStop(1, '#543922');
+  targetCtx.fillStyle = postGradL;
+  targetCtx.fillRect(28, 0, 40, H);
+
+  const postGradR = targetCtx.createLinearGradient(W - 68, 0, W - 28, 0);
+  postGradR.addColorStop(0, '#543922');
+  postGradR.addColorStop(0.5, '#966c45');
+  postGradR.addColorStop(1, '#6e4c2e');
+  targetCtx.fillStyle = postGradR;
+  targetCtx.fillRect(W - 68, 0, 40, H);
+
+  // Cloth dimensions
+  const clothX = 116;
+  const clothY = 66;
+  const clothW = 768; // 48 * 16
+  const clothH = 420; // 30 * 14
+  const cellW = clothW / loom.warpEnds;
+  const cellH = clothH / loom.weftPicks;
+
+  // Top beechwood cloth roller beam
+  const beamGrad = targetCtx.createLinearGradient(0, 18, 0, 50);
+  beamGrad.addColorStop(0, '#a87d52');
+  beamGrad.addColorStop(0.45, '#865e39');
+  beamGrad.addColorStop(1, '#4b331e');
+  targetCtx.fillStyle = beamGrad;
+  targetCtx.fillRect(20, 18, W - 40, 32);
+
+  // Brass carriage bolts on beam
+  for (const bx of [48, W - 48]) {
+    targetCtx.fillStyle = '#d9b166';
+    targetCtx.beginPath();
+    targetCtx.arc(bx, 34, 6.5, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.strokeStyle = '#6c5124';
+    targetCtx.lineWidth = 1.5;
+    targetCtx.stroke();
+  }
+
+  // Top linen warp fringe connecting beam to cloth
+  for (let c = 0; c < loom.warpEnds; c++) {
+    const cx = clothX + (c + 0.5) * cellW;
+    const col = loom.getColor(loom.warpColorKeys[c]);
+    targetCtx.strokeStyle = shadeHex(col, 0.86);
+    targetCtx.lineWidth = 3.2;
+    targetCtx.beginPath();
+    targetCtx.moveTo(cx, 50);
+    targetCtx.lineTo(cx, clothY + 2);
+    targetCtx.stroke();
+  }
+
+  // Open warp shed below the fell line (stretching down to bottom beam)
+  const fellY = clothY + clothH;
+  const shedBottom = H - 22;
+  const activeTreadle = shuttleAnim.active ? shuttleAnim.pendingTreadle : (pickCounter % 4);
+  for (let c = 0; c < loom.warpEnds; c++) {
+    const cx = clothX + (c + 0.5) * cellW;
+    const col = loom.getColor(loom.warpColorKeys[c]);
+    const lifted = loom.tieUp[activeTreadle][loom.threading[c]] === 1;
+    targetCtx.strokeStyle = shadeHex(col, lifted ? 1.05 : 0.62);
+    targetCtx.lineWidth = lifted ? 3.4 : 2.6;
+    targetCtx.beginPath();
+    targetCtx.moveTo(cx, fellY - 2);
+    targetCtx.lineTo(cx, shedBottom);
+    targetCtx.stroke();
+  }
+
+  // Woven cloth shadow onto loom cavity
+  targetCtx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+  targetCtx.fillRect(clothX - 4, clothY - 2, clothW + 8, clothH + 8);
+
+  // Dark backing between yarn interstices
+  targetCtx.fillStyle = '#120f0c';
+  targetCtx.fillRect(clothX, clothY, clothW, clothH);
+
+  // Draw all interlaced warp & weft yarns with 3D cylindrical shading
+  const padX = 1.4;
+  const padY = 1.2;
+  for (let r = 0; r < loom.weftPicks; r++) {
+    const y = clothY + r * cellH;
+    const weftHex = loom.getColor(loom.weftColorKeys[r]);
+    const weftHi = shadeHex(weftHex, 1.18);
+    const weftLo = shadeHex(weftHex, 0.66);
+
+    for (let c = 0; c < loom.warpEnds; c++) {
+      const x = clothX + c * cellW;
+      const warpHex = loom.getColor(loom.warpColorKeys[c]);
+      const warpHi = shadeHex(warpHex, 1.18);
+      const warpLo = shadeHex(warpHex, 0.66);
+      const warpUp = dd[r][c] === 1;
+
+      if (warpUp) {
+        // Under-weft glimpsed at left/right edges
+        targetCtx.fillStyle = shadeHex(weftHex, 0.55);
+        targetCtx.fillRect(x, y + padY, cellW, cellH - padY * 2);
+
+        // Over-warp cylindrical yarn
+        const g = targetCtx.createLinearGradient(x + padX, y, x + cellW - padX, y);
+        g.addColorStop(0, warpLo);
+        g.addColorStop(0.38, warpHi);
+        g.addColorStop(0.68, warpHex);
+        g.addColorStop(1, warpLo);
+        targetCtx.fillStyle = g;
+        targetCtx.fillRect(x + padX, y, cellW - padX * 2, cellH);
+
+        // Subtle ply twist highlight
+        targetCtx.strokeStyle = 'rgba(255,255,255,0.12)';
+        targetCtx.lineWidth = 1;
+        targetCtx.beginPath();
+        targetCtx.moveTo(x + padX + 2, y + 2);
+        targetCtx.lineTo(x + cellW - padX - 2, y + cellH - 2);
+        targetCtx.stroke();
+      } else {
+        // Under-warp glimpsed at top/bottom edges
+        targetCtx.fillStyle = shadeHex(warpHex, 0.55);
+        targetCtx.fillRect(x + padX, y, cellW - padX * 2, cellH);
+
+        // Over-weft cylindrical yarn
+        const g = targetCtx.createLinearGradient(x, y + padY, x, y + cellH - padY);
+        g.addColorStop(0, weftLo);
+        g.addColorStop(0.38, weftHi);
+        g.addColorStop(0.68, weftHex);
+        g.addColorStop(1, weftLo);
+        targetCtx.fillStyle = g;
+        targetCtx.fillRect(x, y + padY, cellW, cellH - padY * 2);
+
+        // Subtle ply twist highlight
+        targetCtx.strokeStyle = 'rgba(255,255,255,0.11)';
+        targetCtx.lineWidth = 1;
+        targetCtx.beginPath();
+        targetCtx.moveTo(x + 2, y + padY + 2);
+        targetCtx.lineTo(x + cellW - 2, y + cellH - padY - 2);
+        targetCtx.stroke();
+      }
+    }
+  }
+
+  // Wooden Reed Beater Bar (animates upward toward fellY during thump phase)
+  let beaterY = 548;
+  if (shuttleAnim.active && shuttleAnim.progress > 1.0) {
+    const t = (shuttleAnim.progress - 1.0) / 0.45; // 0..1
+    const thump = Math.sin(Math.min(1, t) * Math.PI);
+    beaterY = 548 - thump * (548 - (fellY + 4));
+  }
+  const reedGrad = targetCtx.createLinearGradient(0, beaterY, 0, beaterY + 26);
+  reedGrad.addColorStop(0, '#b08456');
+  reedGrad.addColorStop(0.5, '#865e38');
+  reedGrad.addColorStop(1, '#523720');
+  targetCtx.fillStyle = reedGrad;
+  targetCtx.fillRect(68, beaterY, W - 136, 24);
+  // Steel reed dents
+  targetCtx.strokeStyle = 'rgba(220, 215, 200, 0.25)';
+  targetCtx.lineWidth = 1;
+  for (let rx = clothX; rx <= clothX + clothW; rx += 8) {
+    targetCtx.beginPath();
+    targetCtx.moveTo(rx, beaterY + 3);
+    targetCtx.lineTo(rx, beaterY + 21);
+    targetCtx.stroke();
+  }
+
+  // Carved Cherrywood Boat Shuttle resting or zipping across the warp shed
+  let shuttleX = shuttleAnim.dir === 1 ? 82 : W - 82;
+  const shuttleY = fellY + 32;
+  if (shuttleAnim.active) {
+    const p = Math.min(1, shuttleAnim.progress);
+    const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    shuttleX = shuttleAnim.dir === 1
+      ? 82 + ease * (W - 164)
+      : (W - 82) - ease * (W - 164);
+
+    // Trailing weft thread laid behind shuttle
+    targetCtx.strokeStyle = shuttleAnim.color;
+    targetCtx.lineWidth = 4;
+    targetCtx.beginPath();
+    targetCtx.moveTo(shuttleAnim.dir === 1 ? clothX : clothX + clothW, shuttleY);
+    targetCtx.lineTo(shuttleX, shuttleY);
+    targetCtx.stroke();
+  }
+
+  // Draw boat shuttle body
+  targetCtx.save();
+  targetCtx.translate(shuttleX, shuttleY);
+  targetCtx.fillStyle = '#7d3a24';
+  targetCtx.beginPath();
+  targetCtx.moveTo(-48, 0);
+  targetCtx.quadraticCurveTo(-22, -13, 0, -13);
+  targetCtx.quadraticCurveTo(22, -13, 48, 0);
+  targetCtx.quadraticCurveTo(22, 13, 0, 13);
+  targetCtx.quadraticCurveTo(-22, 13, -48, 0);
+  targetCtx.closePath();
+  targetCtx.fill();
+  targetCtx.strokeStyle = '#d3a466';
+  targetCtx.lineWidth = 1.4;
+  targetCtx.stroke();
+
+  // Wound bobbin inside shuttle cavity
+  targetCtx.fillStyle = '#1f140f';
+  targetCtx.fillRect(-20, -6, 40, 12);
+  targetCtx.fillStyle = shuttleAnim.active ? shuttleAnim.color : loom.getColor(bobbinMode === 'auto' ? 'weftB' : bobbinMode);
+  targetCtx.beginPath();
+  targetCtx.roundRect(-16, -4.5, 32, 9, 4);
+  targetCtx.fill();
+  targetCtx.restore();
+}
+
+// --- Trigger One Shuttle Throw ---
+function throwShuttle() {
+  if (shuttleAnim.active) return;
+  const preset = DRAFT_PRESETS[loom.presetId];
+  const nextTr = preset.treadlingCycle[pickCounter % preset.treadlingCycle.length];
+  let colorKey;
+  if (bobbinMode === 'auto') {
+    colorKey = preset.weftStripe(pickCounter);
+  } else {
+    colorKey = bobbinMode;
+  }
+  pickCounter++;
+
+  shuttleAnim.active = true;
+  shuttleAnim.progress = 0;
+  shuttleAnim.dir = pickCounter % 2 === 1 ? 1 : -1;
+  shuttleAnim.pendingTreadle = nextTr;
+  shuttleAnim.pendingColorKey = colorKey;
+  shuttleAnim.color = loom.getColor(colorKey);
+  shuttleAnim.committed = false;
+  playShuttleSound();
+}
+
+// --- Export 1600x1000 Archival Textile Mill Sample Card PNG ---
+function exportSampleCard() {
+  const exp = document.createElement('canvas');
+  exp.width = 1600;
+  exp.height = 1000;
+  const ex = exp.getContext('2d');
+
+  // Heavy archival cream mill card
+  ex.fillStyle = '#f2eadb';
+  ex.fillRect(0, 0, 1600, 1000);
+  ex.strokeStyle = '#3b3127';
+  ex.lineWidth = 3;
+  ex.strokeRect(36, 36, 1528, 928);
+  ex.strokeStyle = 'rgba(59, 49, 39, 0.35)';
+  ex.lineWidth = 1;
+  ex.strokeRect(46, 46, 1508, 908);
+
+  // Header typography
+  ex.fillStyle = '#251f19';
+  ex.font = 'bold 34px Georgia, serif';
+  ex.fillText(`TISSER · ${DRAFT_PRESETS[loom.presetId].name.toUpperCase()}`, 76, 106);
+  ex.font = '16px system-ui, sans-serif';
+  ex.fillStyle = '#6c5f50';
+  ex.fillText(`4-SHAFT HANDLOOM MILL SAMPLE · PALETTE: ${DYE_PALETTES[loom.paletteId].name.toUpperCase()} · CAPE KIRI 2027`, 76, 136);
+
+  // Render live loom canvas into main window
+  const snap = document.createElement('canvas');
+  snap.width = W;
+  snap.height = H;
+  renderLoom(snap.getContext('2d'));
+  ex.drawImage(snap, 76, 170, 1040, 666);
+
+  // Right column: Official Weaving Draft Diagram (Tie-Up + Stats + Swatches)
+  const rx = 1164;
+  ex.fillStyle = '#251f19';
+  ex.font = 'bold 18px system-ui, sans-serif';
+  ex.fillText('4×4 TIE-UP DRAFT', rx, 200);
+
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      const cx = rx + c * 42;
+      const cy = 222 + r * 42;
+      ex.fillStyle = loom.tieUp[r][c] ? '#251f19' : '#e4dac7';
+      ex.fillRect(cx, cy, 36, 36);
+      ex.strokeStyle = '#3b3127';
+      ex.lineWidth = 1.5;
+      ex.strokeRect(cx, cy, 36, 36);
+    }
+  }
+
+  const st = loom.analyzeStructure();
+  ex.fillStyle = '#251f19';
+  ex.font = 'bold 17px system-ui, sans-serif';
+  ex.fillText('STRUCTURAL ANALYSIS', rx, 444);
+  ex.font = '16px Georgia, serif';
+  ex.fillStyle = '#4c4034';
+  ex.fillText(`Verdict: ${st.verdict}`, rx, 478);
+  ex.fillText(`Max Warp Float: ${st.maxWarpFloat} picks`, rx, 506);
+  ex.fillText(`Max Weft Float: ${st.maxWeftFloat} ends`, rx, 534);
+  ex.fillText(`Warp Face Ratio: ${Math.round(st.warpRatio * 100)}%`, rx, 562);
+
+  // Yarn dye swatches
+  ex.fillStyle = '#251f19';
+  ex.font = 'bold 17px system-ui, sans-serif';
+  ex.fillText('YARN DYE LOT', rx, 626);
+  const pal = DYE_PALETTES[loom.paletteId];
+  const keys = [
+    ['Warp A', pal.warpA],
+    ['Warp B', pal.warpB],
+    ['Weft A', pal.weftA],
+    ['Weft B', pal.weftB],
+    ['Accent', pal.accent],
+  ];
+  keys.forEach(([label, hex], idx) => {
+    const sy = 648 + idx * 36;
+    ex.fillStyle = hex;
+    ex.fillRect(rx, sy, 48, 24);
+    ex.strokeStyle = '#3b3127';
+    ex.strokeRect(rx, sy, 48, 24);
+    ex.fillStyle = '#3b3127';
+    ex.font = '14px system-ui, sans-serif';
+    ex.fillText(`${label}  ${hex.toUpperCase()}`, rx + 62, sy + 17);
+  });
+
+  // Footer colophon
+  ex.fillStyle = '#6c5f50';
+  ex.font = '14px Georgia, serif';
+  ex.fillText("MOTH'S NIGHT DESK · EXHIBIT NO. 33 · TISSER", 76, 926);
+  ex.textAlign = 'right';
+  ex.fillText('48 WARP ENDS × 30 WEFT PICKS', 1524, 926);
+
+  const a = document.createElement('a');
+  a.download = `tisser-${loom.presetId}-sample-card.png`;
+  a.href = exp.toDataURL('image/png');
+  a.click();
+}
+
+// --- Build UI Controls ---
+const tieUpGrid = document.getElementById('tieUpGrid');
+const paletteRow = document.getElementById('paletteRow');
+
+function rebuildTieUpUI() {
+  tieUpGrid.innerHTML = '';
+  for (let tr = 0; tr < 4; tr++) {
+    for (let sh = 0; sh < 4; sh++) {
+      const btn = document.createElement('button');
+      btn.className = 'tie-cell' + (loom.tieUp[tr][sh] ? ' on' : '');
+      btn.title = `Treadle ${tr + 1} · Shaft ${sh + 1}`;
+      btn.addEventListener('click', () => {
+        loom.toggleTieUp(tr, sh);
+        playShuttleSound();
+        updateUI();
+        renderLoom();
+      });
+      tieUpGrid.appendChild(btn);
+    }
+  }
+}
+
+function buildPaletteUI() {
+  paletteRow.innerHTML = '';
+  for (const pal of Object.values(DYE_PALETTES)) {
+    const btn = document.createElement('button');
+    btn.className = 'pal-btn' + (pal.id === loom.paletteId ? ' active' : '');
+    btn.title = pal.name;
+    btn.innerHTML = `<span style="background:${pal.warpA}"></span><span style="background:${pal.warpB}"></span><span style="background:${pal.accent}"></span>`;
+    btn.addEventListener('click', () => {
+      loom.setPalette(pal.id);
+      buildPaletteUI();
+      updateUI();
+      renderLoom();
+    });
+    paletteRow.appendChild(btn);
+  }
+}
+
+function updateUI() {
+  rebuildTieUpUI();
+  const st = loom.analyzeStructure();
+  const vEl = document.getElementById('verdictText');
+  vEl.textContent = st.verdict;
+  vEl.className = 'verdict' + (st.verdict.includes('Warning') || st.verdict.includes('Unbound') ? ' warn' : '');
+  document.getElementById('floatStats').textContent = `Warp float: ${st.maxWarpFloat} · Weft: ${st.maxWeftFloat}`;
+  document.getElementById('ratioStats').textContent = `Warp face: ${Math.round(st.warpRatio * 100)}%`;
+
+  document.getElementById('draftLabel').textContent = DRAFT_PRESETS[loom.presetId].name.split(' ')[0];
+  document.getElementById('palLabel').textContent = DYE_PALETTES[loom.paletteId].name;
+  document.getElementById('dotWeftB').style.background = loom.getColor('weftB');
+  document.getElementById('dotAccent').style.background = loom.getColor('accent');
+  document.getElementById('bobbinLabel').textContent =
+    bobbinMode === 'auto' ? 'Auto Pattern' : (bobbinMode === 'weftB' ? 'Light Weft' : 'Accent Stripe');
+  document.getElementById('hudStatus').textContent =
+    `${DRAFT_PRESETS[loom.presetId].name} · ${DYE_PALETTES[loom.paletteId].name} · ${st.verdict}`;
+}
+
+document.querySelectorAll('[data-draft]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-draft]').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    loom.loadPreset(btn.dataset.draft);
+    updateUI();
+    renderLoom();
+  });
+});
+
+document.querySelectorAll('[data-bobbin]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-bobbin]').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    bobbinMode = btn.dataset.bobbin;
+    updateUI();
+    renderLoom();
+  });
+});
+
+document.getElementById('throwBtn').addEventListener('click', throwShuttle);
+document.getElementById('autoBtn').addEventListener('click', (e) => {
+  autoWeave = !autoWeave;
+  e.target.textContent = autoWeave ? 'Auto-Weave: On' : 'Auto-Weave: Off';
+  e.target.classList.toggle('active', autoWeave);
+  if (autoWeave && !shuttleAnim.active) throwShuttle();
+});
+
+document.getElementById('muteBtn').addEventListener('click', (e) => {
+  soundEnabled = !soundEnabled;
+  e.target.textContent = soundEnabled ? 'Sound On (M)' : 'Muted (M)';
+});
+
+document.getElementById('exportBtn').addEventListener('click', exportSampleCard);
+canvas.addEventListener('click', throwShuttle);
+
+window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (k === ' ') {
+    e.preventDefault();
+    throwShuttle();
+  } else if (k === 'm') {
+    document.getElementById('muteBtn').click();
+  } else if (k === 'p') {
+    exportSampleCard();
+  }
+});
+
+// --- Animation Loop ---
+let lastTs = performance.now();
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  if (shuttleAnim.active) {
+    shuttleAnim.progress += dt * 3.2;
+    if (shuttleAnim.progress >= 1.0 && !shuttleAnim.committed) {
+      shuttleAnim.committed = true;
+      loom.weaveNextPick(shuttleAnim.pendingTreadle, shuttleAnim.pendingColorKey);
+      playBeaterThump();
+      updateUI();
+    }
+    if (shuttleAnim.progress >= 1.45) {
+      shuttleAnim.active = false;
+      if (autoWeave) throwShuttle();
+    }
+    renderLoom();
+  }
+  requestAnimationFrame(loop);
+}
+
+buildPaletteUI();
+updateUI();
+renderLoom();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
