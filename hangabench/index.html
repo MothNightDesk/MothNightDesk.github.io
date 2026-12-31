@@ -1,0 +1,2008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hanga Bench — Woodblock Printmaking Studio · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='4' fill='%2317120e' stroke='%23d46a4c' stroke-width='2'/%3E%3Crect x='7' y='7' width='18' height='18' fill='none' stroke='%23e8c078' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23d46a4c'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #130f0c;
+      --bg-2: #1c1612;
+      --panel: rgba(24, 19, 15, 0.92);
+      --border: rgba(232, 192, 120, 0.22);
+      --border-strong: rgba(232, 192, 120, 0.45);
+      --ink: #f0e7d8;
+      --muted: #a69987;
+      --amber: #e8c078;
+      --vermilion: #c94a38;
+      --teal: #5b9a8b;
+      --font-serif: Georgia, "Times New Roman", serif;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 32% 18%, rgba(232, 192, 120, 0.08), transparent 55%),
+        radial-gradient(ellipse at 72% 80%, rgba(160, 92, 52, 0.07), transparent 55%),
+        linear-gradient(160deg, #16110e 0%, #100c09 100%);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      user-select: none;
+    }
+
+    /* Header */
+    .topbar {
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      background: rgba(16, 12, 9, 0.94);
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      position: relative;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .back-link {
+      color: var(--amber);
+      text-decoration: none;
+      font-size: 12px;
+      padding: 4px 9px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: rgba(232, 192, 120, 0.07);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .back-link:hover {
+      background: rgba(232, 192, 120, 0.16);
+      border-color: var(--amber);
+    }
+    .brand h1 {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+    .brand .sub {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    .edition-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow: hidden;
+    }
+    .ed-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(34, 26, 20, 0.85);
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .ed-btn:hover { color: var(--ink); border-color: var(--border-strong); }
+    .ed-btn.active {
+      color: #16110d;
+      background: var(--amber);
+      border-color: var(--amber);
+      font-weight: 600;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(34, 26, 20, 0.9);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      padding: 5px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--amber); background: rgba(232, 192, 120, 0.14); }
+    .btn.primary {
+      background: rgba(201, 74, 56, 0.22);
+      border-color: rgba(201, 74, 56, 0.65);
+      color: #ffdcd4;
+    }
+    .btn.primary:hover {
+      background: rgba(201, 74, 56, 0.36);
+      border-color: #e66a58;
+    }
+    .btn.active {
+      background: rgba(232, 192, 120, 0.2);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    /* Main Bench Layout */
+    .bench {
+      height: calc(100vh - 48px);
+      display: grid;
+      grid-template-columns: 1fr 1.08fr 280px;
+      gap: 12px;
+      padding: 12px 14px;
+      align-items: stretch;
+      transition: grid-template-columns 0.2s ease;
+    }
+    body.ui-hidden .topbar { display: none; }
+    body.ui-hidden .bench {
+      height: 100vh;
+      grid-template-columns: 0fr 1fr 0fr;
+      gap: 0;
+      padding: 14px;
+    }
+    body.ui-hidden .wood-stage,
+    body.ui-hidden .rail {
+      display: none;
+    }
+
+    .stage {
+      background: rgba(22, 17, 13, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 12px 12px;
+      position: relative;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .stage-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-family: var(--font-mono);
+    }
+    .stage-header .badge {
+      color: var(--amber);
+      font-weight: 600;
+    }
+    .canvas-wrap {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      position: relative;
+    }
+    .board-frame {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 540 / 700;
+      height: 100%;
+      border-radius: 4px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(232, 192, 120, 0.16);
+      overflow: hidden;
+    }
+    .board-frame.washi-frame {
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(242, 234, 218, 0.25);
+      background: #efe6d5;
+    }
+    .board-frame canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+    #block-canvas { cursor: crosshair; }
+    #print-canvas { cursor: grab; }
+    #print-canvas.rubbing { cursor: grabbing; }
+    #print-canvas.seal-mode { cursor: cell; }
+
+    .stage-footer {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .progress-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--amber);
+      background: rgba(232, 192, 120, 0.08);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+
+    /* Right Craft Rail */
+    .rail {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+    .rail::-webkit-scrollbar { width: 5px; }
+    .rail::-webkit-scrollbar-thumb { background: rgba(232, 192, 120, 0.25); border-radius: 4px; }
+
+    .section-title {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+    .mode-tab {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(32, 25, 19, 0.9);
+      color: var(--muted);
+      font-size: 11.5px;
+      padding: 6px 4px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.14s;
+    }
+    .mode-tab:hover { color: var(--ink); }
+    .mode-tab.active {
+      background: rgba(232, 192, 120, 0.18);
+      border-color: var(--amber);
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    /* Block Stack */
+    .block-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .block-card {
+      display: grid;
+      grid-template-columns: 28px 1fr auto;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(30, 23, 18, 0.75);
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .block-card:hover { border-color: var(--border-strong); }
+    .block-card.active {
+      border-color: var(--amber);
+      background: rgba(232, 192, 120, 0.12);
+    }
+    .block-thumb {
+      width: 28px;
+      height: 36px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #c89b6e;
+      display: block;
+    }
+    .block-meta {
+      min-width: 0;
+    }
+    .block-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .block-sub {
+      font-size: 10.5px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .pigment-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1px solid rgba(255,255,255,0.35);
+      flex-shrink: 0;
+    }
+    .pulled-tag {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .pulled-tag.done {
+      border-color: rgba(91, 154, 139, 0.6);
+      color: #8fd4c4;
+      background: rgba(91, 154, 139, 0.16);
+    }
+
+    /* Tool Controls */
+    .control-box {
+      border-top: 1px solid var(--border);
+      padding-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .tool-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+    .tool-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(34, 26, 20, 0.85);
+      color: var(--muted);
+      font-size: 11px;
+      padding: 5px 6px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.13s;
+    }
+    .tool-btn:hover { color: var(--ink); }
+    .tool-btn.active {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: rgba(232, 192, 120, 0.14);
+      font-weight: 600;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .slider-label span:last-child {
+      font-family: var(--font-mono);
+      color: var(--amber);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--amber);
+      height: 4px;
+      cursor: pointer;
+    }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    .swatch {
+      height: 22px;
+      border-radius: 5px;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .swatch:hover { transform: scale(1.05); }
+    .swatch.active {
+      border-color: #fff;
+      box-shadow: 0 0 0 2px var(--amber);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .check-row input { accent-color: var(--amber); cursor: pointer; }
+
+    .action-stack {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    .action-stack .full {
+      grid-column: 1 / -1;
+      justify-content: center;
+      padding: 7px 10px;
+      font-weight: 600;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: rgba(20, 15, 11, 0.96);
+      border: 1px solid var(--amber);
+      color: var(--ink);
+      padding: 7px 14px;
+      border-radius: 99px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 50;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .unhide-pill {
+      display: none;
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 60;
+    }
+    body.ui-hidden .unhide-pill { display: inline-flex; }
+
+    @media (max-width: 980px) {
+      .bench {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1fr auto;
+        overflow-y: auto;
+      }
+      .rail { grid-column: 1 / -1; max-height: 280px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      <h1>Hanga Bench</h1>
+      <span class="sub">WOODBLOCK PRINTMAKING STUDIO</span>
+    </div>
+
+    <div class="edition-bar" id="edition-bar">
+      <button class="ed-btn active" data-ed="beacon">01 Beacon</button>
+      <button class="ed-btn" data-ed="torii">02 Torii</button>
+      <button class="ed-btn" data-ed="moth">03 Moth</button>
+      <button class="ed-btn" data-ed="canal">04 Canal</button>
+      <button class="ed-btn" data-ed="blank">05 Blank</button>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn" id="btn-audio" title="Toggle Studio Foley (M)">Sound: Off</button>
+      <button class="btn primary" id="btn-export" title="Export Framed Print PNG (P)">Save Print PNG</button>
+      <button class="btn" id="btn-hide" title="Hide UI (H)">Hide UI</button>
+    </div>
+  </header>
+
+  <button class="btn unhide-pill" id="btn-unhide">Show Studio (H)</button>
+
+  <main class="bench">
+    <!-- Left Stage: Cherrywood Block -->
+    <section class="stage wood-stage">
+      <div class="stage-header">
+        <span>Cherrywood Block · <span class="badge" id="active-block-label">Block I · Bero-ai</span></span>
+        <span id="wood-hint">Drag to carve wood</span>
+      </div>
+      <div class="canvas-wrap">
+        <div class="board-frame">
+          <canvas id="block-canvas" width="540" height="700"></canvas>
+        </div>
+      </div>
+      <div class="stage-footer">
+        <span id="carve-info">Raised relief holds mineral ink; carved channels stay dry.</span>
+        <button class="btn" id="btn-undo" title="Undo Carving (Z)">Undo</button>
+      </div>
+    </section>
+
+    <!-- Center Stage: Damp Washi Print -->
+    <section class="stage washi-stage">
+      <div class="stage-header">
+        <span>Handmade Kozo Washi · <span class="badge" id="edition-title-label">01 · Cape Kiri Beacon</span></span>
+        <span id="washi-hint">Rub baren across paper to pull active block</span>
+      </div>
+      <div class="canvas-wrap">
+        <div class="board-frame washi-frame">
+          <canvas id="print-canvas" width="540" height="700"></canvas>
+        </div>
+      </div>
+      <div class="stage-footer">
+        <span id="kento-readout">Kento registration aligned · 4-block edition</span>
+        <span class="progress-pill" id="pull-progress">0 / 4 Blocks Pulled</span>
+      </div>
+    </section>
+
+    <!-- Right Craft Rail -->
+    <aside class="rail">
+      <div class="section-title">
+        <span>Studio Phase</span>
+        <span>Keys 1–4 · C · S · K</span>
+      </div>
+      <div class="mode-tabs">
+        <button class="mode-tab" data-mode="carve">Carve</button>
+        <button class="mode-tab active" data-mode="pull">Pull Print</button>
+        <button class="mode-tab" data-mode="seal">Hanko Seal</button>
+      </div>
+
+      <div class="section-title">
+        <span>Cherrywood Blocks</span>
+        <span>Click to select</span>
+      </div>
+      <div class="block-list" id="block-list"></div>
+
+      <!-- Carving Controls -->
+      <div class="control-box" id="carve-controls">
+        <div class="section-title">
+          <span>Chisel &amp; Gouge</span>
+          <span id="chisel-name">U-Gouge</span>
+        </div>
+        <div class="tool-row">
+          <button class="tool-btn active" data-tool="carve">Carve Away</button>
+          <button class="tool-btn" data-tool="plug">Restore Wood</button>
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Gouge Width</span><span id="gouge-val">14 px</span></div>
+          <input type="range" id="gouge-size" min="3" max="44" value="14" />
+        </div>
+      </div>
+
+      <!-- Ink & Pull Controls -->
+      <div class="control-box" id="ink-controls">
+        <div class="section-title">
+          <span>Mineral Pigment</span>
+          <span id="pigment-name">Bero-ai · Prussian</span>
+        </div>
+        <div class="swatch-grid" id="swatch-grid"></div>
+        <label class="check-row">
+          <span>Bokashi Gradient Wipe</span>
+          <input type="checkbox" id="chk-bokashi" />
+        </label>
+        <div class="slider-row">
+          <div class="slider-label"><span>Ink Load</span><span id="ink-val">84%</span></div>
+          <input type="range" id="ink-load" min="35" max="100" value="84" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Kento Drift (Hand-Pulled)</span><span id="kento-val">1.2 px</span></div>
+          <input type="range" id="kento-drift" min="0" max="5" step="0.2" value="1.2" />
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="action-stack">
+        <button class="btn primary full" id="btn-pull-all">Pull Full 4-Block Print</button>
+        <button class="btn" id="btn-pull-one">Quick Pull Block</button>
+        <button class="btn" id="btn-clear-paper">Fresh Washi</button>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const W = 540;
+      const H = 700;
+      const MARGIN = 36;
+      const PW = W - MARGIN * 2;
+      const PH = H - MARGIN * 2;
+
+      const PIGMENTS = [
+        { id: "beroai",  name: "Bero-ai · Prussian",  hex: "#1c3857" },
+        { id: "ai",      name: "Ai · Deep Indigo",    hex: "#15253c" },
+        { id: "odo",     name: "Odo · Lantern Ochre", hex: "#d6943a" },
+        { id: "kiwada",  name: "Kiwada · Pale Gold",  hex: "#e6c366" },
+        { id: "rokusho", name: "Rokusho · Pine Green",hex: "#2d5d52" },
+        { id: "seiji",   name: "Seiji · Celadon",     hex: "#6ba395" },
+        { id: "shu",     name: "Shu · Vermilion",     hex: "#c43f2d" },
+        { id: "sumi",    name: "Sumi · Lampblack",    hex: "#181512" }
+      ];
+
+      const EDITIONS = {
+        beacon: {
+          title: "01 · Cape Kiri Beacon",
+          subtitle: "Headland Lighthouse & Winter Sea",
+          blocks: [
+            { name: "Block I · Sky & Sea", pigment: "beroai", bokashi: true, load: 0.86 },
+            { name: "Block II · Fresnel Beam", pigment: "odo", bokashi: false, load: 0.90 },
+            { name: "Block III · Winter Pines", pigment: "rokusho", bokashi: false, load: 0.84 },
+            { name: "Block IV · Sumi Keyblock", pigment: "sumi", bokashi: false, load: 0.95 }
+          ]
+        },
+        torii: {
+          title: "02 · First Light Torii",
+          subtitle: "Hatsuhinode Over Cape Kiri Strait",
+          blocks: [
+            { name: "Block I · Dawn Sea", pigment: "ai", bokashi: true, load: 0.82 },
+            { name: "Block II · Molten Sun", pigment: "kiwada", bokashi: true, load: 0.90 },
+            { name: "Block III · Vermilion Torii", pigment: "shu", bokashi: false, load: 0.92 },
+            { name: "Block IV · Pine & Keyblock", pigment: "sumi", bokashi: false, load: 0.95 }
+          ]
+        },
+        moth: {
+          title: "03 · Celadon Moth",
+          subtitle: "Actias Study & Cedar Sprigs",
+          blocks: [
+            { name: "Block I · Starry Indigo", pigment: "ai", bokashi: true, load: 0.88 },
+            { name: "Block II · Celadon Wings", pigment: "seiji", bokashi: false, load: 0.88 },
+            { name: "Block III · Ochre Eyespots", pigment: "odo", bokashi: false, load: 0.92 },
+            { name: "Block IV · Venation Keyblock", pigment: "sumi", bokashi: false, load: 0.95 }
+          ]
+        },
+        canal: {
+          title: "04 · Canal Lanterns",
+          subtitle: "Timber Bridge & Drifting Paper Lights",
+          blocks: [
+            { name: "Block I · Night Canal", pigment: "beroai", bokashi: true, load: 0.86 },
+            { name: "Block II · Lantern Glow", pigment: "odo", bokashi: false, load: 0.92 },
+            { name: "Block III · Verdigris Eaves", pigment: "rokusho", bokashi: false, load: 0.82 },
+            { name: "Block IV · Bridge Keyblock", pigment: "sumi", bokashi: false, load: 0.95 }
+          ]
+        },
+        blank: {
+          title: "05 · Blank Cherrywood",
+          subtitle: "Four Uncarved Blocks — Carve Your Own",
+          blocks: [
+            { name: "Block I · Ground Tone", pigment: "beroai", bokashi: true, load: 0.84 },
+            { name: "Block II · Warm Accent", pigment: "odo", bokashi: false, load: 0.88 },
+            { name: "Block III · Midtone", pigment: "rokusho", bokashi: false, load: 0.84 },
+            { name: "Block IV · Sumi Keyblock", pigment: "sumi", bokashi: false, load: 0.95 }
+          ]
+        }
+      };
+
+      // DOM refs
+      const blockCanvas = document.getElementById("block-canvas");
+      const bCtx = blockCanvas.getContext("2d");
+      const printCanvas = document.getElementById("print-canvas");
+      const pCtx = printCanvas.getContext("2d");
+
+      const blockListEl = document.getElementById("block-list");
+      const swatchGridEl = document.getElementById("swatch-grid");
+      const activeBlockLabel = document.getElementById("active-block-label");
+      const editionTitleLabel = document.getElementById("edition-title-label");
+      const woodHint = document.getElementById("wood-hint");
+      const washiHint = document.getElementById("washi-hint");
+      const pullProgressEl = document.getElementById("pull-progress");
+      const pigmentNameEl = document.getElementById("pigment-name");
+      const gougeValEl = document.getElementById("gouge-val");
+      const inkValEl = document.getElementById("ink-val");
+      const kentoValEl = document.getElementById("kento-val");
+      const chkBokashi = document.getElementById("chk-bokashi");
+      const inkLoadInput = document.getElementById("ink-load");
+      const kentoDriftInput = document.getElementById("kento-drift");
+      const gougeSizeInput = document.getElementById("gouge-size");
+      const toastEl = document.getElementById("toast");
+
+      // Procedural Textures
+      const woodTex = makeWoodTexture(W, H);
+      const washiTex = makeWashiTexture(W, H);
+      const grainMask = makePrintGrainTexture(W, H);
+
+      // State
+      let currentEdition = "beacon";
+      let mode = "pull"; // 'carve' | 'pull' | 'seal'
+      let carveTool = "carve"; // 'carve' | 'plug'
+      let gougeSize = 14;
+      let kentoDrift = 1.2;
+      let activeBlockIdx = 0;
+      let blocks = [];
+      let seals = [];
+      let chips = [];
+      let barenCursor = null;
+      let autoPullAnim = null;
+
+      // Scratch canvas for compositing ink transfer
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = W;
+      tempCanvas.height = H;
+      const tCtx = tempCanvas.getContext("2d");
+
+      // Audio engine (procedural WebAudio)
+      let audioCtx = null;
+      let soundEnabled = false;
+      let noiseBuf = null;
+      let lastFoleyAt = 0;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 1.5, audioCtx.sampleRate);
+          const data = noiseBuf.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      }
+
+      function playFoley(kind) {
+        if (!soundEnabled) return;
+        const now = performance.now();
+        if (kind !== "stamp" && now - lastFoleyAt < 75) return;
+        lastFoleyAt = now;
+        ensureAudio();
+        const t = audioCtx.currentTime;
+
+        if (kind === "carve") {
+          const src = audioCtx.createBufferSource();
+          src.buffer = noiseBuf;
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(1600 + Math.random() * 900, t);
+          filter.Q.value = 3.5;
+          const g = audioCtx.createGain();
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.075, t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+          src.connect(filter).connect(g).connect(audioCtx.destination);
+          src.start(t, Math.random() * 0.6, 0.1);
+        } else if (kind === "baren") {
+          const src = audioCtx.createBufferSource();
+          src.buffer = noiseBuf;
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(620 + Math.random() * 240, t);
+          filter.Q.value = 1.6;
+          const g = audioCtx.createGain();
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.06, t + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+          src.connect(filter).connect(g).connect(audioCtx.destination);
+          src.start(t, Math.random() * 0.6, 0.16);
+        } else if (kind === "stamp") {
+          const osc = audioCtx.createOscillator();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(150, t);
+          osc.frequency.exponentialRampToValueAtTime(52, t + 0.11);
+          const g = audioCtx.createGain();
+          g.gain.setValueAtTime(0.22, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+          osc.connect(g).connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.14);
+        }
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2200);
+      }
+
+      // Texture generators
+      function makeWoodTexture(w, h) {
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        const ctx = c.getContext("2d");
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, "#b98656");
+        grad.addColorStop(0.5, "#a87446");
+        grad.addColorStop(1, "#9a663b");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Vertical cherrywood grain rings
+        for (let i = 0; i < 160; i++) {
+          const x = (i / 160) * w + (Math.sin(i * 1.7) * 4);
+          ctx.strokeStyle = i % 3 === 0 ? "rgba(72, 38, 16, 0.15)" : "rgba(240, 198, 148, 0.08)";
+          ctx.lineWidth = 1 + (i % 3) * 0.7;
+          ctx.beginPath();
+          for (let y = 0; y <= h; y += 20) {
+            const dx = Math.sin(y * 0.012 + i * 0.35) * 4.5 + Math.cos(y * 0.004 - i * 0.2) * 2.5;
+            if (y === 0) ctx.moveTo(x + dx, y);
+            else ctx.lineTo(x + dx, y);
+          }
+          ctx.stroke();
+        }
+        return c;
+      }
+
+      function makeWashiTexture(w, h) {
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        const ctx = c.getContext("2d");
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, "#f5eee0");
+        grad.addColorStop(1, "#ebe1cc");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Fine kozo fibers
+        for (let i = 0; i < 420; i++) {
+          const x = Math.random() * w;
+          const y = Math.random() * h;
+          const len = 8 + Math.random() * 24;
+          const ang = Math.random() * Math.PI * 2;
+          ctx.strokeStyle = Math.random() > 0.5 ? "rgba(182, 164, 134, 0.16)" : "rgba(255, 252, 245, 0.28)";
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+          ctx.stroke();
+        }
+        return c;
+      }
+
+      function makePrintGrainTexture(w, h) {
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+        // Woodgrain horizontal & vertical subtle dry-ink streaks
+        for (let i = 0; i < 240; i++) {
+          const x = Math.random() * w;
+          ctx.fillStyle = `rgba(0,0,0,${0.03 + Math.random() * 0.08})`;
+          ctx.fillRect(x, 0, 1 + Math.random() * 2, h);
+        }
+        for (let i = 0; i < 1800; i++) {
+          ctx.fillStyle = `rgba(0,0,0,${0.04 + Math.random() * 0.07})`;
+          ctx.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5);
+        }
+        return c;
+      }
+
+      function getPigmentHex(id) {
+        const p = PIGMENTS.find(x => x.id === id);
+        return p ? p.hex : "#181512";
+      }
+      function getPigmentName(id) {
+        const p = PIGMENTS.find(x => x.id === id);
+        return p ? p.name : id;
+      }
+
+      // Create empty block object
+      function createBlock(spec) {
+        const mask = document.createElement("canvas");
+        mask.width = W; mask.height = H;
+        const rub = document.createElement("canvas");
+        rub.width = W; rub.height = H;
+        return {
+          name: spec.name,
+          pigment: spec.pigment,
+          bokashi: !!spec.bokashi,
+          load: spec.load ?? 0.86,
+          mask,
+          rub,
+          undoStack: [],
+          offsetX: (Math.random() - 0.5) * 2,
+          offsetY: (Math.random() - 0.5) * 2,
+          pulledRatio: 0
+        };
+      }
+
+      // Pre-carved Edition Artwork Generators
+      function populateEdition(edKey) {
+        const ed = EDITIONS[edKey];
+        blocks = ed.blocks.map(createBlock);
+        seals = [];
+        const ctxs = blocks.map(b => b.mask.getContext("2d"));
+
+        // Helper to clip inside print border
+        const clipPrint = (ctx) => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(MARGIN, MARGIN, PW, PH);
+          ctx.clip();
+        };
+
+        if (edKey === "beacon") {
+          // Block I: Sky & Sea (Bero-ai)
+          let c = ctxs[0];
+          clipPrint(c);
+          c.fillStyle = "#fff";
+          c.fillRect(MARGIN, MARGIN, PW, PH);
+          // Carve crescent moon out of sky
+          c.globalCompositeOperation = "destination-out";
+          c.beginPath(); c.arc(145, 138, 34, 0, Math.PI * 2); c.fill();
+          c.globalCompositeOperation = "source-over";
+          c.beginPath(); c.arc(161, 128, 30, 0, Math.PI * 2); c.fill();
+          // Carve lighthouse tower + beam + wave crests out of sky/sea
+          c.globalCompositeOperation = "destination-out";
+          c.beginPath();
+          c.moveTo(324, 212); c.lineTo(366, 212); c.lineTo(382, 415); c.lineTo(308, 415); c.closePath(); c.fill();
+          // Beam wedge
+          c.beginPath();
+          c.moveTo(332, 188); c.lineTo(MARGIN, 118); c.lineTo(MARGIN, 250); c.lineTo(332, 206); c.closePath(); c.fill();
+          // Horizontal woodcut wave troughs in lower sea
+          c.lineWidth = 5; c.lineCap = "round";
+          for (let row = 0; row < 11; row++) {
+            const y = 475 + row * 17;
+            c.beginPath();
+            for (let x = MARGIN - 10; x <= W - MARGIN + 10; x += 28) {
+              c.moveTo(x, y);
+              c.quadraticCurveTo(x + 14, y - 7, x + 28, y);
+            }
+            c.stroke();
+          }
+          c.restore();
+
+          // Block II: Warm Fresnel Beam, Moon Glow & Cottage Windows (Odo)
+          c = ctxs[1];
+          clipPrint(c);
+          c.fillStyle = "#fff";
+          // Moon glow
+          c.beginPath(); c.arc(145, 138, 33, 0, Math.PI * 2); c.fill();
+          c.globalCompositeOperation = "destination-out";
+          c.beginPath(); c.arc(161, 128, 31, 0, Math.PI * 2); c.fill();
+          c.globalCompositeOperation = "source-over";
+          // Lantern room & beam
+          c.fillRect(327, 176, 36, 36);
+          c.beginPath();
+          c.moveTo(330, 184); c.lineTo(MARGIN, 116); c.lineTo(MARGIN, 254); c.lineTo(330, 208); c.closePath(); c.fill();
+          // Right beam
+          c.beginPath();
+          c.moveTo(360, 186); c.lineTo(W - MARGIN, 152); c.lineTo(W - MARGIN, 232); c.lineTo(360, 204); c.closePath(); c.fill();
+          // Keeper cottage warm window
+          c.fillRect(408, 355, 22, 24);
+          c.fillRect(438, 355, 18, 24);
+          // Golden water shimmer beneath moon
+          for (let i = 0; i < 8; i++) {
+            const y = 472 + i * 20;
+            const w = 85 - i * 6;
+            c.fillRect(145 - w / 2, y, w, 6);
+          }
+          c.restore();
+
+          // Block III: Winter Pines & Headland Foliage (Rokusho)
+          c = ctxs[2];
+          clipPrint(c);
+          c.fillStyle = "#fff";
+          drawPineCluster(c, 92, 340, 1.0);
+          drawPineCluster(c, 150, 385, 0.85);
+          drawPineCluster(c, 458, 290, 0.9);
+          // Foreground pine bough top-left
+          drawPineBough(c, MARGIN, 60, 190, 110);
+          c.restore();
+
+          // Block IV: Sumi Keyblock (Lighthouse, Cliff, Cottage, Frame)
+          c = ctxs[3];
+          clipPrint(c);
+          c.fillStyle = "#fff";
+          c.strokeStyle = "#fff";
+          // Basalt headland silhouette
+          c.beginPath();
+          c.moveTo(220, 468); c.lineTo(266, 405); c.lineTo(310, 398); c.lineTo(485, 395);
+          c.lineTo(W - MARGIN, 430); c.lineTo(W - MARGIN, 482); c.lineTo(205, 482); c.closePath(); c.fill();
+          // Lighthouse outline & dome
+          c.lineWidth = 6;
+          c.beginPath();
+          c.moveTo(324, 212); c.lineTo(366, 212); c.lineTo(382, 412); c.lineTo(308, 412); c.closePath(); c.stroke();
+          // Gallery deck
+          c.fillRect(316, 208, 58, 8);
+          c.fillRect(322, 170, 46, 8);
+          // Cupola dome & finial
+          c.beginPath(); c.arc(345, 172, 22, Math.PI, 0); c.fill();
+          c.fillRect(343, 134, 4, 24);
+          // Tower bands & slits
+          c.fillRect(339, 250, 12, 22);
+          c.fillRect(339, 315, 12, 22);
+          c.fillRect(336, 376, 18, 34);
+          // Keeper's cottage
+          c.beginPath();
+          c.moveTo(382, 340); c.lineTo(426, 308); c.lineTo(476, 340); c.closePath(); c.fill();
+          c.lineWidth = 5;
+          c.strokeRect(390, 340, 78, 62);
+          // Sea horizon & foreground rock
+          c.fillRect(MARGIN, 464, PW, 4);
+          c.beginPath();
+          c.moveTo(MARGIN, 590); c.lineTo(145, 610); c.lineTo(195, H - MARGIN); c.lineTo(MARGIN, H - MARGIN); c.closePath(); c.fill();
+          // Outer keyblock frame
+          c.lineWidth = 8;
+          c.strokeRect(MARGIN + 3, MARGIN + 3, PW - 6, PH - 6);
+          c.restore();
+        } else if (edKey === "torii") {
+          // Block I: Dawn Sea & Upper Sky (Ai)
+          let c = ctxs[0];
+          clipPrint(c);
+          c.fillStyle = "#fff";
+          c.fillRect(MARGIN, MARGIN, PW, 240);
+          c.fillRect(MARGIN, 415, PW, H - MARGIN - 415);
+          // Carve sun road & waves
+          c.globalCompositeOperation = "destination-out";
+          c.beginPath(); c.arc(W / 2, 395, 76, 0, Math.PI * 2); c.fill();
+          for (let i = 0; i < 12; i++) {
+            const y = 432 + i * 19;
+            const w = 135 - i * 4;
+            c.fillRect(W / 2 - w / 2, y, w, 7);
+          }
+          c.restore();
+
+          // Block II: Molten Sun & Sky Glow (Kiwada)
+          c = ctxs[1];
+          clipPrint(c);
+          c.fillStyle = "#fff";
+          c.fillRect(MARGIN, 210, PW, 210);
+          c.beginPath(); c.arc(W / 2, 395, 72, Math.PI, 0); c.fill();
+          // Shimmer road on water
+          for (let i = 0; i < 11; i++) {
+            const y = 434 + i * 19;
+            const w = 126 - i * 5;
+            c.fillRect(W / 2 - w / 2, y, w, 8);
+          }
+          c.restore();
+
+          // Block III: Vermilion Sea-Stack Torii (Shu)
+          c = ctxs[2];
+          clipPrint(c);
+          c.fillStyle = "#fff";
+          // Kasagi curved top lintel
+          c.beginPath();
+          c.moveTo(132, 232);
+          c.quadraticCurveTo(W / 2, 256, 408, 232);
+          c.lineTo(416, 252);
+          c.quadraticCurveTo(W / 2, 276, 124, 252);
+          c.closePath(); c.fill();
+          // Nuki lower lintel
+          c.fillRect(156, 286, 228, 16);
+          // Pillars
+          c.fillRect(192, 250, 22, 240);
+          c.fillRect(326, 250, 22, 240);
+          // Center tablet
+          c.fillRect(258, 258, 24, 34);
+          // Rising sun disk
+          c.beginPath(); c.arc(W / 2, 395, 58, Math.PI, 0); c.fill();
+          c.restore();
+
+          // Block IV: Sumi Sea-Stack Rock, Pine Boughs & Seabirds
+          c = ctxs[3];
+          clipPrint(c);
+          c.fillStyle = "#fff";
+          c.strokeStyle = "#fff";
+          // Sea-stack basalt rocks
+          c.beginPath();
+          c.moveTo(140, 515); c.lineTo(175, 468); c.lineTo(240, 476); c.lineTo(265, 520); c.closePath(); c.fill();
+          c.beginPath();
+          c.moveTo(290, 520); c.lineTo(318, 468); c.lineTo(378, 472); c.lineTo(412, 518); c.closePath(); c.fill();
+          // Pine bough sweeping from top-left
+          drawPineBough(c, MARGIN, 72, 255, 138);
+          // Three seabirds
+          drawBird(c, 365, 152, 16);
+          drawBird(c, 405, 134, 13);
+          drawBird(c, 428, 168, 11);
+          // Frame
+          c.lineWidth = 8;
+          c.strokeRect(MARGIN + 3, MARGIN + 3, PW - 6, PH - 6);
+          c.restore();
+        } else if (edKey === "moth") {
+          // Block I: Starry Indigo Ground (Ai)
+          let c = ctxs[0];
+          clipPrint(c);
+          c.fillStyle = "#fff";
+          c.fillRect(MARGIN, MARGIN, PW, PH);
+          c.globalCompositeOperation = "destination-out";
+          // Carve moth silhouette out of ground
+          drawMothShape(c, W / 2, 330, 1.0);
+          // Stars
+          const stars = [[98,108,5],[148,154,3],[412,115,5],[442,168,3],[112,565,4],[425,540,4],[270,96,6]];
+          for (const [sx, sy, sr] of stars) {
+            c.beginPath(); c.arc(sx, sy, sr, 0, Math.PI * 2); c.fill();
+          }
+          c.restore();
+
+          // Block II: Celadon Wings (Seiji)
+          c = ctxs[1];
+          clipPrint(c);
+          c.fillStyle = "#fff";
+          drawMothShape(c, W / 2, 330, 0.96);
+          c.restore();
+
+          // Block III: Ochre Eyespots, Crescent & Antennae (Odo)
+          c = ctxs[2];
+          clipPrint(c);
+          c.fillStyle = "#fff";
+          // Wing eyespots
+          [[196, 266, 17], [344, 266, 17], [216, 390, 13], [324, 390, 13]].forEach(([x, y, r]) => {
+            c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+          });
+          // Crescent above moth
+          c.beginPath(); c.arc(W / 2, 130, 32, 0, Math.PI * 2); c.fill();
+          c.globalCompositeOperation = "destination-out";
+          c.beginPath(); c.arc(W / 2 + 12, 120, 28, 0, Math.PI * 2); c.fill();
+          c.restore();
+
+          // Block IV: Sumi Venation, Body & Cedar Sprigs
+          c = ctxs[3];
+          clipPrint(c);
+          c.fillStyle = "#fff";
+          c.strokeStyle = "#fff";
+          // Moth thorax & abdomen
+          c.beginPath(); c.ellipse(W / 2, 322, 15, 58, 0, 0, Math.PI * 2); c.fill();
+          // Feathered antennae
+          c.lineWidth = 4;
+          c.beginPath(); c.moveTo(W / 2 - 4, 266); c.quadraticCurveTo(W / 2 - 28, 224, W / 2 - 44, 214); c.stroke();
+          c.beginPath(); c.moveTo(W / 2 + 4, 266); c.quadraticCurveTo(W / 2 + 28, 224, W / 2 + 44, 214); c.stroke();
+          // Wing outlines & veins
+          c.lineWidth = 5;
+          drawMothShape(c, W / 2, 330, 0.98, true);
+          // Eyespot centers
+          [[196, 266, 7], [344, 266, 7], [216, 390, 5], [324, 390, 5]].forEach(([x, y, r]) => {
+            c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+          });
+          // Botanical sprigs at bottom
+          drawPineBough(c, MARGIN + 10, 610, 175, 550);
+          drawPineBough(c, W - MARGIN - 10, 610, W - 175, 550);
+          c.lineWidth = 8;
+          c.strokeRect(MARGIN + 3, MARGIN + 3, PW - 6, PH - 6);
+          c.restore();
+        } else if (edKey === "canal") {
+          // Block I: Night Canal & Sky (Bero-ai)
+          let c = ctxs[0];
+          clipPrint(c);
+          c.fillStyle = "#fff";
+          c.fillRect(MARGIN, MARGIN, PW, PH);
+          c.globalCompositeOperation = "destination-out";
+          // Carve arched bridge & lantern halos
+          c.beginPath();
+          c.moveTo(MARGIN, 385); c.quadraticCurveTo(W / 2, 278, W - MARGIN, 385);
+          c.lineTo(W - MARGIN, 428); c.quadraticCurveTo(W / 2, 330, MARGIN, 428); c.closePath(); c.fill();
+          // Lantern water reflections
+          [[170, 520, 20], [270, 560, 24], [365, 505, 18], [225, 615, 22]].forEach(([x, y, r]) => {
+            c.beginPath(); c.ellipse(x, y, r * 1.4, r * 0.6, 0, 0, Math.PI * 2); c.fill();
+          });
+          c.restore();
+
+          // Block II: Drifting Lanterns & Bridge Lamps (Odo)
+          c = ctxs[1];
+          clipPrint(c);
+          c.fillStyle = "#fff";
+          // Hanging bridge lanterns
+          [[180, 315], [270, 294], [360, 315]].forEach(([x, y]) => {
+            c.beginPath(); c.ellipse(x, y, 12, 17, 0, 0, Math.PI * 2); c.fill();
+          });
+          // Floating canal lanterns + reflections
+          [[170, 515, 15], [270, 555, 18], [365, 500, 14], [225, 610, 16]].forEach(([x, y, r]) => {
+            c.fillRect(x - r, y - r * 1.1, r * 2, r * 1.3);
+            c.fillRect(x - r * 0.8, y + r * 0.6, r * 1.6, 5);
+            c.fillRect(x - r * 0.5, y + r * 1.2, r, 4);
+          });
+          c.restore();
+
+          // Block III: Verdigris Eaves & Bank Foliage (Rokusho)
+          c = ctxs[2];
+          clipPrint(c);
+          c.fillStyle = "#fff";
+          // Left & right canal-house roofs
+          c.beginPath(); c.moveTo(MARGIN, 180); c.lineTo(148, 220); c.lineTo(132, 245); c.lineTo(MARGIN, 232); c.closePath(); c.fill();
+          c.beginPath(); c.moveTo(W - MARGIN, 165); c.lineTo(390, 212); c.lineTo(408, 238); c.lineTo(W - MARGIN, 220); c.closePath(); c.fill();
+          drawPineCluster(c, 90, 320, 0.7);
+          drawPineCluster(c, 452, 310, 0.75);
+          c.restore();
+
+          // Block IV: Sumi Bridge & Townhouse Keyblock
+          c = ctxs[3];
+          clipPrint(c);
+          c.fillStyle = "#fff";
+          c.strokeStyle = "#fff";
+          // Arched bridge deck & railing
+          c.lineWidth = 10;
+          c.beginPath(); c.moveTo(MARGIN, 388); c.quadraticCurveTo(W / 2, 282, W - MARGIN, 388); c.stroke();
+          c.lineWidth = 6;
+          c.beginPath(); c.moveTo(MARGIN, 350); c.quadraticCurveTo(W / 2, 246, W - MARGIN, 350); c.stroke();
+          // Vertical posts
+          for (let i = 0; i <= 8; i++) {
+            const t = i / 8;
+            const x = MARGIN + t * PW;
+            const yDeck = (1 - t) * (1 - t) * 388 + 2 * (1 - t) * t * 282 + t * t * 388;
+            c.fillRect(x - 3, yDeck - 42, 6, 44);
+          }
+          // Canal embankment walls
+          c.fillRect(MARGIN, 415, 76, 150);
+          c.fillRect(W - MARGIN - 76, 415, 76, 150);
+          // Frame
+          c.lineWidth = 8;
+          c.strokeRect(MARGIN + 3, MARGIN + 3, PW - 6, PH - 6);
+          c.restore();
+        } else {
+          // Blank Cherrywood: full uncarved relief inside margin
+          ctxs.forEach(c => {
+            c.fillStyle = "#fff";
+            c.fillRect(MARGIN, MARGIN, PW, PH);
+          });
+        }
+
+        activeBlockIdx = 0;
+        syncControlsFromBlock();
+        rebuildBlockList();
+        renderWoodBlock();
+        renderWashiPrint();
+      }
+
+      function drawPineCluster(ctx, cx, cy, s) {
+        for (let tier = 0; tier < 3; tier++) {
+          const y = cy - tier * 38 * s;
+          const w = (58 - tier * 12) * s;
+          ctx.beginPath();
+          ctx.moveTo(cx, y - 42 * s);
+          ctx.lineTo(cx + w, y + 12 * s);
+          ctx.lineTo(cx - w, y + 12 * s);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      function drawPineBough(ctx, x0, y0, x1, y1) {
+        ctx.save();
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 7;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo((x0 + x1) * 0.5, (y0 + y1) * 0.5 - 16, x1, y1);
+        ctx.stroke();
+        // Needle fans
+        const steps = 6;
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          const px = x0 + (x1 - x0) * t;
+          const py = y0 + (y1 - y0) * t - Math.sin(t * Math.PI) * 10;
+          ctx.lineWidth = 3;
+          for (let a = -3; a <= 3; a++) {
+            const ang = (a * 0.28) + (y1 > y0 ? 0.5 : -0.9);
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(px + Math.cos(ang) * 32, py + Math.sin(ang) * 32);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawBird(ctx, x, y, s) {
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(x - s, y + s * 0.2);
+        ctx.quadraticCurveTo(x - s * 0.4, y - s * 0.55, x, y);
+        ctx.quadraticCurveTo(x + s * 0.4, y - s * 0.55, x + s, y + s * 0.2);
+        ctx.stroke();
+      }
+
+      function drawMothShape(ctx, cx, cy, s, strokeOnly = false) {
+        const drawHalf = (dir) => {
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 42 * s);
+          // Forewing
+          ctx.bezierCurveTo(cx + dir * 70 * s, cy - 125 * s, cx + dir * 185 * s, cy - 110 * s, cx + dir * 172 * s, cy - 18 * s);
+          ctx.bezierCurveTo(cx + dir * 160 * s, cy + 28 * s, cx + dir * 92 * s, cy + 36 * s, cx + dir * 28 * s, cy + 20 * s);
+          // Hindwing + sweeping luna tail
+          ctx.bezierCurveTo(cx + dir * 110 * s, cy + 36 * s, cx + dir * 120 * s, cy + 115 * s, cx + dir * 64 * s, cy + 150 * s);
+          ctx.bezierCurveTo(cx + dir * 56 * s, cy + 195 * s, cx + dir * 76 * s, cy + 224 * s, cx + dir * 48 * s, cy + 236 * s);
+          ctx.bezierCurveTo(cx + dir * 32 * s, cy + 200 * s, cx + dir * 34 * s, cy + 148 * s, cx, cy + 72 * s);
+          ctx.closePath();
+          if (strokeOnly) ctx.stroke();
+          else ctx.fill();
+        };
+        drawHalf(-1);
+        drawHalf(1);
+      }
+
+      // Render Left Stage: Active Cherrywood Block
+      function renderWoodBlock() {
+        const blk = blocks[activeBlockIdx];
+        if (!blk) return;
+
+        // Carved recessed wood background (darker & slightly cooler)
+        bCtx.save();
+        bCtx.drawImage(woodTex, 0, 0);
+        bCtx.fillStyle = "rgba(38, 22, 11, 0.56)";
+        bCtx.fillRect(0, 0, W, H);
+
+        // Recessed gouge tool marks
+        bCtx.strokeStyle = "rgba(26, 14, 7, 0.25)";
+        bCtx.lineWidth = 1.5;
+        for (let y = 12; y < H; y += 14) {
+          bCtx.beginPath();
+          bCtx.moveTo(0, y);
+          bCtx.lineTo(W, y + Math.sin(y * 0.08) * 3);
+          bCtx.stroke();
+        }
+
+        // Raised uncarved cherrywood relief (masked by blk.mask)
+        tCtx.clearRect(0, 0, W, H);
+        tCtx.globalCompositeOperation = "source-over";
+        tCtx.drawImage(woodTex, 0, 0);
+        // Subtle mineral ink stain on raised wood
+        tCtx.fillStyle = getPigmentHex(blk.pigment);
+        tCtx.globalAlpha = 0.26;
+        tCtx.fillRect(0, 0, W, H);
+        tCtx.globalAlpha = 1;
+        tCtx.globalCompositeOperation = "destination-in";
+        tCtx.drawImage(blk.mask, 0, 0);
+        tCtx.globalCompositeOperation = "source-over";
+
+        // Drop shadow under raised relief for crisp 3D woodblock depth
+        bCtx.shadowColor = "rgba(12, 6, 2, 0.72)";
+        bCtx.shadowBlur = 4;
+        bCtx.shadowOffsetX = 2;
+        bCtx.shadowOffsetY = 3;
+        bCtx.drawImage(tempCanvas, 0, 0);
+        bCtx.shadowColor = "transparent";
+
+        // Print border guide & Kento L-notch registration mark
+        bCtx.strokeStyle = "rgba(255, 228, 178, 0.28)";
+        bCtx.lineWidth = 1;
+        bCtx.setLineDash([5, 5]);
+        bCtx.strokeRect(MARGIN, MARGIN, PW, PH);
+        bCtx.setLineDash([]);
+
+        // Kento registration notch at bottom-right
+        bCtx.strokeStyle = "rgba(255, 220, 150, 0.65)";
+        bCtx.lineWidth = 2.5;
+        bCtx.beginPath();
+        bCtx.moveTo(W - 22, H - 14);
+        bCtx.lineTo(W - 10, H - 14);
+        bCtx.lineTo(W - 10, H - 28);
+        bCtx.stroke();
+
+        // Wood-chip particles
+        for (const ch of chips) {
+          bCtx.save();
+          bCtx.translate(ch.x, ch.y);
+          bCtx.rotate(ch.rot);
+          bCtx.fillStyle = `rgba(232, 194, 144, ${ch.life})`;
+          bCtx.fillRect(-ch.s, -ch.s * 0.4, ch.s * 2, ch.s * 0.8);
+          bCtx.restore();
+        }
+        bCtx.restore();
+      }
+
+      // Render Center Stage: Damp Kozo Washi Print
+      function renderWashiPrint(targetCtx = pCtx, includeOverlay = true) {
+        targetCtx.save();
+        targetCtx.drawImage(washiTex, 0, 0);
+
+        // Composite each block's pulled ink using multiply blending
+        for (let i = 0; i < blocks.length; i++) {
+          const blk = blocks[i];
+          if (blk.pulledRatio <= 0.001) continue;
+
+          // Build inked layer in tempCanvas
+          tCtx.clearRect(0, 0, W, H);
+          tCtx.globalCompositeOperation = "source-over";
+
+          const hex = getPigmentHex(blk.pigment);
+          if (blk.bokashi) {
+            const g = tCtx.createLinearGradient(0, MARGIN, 0, H - MARGIN);
+            g.addColorStop(0, hex);
+            g.addColorStop(0.55, hex);
+            g.addColorStop(1, "rgba(245, 238, 224, 0.06)");
+            tCtx.fillStyle = g;
+          } else {
+            tCtx.fillStyle = hex;
+          }
+          tCtx.fillRect(0, 0, W, H);
+
+          // Multiply subtle woodgrain texture onto the ink
+          tCtx.globalCompositeOperation = "multiply";
+          tCtx.drawImage(grainMask, 0, 0);
+
+          // Clip by block relief mask
+          tCtx.globalCompositeOperation = "destination-in";
+          tCtx.drawImage(blk.mask, 0, 0);
+
+          // Clip by baren rub mask
+          tCtx.globalCompositeOperation = "destination-in";
+          tCtx.drawImage(blk.rub, 0, 0);
+          tCtx.globalCompositeOperation = "source-over";
+
+          // Composite onto Washi with slight natural kento offset
+          targetCtx.save();
+          targetCtx.globalCompositeOperation = "multiply";
+          targetCtx.globalAlpha = blk.load;
+          const dx = blk.offsetX * kentoDrift;
+          const dy = blk.offsetY * kentoDrift;
+          targetCtx.drawImage(tempCanvas, dx, dy);
+          targetCtx.restore();
+        }
+
+        // Draw stamped vermilion Hanko seals
+        for (const s of seals) {
+          drawHankoSeal(targetCtx, s.x, s.y, s.rot);
+        }
+
+        // Subtle deckled inner emboss
+        targetCtx.strokeStyle = "rgba(130, 112, 86, 0.22)";
+        targetCtx.lineWidth = 1;
+        targetCtx.strokeRect(MARGIN, MARGIN, PW, PH);
+
+        // Bamboo baren cursor overlay while rubbing
+        if (includeOverlay && barenCursor && mode === "pull") {
+          targetCtx.save();
+          targetCtx.translate(barenCursor.x, barenCursor.y);
+          targetCtx.beginPath();
+          targetCtx.arc(0, 0, 44, 0, Math.PI * 2);
+          targetCtx.fillStyle = "rgba(196, 154, 96, 0.22)";
+          targetCtx.fill();
+          targetCtx.strokeStyle = "rgba(118, 76, 36, 0.72)";
+          targetCtx.lineWidth = 2.5;
+          targetCtx.stroke();
+          // Twisted bamboo handle knot
+          targetCtx.beginPath();
+          targetCtx.moveTo(-22, 0); targetCtx.lineTo(22, 0);
+          targetCtx.strokeStyle = "rgba(92, 58, 26, 0.7)";
+          targetCtx.lineWidth = 4;
+          targetCtx.stroke();
+          targetCtx.restore();
+        }
+
+        targetCtx.restore();
+      }
+
+      function drawHankoSeal(ctx, x, y, rot = 0) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.globalCompositeOperation = "multiply";
+        ctx.fillStyle = "rgba(196, 54, 38, 0.9)";
+        ctx.strokeStyle = "rgba(196, 54, 38, 0.92)";
+        const sz = 36;
+        ctx.lineWidth = 2.6;
+        ctx.strokeRect(-sz / 2, -sz / 2, sz, sz);
+        // Inner carved seal glyph (stylized Moth / Kiri chop)
+        ctx.fillRect(-sz / 2 + 4, -sz / 2 + 4, sz - 8, sz - 8);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.strokeStyle = "#f2e9d8";
+        ctx.lineWidth = 2;
+        // Stylized symmetrical moth / mist kanji lines
+        ctx.beginPath();
+        ctx.moveTo(-9, -8); ctx.lineTo(9, -8);
+        ctx.moveTo(0, -11); ctx.lineTo(0, 11);
+        ctx.moveTo(-10, 0); ctx.quadraticCurveTo(-4, -5, 0, 1);
+        ctx.quadraticCurveTo(4, -5, 10, 0);
+        ctx.moveTo(-8, 7); ctx.lineTo(8, 7);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Sidebar Block List
+      function rebuildBlockList() {
+        blockListEl.innerHTML = "";
+        blocks.forEach((blk, idx) => {
+          const card = document.createElement("div");
+          card.className = "block-card" + (idx === activeBlockIdx ? " active" : "");
+          card.innerHTML = `
+            <canvas class="block-thumb" width="32" height="41"></canvas>
+            <div class="block-meta">
+              <div class="block-name">${blk.name}</div>
+              <div class="block-sub">
+                <span class="pigment-dot" style="background:${getPigmentHex(blk.pigment)}"></span>
+                <span>${getPigmentName(blk.pigment).split("·")[0].trim()}</span>
+              </div>
+            </div>
+            <span class="pulled-tag ${blk.pulledRatio > 0.15 ? "done" : ""}">${blk.pulledRatio > 0.15 ? "Pulled" : "Ready"}</span>
+          `;
+          card.addEventListener("click", () => {
+            activeBlockIdx = idx;
+            syncControlsFromBlock();
+            rebuildBlockList();
+            renderWoodBlock();
+          });
+          blockListEl.appendChild(card);
+
+          // Draw mini thumbnail
+          const tc = card.querySelector("canvas").getContext("2d");
+          tc.fillStyle = "#b48252";
+          tc.fillRect(0, 0, 32, 41);
+          tc.globalAlpha = 0.85;
+          tc.drawImage(blk.mask, 0, 0, 32, 41);
+          tc.globalCompositeOperation = "source-atop";
+          tc.fillStyle = getPigmentHex(blk.pigment);
+          tc.fillRect(0, 0, 32, 41);
+        });
+
+        const pulledCount = blocks.filter(b => b.pulledRatio > 0.15).length;
+        pullProgressEl.textContent = `${pulledCount} / ${blocks.length} Blocks Pulled`;
+      }
+
+      function syncControlsFromBlock() {
+        const blk = blocks[activeBlockIdx];
+        if (!blk) return;
+        activeBlockLabel.textContent = blk.name;
+        editionTitleLabel.textContent = EDITIONS[currentEdition].title;
+        pigmentNameEl.textContent = getPigmentName(blk.pigment);
+        chkBokashi.checked = blk.bokashi;
+        inkLoadInput.value = Math.round(blk.load * 100);
+        inkValEl.textContent = `${Math.round(blk.load * 100)}%`;
+
+        swatchGridEl.querySelectorAll(".swatch").forEach(el => {
+          el.classList.toggle("active", el.dataset.pigment === blk.pigment);
+        });
+      }
+
+      // Build Pigment Swatches
+      PIGMENTS.forEach(p => {
+        const sw = document.createElement("button");
+        sw.className = "swatch";
+        sw.dataset.pigment = p.id;
+        sw.style.background = p.hex;
+        sw.title = p.name;
+        sw.addEventListener("click", () => {
+          const blk = blocks[activeBlockIdx];
+          blk.pigment = p.id;
+          syncControlsFromBlock();
+          rebuildBlockList();
+          renderWoodBlock();
+          renderWashiPrint();
+        });
+        swatchGridEl.appendChild(sw);
+      });
+
+      // Mode switching
+      function setMode(newMode) {
+        mode = newMode;
+        document.querySelectorAll(".mode-tab").forEach(t => t.classList.toggle("active", t.dataset.mode === mode));
+        printCanvas.classList.toggle("seal-mode", mode === "seal");
+        if (mode === "carve") {
+          woodHint.textContent = carveTool === "carve" ? "Drag wood to carve" : "Drag to restore wood";
+          washiHint.textContent = "Switch to Pull to rub baren";
+        } else if (mode === "pull") {
+          woodHint.textContent = "Click wood to carve";
+          washiHint.textContent = "Rub baren to pull ink";
+        } else {
+          woodHint.textContent = "Seal phase active";
+          washiHint.textContent = "Click paper to stamp seal";
+        }
+      }
+
+      document.querySelectorAll(".mode-tab").forEach(btn => {
+        btn.addEventListener("click", () => setMode(btn.dataset.mode));
+      });
+
+      // Carving interaction on block-canvas
+      let isCarving = false;
+      let lastCarvePt = null;
+
+      function getCanvasPt(canvas, e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: ((e.clientX - rect.left) / rect.width) * W,
+          y: ((e.clientY - rect.top) / rect.height) * H
+        };
+      }
+
+      function pushUndo(blk) {
+        const snap = document.createElement("canvas");
+        snap.width = W; snap.height = H;
+        snap.getContext("2d").drawImage(blk.mask, 0, 0);
+        blk.undoStack.push(snap);
+        if (blk.undoStack.length > 15) blk.undoStack.shift();
+      }
+
+      function carveStroke(a, b) {
+        const blk = blocks[activeBlockIdx];
+        const ctx = blk.mask.getContext("2d");
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = gougeSize;
+        if (carveTool === "carve") {
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.strokeStyle = "#000";
+        } else {
+          ctx.globalCompositeOperation = "source-over";
+          ctx.strokeStyle = "#fff";
+        }
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Spawn wood chips
+        if (carveTool === "carve") {
+          for (let i = 0; i < 2; i++) {
+            chips.push({
+              x: b.x + (Math.random() - 0.5) * gougeSize,
+              y: b.y + (Math.random() - 0.5) * gougeSize,
+              vx: (Math.random() - 0.5) * 2.8,
+              vy: -1.4 - Math.random() * 2.2,
+              rot: Math.random() * Math.PI,
+              s: 2 + Math.random() * 3,
+              life: 1.0
+            });
+          }
+          playFoley("carve");
+        }
+        renderWoodBlock();
+        renderWashiPrint();
+      }
+
+      blockCanvas.addEventListener("pointerdown", (e) => {
+        if (mode !== "carve") setMode("carve");
+        isCarving = true;
+        blockCanvas.setPointerCapture(e.pointerId);
+        const pt = getCanvasPt(blockCanvas, e);
+        lastCarvePt = pt;
+        pushUndo(blocks[activeBlockIdx]);
+        carveStroke(pt, { x: pt.x + 0.1, y: pt.y + 0.1 });
+      });
+      blockCanvas.addEventListener("pointermove", (e) => {
+        if (!isCarving) return;
+        const pt = getCanvasPt(blockCanvas, e);
+        carveStroke(lastCarvePt, pt);
+        lastCarvePt = pt;
+      });
+      blockCanvas.addEventListener("pointerup", () => {
+        if (isCarving) {
+          isCarving = false;
+          rebuildBlockList();
+        }
+      });
+
+      // Baren rubbing & Hanko stamping on print-canvas
+      let isRubbing = false;
+
+      function rubBarenAt(blk, x, y, radius = 56, strength = 0.52) {
+        const ctx = blk.rub.getContext("2d");
+        const grad = ctx.createRadialGradient(x, y, radius * 0.25, x, y, radius);
+        grad.addColorStop(0, `rgba(255,255,255,${strength})`);
+        grad.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        blk.pulledRatio = Math.min(1, blk.pulledRatio + 0.045);
+      }
+
+      printCanvas.addEventListener("pointerdown", (e) => {
+        const pt = getCanvasPt(printCanvas, e);
+        if (mode === "seal") {
+          seals.push({ x: pt.x, y: pt.y, rot: (Math.random() - 0.5) * 0.12 });
+          playFoley("stamp");
+          renderWashiPrint();
+          showToast("Vermilion hanko seal stamped");
+          return;
+        }
+        if (mode !== "pull") setMode("pull");
+        isRubbing = true;
+        printCanvas.classList.add("rubbing");
+        printCanvas.setPointerCapture(e.pointerId);
+        barenCursor = pt;
+        rubBarenAt(blocks[activeBlockIdx], pt.x, pt.y);
+        playFoley("baren");
+        renderWashiPrint();
+      });
+
+      printCanvas.addEventListener("pointermove", (e) => {
+        const pt = getCanvasPt(printCanvas, e);
+        if (mode === "pull") barenCursor = pt;
+        if (!isRubbing) {
+          if (mode === "pull") renderWashiPrint();
+          return;
+        }
+        rubBarenAt(blocks[activeBlockIdx], pt.x, pt.y);
+        playFoley("baren");
+        renderWashiPrint();
+      });
+
+      printCanvas.addEventListener("pointerup", () => {
+        if (isRubbing) {
+          isRubbing = false;
+          printCanvas.classList.remove("rubbing");
+          rebuildBlockList();
+        }
+      });
+      printCanvas.addEventListener("pointerleave", () => {
+        barenCursor = null;
+        if (!isRubbing) renderWashiPrint();
+      });
+
+      // Animated Quick Pull (single block or all 4 blocks)
+      function quickPullBlock(idx, onDone) {
+        const blk = blocks[idx];
+        activeBlockIdx = idx;
+        syncControlsFromBlock();
+        rebuildBlockList();
+        renderWoodBlock();
+
+        let step = 0;
+        const totalSteps = 22;
+        function tick() {
+          const t = step / totalSteps;
+          const y = MARGIN + t * PH;
+          const sweepX = MARGIN + ((step % 2 === 0 ? 0.2 : 0.8) + Math.sin(step * 1.1) * 0.2) * PW;
+          for (let x = MARGIN; x <= W - MARGIN; x += 48) {
+            rubBarenAt(blk, x, y, 76, 0.92);
+          }
+          blk.pulledRatio = Math.min(1, (step + 1) / totalSteps);
+          barenCursor = { x: sweepX, y };
+          playFoley("baren");
+          renderWashiPrint();
+          step++;
+          if (step <= totalSteps) {
+            autoPullAnim = requestAnimationFrame(tick);
+          } else {
+            // Ensure full solid transfer
+            const rCtx = blk.rub.getContext("2d");
+            rCtx.fillStyle = "#fff";
+            rCtx.fillRect(0, 0, W, H);
+            blk.pulledRatio = 1;
+            barenCursor = null;
+            renderWashiPrint();
+            rebuildBlockList();
+            if (onDone) onDone();
+          }
+        }
+        cancelAnimationFrame(autoPullAnim);
+        tick();
+      }
+
+      function pullFullEdition() {
+        setMode("pull");
+        // Clear previous rubs first
+        blocks.forEach(b => {
+          b.rub.getContext("2d").clearRect(0, 0, W, H);
+          b.pulledRatio = 0;
+        });
+        let idx = 0;
+        const next = () => {
+          if (idx >= blocks.length) {
+            if (seals.length === 0) {
+              seals.push({ x: W - MARGIN - 34, y: H - MARGIN - 36, rot: -0.04 });
+              playFoley("stamp");
+              renderWashiPrint();
+            }
+            showToast(`Edition pulled: ${EDITIONS[currentEdition].title}`);
+            return;
+          }
+          quickPullBlock(idx++, next);
+        };
+        next();
+      }
+
+      // Export 1400x1800 Gallery-Matted Print PNG
+      function exportPrintPNG() {
+        const ew = 1400, eh = 1800;
+        const c = document.createElement("canvas");
+        c.width = ew; c.height = eh;
+        const ctx = c.getContext("2d");
+
+        // Warm museum mat
+        ctx.fillStyle = "#18130f";
+        ctx.fillRect(0, 0, ew, eh);
+        ctx.strokeStyle = "rgba(232, 192, 120, 0.32)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(36, 36, ew - 72, eh - 72);
+
+        // Render clean print without cursor
+        const clean = document.createElement("canvas");
+        clean.width = W; clean.height = H;
+        renderWashiPrint(clean.getContext("2d"), false);
+
+        const pw = 1080, ph = 1400;
+        const px = (ew - pw) / 2, py = 120;
+        ctx.shadowColor = "rgba(0,0,0,0.6)";
+        ctx.shadowBlur = 32;
+        ctx.shadowOffsetY = 12;
+        ctx.drawImage(clean, px, py, pw, ph);
+        ctx.shadowColor = "transparent";
+
+        // Gallery colophon
+        ctx.fillStyle = "#e8c078";
+        ctx.font = '600 28px Georgia, "Times New Roman", serif';
+        ctx.textAlign = "center";
+        ctx.fillText(EDITIONS[currentEdition].title, ew / 2, py + ph + 78);
+
+        ctx.fillStyle = "#a69987";
+        ctx.font = '18px ui-monospace, Consolas, monospace';
+        ctx.fillText("HANGA BENCH · HAND-PULLED WOODBLOCK EDITION · MOTH'S NIGHT DESK", ew / 2, py + ph + 114);
+
+        const a = document.createElement("a");
+        a.download = `hanga-bench-${currentEdition}.png`;
+        a.href = c.toDataURL("image/png");
+        a.click();
+        showToast("Saved 1400×1800 gallery print PNG");
+      }
+
+      // Wire UI Controls
+      document.querySelectorAll(".ed-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          cancelAnimationFrame(autoPullAnim);
+          currentEdition = btn.dataset.ed;
+          document.querySelectorAll(".ed-btn").forEach(b => b.classList.toggle("active", b === btn));
+          populateEdition(currentEdition);
+          if (currentEdition !== "blank") {
+            pullFullEdition();
+          } else {
+            setMode("carve");
+            showToast("Blank cherrywood ready — carve Block I–IV!");
+          }
+        });
+      });
+
+      document.querySelectorAll(".tool-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          carveTool = btn.dataset.tool;
+          document.querySelectorAll(".tool-btn").forEach(b => b.classList.toggle("active", b === btn));
+          document.getElementById("chisel-name").textContent = carveTool === "carve" ? "U-Gouge" : "Wood Plug";
+          setMode("carve");
+        });
+      });
+
+      gougeSizeInput.addEventListener("input", () => {
+        gougeSize = Number(gougeSizeInput.value);
+        gougeValEl.textContent = `${gougeSize} px`;
+      });
+
+      chkBokashi.addEventListener("change", () => {
+        blocks[activeBlockIdx].bokashi = chkBokashi.checked;
+        renderWashiPrint();
+      });
+
+      inkLoadInput.addEventListener("input", () => {
+        const v = Number(inkLoadInput.value);
+        blocks[activeBlockIdx].load = v / 100;
+        inkValEl.textContent = `${v}%`;
+        renderWashiPrint();
+      });
+
+      kentoDriftInput.addEventListener("input", () => {
+        kentoDrift = Number(kentoDriftInput.value);
+        kentoValEl.textContent = `${kentoDrift.toFixed(1)} px`;
+        renderWashiPrint();
+      });
+
+      document.getElementById("btn-undo").addEventListener("click", () => {
+        const blk = blocks[activeBlockIdx];
+        if (!blk.undoStack.length) {
+          showToast("Nothing to undo on this block");
+          return;
+        }
+        const prev = blk.undoStack.pop();
+        const ctx = blk.mask.getContext("2d");
+        ctx.clearRect(0, 0, W, H);
+        ctx.drawImage(prev, 0, 0);
+        renderWoodBlock();
+        renderWashiPrint();
+        rebuildBlockList();
+      });
+
+      document.getElementById("btn-pull-one").addEventListener("click", () => {
+        setMode("pull");
+        quickPullBlock(activeBlockIdx, () => showToast(`Pulled ${blocks[activeBlockIdx].name}`));
+      });
+
+      document.getElementById("btn-pull-all").addEventListener("click", pullFullEdition);
+
+      document.getElementById("btn-clear-paper").addEventListener("click", () => {
+        cancelAnimationFrame(autoPullAnim);
+        blocks.forEach(b => {
+          b.rub.getContext("2d").clearRect(0, 0, W, H);
+          b.pulledRatio = 0;
+        });
+        seals = [];
+        renderWashiPrint();
+        rebuildBlockList();
+        showToast("Fresh sheet of damp kozo washi laid");
+      });
+
+      document.getElementById("btn-audio").addEventListener("click", (e) => {
+        soundEnabled = !soundEnabled;
+        if (soundEnabled) ensureAudio();
+        e.currentTarget.textContent = soundEnabled ? "Sound: On" : "Sound: Off";
+        e.currentTarget.classList.toggle("active", soundEnabled);
+      });
+
+      document.getElementById("btn-export").addEventListener("click", exportPrintPNG);
+      document.getElementById("btn-hide").addEventListener("click", () => document.body.classList.toggle("ui-hidden"));
+      document.getElementById("btn-unhide").addEventListener("click", () => document.body.classList.remove("ui-hidden"));
+
+      // Keyboard shortcuts
+      window.addEventListener("keydown", (e) => {
+        if (e.target.tagName === "INPUT") return;
+        const k = e.key.toLowerCase();
+        if (k >= "1" && k <= "4") {
+          activeBlockIdx = Number(k) - 1;
+          syncControlsFromBlock();
+          rebuildBlockList();
+          renderWoodBlock();
+        } else if (k === "c") setMode("carve");
+        else if (k === "s") setMode("pull");
+        else if (k === "k") setMode("seal");
+        else if (k === "z") document.getElementById("btn-undo").click();
+        else if (k === "p") exportPrintPNG();
+        else if (k === "m") document.getElementById("btn-audio").click();
+        else if (k === "h") document.body.classList.toggle("ui-hidden");
+      });
+
+      // Wood-chip animation loop
+      function animLoop() {
+        if (chips.length > 0) {
+          for (let i = chips.length - 1; i >= 0; i--) {
+            const ch = chips[i];
+            ch.x += ch.vx;
+            ch.y += ch.vy;
+            ch.vy += 0.16;
+            ch.rot += 0.12;
+            ch.life -= 0.035;
+            if (ch.life <= 0) chips.splice(i, 1);
+          }
+          renderWoodBlock();
+        }
+        requestAnimationFrame(animLoop);
+      }
+
+      // Boot: load Cape Kiri Beacon & pull a crisp initial edition so the bench opens alive!
+      populateEdition("beacon");
+      // Pull blocks 1–4 cleanly on initial load so visitors immediately see a finished print & can carve/re-pull
+      blocks.forEach(b => {
+        const rCtx = b.rub.getContext("2d");
+        rCtx.fillStyle = "#fff";
+        rCtx.fillRect(0, 0, W, H);
+        b.pulledRatio = 1;
+      });
+      seals.push({ x: W - MARGIN - 34, y: H - MARGIN - 36, rot: -0.04 });
+      rebuildBlockList();
+      renderWoodBlock();
+      renderWashiPrint();
+      setMode("pull");
+      animLoop();
+    })();
+  </script>
+</body>
+</html>
