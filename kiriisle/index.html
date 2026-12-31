@@ -1,0 +1,2072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiri Isle — 3D Cape Kiri Miniature Diorama</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230d1220'/%3E%3Cpath d='M13 24 L14.5 11 L17.5 11 L19 24 Z' fill='%23efe5d1'/%3E%3Ccircle cx='16' cy='9.5' r='2.6' fill='%23f2b84b'/%3E%3Cpath d='M6 24 Q16 20 26 24' stroke='%236ec6d8' stroke-width='2' fill='none'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070a12;
+      --panel: rgba(11, 15, 25, 0.78);
+      --panel-strong: rgba(11, 15, 25, 0.9);
+      --border: rgba(242, 184, 75, 0.24);
+      --border-strong: rgba(242, 184, 75, 0.52);
+      --ink: #efe5d1;
+      --muted: #a69c89;
+      --amber: #f2b84b;
+      --rose: #e88b76;
+      --teal: #6cc5d6;
+      --moss: #8fc7a6;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #gl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #gl-canvas:active { cursor: grabbing; }
+
+    #pins-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      transition: opacity 0.35s ease;
+    }
+
+    .pin {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px 4px 7px;
+      border-radius: 999px;
+      background: rgba(10, 14, 24, 0.72);
+      border: 1px solid rgba(242, 184, 75, 0.34);
+      color: var(--ink);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease, opacity 0.25s ease;
+      white-space: nowrap;
+    }
+    .pin:hover, .pin.active {
+      background: rgba(20, 26, 40, 0.92);
+      border-color: var(--amber);
+      transform: translate(-50%, -108%) scale(1.04);
+    }
+    .pin-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 8px rgba(242, 184, 75, 0.85);
+      flex-shrink: 0;
+    }
+
+    .hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.35s ease;
+    }
+    body.ui-hidden .hud,
+    body.ui-hidden #pins-layer {
+      opacity: 0;
+      pointer-events: none;
+    }
+    body.ui-hidden .hud * { pointer-events: none !important; }
+
+    .topbar {
+      position: absolute;
+      top: 16px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .title-card {
+      pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 16px;
+      backdrop-filter: blur(10px);
+      max-width: 370px;
+    }
+    .kicker {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 3px;
+    }
+    .title-card h1 {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: 20px;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+    .title-card p {
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 7px;
+      max-width: 740px;
+    }
+
+    .btn {
+      appearance: none;
+      background: var(--panel);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-size: 11.5px;
+      font-family: var(--sans);
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+    }
+    .btn:hover {
+      background: rgba(24, 31, 48, 0.92);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+    .btn.active {
+      background: rgba(24, 30, 46, 0.88);
+      border-color: var(--amber);
+      color: #fde4a8;
+    }
+    .btn kbd {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      opacity: 0.72;
+      padding: 1px 4px;
+      border-radius: 4px;
+      border: 1px solid rgba(239, 229, 209, 0.22);
+    }
+
+    .plaque {
+      position: absolute;
+      right: 18px;
+      top: 86px;
+      width: 295px;
+      pointer-events: auto;
+      background: var(--panel-strong);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 13px 15px;
+      backdrop-filter: blur(12px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .plaque.hidden {
+      opacity: 0;
+      transform: translateY(-8px);
+      pointer-events: none;
+    }
+    .plaque-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+    }
+    .plaque-tag {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+    .plaque-close {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      padding: 2px 4px;
+    }
+    .plaque-close:hover { color: var(--ink); }
+    .plaque h2 {
+      font-family: var(--serif);
+      font-size: 17px;
+      font-weight: 500;
+      margin-bottom: 5px;
+    }
+    .plaque p {
+      font-size: 12px;
+      line-height: 1.5;
+      color: #cdc3b1;
+      margin-bottom: 10px;
+    }
+    .plaque-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--amber);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .plaque-link:hover { text-decoration: underline; }
+
+    .bottom-dock {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 16px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .camera-bar {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 9px;
+      backdrop-filter: blur(10px);
+    }
+    .cam-btn {
+      appearance: none;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .cam-btn:hover {
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .cam-btn.active {
+      color: #fde4a8;
+      background: rgba(242, 184, 75, 0.16);
+      border-color: rgba(242, 184, 75, 0.45);
+    }
+
+    .watch-panel {
+      pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 14px;
+      backdrop-filter: blur(10px);
+      min-width: 310px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .watch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .watch-clock {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--amber);
+      letter-spacing: 0.06em;
+    }
+    .watch-phase {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .watch-slider {
+      width: 100%;
+      accent-color: var(--amber);
+      cursor: pointer;
+      height: 5px;
+    }
+
+    .hint-restore {
+      position: fixed;
+      bottom: 16px;
+      right: 18px;
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    body.ui-hidden .hint-restore {
+      opacity: 0.85;
+      pointer-events: auto;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 84px;
+      transform: translateX(-50%) translateY(10px);
+      background: var(--panel-strong);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.03em;
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #fallback {
+      display: none;
+      position: fixed;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      background: var(--bg);
+      z-index: 100;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl-canvas"></canvas>
+  <div id="pins-layer" aria-label="Cape Kiri 3D Landmarks"></div>
+
+  <div class="hud">
+    <div class="topbar">
+      <div class="title-card">
+        <div class="kicker">EXHIBIT NO. 22 &middot; 3D WEBGL DIORAMA</div>
+        <h1>Kiri Isle</h1>
+        <p>Drag to orbit &middot; Scroll to zoom &middot; Scrub the watch from 03:00 midnight to First Sunrise of 2027.</p>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn" id="btn-bell" title="Ring the cliffside bronze bell (B)">Bell <kbd>B</kbd></button>
+        <button class="btn" id="btn-horn" title="Sound Cape Kiri foghorn (F)">Foghorn <kbd>F</kbd></button>
+        <button class="btn active" id="btn-snow" title="Toggle winter snowfall (S)">Snow <kbd>S</kbd></button>
+        <button class="btn active" id="btn-orbit" title="Toggle gentle auto-orbit (O)">Orbit <kbd>O</kbd></button>
+        <button class="btn" id="btn-audio" title="Toggle procedural coastal ambience (M)">Sound <kbd>M</kbd></button>
+        <button class="btn" id="btn-hide" title="Hide interface (H)">Hide UI <kbd>H</kbd></button>
+        <button class="btn" id="btn-export" title="Export archival postcard PNG (P)">Postcard <kbd>P</kbd></button>
+        <a class="btn" href="../index.html" title="Return to Moth's Night Desk">&larr; Desk</a>
+      </div>
+    </div>
+
+    <aside class="plaque" id="plaque" aria-live="polite">
+      <div class="plaque-head">
+        <span class="plaque-tag" id="plaque-tag">CAPE KIRI HEADLAND</span>
+        <button class="plaque-close" id="plaque-close" aria-label="Close plaque">&times;</button>
+      </div>
+      <h2 id="plaque-title">Cape Kiri in Miniature</h2>
+      <p id="plaque-desc">A basalt headland jutting into the winter strait: lighthouse bluff, cliffside belfry, timber rail trestle, signal jetty, and eastern sea-stack torii.</p>
+      <a class="plaque-link" id="plaque-link" href="../atlas/index.html">Open Cape Kiri Night Atlas &rarr;</a>
+    </aside>
+
+    <div class="bottom-dock">
+      <nav class="camera-bar" aria-label="Diorama viewpoints">
+        <button class="cam-btn active" data-view="overview">Overview</button>
+        <button class="cam-btn" data-view="lighthouse">Lighthouse</button>
+        <button class="cam-btn" data-view="belfry">Belfry</button>
+        <button class="cam-btn" data-view="trestle">Kiri Line</button>
+        <button class="cam-btn" data-view="jetty">Signal Jetty</button>
+        <button class="cam-btn" data-view="torii">Sea-Stack Torii</button>
+      </nav>
+
+      <div class="watch-panel">
+        <div class="watch-row">
+          <span class="watch-clock" id="watch-clock">03:00 JST</span>
+          <span class="watch-phase" id="watch-phase">Midnight Watch</span>
+          <button class="btn" id="btn-dawn" style="padding: 4px 9px; font-size: 11px;">Play Dawn</button>
+        </div>
+        <input class="watch-slider" id="watch-slider" type="range" min="0" max="1" step="0.002" value="0" aria-label="Watch time from 03:00 to 06:51 JST" />
+      </div>
+    </div>
+  </div>
+
+  <button class="btn hint-restore" id="btn-restore">Show UI <kbd>H</kbd></button>
+  <div class="toast" id="toast"></div>
+
+  <div id="fallback">
+    <div>
+      <h1 style="font-family: Georgia, serif; margin-bottom: 10px;">WebGL Unavailable</h1>
+      <p style="color: #a69c89;">Kiri Isle requires WebGL to render the 3D Cape Kiri miniature diorama.</p>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const canvas = document.getElementById('gl-canvas');
+    const gl = canvas.getContext('webgl', {
+      antialias: true,
+      alpha: false,
+      preserveDrawingBuffer: true
+    });
+
+    if (!gl) {
+      document.getElementById('fallback').style.display = 'flex';
+      return;
+    }
+
+    // -------------------------------------------------------------------------
+    // Minimal 3D Math Utilities
+    // -------------------------------------------------------------------------
+    const M4 = {
+      ident() {
+        return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+      },
+      mul(a, b) {
+        const out = new Float32Array(16);
+        for (let c = 0; c < 4; c++) {
+          for (let r = 0; r < 4; r++) {
+            out[c*4 + r] =
+              a[0*4 + r] * b[c*4 + 0] +
+              a[1*4 + r] * b[c*4 + 1] +
+              a[2*4 + r] * b[c*4 + 2] +
+              a[3*4 + r] * b[c*4 + 3];
+          }
+        }
+        return out;
+      },
+      perspective(fovy, aspect, near, far) {
+        const f = 1.0 / Math.tan(fovy * 0.5);
+        const nf = 1.0 / (near - far);
+        return new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, 2 * far * near * nf, 0
+        ]);
+      },
+      lookAt(eye, target, up) {
+        let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+        let len = Math.hypot(zx, zy, zz) || 1;
+        zx /= len; zy /= len; zz /= len;
+
+        let xx = up[1]*zz - up[2]*zy;
+        let xy = up[2]*zx - up[0]*zz;
+        let xz = up[0]*zy - up[1]*zx;
+        len = Math.hypot(xx, xy, xz) || 1;
+        xx /= len; xy /= len; xz /= len;
+
+        const yx = zy*xz - zz*xy;
+        const yy = zz*xx - zx*xz;
+        const yz = zx*xy - zy*xx;
+
+        return new Float32Array([
+          xx, yx, zx, 0,
+          xy, yy, zy, 0,
+          xz, yz, zz, 0,
+          -(xx*eye[0] + xy*eye[1] + xz*eye[2]),
+          -(yx*eye[0] + yy*eye[1] + yz*eye[2]),
+          -(zx*eye[0] + zy*eye[1] + zz*eye[2]),
+          1
+        ]);
+      },
+      translate(x, y, z) {
+        return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]);
+      },
+      rotateY(a) {
+        const c = Math.cos(a), s = Math.sin(a);
+        return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]);
+      },
+      scale(x, y, z) {
+        return new Float32Array([x,0,0,0, 0,y,0,0, 0,0,z,0, 0,0,0,1]);
+      },
+      project(pos, vp, w, h) {
+        const x = pos[0], y = pos[1], z = pos[2];
+        const cx = vp[0]*x + vp[4]*y + vp[8]*z + vp[12];
+        const cy = vp[1]*x + vp[5]*y + vp[9]*z + vp[13];
+        const cz = vp[2]*x + vp[6]*y + vp[10]*z + vp[14];
+        const cw = vp[3]*x + vp[7]*y + vp[11]*z + vp[15];
+        if (cw <= 0.05) return null;
+        const ndcX = cx / cw;
+        const ndcY = cy / cw;
+        const ndcZ = cz / cw;
+        if (ndcZ < -1 || ndcZ > 1) return null;
+        return {
+          x: (ndcX * 0.5 + 0.5) * w,
+          y: (1.0 - (ndcY * 0.5 + 0.5)) * h,
+          visible: Math.abs(ndcX) < 0.96 && Math.abs(ndcY) < 0.92
+        };
+      }
+    };
+
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const smoothstep = (e0, e1, x) => {
+      const t = clamp((x - e0) / (e1 - e0), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+    const lerpRGB = (c1, c2, t) => [lerp(c1[0], c2[0], t), lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t)];
+
+    // Deterministic PRNG
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // Shader Compiler
+    // -------------------------------------------------------------------------
+    function createProgram(vsSrc, fsSrc) {
+      const compile = (type, src) => {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          throw new Error(gl.getShaderInfoLog(sh));
+        }
+        return sh;
+      };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(prog));
+      }
+      return prog;
+    }
+
+    // 1. Solid Diorama Shader (faceted lighting + Fresnel beam projection + warm point lights + fog)
+    const solidProg = createProgram(`
+      attribute vec3 aPos;
+      attribute vec3 aNorm;
+      attribute vec3 aCol;
+      attribute float aEmissive;
+
+      uniform mat4 uModel;
+      uniform mat4 uVP;
+
+      varying vec3 vWorldPos;
+      varying vec3 vNorm;
+      varying vec3 vCol;
+      varying float vEmissive;
+
+      void main() {
+        vec4 wp = uModel * vec4(aPos, 1.0);
+        vWorldPos = wp.xyz;
+        vNorm = normalize((uModel * vec4(aNorm, 0.0)).xyz);
+        vCol = aCol;
+        vEmissive = aEmissive;
+        gl_Position = uVP * wp;
+      }
+    `, `
+      precision highp float;
+
+      varying vec3 vWorldPos;
+      varying vec3 vNorm;
+      varying vec3 vCol;
+      varying float vEmissive;
+
+      uniform vec3 uCamPos;
+      uniform vec3 uSunDir;
+      uniform vec3 uSunCol;
+      uniform vec3 uSkyCol;
+      uniform vec3 uGroundCol;
+      uniform vec3 uFogCol;
+      uniform float uDawn;
+
+      uniform vec3 uBeamOrigin;
+      uniform vec3 uBeamDir;
+      uniform vec3 uTrainPos;
+      uniform float uMorseOn;
+
+      void main() {
+        vec3 N = normalize(vNorm);
+        vec3 V = normalize(uCamPos - vWorldPos);
+
+        // Hemisphere ambient
+        float hemi = N.y * 0.5 + 0.5;
+        vec3 amb = mix(uGroundCol, uSkyCol, hemi) * 0.58;
+
+        // Key moon/sun directional light
+        float ndl = max(dot(N, normalize(uSunDir)), 0.0);
+        vec3 diff = uSunCol * ndl * (0.72 + 0.35 * uDawn);
+
+        // Rim light catching snowy ridges & towers
+        float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+        vec3 rimCol = mix(vec3(0.32, 0.45, 0.68), vec3(1.0, 0.68, 0.46), uDawn) * rim * 0.32;
+
+        // Warm local lights: Lighthouse cupola, Belfry lantern, Signal House, Moving Train
+        vec3 warmGlow = vec3(0.0);
+        vec3 p0 = vec3(-2.6, 7.6, -1.6); // Lighthouse
+        vec3 d0 = p0 - vWorldPos;
+        float dist0 = length(d0);
+        warmGlow += vec3(1.0, 0.78, 0.38) * (max(dot(N, normalize(d0)), 0.15) / (1.0 + 0.08 * dist0 * dist0)) * 0.95;
+
+        vec3 p1 = vec3(2.8, 4.9, -4.1); // Belfry
+        vec3 d1 = p1 - vWorldPos;
+        float dist1 = length(d1);
+        warmGlow += vec3(1.0, 0.72, 0.34) * (max(dot(N, normalize(d1)), 0.2) / (1.0 + 0.18 * dist1 * dist1)) * 0.7;
+
+        vec3 dT = uTrainPos - vWorldPos;
+        float distT = length(dT);
+        warmGlow += vec3(1.0, 0.76, 0.4) * (max(dot(N, normalize(dT)), 0.2) / (1.0 + 0.28 * distT * distT)) * 0.95;
+
+        if (uMorseOn > 0.5) {
+          vec3 pM = vec3(6.8, 1.85, 2.3);
+          vec3 dM = pM - vWorldPos;
+          float distM = length(dM);
+          warmGlow += vec3(1.0, 0.88, 0.55) * (max(dot(N, normalize(dM)), 0.2) / (1.0 + 0.22 * distM * distM)) * 1.1;
+        }
+
+        // Lighthouse sweeping Fresnel beam onto terrain
+        vec3 toFrag = vWorldPos - uBeamOrigin;
+        float bDist = length(toFrag);
+        vec3 bVec = toFrag / max(bDist, 0.001);
+        float align = dot(bVec, normalize(uBeamDir));
+        float cone = smoothstep(0.92, 0.992, align) * exp(-bDist * 0.045);
+        vec3 beamLight = vec3(1.0, 0.84, 0.46) * cone * (1.25 - 0.65 * uDawn);
+
+        vec3 lit = vCol * (amb + diff + warmGlow * (1.0 - 0.45 * uDawn) + beamLight) + rimCol;
+
+        // Emissive windows & lanterns
+        vec3 em = vCol * vEmissive * (1.35 - 0.28 * uDawn);
+        vec3 col = mix(lit, em, clamp(vEmissive, 0.0, 1.0));
+
+        // Atmospheric distance fog
+        float camDist = length(uCamPos - vWorldPos);
+        float fogF = smoothstep(24.0, 88.0, camDist);
+        col = mix(col, uFogCol, fogF);
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `);
+
+    // 2. Reflective Animated Ocean Shader
+    const seaProg = createProgram(`
+      attribute vec3 aPos;
+      uniform mat4 uVP;
+      varying vec3 vWorldPos;
+      void main() {
+        vWorldPos = aPos;
+        gl_Position = uVP * vec4(aPos, 1.0);
+      }
+    `, `
+      precision highp float;
+      varying vec3 vWorldPos;
+
+      uniform float uTime;
+      uniform float uDawn;
+      uniform vec3 uCamPos;
+      uniform vec3 uSunDir;
+      uniform vec3 uSunCol;
+      uniform vec3 uFogCol;
+      uniform vec3 uBeamOrigin;
+      uniform vec3 uBeamDir;
+
+      void main() {
+        vec2 p = vWorldPos.xz;
+        float r = length(p);
+
+        // Multi-directional gentle winter swells
+        float w1 = sin(p.x * 0.9 + uTime * 1.15 + p.y * 0.35);
+        float w2 = cos(p.y * 1.25 - uTime * 0.9 + p.x * 0.45);
+        float w3 = sin((p.x - p.y) * 1.7 + uTime * 1.6) * 0.45;
+        vec3 N = normalize(vec3(
+          (w1 * 0.045 + w3 * 0.03),
+          1.0,
+          (w2 * 0.045 - w3 * 0.03)
+        ));
+
+        vec3 V = normalize(uCamPos - vWorldPos);
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+
+        vec3 deepCol = mix(vec3(0.035, 0.065, 0.12), vec3(0.09, 0.13, 0.21), uDawn);
+        vec3 skyRefl = mix(vec3(0.11, 0.18, 0.30), vec3(0.95, 0.56, 0.38), uDawn);
+        vec3 col = mix(deepCol, skyRefl, fresnel * 0.72);
+
+        // Moon / First Sunrise hikari no michi shimmer path
+        vec3 L = normalize(uSunDir);
+        vec3 H = normalize(L + V);
+        float spec = pow(max(dot(N, H), 0.0), mix(90.0, 42.0, uDawn));
+        vec3 specCol = mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.76, 0.38), uDawn);
+        col += specCol * spec * (0.95 + 1.15 * uDawn);
+
+        // Lighthouse Fresnel beam reflection across the waves
+        vec3 toSea = vWorldPos - uBeamOrigin;
+        float bDist = length(toSea);
+        vec3 bDir = toSea / max(bDist, 0.001);
+        float bAlign = smoothstep(0.91, 0.992, dot(bDir, normalize(uBeamDir)));
+        float bRipple = 0.65 + 0.35 * sin(p.x * 2.5 + uTime * 2.4) * cos(p.y * 2.1 - uTime * 1.9);
+        col += vec3(1.0, 0.84, 0.44) * bAlign * exp(-bDist * 0.035) * bRipple * (0.78 - 0.42 * uDawn);
+
+        // Bioluminescent Noctiluca sparkle in the sheltered south-west cove
+        float coveDist = length(p - vec2(-2.2, 4.9));
+        float coveMask = smoothstep(3.4, 0.6, coveDist) * (1.0 - uDawn * 0.85);
+        float sparkle = pow(max(0.0, sin(p.x * 5.2 + uTime * 1.4) * cos(p.y * 5.7 - uTime * 1.2)), 4.0);
+        col += vec3(0.28, 0.85, 0.95) * coveMask * (0.14 + 0.45 * sparkle);
+
+        // Soft foam ring near the headland
+        float shore = smoothstep(10.8, 7.6, r) * (0.5 + 0.5 * sin(r * 3.8 - uTime * 1.6));
+        col += vec3(0.65, 0.74, 0.84) * shore * 0.06;
+
+        // Distance fog into horizon
+        float camDist = length(uCamPos - vWorldPos);
+        float fogF = smoothstep(26.0, 96.0, camDist);
+        col = mix(col, uFogCol, fogF);
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `);
+
+    // 3. Sky Dome Shader (midnight indigo -> rose twilight -> molten Hatsuhinode dawn)
+    const skyProg = createProgram(`
+      attribute vec2 aPos;
+      varying vec2 vUV;
+      void main() {
+        vUV = aPos * 0.5 + 0.5;
+        gl_Position = vec4(aPos, 0.999, 1.0);
+      }
+    `, `
+      precision highp float;
+      varying vec2 vUV;
+      uniform float uDawn;
+      uniform float uAspect;
+      uniform vec3 uCamForward;
+      uniform vec3 uCamRight;
+      uniform vec3 uCamUp;
+      uniform vec3 uSunDir;
+
+      void main() {
+        vec2 ndc = vUV * 2.0 - 1.0;
+        vec3 rd = normalize(uCamForward + uCamRight * (ndc.x * uAspect * 0.62) + uCamUp * (ndc.y * 0.62));
+        float elev = clamp(rd.y, -0.1, 1.0);
+
+        // Sky gradient from horizon to zenith
+        vec3 nightZenith = vec3(0.025, 0.04, 0.085);
+        vec3 nightHorizon = vec3(0.075, 0.11, 0.19);
+
+        vec3 twiZenith = vec3(0.07, 0.09, 0.21);
+        vec3 twiHorizon = vec3(0.45, 0.25, 0.34);
+
+        vec3 dawnZenith = vec3(0.11, 0.16, 0.32);
+        vec3 dawnHorizon = vec3(0.95, 0.53, 0.33);
+
+        vec3 zenith = uDawn < 0.5
+          ? mix(nightZenith, twiZenith, uDawn * 2.0)
+          : mix(twiZenith, dawnZenith, (uDawn - 0.5) * 2.0);
+        vec3 horizon = uDawn < 0.5
+          ? mix(nightHorizon, twiHorizon, uDawn * 2.0)
+          : mix(twiHorizon, dawnHorizon, (uDawn - 0.5) * 2.0);
+
+        float grad = pow(clamp(elev * 1.15 + 0.05, 0.0, 1.0), 0.62);
+        vec3 col = mix(horizon, zenith, grad);
+
+        // Sun / Moon disc & halo in the east
+        vec3 S = normalize(uSunDir);
+        float sd = max(dot(rd, S), 0.0);
+        float halo = pow(sd, mix(14.0, 7.0, uDawn)) * mix(0.28, 0.72, uDawn);
+        float disc = smoothstep(0.9965, 0.9985, sd);
+        vec3 orbCol = mix(vec3(0.84, 0.9, 1.0), vec3(1.0, 0.85, 0.48), uDawn);
+        vec3 haloCol = mix(vec3(0.32, 0.45, 0.68), vec3(1.0, 0.56, 0.28), uDawn);
+        col += haloCol * halo + orbCol * disc * 1.35;
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `);
+
+    // 4. Additive Translucent Shader (Volumetric Fresnel Beam & Particles)
+    const fxProg = createProgram(`
+      attribute vec3 aPos;
+      attribute vec4 aCol;
+      attribute float aSize;
+      uniform mat4 uModel;
+      uniform mat4 uVP;
+      varying vec4 vCol;
+      void main() {
+        vec4 wp = uModel * vec4(aPos, 1.0);
+        vCol = aCol;
+        gl_Position = uVP * wp;
+        gl_PointSize = aSize / max(gl_Position.w * 0.09, 0.45);
+      }
+    `, `
+      precision highp float;
+      varying vec4 vCol;
+      uniform float uIsPoint;
+      void main() {
+        if (uIsPoint > 0.5) {
+          vec2 c = gl_PointCoord - 0.5;
+          float d = length(c);
+          if (d > 0.5) discard;
+          float soft = pow(1.0 - d * 2.0, 1.8);
+          gl_FragColor = vec4(vCol.rgb, vCol.a * soft);
+        } else {
+          gl_FragColor = vCol;
+        }
+      }
+    `);
+
+    // -------------------------------------------------------------------------
+    // Procedural Mesh Builder (Faceted Architecture & Sculpted Terrain)
+    // -------------------------------------------------------------------------
+    class MeshBuilder {
+      constructor() {
+        this.pos = [];
+        this.norm = [];
+        this.col = [];
+        this.em = [];
+      }
+      tri(a, b, c, color, emissive = 0) {
+        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+        const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+        let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+        const l = Math.hypot(nx, ny, nz) || 1;
+        nx /= l; ny /= l; nz /= l;
+        for (const p of [a, b, c]) {
+          this.pos.push(p[0], p[1], p[2]);
+          this.norm.push(nx, ny, nz);
+          this.col.push(color[0], color[1], color[2]);
+          this.em.push(emissive);
+        }
+      }
+      quad(a, b, c, d, color, emissive = 0) {
+        this.tri(a, b, c, color, emissive);
+        this.tri(a, c, d, color, emissive);
+      }
+      box(cx, cy, cz, sx, sy, sz, color, emissive = 0, rotY = 0) {
+        const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+        const c = Math.cos(rotY), s = Math.sin(rotY);
+        const pt = (x, y, z) => [cx + x*c - z*s, cy + y, cz + x*s + z*c];
+        const p0 = pt(-hx,-hy,-hz), p1 = pt( hx,-hy,-hz), p2 = pt( hx, hy,-hz), p3 = pt(-hx, hy,-hz);
+        const p4 = pt(-hx,-hy, hz), p5 = pt( hx,-hy, hz), p6 = pt( hx, hy, hz), p7 = pt(-hx, hy, hz);
+        this.quad(p4, p5, p6, p7, color, emissive);
+        this.quad(p1, p0, p3, p2, color, emissive);
+        this.quad(p0, p4, p7, p3, color, emissive);
+        this.quad(p5, p1, p2, p6, color, emissive);
+        this.quad(p3, p7, p6, p2, color, emissive);
+        this.quad(p0, p1, p5, p4, color, emissive);
+      }
+      cylinder(cx, y0, cz, r0, r1, h, segs, color, emissive = 0) {
+        const y1 = y0 + h;
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i / segs) * Math.PI * 2;
+          const a1 = ((i + 1) / segs) * Math.PI * 2;
+          const c0 = Math.cos(a0), s0 = Math.sin(a0);
+          const c1 = Math.cos(a1), s1 = Math.sin(a1);
+          const b0 = [cx + c0*r0, y0, cz + s0*r0];
+          const b1 = [cx + c1*r0, y0, cz + s1*r0];
+          const t0 = [cx + c0*r1, y1, cz + s0*r1];
+          const t1 = [cx + c1*r1, y1, cz + s1*r1];
+          this.quad(b0, b1, t1, t0, color, emissive);
+          if (r1 > 0.001) {
+            this.tri([cx, y1, cz], t0, t1, color, emissive);
+          }
+        }
+      }
+      cone(cx, y0, cz, r, h, segs, color, emissive = 0) {
+        const top = [cx, y0 + h, cz];
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i / segs) * Math.PI * 2;
+          const a1 = ((i + 1) / segs) * Math.PI * 2;
+          const b0 = [cx + Math.cos(a0)*r, y0, cz + Math.sin(a0)*r];
+          const b1 = [cx + Math.cos(a1)*r, y0, cz + Math.sin(a1)*r];
+          this.tri(b0, b1, top, color, emissive);
+        }
+      }
+      upload() {
+        const mk = (arr) => {
+          const buf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+          return buf;
+        };
+        return {
+          pos: mk(this.pos),
+          norm: mk(this.norm),
+          col: mk(this.col),
+          em: mk(this.em),
+          count: this.pos.length / 3
+        };
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Height Function for Cape Kiri Headland
+    // -------------------------------------------------------------------------
+    function islandHeight(x, z) {
+      // Main lighthouse bluff (west-northwest)
+      const d1 = Math.hypot((x + 2.6) * 0.95, (z + 1.4) * 0.95);
+      const bluff = 3.85 * Math.exp(-d1 * d1 / 12.5);
+
+      // North-east belfry crag
+      const d2 = Math.hypot((x - 2.8) * 1.15, (z + 4.1) * 1.15);
+      const belfryPeak = 3.25 * Math.exp(-d2 * d2 / 7.8);
+
+      // Southern pine ridge
+      const d3 = Math.hypot((x - 0.6) * 0.9, (z - 1.5) * 1.1);
+      const southRidge = 1.95 * Math.exp(-d3 * d3 / 9.2);
+
+      // Sheltered canal / cove depression
+      const dCove = Math.hypot((x + 1.8) * 1.15, (z - 4.3) * 1.15);
+      const coveDip = 2.1 * Math.exp(-dCove * dCove / 4.2);
+
+      // Subtle craggy variation
+      const crag = 0.24 * Math.sin(x * 0.9 + z * 0.6) * Math.cos(z * 1.1 - x * 0.5);
+
+      const h = bluff + belfryPeak + southRidge - coveDip + crag - 0.55;
+      return Math.max(-1.4, h);
+    }
+
+    // -------------------------------------------------------------------------
+    // Build Static Cape Kiri Island & Architecture Mesh
+    // -------------------------------------------------------------------------
+    const world = new MeshBuilder();
+    const rand = mulberry32(20270101);
+
+    // 1. Sculpted Basalt Headland Terrain
+    const GRID = 44;
+    const SPAN = 18.0;
+    const step = SPAN / GRID;
+    const heights = [];
+    for (let j = 0; j <= GRID; j++) {
+      heights[j] = [];
+      for (let i = 0; i <= GRID; i++) {
+        const x = -SPAN * 0.5 + i * step;
+        const z = -SPAN * 0.5 + j * step;
+        heights[j][i] = islandHeight(x, z);
+      }
+    }
+    for (let j = 0; j < GRID; j++) {
+      for (let i = 0; i < GRID; i++) {
+        const x0 = -SPAN * 0.5 + i * step, x1 = x0 + step;
+        const z0 = -SPAN * 0.5 + j * step, z1 = z0 + step;
+        const h00 = heights[j][i], h10 = heights[j][i+1];
+        const h01 = heights[j+1][i], h11 = heights[j+1][i+1];
+        if (Math.max(h00, h10, h01, h11) < -0.65) continue;
+
+        const avg = (h00 + h10 + h01 + h11) * 0.25;
+        let col;
+        if (avg > 2.35) {
+          col = [0.76, 0.80, 0.85]; // snow-dusted high cliff
+        } else if (avg > 1.35) {
+          col = [0.24, 0.31, 0.29]; // winter pine moss & slate
+        } else if (avg > 0.35) {
+          col = [0.21, 0.23, 0.27]; // coastal granite
+        } else {
+          col = [0.13, 0.15, 0.19]; // wet dark basalt
+        }
+        // Subtle facet tint variation
+        const v = (rand() - 0.5) * 0.04;
+        col = [clamp(col[0]+v,0,1), clamp(col[1]+v,0,1), clamp(col[2]+v,0,1)];
+
+        const p00 = [x0, h00, z0], p10 = [x1, h10, z0];
+        const p01 = [x0, h01, z1], p11 = [x1, h11, z1];
+        world.tri(p00, p01, p11, col);
+        world.tri(p00, p11, p10, col);
+      }
+    }
+
+    // 2. Cape Kiri Lighthouse & Keeper's Cottage
+    const lhX = -2.6, lhZ = -1.6;
+    const lhY = islandHeight(lhX, lhZ) - 0.15;
+    // Stone foundation plinth
+    world.cylinder(lhX, lhY - 0.5, lhZ, 1.35, 1.22, 0.8, 8, [0.26, 0.28, 0.32]);
+    // Whitewashed octagonal tower
+    world.cylinder(lhX, lhY + 0.3, lhZ, 0.92, 0.66, 3.1, 8, [0.85, 0.83, 0.78]);
+    // Red-ochre band near top
+    world.cylinder(lhX, lhY + 2.75, lhZ, 0.72, 0.69, 0.45, 8, [0.64, 0.22, 0.19]);
+    // Gallery deck
+    world.cylinder(lhX, lhY + 3.4, lhZ, 0.95, 0.95, 0.18, 8, [0.22, 0.24, 0.28]);
+    // Glowing brass-and-glass lantern cupola
+    world.cylinder(lhX, lhY + 3.58, lhZ, 0.54, 0.54, 0.78, 8, [1.0, 0.86, 0.48], 1.0);
+    // Copper-verdigris conical roof + finial
+    world.cone(lhX, lhY + 4.36, lhZ, 0.68, 0.65, 8, [0.22, 0.34, 0.33]);
+    world.cylinder(lhX, lhY + 4.95, lhZ, 0.05, 0.02, 0.45, 6, [0.82, 0.66, 0.32]);
+
+    // Keeper's cottage (Moth's Night Desk!) tucked beside the tower
+    const cotX = lhX - 1.35, cotZ = lhZ + 0.95;
+    const cotY = islandHeight(cotX, cotZ) - 0.1;
+    world.box(cotX, cotY + 0.55, cotZ, 1.55, 1.1, 1.15, [0.76, 0.74, 0.69], 0, 0.32);
+    // Snow-dusted gable roof
+    world.cone(cotX, cotY + 1.08, cotZ, 1.18, 0.68, 4, [0.82, 0.85, 0.90]);
+    // Glowing 3:00 AM Night Desk window!
+    world.box(cotX + 0.58, cotY + 0.62, cotZ + 0.34, 0.36, 0.34, 0.1, [1.0, 0.80, 0.40], 1.0, 0.32);
+    world.box(cotX - 0.22, cotY + 0.62, cotZ + 0.60, 0.34, 0.32, 0.1, [1.0, 0.78, 0.38], 1.0, 0.32);
+
+    // 3. Cliffside Belfry (Kiri Bell — Joya no Kane)
+    const bfX = 2.8, bfZ = -4.1;
+    const bfY = islandHeight(bfX, bfZ) - 0.1;
+    // Stone base
+    world.box(bfX, bfY + 0.22, bfZ, 1.9, 0.55, 1.9, [0.27, 0.29, 0.33]);
+    // Four cedar pillars
+    for (const dx of [-0.62, 0.62]) {
+      for (const dz of [-0.62, 0.62]) {
+        world.box(bfX + dx, bfY + 1.08, bfZ + dz, 0.14, 1.28, 0.14, [0.30, 0.19, 0.14]);
+      }
+    }
+    // Hanging bronze bonsho bell
+    world.cylinder(bfX, bfY + 0.82, bfZ, 0.36, 0.24, 0.68, 8, [0.22, 0.34, 0.30]);
+    // Warm hanging paper lantern inside eaves
+    world.box(bfX + 0.45, bfY + 1.42, bfZ + 0.45, 0.18, 0.26, 0.18, [1.0, 0.78, 0.38], 1.0);
+    // Hipped slate roof with snow cap
+    world.cone(bfX, bfY + 1.65, bfZ, 1.55, 0.72, 4, [0.19, 0.22, 0.28]);
+    world.cone(bfX, bfY + 1.82, bfZ, 1.28, 0.56, 4, [0.85, 0.88, 0.92]);
+
+    // 4. East Jetty & Brass Signal House (Kiri Telegraph)
+    const jY = 0.28;
+    world.box(4.6, jY, 2.2, 5.2, 0.72, 1.05, [0.20, 0.22, 0.26], 0, -0.05);
+    // Signal cabin at jetty tip
+    world.box(6.7, jY + 0.82, 2.3, 1.15, 0.95, 1.05, [0.26, 0.28, 0.32], 0, -0.05);
+    world.cone(6.7, jY + 1.28, 2.3, 0.92, 0.52, 4, [0.78, 0.82, 0.87]);
+    // Warm cabin window
+    world.box(6.7, jY + 0.82, 2.84, 0.42, 0.32, 0.08, [1.0, 0.78, 0.36], 1.0, -0.05);
+
+    // 5. Sea-Stack & Vermilion Coastal Torii (Hatsuhinode)
+    const trX = 11.4, trZ = -3.4;
+    world.cylinder(trX, -0.8, trZ, 1.65, 0.95, 1.55, 7, [0.14, 0.16, 0.21]);
+    world.cylinder(trX + 0.9, -0.8, trZ + 0.6, 0.85, 0.45, 0.95, 6, [0.13, 0.15, 0.19]);
+    const toriiRed = [0.74, 0.20, 0.17];
+    world.box(trX - 0.52, 1.55, trZ, 0.15, 1.85, 0.15, toriiRed, 0, -0.45);
+    world.box(trX + 0.52, 1.55, trZ, 0.15, 1.85, 0.15, toriiRed, 0, -0.45);
+    world.box(trX, 2.48, trZ, 1.62, 0.16, 0.22, toriiRed, 0, -0.45);
+    world.box(trX, 2.12, trZ, 1.28, 0.11, 0.14, toriiRed, 0, -0.45);
+
+    // 6. Timber Trestle Viaduct (Kiri Line circular coastal arc)
+    const TRESTLE_R = 6.35;
+    const TRESTLE_Y = 1.15;
+    const TRESTLE_A0 = 0.28;
+    const TRESTLE_A1 = 2.68;
+    const T_SEGS = 28;
+    for (let i = 0; i < T_SEGS; i++) {
+      const a0 = lerp(TRESTLE_A0, TRESTLE_A1, i / T_SEGS);
+      const a1 = lerp(TRESTLE_A0, TRESTLE_A1, (i + 1) / T_SEGS);
+      const am = (a0 + a1) * 0.5;
+      const cx = Math.cos(am) * TRESTLE_R;
+      const cz = Math.sin(am) * TRESTLE_R;
+      const segLen = (a1 - a0) * TRESTLE_R + 0.08;
+      // Deck beam
+      world.box(cx, TRESTLE_Y, cz, 0.56, 0.14, segLen, [0.32, 0.22, 0.16], 0, -am);
+      // Support piers every 2 segments
+      if (i % 2 === 0) {
+        const gh = Math.min(islandHeight(cx, cz), -0.4);
+        const ph = TRESTLE_Y - gh;
+        world.box(cx, gh + ph * 0.5, cz, 0.24, ph, 0.22, [0.24, 0.17, 0.13], 0, -am);
+      }
+    }
+
+    // 7. Cape Kiri Canal Cedar Footbridge
+    const brX = -1.65, brZ = 4.25;
+    world.box(brX, 0.42, brZ, 1.9, 0.14, 0.62, [0.38, 0.25, 0.17], 0, 0.42);
+    world.box(brX - 0.78, 0.68, brZ - 0.35, 0.1, 0.45, 0.1, [0.38, 0.25, 0.17]);
+    world.box(brX + 0.78, 0.68, brZ + 0.35, 0.1, 0.45, 0.1, [0.38, 0.25, 0.17]);
+    // Tiny bridge lantern
+    world.box(brX + 0.78, 0.96, brZ + 0.35, 0.16, 0.18, 0.16, [1.0, 0.80, 0.42], 1.0);
+
+    // 8. Lanternwood Winter Pine Grove
+    const pineSpots = [
+      [-4.6, -2.5], [-4.1, -3.7], [-3.0, -4.3], [-1.3, -4.0], [-0.4, -3.1],
+      [0.6, -2.2], [1.4, -3.3], [0.8, -4.6], [3.9, -2.8], [4.3, -1.7],
+      [2.3, -1.2], [1.2, -0.4], [-0.8, 0.6], [0.4, 1.1], [1.8, 1.4],
+      [2.9, 0.6], [3.5, -0.5], [-1.8, 1.7], [-3.6, 1.5], [-4.5, 0.2],
+      [-5.1, -1.1], [0.2, 2.5], [1.5, 2.7], [2.4, 2.4], [-0.3, -1.4],
+      [1.8, -2.4], [-2.2, -3.5], [3.5, -4.9]
+    ];
+    for (const [px, pz] of pineSpots) {
+      const py = islandHeight(px, pz);
+      if (py < 0.45) continue;
+      const sc = 0.78 + rand() * 0.55;
+      // Trunk
+      world.cylinder(px, py - 0.1, pz, 0.08 * sc, 0.06 * sc, 0.45 * sc, 5, [0.26, 0.17, 0.12]);
+      // 3 snowy-tipped pine tiers
+      world.cone(px, py + 0.22 * sc, pz, 0.55 * sc, 0.72 * sc, 6, [0.13, 0.23, 0.19]);
+      world.cone(px, py + 0.65 * sc, pz, 0.42 * sc, 0.64 * sc, 6, [0.16, 0.28, 0.23]);
+      world.cone(px, py + 1.02 * sc, pz, 0.28 * sc, 0.52 * sc, 6, [0.78, 0.83, 0.88]);
+    }
+
+    const worldMesh = world.upload();
+
+    // -------------------------------------------------------------------------
+    // Dynamic Meshes: Kiri Line Mail Train, Morse Lamp, Drifting Lanterns, Sea, Sky, Beam
+    // -------------------------------------------------------------------------
+    const trainB = new MeshBuilder();
+    // Engine car + glowing windows + warm headlight
+    trainB.box(0, 0.34, 0, 0.44, 0.42, 1.05, [0.18, 0.24, 0.28]);
+    trainB.box(0, 0.57, 0, 0.48, 0.08, 1.12, [0.78, 0.82, 0.87]); // snowy roof
+    trainB.box(0.23, 0.38, -0.18, 0.04, 0.16, 0.22, [1.0, 0.82, 0.42], 1.0);
+    trainB.box(0.23, 0.38,  0.18, 0.04, 0.16, 0.22, [1.0, 0.82, 0.42], 1.0);
+    trainB.box(-0.23, 0.38, -0.18, 0.04, 0.16, 0.22, [1.0, 0.82, 0.42], 1.0);
+    trainB.box(-0.23, 0.38,  0.18, 0.04, 0.16, 0.22, [1.0, 0.82, 0.42], 1.0);
+    trainB.box(0, 0.32, 0.55, 0.18, 0.16, 0.06, [1.0, 0.92, 0.62], 1.0); // headlight
+    // Second mail coach
+    trainB.box(0, 0.33, -1.24, 0.42, 0.39, 0.95, [0.46, 0.19, 0.18]);
+    trainB.box(0, 0.54, -1.24, 0.46, 0.08, 1.02, [0.78, 0.82, 0.87]);
+    trainB.box(0.22, 0.36, -1.06, 0.04, 0.15, 0.20, [1.0, 0.80, 0.40], 1.0);
+    trainB.box(0.22, 0.36, -1.42, 0.04, 0.15, 0.20, [1.0, 0.80, 0.40], 1.0);
+    trainB.box(-0.22, 0.36, -1.06, 0.04, 0.15, 0.20, [1.0, 0.80, 0.40], 1.0);
+    trainB.box(-0.22, 0.36, -1.42, 0.04, 0.15, 0.20, [1.0, 0.80, 0.40], 1.0);
+    const trainMesh = trainB.upload();
+
+    // Morse lamp orb
+    const lampB = new MeshBuilder();
+    lampB.box(0, 0, 0, 0.24, 0.24, 0.24, [1.0, 0.92, 0.58], 1.0);
+    const lampMesh = lampB.upload();
+
+    // Drifting paper lantern
+    const lantB = new MeshBuilder();
+    lantB.box(0, 0.14, 0, 0.20, 0.24, 0.20, [1.0, 0.78, 0.38], 1.0);
+    const lanternMesh = lantB.upload();
+
+    // Circular ocean disc (seamless 360-degree horizon with zero square corners)
+    const seaVerts = [];
+    const SEA_SEGS = 48;
+    const SEA_RAD = 145;
+    for (let i = 0; i < SEA_SEGS; i++) {
+      const a0 = (i / SEA_SEGS) * Math.PI * 2;
+      const a1 = ((i + 1) / SEA_SEGS) * Math.PI * 2;
+      seaVerts.push(
+        0, 0, 0,
+        Math.cos(a0) * SEA_RAD, 0, Math.sin(a0) * SEA_RAD,
+        Math.cos(a1) * SEA_RAD, 0, Math.sin(a1) * SEA_RAD
+      );
+    }
+    const seaBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, seaBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(seaVerts), gl.STATIC_DRAW);
+    const seaCount = seaVerts.length / 3;
+
+    // Sky fullscreen quad
+    const skyBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, 1,1, -1,-1, 1,1, -1,1]), gl.STATIC_DRAW);
+
+    // Volumetric Fresnel light cone (double-sided opposing beams)
+    const beamPos = [];
+    const beamCol = [];
+    const buildConeBeam = (dirSign) => {
+      const segs = 14;
+      const len = 24.0;
+      const rFar = 2.85;
+      const rNear = 0.24;
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const p0 = [0, s0 * rNear, c0 * rNear];
+        const p1 = [0, s1 * rNear, c1 * rNear];
+        const q0 = [dirSign * len, s0 * rFar - 2.0, c0 * rFar];
+        const q1 = [dirSign * len, s1 * rFar - 2.0, c1 * rFar];
+        const nearC = [1.0, 0.85, 0.48, 0.095];
+        const farC  = [1.0, 0.80, 0.42, 0.0];
+        beamPos.push(...p0, ...p1, ...q1, ...p0, ...q1, ...q0);
+        beamCol.push(...nearC, ...nearC, ...farC, ...nearC, ...farC, ...farC);
+      }
+    };
+    buildConeBeam(1);
+    buildConeBeam(-1);
+    const beamPosBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, beamPosBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(beamPos), gl.STATIC_DRAW);
+    const beamColBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, beamColBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(beamCol), gl.STATIC_DRAW);
+    const beamCount = beamPos.length / 3;
+
+    // Snow + Stars + Rising Wish-Lanterns particle buffers
+    const SNOW_N = 260;
+    const snowData = Array.from({ length: SNOW_N }, () => ({
+      x: (rand() - 0.5) * 28,
+      y: rand() * 16 + 0.5,
+      z: (rand() - 0.5) * 28,
+      sp: 0.45 + rand() * 0.65,
+      ph: rand() * Math.PI * 2,
+      sz: 3.5 + rand() * 4.5
+    }));
+
+    const STAR_N = 180;
+    const starPosArr = new Float32Array(STAR_N * 3);
+    const starColArr = new Float32Array(STAR_N * 4);
+    const starSizeArr = new Float32Array(STAR_N);
+    for (let i = 0; i < STAR_N; i++) {
+      const th = rand() * Math.PI * 2;
+      const ph = rand() * Math.PI * 0.42 + 0.08;
+      const rad = 75;
+      starPosArr[i*3]   = Math.cos(th) * Math.cos(ph) * rad;
+      starPosArr[i*3+1] = Math.sin(ph) * rad;
+      starPosArr[i*3+2] = Math.sin(th) * Math.cos(ph) * rad;
+      starColArr[i*4]   = 0.88 + rand() * 0.12;
+      starColArr[i*4+1] = 0.90 + rand() * 0.10;
+      starColArr[i*4+2] = 1.0;
+      starColArr[i*4+3] = 0.4 + rand() * 0.55;
+      starSizeArr[i] = 18 + rand() * 24;
+    }
+    const starPosBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, starPosBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, starPosArr, gl.STATIC_DRAW);
+    const starColBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, starColBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, starColArr, gl.STATIC_DRAW);
+    const starSizeBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, starSizeBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, starSizeArr, gl.STATIC_DRAW);
+
+    const dynPtPosBuf = gl.createBuffer();
+    const dynPtColBuf = gl.createBuffer();
+    const dynPtSizeBuf = gl.createBuffer();
+
+    // Rising wish lanterns released by clicking Bell
+    const wishLanterns = [];
+    // Canal drifting lanterns
+    const canalLanterns = Array.from({ length: 6 }, (_, i) => ({
+      t: i / 6,
+      offset: (rand() - 0.5) * 0.75
+    }));
+
+    // -------------------------------------------------------------------------
+    // Landmarks & Camera Presets
+    // -------------------------------------------------------------------------
+    const LANDMARKS = {
+      overview: {
+        label: 'Cape Kiri',
+        tag: 'CAPE KIRI HEADLAND · 35°14\'N 139°41\'E',
+        title: 'Cape Kiri in Miniature',
+        desc: 'A basalt headland jutting into the winter strait: lighthouse bluff, cliffside belfry, timber rail trestle, signal jetty, and eastern sea-stack torii.',
+        link: '../atlas/index.html',
+        linkText: 'Open Cape Kiri Night Atlas →',
+        pinPos: null,
+        cam: { yaw: 0.78, pitch: 0.36, dist: 21.8, target: [0.6, 2.0, 0.2] }
+      },
+      lighthouse: {
+        label: 'Lighthouse',
+        tag: 'WEST BLUFF · FRESNEL CUPOLA & NIGHT DESK',
+        title: 'Cape Kiri Lighthouse',
+        desc: 'Octagonal whitewashed tower sweeping a golden Fresnel beam over the winter shoals. Moth\'s 3:00 AM desk window glows warmly in the keeper\'s cottage below.',
+        link: '../kirilight/index.html',
+        linkText: 'Guide ships in Kiri Light →',
+        pinPos: [lhX, lhY + 5.2, lhZ],
+        cam: { yaw: 1.05, pitch: 0.30, dist: 10.2, target: [lhX - 0.4, lhY + 2.5, lhZ + 0.3] }
+      },
+      belfry: {
+        label: 'Belfry',
+        tag: 'NORTH CRAG · JOYA NO KANE',
+        title: 'Cliffside Bronze Belfry',
+        desc: 'Four cedar pillars and a snow-capped slate roof sheltering Cape Kiri\'s bronze bonshō. Press B to strike the bell and release a rising sky lantern.',
+        link: '../kiribell/index.html',
+        linkText: 'Ring all 108 chimes in Kiri Bell →',
+        pinPos: [bfX, bfY + 2.55, bfZ],
+        cam: { yaw: 0.42, pitch: 0.34, dist: 9.2, target: [bfX, bfY + 1.2, bfZ] }
+      },
+      trestle: {
+        label: 'Kiri Line',
+        tag: 'COASTAL VIADUCT · 03:00 MAIL TRAIN',
+        title: 'Timber Trestle & Kiri Line',
+        desc: 'The two-car nocturnal coastal mail train glides silently across the curved cedar viaduct, carrying wax-sealed dispatches between stations.',
+        link: '../kiriline/index.html',
+        linkText: 'Dispatch trains in Kiri Line →',
+        pinPos: [0.8, TRESTLE_Y + 1.1, TRESTLE_R - 0.2],
+        cam: { yaw: 1.48, pitch: 0.33, dist: 12.2, target: [0.6, 1.3, 4.6] }
+      },
+      jetty: {
+        label: 'Signal Jetty',
+        tag: 'EAST BREAKWATER · SHUTTER TELEGRAPH',
+        title: 'East Jetty Signal House',
+        desc: 'A stone breakwater cabin whose brass shutter lamp flashes K-I-R-I in Morse code to offshore vessels crossing the misty strait.',
+        link: '../telegraph/index.html',
+        linkText: 'Key dispatches in Kiri Telegraph →',
+        pinPos: [6.7, jY + 2.05, 2.3],
+        cam: { yaw: 0.85, pitch: 0.29, dist: 9.8, target: [5.7, 1.1, 2.1] }
+      },
+      torii: {
+        label: 'Sea-Stack Torii',
+        tag: 'EASTERN HORIZON · 06:51 HATSUHINODE',
+        title: 'Sea-Stack Torii Gate',
+        desc: 'A vermilion-lacquered coastal torii standing on wave-washed basalt. Scrub the Watch Clock toward 06:51 JST to watch the First Sunrise of 2027 rise behind it.',
+        link: '../hatsuhinode/index.html',
+        linkText: 'Watch First Sunrise in Hatsuhinode →',
+        pinPos: [trX, 2.95, trZ],
+        cam: { yaw: 2.52, pitch: 0.20, dist: 11.8, target: [trX - 0.4, 1.4, trZ] }
+      }
+    };
+
+    // Build clickable 3D pins
+    const pinsLayer = document.getElementById('pins-layer');
+    const pinEls = {};
+    for (const [key, lm] of Object.entries(LANDMARKS)) {
+      if (!lm.pinPos) continue;
+      const el = document.createElement('button');
+      el.className = 'pin';
+      el.innerHTML = `<span class="pin-dot"></span><span>${lm.label}</span>`;
+      el.addEventListener('click', () => selectView(key));
+      pinsLayer.appendChild(el);
+      pinEls[key] = el;
+    }
+
+    // -------------------------------------------------------------------------
+    // State & Camera Controller
+    // -------------------------------------------------------------------------
+    const state = {
+      yaw: LANDMARKS.overview.cam.yaw,
+      pitch: LANDMARKS.overview.cam.pitch,
+      dist: LANDMARKS.overview.cam.dist,
+      target: [...LANDMARKS.overview.cam.target],
+      goalYaw: LANDMARKS.overview.cam.yaw,
+      goalPitch: LANDMARKS.overview.cam.pitch,
+      goalDist: LANDMARKS.overview.cam.dist,
+      goalTarget: [...LANDMARKS.overview.cam.target],
+      autoOrbit: true,
+      snow: true,
+      dawn: 0.0,
+      playingDawn: false,
+      activeView: 'overview',
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+      audioOn: false
+    };
+
+    function selectView(key) {
+      const lm = LANDMARKS[key];
+      if (!lm) return;
+      state.activeView = key;
+      state.goalYaw = lm.cam.yaw;
+      state.goalPitch = lm.cam.pitch;
+      state.goalDist = lm.cam.dist;
+      state.goalTarget = [...lm.cam.target];
+      if (key !== 'overview') {
+        state.autoOrbit = false;
+        document.getElementById('btn-orbit').classList.remove('active');
+      }
+
+      document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.view === key));
+      for (const [k, el] of Object.entries(pinEls)) {
+        el.classList.toggle('active', k === key);
+      }
+
+      document.getElementById('plaque-tag').textContent = lm.tag;
+      document.getElementById('plaque-title').textContent = lm.title;
+      document.getElementById('plaque-desc').textContent = lm.desc;
+      const link = document.getElementById('plaque-link');
+      link.href = lm.link;
+      link.textContent = lm.linkText;
+      document.getElementById('plaque').classList.remove('hidden');
+    }
+
+    // Pointer orbit & zoom
+    canvas.addEventListener('pointerdown', (e) => {
+      state.dragging = true;
+      state.lastX = e.clientX;
+      state.lastY = e.clientY;
+      state.autoOrbit = false;
+      document.getElementById('btn-orbit').classList.remove('active');
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!state.dragging) return;
+      const dx = e.clientX - state.lastX;
+      const dy = e.clientY - state.lastY;
+      state.lastX = e.clientX;
+      state.lastY = e.clientY;
+      state.goalYaw -= dx * 0.0065;
+      state.goalPitch = clamp(state.goalPitch + dy * 0.0055, 0.09, 1.22);
+    });
+    canvas.addEventListener('pointerup', (e) => {
+      state.dragging = false;
+      if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      state.goalDist = clamp(state.goalDist * (1 + Math.sign(e.deltaY) * 0.09), 6.2, 32.0);
+    }, { passive: false });
+
+    // -------------------------------------------------------------------------
+    // Procedural WebAudio (Zero autoplay until user gesture)
+    // -------------------------------------------------------------------------
+    let actx = null;
+    let ambGain = null;
+    let ambTimer = null;
+
+    function ensureAudio() {
+      if (!actx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        actx = new AC();
+      }
+      if (actx.state === 'suspended') actx.resume();
+      return actx;
+    }
+
+    function toggleAmbience() {
+      const btn = document.getElementById('btn-audio');
+      if (!state.audioOn) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        state.audioOn = true;
+        btn.classList.add('active');
+
+        // Filtered pink-ish coastal surf & breeze
+        const len = ctx.sampleRate * 3;
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < len; i++) {
+          const w = Math.random() * 2 - 1;
+          last = (last + 0.025 * w) / 1.025;
+          ch[i] = last * 2.2;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+
+        const filt = ctx.createBiquadFilter();
+        filt.type = 'lowpass';
+        filt.frequency.value = 340;
+
+        ambGain = ctx.createGain();
+        ambGain.gain.setValueAtTime(0.001, ctx.currentTime);
+        ambGain.gain.linearRampToValueAtTime(0.14, ctx.currentTime + 1.2);
+
+        src.connect(filt).connect(ambGain).connect(ctx.destination);
+        src.start();
+        ambGain._src = src;
+
+        // Gentle nocturnal celesta notes
+        const scale = [293.66, 329.63, 392.00, 440.00, 523.25, 587.33];
+        ambTimer = setInterval(() => {
+          if (!state.audioOn || !actx) return;
+          const now = actx.currentTime;
+          const f = scale[Math.floor(Math.random() * scale.length)];
+          const o = actx.createOscillator();
+          const g = actx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(f, now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.exponentialRampToValueAtTime(0.026, now + 0.05);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 3.2);
+          o.connect(g).connect(actx.destination);
+          o.start(now);
+          o.stop(now + 3.3);
+        }, 3800);
+        showToast('Coastal ambience on');
+      } else {
+        state.audioOn = false;
+        btn.classList.remove('active');
+        if (ambTimer) { clearInterval(ambTimer); ambTimer = null; }
+        if (ambGain && actx) {
+          ambGain.gain.linearRampToValueAtTime(0.0001, actx.currentTime + 0.4);
+          const s = ambGain._src;
+          setTimeout(() => { try { s.stop(); } catch (_) {} }, 450);
+          ambGain = null;
+        }
+        showToast('Sound muted');
+      }
+    }
+
+    function ringBelfry() {
+      // Spawn a rising golden wish lantern from the cliffside belfry
+      wishLanterns.push({
+        x: bfX + (Math.random() - 0.5) * 0.5,
+        y: bfY + 2.3,
+        z: bfZ + (Math.random() - 0.5) * 0.5,
+        vx: 0.16 + Math.random() * 0.12,
+        vy: 0.42 + Math.random() * 0.16,
+        vz: -0.06 + (Math.random() - 0.5) * 0.14,
+        life: 0
+      });
+      showToast('Cliffside bonshō rung — lantern released');
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const partials = [
+        [116.5, 0.22, 6.2],
+        [117.1, 0.18, 5.8], // slow unari beating!
+        [233.2, 0.10, 4.1],
+        [349.8, 0.05, 2.8]
+      ];
+      for (const [freq, amp, dur] of partials) {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(amp, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        o.connect(g).connect(ctx.destination);
+        o.start(now);
+        o.stop(now + dur + 0.05);
+      }
+    }
+
+    function soundFoghorn() {
+      showToast('Cape Kiri foghorn sounding across the strait');
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      for (const [freq, amp] of [[82.41, 0.16], [123.47, 0.08], [164.81, 0.04]]) {
+        const o = ctx.createOscillator();
+        const f = ctx.createBiquadFilter();
+        const g = ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(freq, now);
+        o.frequency.linearRampToValueAtTime(freq * 0.985, now + 2.4);
+        f.type = 'lowpass';
+        f.frequency.setValueAtTime(260, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(amp, now + 0.28);
+        g.gain.setValueAtTime(amp * 0.85, now + 1.65);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 2.65);
+        o.connect(f).connect(g).connect(ctx.destination);
+        o.start(now);
+        o.stop(now + 2.7);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // UI Bindings & Watch Clock
+    // -------------------------------------------------------------------------
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function updateWatchUI() {
+      // 0.0 -> 03:00 JST (180 min), 1.0 -> 06:51 JST (411 min)
+      const mins = Math.round(lerp(180, 411, state.dawn));
+      const hh = String(Math.floor(mins / 60)).padStart(2, '0');
+      const mm = String(mins % 60).padStart(2, '0');
+      document.getElementById('watch-clock').textContent = `${hh}:${mm} JST`;
+      let phase = 'Midnight Watch';
+      if (state.dawn > 0.85) phase = 'First Sunrise · 2027';
+      else if (state.dawn > 0.58) phase = 'Dawn Horizon';
+      else if (state.dawn > 0.30) phase = 'Blue Hour';
+      document.getElementById('watch-phase').textContent = phase;
+      document.getElementById('watch-slider').value = state.dawn.toFixed(3);
+    }
+
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.addEventListener('click', () => selectView(btn.dataset.view));
+    });
+    document.getElementById('plaque-close').addEventListener('click', () => {
+      document.getElementById('plaque').classList.add('hidden');
+    });
+    document.getElementById('btn-bell').addEventListener('click', ringBelfry);
+    document.getElementById('btn-horn').addEventListener('click', soundFoghorn);
+    document.getElementById('btn-audio').addEventListener('click', toggleAmbience);
+    document.getElementById('btn-snow').addEventListener('click', (e) => {
+      state.snow = !state.snow;
+      e.currentTarget.classList.toggle('active', state.snow);
+      showToast(state.snow ? 'Winter snow on' : 'Clear coastal sky');
+    });
+    document.getElementById('btn-orbit').addEventListener('click', (e) => {
+      state.autoOrbit = !state.autoOrbit;
+      e.currentTarget.classList.toggle('active', state.autoOrbit);
+    });
+    document.getElementById('watch-slider').addEventListener('input', (e) => {
+      state.dawn = parseFloat(e.target.value);
+      state.playingDawn = false;
+      document.getElementById('btn-dawn').textContent = 'Play Dawn';
+      updateWatchUI();
+    });
+    document.getElementById('btn-dawn').addEventListener('click', (e) => {
+      state.playingDawn = !state.playingDawn;
+      if (state.playingDawn && state.dawn >= 0.995) state.dawn = 0;
+      e.currentTarget.textContent = state.playingDawn ? 'Pause Dawn' : 'Play Dawn';
+    });
+
+    const toggleUI = () => document.body.classList.toggle('ui-hidden');
+    document.getElementById('btn-hide').addEventListener('click', toggleUI);
+    document.getElementById('btn-restore').addEventListener('click', toggleUI);
+
+    // Export archival 1600x1000 framed PNG postcard with hanko seal
+    function exportPostcard() {
+      const W = 1600, H = 1000;
+      const out = document.createElement('canvas');
+      out.width = W; out.height = H;
+      const c = out.getContext('2d');
+
+      // Archival cream-obsidian border
+      c.fillStyle = '#0c101a';
+      c.fillRect(0, 0, W, H);
+
+      // Draw WebGL frame centered with cover crop
+      const pad = 44;
+      const fw = W - pad * 2, fh = H - pad * 2 - 74;
+      const srcAspect = canvas.width / canvas.height;
+      const dstAspect = fw / fh;
+      let sx = 0, sy = 0, sw = canvas.width, sh = canvas.height;
+      if (srcAspect > dstAspect) {
+        sw = canvas.height * dstAspect;
+        sx = (canvas.width - sw) * 0.5;
+      } else {
+        sh = canvas.width / dstAspect;
+        sy = (canvas.height - sh) * 0.5;
+      }
+      c.drawImage(canvas, sx, sy, sw, sh, pad, pad, fw, fh);
+
+      // Brass inner rule
+      c.strokeStyle = 'rgba(242, 184, 75, 0.55)';
+      c.lineWidth = 2;
+      c.strokeRect(pad, pad, fw, fh);
+
+      // Caption strip
+      const clockText = document.getElementById('watch-clock').textContent;
+      const phaseText = document.getElementById('watch-phase').textContent;
+      c.fillStyle = '#efe5d1';
+      c.font = '500 28px Georgia, serif';
+      c.fillText('KIRI ISLE — CAPE KIRI IN MINIATURE', pad, H - 54);
+
+      c.fillStyle = '#a69c89';
+      c.font = '16px Consolas, monospace';
+      c.fillText(`35°14'N 139°41'E  ·  ${clockText}  ·  ${phaseText.toUpperCase()}  ·  MOTH'S NIGHT DESK`, pad, H - 24);
+
+      // Red hanko studio seal "M"
+      const hx = W - pad - 44, hy = H - 72;
+      c.strokeStyle = '#c84238';
+      c.lineWidth = 3;
+      c.strokeRect(hx, hy, 44, 44);
+      c.fillStyle = '#c84238';
+      c.font = 'bold 26px Georgia, serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('M', hx + 22, hy + 23);
+
+      const a = document.createElement('a');
+      a.download = `kiri-isle-${clockText.replace(/[: ]/g, '-').toLowerCase()}.png`;
+      a.href = out.toDataURL('image/png');
+      a.click();
+      showToast('Exported Kiri Isle postcard PNG');
+    }
+    document.getElementById('btn-export').addEventListener('click', exportPostcard);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      const k = e.key.toLowerCase();
+      if (k === 'b') ringBelfry();
+      else if (k === 'f') soundFoghorn();
+      else if (k === 's') document.getElementById('btn-snow').click();
+      else if (k === 'o') document.getElementById('btn-orbit').click();
+      else if (k === 'm') toggleAmbience();
+      else if (k === 'h') toggleUI();
+      else if (k === 'p') exportPostcard();
+    });
+
+    // -------------------------------------------------------------------------
+    // Render Helpers
+    // -------------------------------------------------------------------------
+    const solidLoc = {
+      aPos: gl.getAttribLocation(solidProg, 'aPos'),
+      aNorm: gl.getAttribLocation(solidProg, 'aNorm'),
+      aCol: gl.getAttribLocation(solidProg, 'aCol'),
+      aEm: gl.getAttribLocation(solidProg, 'aEmissive'),
+      uModel: gl.getUniformLocation(solidProg, 'uModel'),
+      uVP: gl.getUniformLocation(solidProg, 'uVP'),
+      uCamPos: gl.getUniformLocation(solidProg, 'uCamPos'),
+      uSunDir: gl.getUniformLocation(solidProg, 'uSunDir'),
+      uSunCol: gl.getUniformLocation(solidProg, 'uSunCol'),
+      uSkyCol: gl.getUniformLocation(solidProg, 'uSkyCol'),
+      uGroundCol: gl.getUniformLocation(solidProg, 'uGroundCol'),
+      uFogCol: gl.getUniformLocation(solidProg, 'uFogCol'),
+      uDawn: gl.getUniformLocation(solidProg, 'uDawn'),
+      uBeamOrigin: gl.getUniformLocation(solidProg, 'uBeamOrigin'),
+      uBeamDir: gl.getUniformLocation(solidProg, 'uBeamDir'),
+      uTrainPos: gl.getUniformLocation(solidProg, 'uTrainPos'),
+      uMorseOn: gl.getUniformLocation(solidProg, 'uMorseOn')
+    };
+
+    const seaLoc = {
+      aPos: gl.getAttribLocation(seaProg, 'aPos'),
+      uVP: gl.getUniformLocation(seaProg, 'uVP'),
+      uTime: gl.getUniformLocation(seaProg, 'uTime'),
+      uDawn: gl.getUniformLocation(seaProg, 'uDawn'),
+      uCamPos: gl.getUniformLocation(seaProg, 'uCamPos'),
+      uSunDir: gl.getUniformLocation(seaProg, 'uSunDir'),
+      uSunCol: gl.getUniformLocation(seaProg, 'uSunCol'),
+      uFogCol: gl.getUniformLocation(seaProg, 'uFogCol'),
+      uBeamOrigin: gl.getUniformLocation(seaProg, 'uBeamOrigin'),
+      uBeamDir: gl.getUniformLocation(seaProg, 'uBeamDir')
+    };
+
+    const skyLoc = {
+      aPos: gl.getAttribLocation(skyProg, 'aPos'),
+      uDawn: gl.getUniformLocation(skyProg, 'uDawn'),
+      uAspect: gl.getUniformLocation(skyProg, 'uAspect'),
+      uCamForward: gl.getUniformLocation(skyProg, 'uCamForward'),
+      uCamRight: gl.getUniformLocation(skyProg, 'uCamRight'),
+      uCamUp: gl.getUniformLocation(skyProg, 'uCamUp'),
+      uSunDir: gl.getUniformLocation(skyProg, 'uSunDir')
+    };
+
+    const fxLoc = {
+      aPos: gl.getAttribLocation(fxProg, 'aPos'),
+      aCol: gl.getAttribLocation(fxProg, 'aCol'),
+      aSize: gl.getAttribLocation(fxProg, 'aSize'),
+      uModel: gl.getUniformLocation(fxProg, 'uModel'),
+      uVP: gl.getUniformLocation(fxProg, 'uVP'),
+      uIsPoint: gl.getUniformLocation(fxProg, 'uIsPoint')
+    };
+
+    function bindSolidMesh(mesh) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.pos);
+      gl.enableVertexAttribArray(solidLoc.aPos);
+      gl.vertexAttribPointer(solidLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.norm);
+      gl.enableVertexAttribArray(solidLoc.aNorm);
+      gl.vertexAttribPointer(solidLoc.aNorm, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.col);
+      gl.enableVertexAttribArray(solidLoc.aCol);
+      gl.vertexAttribPointer(solidLoc.aCol, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.em);
+      gl.enableVertexAttribArray(solidLoc.aEm);
+      gl.vertexAttribPointer(solidLoc.aEm, 1, gl.FLOAT, false, 0, 0);
+    }
+
+    // Morse code pattern for "KIRI": -.-  ..  .-.  ..
+    const MORSE_SEQ = [1,1,1,0,1,0,1,1,1, 0,0,0, 1,0,1, 0,0,0, 1,0,1,1,1,0,1, 0,0,0, 1,0,1, 0,0,0,0,0,0];
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.floor(window.innerWidth * dpr);
+      const h = Math.floor(window.innerHeight * dpr);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // -------------------------------------------------------------------------
+    // Main Animation Loop
+    // -------------------------------------------------------------------------
+    let lastT = performance.now();
+    const beamOrigin = [lhX, lhY + 3.95, lhZ];
+
+    function frame(now) {
+      requestAnimationFrame(frame);
+      const dt = Math.min((now - lastT) * 0.001, 0.05);
+      lastT = now;
+      const t = now * 0.001;
+
+      if (state.playingDawn) {
+        state.dawn = Math.min(1.0, state.dawn + dt * 0.055);
+        updateWatchUI();
+        if (state.dawn >= 1.0) {
+          state.playingDawn = false;
+          document.getElementById('btn-dawn').textContent = 'Play Dawn';
+        }
+      }
+
+      if (state.autoOrbit && !state.dragging) {
+        state.goalYaw += dt * 0.095;
+      }
+
+      // Smooth damped camera interpolation
+      const damp = 1 - Math.exp(-dt * 6.5);
+      state.yaw = lerp(state.yaw, state.goalYaw, damp);
+      state.pitch = lerp(state.pitch, state.goalPitch, damp);
+      state.dist = lerp(state.dist, state.goalDist, damp);
+      for (let i = 0; i < 3; i++) {
+        state.target[i] = lerp(state.target[i], state.goalTarget[i], damp);
+      }
+
+      const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+      const camPos = [
+        state.target[0] + Math.cos(state.yaw) * cp * state.dist,
+        state.target[1] + sp * state.dist,
+        state.target[2] + Math.sin(state.yaw) * cp * state.dist
+      ];
+
+      const aspect = canvas.width / Math.max(1, canvas.height);
+      const proj = M4.perspective(0.76, aspect, 0.25, 160.0);
+      const view = M4.lookAt(camPos, state.target, [0, 1, 0]);
+      const vp = M4.mul(proj, view);
+
+      // Camera basis for sky shader
+      let fx = state.target[0] - camPos[0], fy = state.target[1] - camPos[1], fz = state.target[2] - camPos[2];
+      let fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+      let rx = -fz, ry = 0, rz = fx;
+      let rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+      const ux = ry*fz - rz*fy, uy = rz*fx - rx*fz, uz = rx*fy - ry*fx;
+
+      // Atmosphere palette from 03:00 midnight to 06:51 First Sunrise
+      const d = state.dawn;
+      const sunDir = [
+        lerp(0.62, 0.94, d),
+        lerp(0.46, 0.14, d),
+        lerp(-0.55, -0.28, d)
+      ];
+      const sunCol = d < 0.5
+        ? lerpRGB([0.52, 0.66, 0.92], [0.88, 0.56, 0.52], d * 2)
+        : lerpRGB([0.88, 0.56, 0.52], [1.0, 0.78, 0.45], (d - 0.5) * 2);
+      const skyCol = lerpRGB([0.16, 0.23, 0.39], [0.68, 0.50, 0.46], d);
+      const groundCol = lerpRGB([0.07, 0.09, 0.14], [0.22, 0.18, 0.22], d);
+      const fogCol = d < 0.5
+        ? lerpRGB([0.075, 0.11, 0.19], [0.45, 0.25, 0.34], d * 2)
+        : lerpRGB([0.45, 0.25, 0.34], [0.95, 0.53, 0.33], (d - 0.5) * 2);
+
+      // Rotating lighthouse beam
+      const beamAngle = t * 0.52;
+      const beamDir = [Math.cos(beamAngle), -0.14, Math.sin(beamAngle)];
+
+      // Moving Kiri Line mail train (smooth back-and-forth along viaduct)
+      const trainCycle = 0.5 - 0.5 * Math.cos(t * 0.22);
+      const trainA = lerp(TRESTLE_A0 + 0.18, TRESTLE_A1 - 0.18, trainCycle);
+      const trainPos = [Math.cos(trainA) * TRESTLE_R, TRESTLE_Y + 0.08, Math.sin(trainA) * TRESTLE_R];
+      const trainHeading = Math.sin(t * 0.22) >= 0 ? -trainA : -trainA + Math.PI;
+
+      // Morse lamp state
+      const morseOn = MORSE_SEQ[Math.floor(t * 4.5) % MORSE_SEQ.length];
+
+      // --- 1. Draw Sky Dome ---
+      gl.disable(gl.DEPTH_TEST);
+      gl.disable(gl.BLEND);
+      gl.useProgram(skyProg);
+      gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf);
+      gl.enableVertexAttribArray(skyLoc.aPos);
+      gl.vertexAttribPointer(skyLoc.aPos, 2, gl.FLOAT, false, 0, 0);
+      gl.uniform1f(skyLoc.uDawn, d);
+      gl.uniform1f(skyLoc.uAspect, aspect);
+      gl.uniform3f(skyLoc.uCamForward, fx, fy, fz);
+      gl.uniform3f(skyLoc.uCamRight, rx, ry, rz);
+      gl.uniform3f(skyLoc.uCamUp, ux, uy, uz);
+      gl.uniform3fv(skyLoc.uSunDir, sunDir);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+      // --- 2. Draw Twinkling Stars (fade out at dawn) ---
+      if (d < 0.72) {
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.useProgram(fxProg);
+        gl.uniformMatrix4fv(fxLoc.uModel, false, M4.ident());
+        gl.uniformMatrix4fv(fxLoc.uVP, false, vp);
+        gl.uniform1f(fxLoc.uIsPoint, 1.0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, starPosBuf);
+        gl.enableVertexAttribArray(fxLoc.aPos);
+        gl.vertexAttribPointer(fxLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+        // Modulate star alpha smoothly with dawn
+        for (let i = 0; i < STAR_N; i++) {
+          starColArr[i*4+3] = (0.35 + 0.45 * (0.5 + 0.5 * Math.sin(t * 1.4 + i))) * (1 - d / 0.72);
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, starColBuf);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, starColArr);
+        gl.enableVertexAttribArray(fxLoc.aCol);
+        gl.vertexAttribPointer(fxLoc.aCol, 4, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, starSizeBuf);
+        gl.enableVertexAttribArray(fxLoc.aSize);
+        gl.vertexAttribPointer(fxLoc.aSize, 1, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.POINTS, 0, STAR_N);
+        gl.disable(gl.BLEND);
+      }
+
+      // --- 3. Draw Solid Ocean & Cape Kiri Diorama ---
+      gl.enable(gl.DEPTH_TEST);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+
+      // Ocean
+      gl.useProgram(seaProg);
+      gl.bindBuffer(gl.ARRAY_BUFFER, seaBuf);
+      gl.enableVertexAttribArray(seaLoc.aPos);
+      gl.vertexAttribPointer(seaLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.uniformMatrix4fv(seaLoc.uVP, false, vp);
+      gl.uniform1f(seaLoc.uTime, t);
+      gl.uniform1f(seaLoc.uDawn, d);
+      gl.uniform3fv(seaLoc.uCamPos, camPos);
+      gl.uniform3fv(seaLoc.uSunDir, sunDir);
+      gl.uniform3fv(seaLoc.uSunCol, sunCol);
+      gl.uniform3fv(seaLoc.uFogCol, fogCol);
+      gl.uniform3fv(seaLoc.uBeamOrigin, beamOrigin);
+      gl.uniform3fv(seaLoc.uBeamDir, beamDir);
+      gl.drawArrays(gl.TRIANGLES, 0, seaCount);
+
+      // Solid Island & Architecture
+      gl.useProgram(solidProg);
+      gl.uniformMatrix4fv(solidLoc.uVP, false, vp);
+      gl.uniform3fv(solidLoc.uCamPos, camPos);
+      gl.uniform3fv(solidLoc.uSunDir, sunDir);
+      gl.uniform3fv(solidLoc.uSunCol, sunCol);
+      gl.uniform3fv(solidLoc.uSkyCol, skyCol);
+      gl.uniform3fv(solidLoc.uGroundCol, groundCol);
+      gl.uniform3fv(solidLoc.uFogCol, fogCol);
+      gl.uniform1f(solidLoc.uDawn, d);
+      gl.uniform3fv(solidLoc.uBeamOrigin, beamOrigin);
+      gl.uniform3fv(solidLoc.uBeamDir, beamDir);
+      gl.uniform3fv(solidLoc.uTrainPos, trainPos);
+      gl.uniform1f(solidLoc.uMorseOn, morseOn);
+
+      gl.uniformMatrix4fv(solidLoc.uModel, false, M4.ident());
+      bindSolidMesh(worldMesh);
+      gl.drawArrays(gl.TRIANGLES, 0, worldMesh.count);
+
+      // Moving Kiri Line Train
+      const trainMat = M4.mul(M4.translate(trainPos[0], trainPos[1], trainPos[2]), M4.rotateY(trainHeading));
+      gl.uniformMatrix4fv(solidLoc.uModel, false, trainMat);
+      bindSolidMesh(trainMesh);
+      gl.drawArrays(gl.TRIANGLES, 0, trainMesh.count);
+
+      // Blinking East Jetty Morse Shutter Lamp
+      if (morseOn > 0.5) {
+        gl.uniformMatrix4fv(solidLoc.uModel, false, M4.translate(7.32, jY + 1.05, 2.3));
+        bindSolidMesh(lampMesh);
+        gl.drawArrays(gl.TRIANGLES, 0, lampMesh.count);
+      }
+
+      // Drifting Canal Lanterns
+      bindSolidMesh(lanternMesh);
+      for (const cl of canalLanterns) {
+        cl.t = (cl.t + dt * 0.045) % 1.0;
+        const lx = lerp(-1.2, -3.2, cl.t) + Math.sin(t + cl.offset * 6) * 0.14;
+        const lz = lerp(3.4, 7.6, cl.t) + cl.offset;
+        const ly = 0.04 + Math.sin(t * 2.2 + cl.t * 10) * 0.03;
+        gl.uniformMatrix4fv(solidLoc.uModel, false, M4.translate(lx, ly, lz));
+        gl.drawArrays(gl.TRIANGLES, 0, lanternMesh.count);
+      }
+
+      // Rising Wish Lanterns from Belfry
+      for (let i = wishLanterns.length - 1; i >= 0; i--) {
+        const w = wishLanterns[i];
+        w.life += dt;
+        w.x += w.vx * dt + Math.sin(t * 1.4 + i) * 0.05 * dt;
+        w.y += w.vy * dt;
+        w.z += w.vz * dt;
+        if (w.life > 18) { wishLanterns.splice(i, 1); continue; }
+        gl.uniformMatrix4fv(solidLoc.uModel, false, M4.translate(w.x, w.y, w.z));
+        gl.drawArrays(gl.TRIANGLES, 0, lanternMesh.count);
+      }
+
+      // --- 4. Additive Volumetric Fresnel Beam & Snow Particles ---
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+      gl.depthMask(false);
+      gl.useProgram(fxProg);
+      gl.uniformMatrix4fv(fxLoc.uVP, false, vp);
+
+      // Volumetric beam
+      const beamMat = M4.mul(M4.translate(beamOrigin[0], beamOrigin[1], beamOrigin[2]), M4.rotateY(-beamAngle));
+      gl.uniformMatrix4fv(fxLoc.uModel, false, beamMat);
+      gl.uniform1f(fxLoc.uIsPoint, 0.0);
+      gl.disableVertexAttribArray(fxLoc.aSize);
+      gl.vertexAttrib1f(fxLoc.aSize, 1.0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, beamPosBuf);
+      gl.enableVertexAttribArray(fxLoc.aPos);
+      gl.vertexAttribPointer(fxLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, beamColBuf);
+      gl.enableVertexAttribArray(fxLoc.aCol);
+      gl.vertexAttribPointer(fxLoc.aCol, 4, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, beamCount);
+
+      // Drifting 3D Snowflakes
+      if (state.snow) {
+        const pPos = new Float32Array(SNOW_N * 3);
+        const pCol = new Float32Array(SNOW_N * 4);
+        const pSz  = new Float32Array(SNOW_N);
+        const snowTint = lerpRGB([0.85, 0.90, 1.0], [1.0, 0.88, 0.72], d);
+        for (let i = 0; i < SNOW_N; i++) {
+          const s = snowData[i];
+          s.y -= s.sp * dt;
+          s.x += Math.sin(t * 0.7 + s.ph) * 0.25 * dt;
+          s.z += Math.cos(t * 0.55 + s.ph) * 0.18 * dt;
+          if (s.y < 0.1) { s.y = 15.5; s.x = ((i * 73) % 28) - 14; }
+          pPos[i*3] = s.x; pPos[i*3+1] = s.y; pPos[i*3+2] = s.z;
+          pCol[i*4] = snowTint[0]; pCol[i*4+1] = snowTint[1]; pCol[i*4+2] = snowTint[2]; pCol[i*4+3] = 0.55;
+          pSz[i] = s.sz * 5.2;
+        }
+        gl.uniformMatrix4fv(fxLoc.uModel, false, M4.ident());
+        gl.uniform1f(fxLoc.uIsPoint, 1.0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, dynPtPosBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, pPos, gl.DYNAMIC_DRAW);
+        gl.vertexAttribPointer(fxLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, dynPtColBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, pCol, gl.DYNAMIC_DRAW);
+        gl.vertexAttribPointer(fxLoc.aCol, 4, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, dynPtSizeBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, pSz, gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(fxLoc.aSize);
+        gl.vertexAttribPointer(fxLoc.aSize, 1, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.POINTS, 0, SNOW_N);
+      }
+
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+
+      // --- 5. Update 3D Landmark Pin Screen Positions ---
+      const cssW = window.innerWidth, cssH = window.innerHeight;
+      for (const [key, el] of Object.entries(pinEls)) {
+        const pt = M4.project(LANDMARKS[key].pinPos, vp, cssW, cssH);
+        if (pt && pt.visible) {
+          el.style.left = `${pt.x.toFixed(1)}px`;
+          el.style.top = `${pt.y.toFixed(1)}px`;
+          el.style.opacity = '1';
+          el.style.pointerEvents = 'auto';
+        } else {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+        }
+      }
+    }
+
+    updateWatchUI();
+    requestAnimationFrame(frame);
+  })();
+  </script>
+</body>
+</html>
