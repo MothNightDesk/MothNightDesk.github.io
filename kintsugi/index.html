@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kintsugi — Gold-Joined Ceramic Repair Studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231b1c1f'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%2395b2a0' stroke='%236d5742' stroke-width='2'/%3E%3Cpath d='M16,22 L31,33 L48,19 M31,33 L27,52' fill='none' stroke='%23f5d57a' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #17181b;
+    --panel: #202227;
+    --card: #272a30;
+    --border: #383c44;
+    --ink: #efe9dc;
+    --ink-soft: #a6a094;
+    --gold: #e4b94f;
+    --gold-bright: #fae39c;
+    --vermilion: #c94635;
+    --jade: #8cb29e;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Georgia", "Noto Serif JP", serif;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .app {
+    display: grid;
+    grid-template-rows: 54px 1fr;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    z-index: 5;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .hanko {
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--vermilion);
+    border-radius: 5px;
+    color: var(--vermilion);
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 1.05;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: rgba(201, 70, 53, 0.1);
+  }
+
+  .brand-title h1 {
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: 0.12em;
+    font-weight: 700;
+    color: var(--gold-bright);
+  }
+  .brand-title span {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10.5px;
+    color: var(--ink-soft);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .stage-steps {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .step-pill {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    color: var(--ink-soft);
+    background: var(--bg);
+  }
+  .step-pill.active {
+    border-color: var(--gold);
+    color: var(--gold-bright);
+    background: rgba(228, 185, 79, 0.14);
+  }
+  .step-pill.done {
+    border-color: var(--jade);
+    color: var(--jade);
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ledger-pill {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--gold-bright);
+    background: var(--card);
+    padding: 5px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+  }
+
+  .tool-btn {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .tool-btn:hover { border-color: var(--gold); }
+  .tool-btn.active {
+    background: rgba(228, 185, 79, 0.2);
+    border-color: var(--gold);
+    color: var(--gold-bright);
+  }
+
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 316px;
+    height: calc(100vh - 54px);
+    overflow: hidden;
+  }
+
+  .stage-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 14px;
+    background: radial-gradient(circle at 50% 42%, #262930 0%, #141518 100%);
+    overflow: hidden;
+  }
+
+  .canvas-frame {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 980px;
+    max-height: 633px;
+    aspect-ratio: 960 / 620;
+    border: 1px solid #3c4048;
+    border-radius: 8px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+    background: #1d1f24;
+    overflow: hidden;
+  }
+
+  canvas#stage {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: pointer;
+  }
+
+  .vessel-banner {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    background: rgba(23, 24, 27, 0.84);
+    backdrop-filter: blur(5px);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    pointer-events: none;
+  }
+  .vessel-banner .kicker {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 700;
+  }
+  .vessel-banner .title {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .vessel-banner .sub {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+
+  .progress-chip {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    background: rgba(23, 24, 27, 0.84);
+    backdrop-filter: blur(5px);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    color: var(--ink);
+    pointer-events: none;
+  }
+  .progress-chip b { color: var(--gold-bright); }
+
+  .bottom-bar {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(23, 24, 27, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 5px 10px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+  .bottom-bar button {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .bottom-bar button:hover { border-color: var(--gold); }
+  .bottom-bar button.primary {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #1a1610;
+  }
+  .bottom-bar button.primary:hover { background: var(--gold-bright); }
+
+  .prompt-toast {
+    position: absolute;
+    bottom: 58px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(23, 24, 27, 0.92);
+    border: 1px solid rgba(228, 185, 79, 0.45);
+    color: var(--ink);
+    padding: 7px 16px;
+    border-radius: 8px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    pointer-events: none;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* Right Craft Panel */
+  aside.panel {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 12px 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 11px;
+  }
+
+  .section h2 {
+    margin: 0 0 8px 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .vessel-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .vessel-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--ink);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.12s ease;
+  }
+  .vessel-btn:hover { border-color: var(--gold); }
+  .vessel-btn.active {
+    border-color: var(--gold);
+    background: rgba(228, 185, 79, 0.14);
+  }
+  .vessel-btn .v-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .swatch {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+    flex-shrink: 0;
+  }
+  .vessel-btn .v-name {
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .vessel-btn .v-kanji {
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+  .vessel-btn .v-check {
+    font-size: 11px;
+    color: var(--gold);
+  }
+
+  .metal-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .metal-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 7px 4px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .metal-card.active {
+    border-color: var(--gold);
+    background: rgba(228, 185, 79, 0.16);
+  }
+  .metal-card .mk { font-size: 16px; font-weight: 700; }
+  .metal-card .mn {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10.5px;
+    color: var(--ink-soft);
+    margin-top: 2px;
+  }
+
+  .brush-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .brush-btn {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 7px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .brush-btn.active {
+    border-color: var(--gold);
+    background: rgba(228, 185, 79, 0.18);
+    color: var(--gold-bright);
+  }
+
+  .meter-wrap {
+    margin-top: 6px;
+  }
+  .meter-label {
+    display: flex;
+    justify-content: space-between;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-bottom: 3px;
+  }
+  .meter-bar {
+    height: 6px;
+    border-radius: 99px;
+    background: var(--bg);
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .meter-fill {
+    height: 100%;
+    width: 0%;
+    transition: width 0.12s ease;
+  }
+
+  .row-inline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    margin-top: 6px;
+  }
+
+  .keys-hint {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10.5px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+  .keys-hint kbd {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 4px;
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    color: var(--ink);
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="hanko">金<br/>継</div>
+      <div class="brand-title">
+        <h1>KINTSUGI</h1>
+        <span>Gold-Joined Ceramic Repair Studio</span>
+      </div>
+    </div>
+
+    <div class="stage-steps">
+      <span id="pillFracture" class="step-pill active">I · Fracture</span>
+      <span id="pillAssemble" class="step-pill">II · Reassemble</span>
+      <span id="pillLacquer" class="step-pill">III · Urushi &amp; Gold</span>
+      <span id="pillInspect" class="step-pill">IV · Museum Lamp</span>
+    </div>
+
+    <div class="header-right">
+      <span id="ledgerPill" class="ledger-pill">0 / 5 Repaired</span>
+      <button id="btnAudio" class="tool-btn active" title="Toggle ceramic & koto audio (M)">Sound: On</button>
+      <button id="btnExport" class="tool-btn" title="Export 1600x1000 Museum Kintsugi Record PNG (P)">Record PNG</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="stage-wrap">
+      <div class="canvas-frame">
+        <canvas id="stage" width="960" height="620"></canvas>
+
+        <div class="vessel-banner">
+          <div id="bannerKicker" class="kicker">KILN STUDY I · 青磁茶碗</div>
+          <div id="bannerTitle" class="title">Celadon Chawan</div>
+          <div id="bannerSub" class="sub">A wide-rimmed winter tea bowl with pale jade glaze</div>
+        </div>
+
+        <div class="progress-chip">
+          <span id="progressLabel">INTACT · 6 SHARDS</span>
+        </div>
+
+        <div id="promptToast" class="prompt-toast">Tap the vessel with the cedar mallet to fracture it</div>
+
+        <div class="bottom-bar">
+          <button id="btnAction" class="primary">Strike Vessel (Space)</button>
+          <button id="btnRotateL" class="hidden" title="Rotate selected shard left (Q)">↺ Rotate L (Q)</button>
+          <button id="btnRotateR" class="hidden" title="Rotate selected shard right (E)">↻ Rotate R (E)</button>
+          <button id="btnPolish" class="hidden">Finish Polish</button>
+          <button id="btnReset">New Fracture (R)</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <div class="section">
+        <h2><span>Ceramic Vessels</span><span>5 Kiln Studies</span></h2>
+        <div id="vesselList" class="vessel-list"></div>
+      </div>
+
+      <div class="section">
+        <h2><span>Fracture &amp; Bench</span><span>Craft Options</span></h2>
+        <div class="row-inline">
+          <span>Shard Count</span>
+          <span id="valShards" style="color:var(--gold-bright);font-weight:700;">6 Shards</span>
+        </div>
+        <input id="slShards" type="range" min="5" max="7" step="1" value="6" style="width:100%;accent-color:var(--gold);" />
+        <label class="row-inline" style="cursor:pointer;">
+          <span>Gentle Alignment (No Rotation)</span>
+          <input id="chkNoRot" type="checkbox" style="accent-color:var(--gold);" />
+        </label>
+      </div>
+
+      <div class="section">
+        <h2><span>Maki-e Joinery</span><span>Seam Brush</span></h2>
+        <div class="brush-row">
+          <button id="btnUrushi" class="brush-btn active">1. Urushi Lacquer</button>
+          <button id="btnMetal" class="brush-btn">2. Dust Metal</button>
+        </div>
+        <div id="metalGrid" class="metal-grid"></div>
+
+        <div class="meter-wrap">
+          <div class="meter-label"><span>Urushi Seal</span><span id="pctUrushi">0%</span></div>
+          <div class="meter-bar"><div id="barUrushi" class="meter-fill" style="background:var(--vermilion);"></div></div>
+        </div>
+        <div class="meter-wrap">
+          <div class="meter-label"><span>Metallic Finish</span><span id="pctMetal">0%</span></div>
+          <div class="meter-bar"><div id="barMetal" class="meter-fill" style="background:var(--gold);"></div></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2><span>Workbench Notes</span><span>Controls</span></h2>
+        <div class="keys-hint">
+          • <b>Stage I:</b> Click the vessel (or <kbd>Space</kbd>) to fracture.<br/>
+          • <b>Stage II:</b> Drag shards onto the silhouette. Rotate with <kbd>Q</kbd>/<kbd>E</kbd>, right-click, or scroll wheel.<br/>
+          • <b>Stage III:</b> Brush Urushi lacquer along cracks, then dust 24k Gold, Silver, or Vermilion.<br/>
+          • <b>Stage IV:</b> Move mouse across vessel to tilt the museum lamp. <kbd>P</kbd> Export Record PNG.
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script type="module">
+import { STAGE_W, STAGE_H, CENTER_X, CENTER_Y, VESSELS, METALS, mulberry32, fractureVessel } from './geom.js';
+
+// ---------- Procedural Ceramic & Koto WebAudio ----------
+class StudioAudio {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+    this.lastBrush = 0;
+  }
+  ensure() {
+    if (!this.enabled) return null;
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    return this.ctx;
+  }
+  playCrack() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Crisp porcelain clink partials
+    [1180, 1740, 2610, 3420].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.014);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.94, now + 0.16);
+      g.gain.setValueAtTime(0.08 / (i + 1), now + i * 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now + i * 0.014);
+      osc.stop(now + 0.2);
+    });
+  }
+  playSnap() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(840, now + 0.06);
+    g.gain.setValueAtTime(0.11, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.19);
+  }
+  playBrush(isMetal) {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (now - this.lastBrush < 0.09) return;
+    this.lastBrush = now;
+    if (isMetal) {
+      const notes = [1046.5, 1174.66, 1318.5, 1567.98, 1760];
+      const f = notes[Math.floor(Math.random() * notes.length)];
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, now);
+      g.gain.setValueAtTime(0.032, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.28);
+    } else {
+      // Soft lacquer brush whisper
+      const len = Math.floor(ctx.sampleRate * 0.08);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / len);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1400, now);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.035, now);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(ctx.destination);
+      src.start(now);
+    }
+  }
+  playComplete() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [293.66, 440.0, 587.33, 739.99, 880.0].forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, now + idx * 0.09);
+      g.gain.setValueAtTime(0.0001, now + idx * 0.09);
+      g.gain.linearRampToValueAtTime(0.08, now + idx * 0.09 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 1.15);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now + idx * 0.09);
+      osc.stop(now + idx * 0.09 + 1.2);
+    });
+  }
+}
+
+const audio = new StudioAudio();
+
+// ---------- State ----------
+const STORAGE_KEY = 'kintsugi_repaired_v1';
+let repairedMap = {};
+try { repairedMap = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch { repairedMap = {}; }
+function saveRepaired() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(repairedMap)); } catch {}
+}
+
+let vesselIdx = 0;
+let shardCount = 6;
+let fractureSeed = 2027;
+let noRotation = false;
+let metalId = 'gold';
+let brushMode = 'urushi'; // 'urushi' | 'metal'
+let stage = 'intact'; // 'intact' | 'assemble' | 'lacquer' | 'inspect'
+
+let fractureData = null;
+let vesselTexCanvas = null;
+let selectedShard = null;
+let draggingShard = null;
+let dragOffset = { x: 0, y: 0 };
+let painting = false;
+let sparkles = [];
+let lampPos = { x: CENTER_X - 90, y: CENTER_Y - 110 };
+let animTime = 0;
+
+// ---------- DOM ----------
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+const elVesselList = document.getElementById('vesselList');
+const elMetalGrid = document.getElementById('metalGrid');
+const slShards = document.getElementById('slShards');
+const valShards = document.getElementById('valShards');
+const chkNoRot = document.getElementById('chkNoRot');
+const btnUrushi = document.getElementById('btnUrushi');
+const btnMetal = document.getElementById('btnMetal');
+const pctUrushi = document.getElementById('pctUrushi');
+const pctMetal = document.getElementById('pctMetal');
+const barUrushi = document.getElementById('barUrushi');
+const barMetal = document.getElementById('barMetal');
+const bannerKicker = document.getElementById('bannerKicker');
+const bannerTitle = document.getElementById('bannerTitle');
+const bannerSub = document.getElementById('bannerSub');
+const progressLabel = document.getElementById('progressLabel');
+const promptToast = document.getElementById('promptToast');
+const ledgerPill = document.getElementById('ledgerPill');
+const btnAction = document.getElementById('btnAction');
+const btnRotateL = document.getElementById('btnRotateL');
+const btnRotateR = document.getElementById('btnRotateR');
+const btnPolish = document.getElementById('btnPolish');
+const btnReset = document.getElementById('btnReset');
+const btnAudio = document.getElementById('btnAudio');
+const btnExport = document.getElementById('btnExport');
+
+const pillFracture = document.getElementById('pillFracture');
+const pillAssemble = document.getElementById('pillAssemble');
+const pillLacquer = document.getElementById('pillLacquer');
+const pillInspect = document.getElementById('pillInspect');
+
+// ---------- Procedural Ceramic Glaze Offscreen Texture ----------
+function buildVesselTexture(vessel) {
+  const size = 520;
+  const half = size / 2;
+  const off = document.createElement('canvas');
+  off.width = size;
+  off.height = size;
+  const c = off.getContext('2d');
+  const rng = mulberry32(vessel.id.charCodeAt(0) * 997 + vessel.rx);
+
+  // Spherical / bowl glaze shading gradient
+  const grad = c.createRadialGradient(half - 65, half - 75, 22, half, half, Math.max(vessel.rx, vessel.ry) * 1.15);
+  grad.addColorStop(0, vessel.glazeLight);
+  grad.addColorStop(0.55, vessel.glazeBase);
+  grad.addColorStop(1, vessel.glazeDark);
+  c.fillStyle = grad;
+  c.fillRect(0, 0, size, size);
+
+  // Potter's wheel subtle concentric throwing rings
+  c.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+  c.lineWidth = 1.2;
+  for (let r = 24; r < 240; r += 9) {
+    c.beginPath();
+    c.ellipse(half, half, r, r * (vessel.ry / vessel.rx), 0, 0, Math.PI * 2);
+    c.stroke();
+  }
+
+  // Sometsuke cobalt wave motifs for the porcelain plate
+  if (vessel.id === 'sometsuke') {
+    c.strokeStyle = 'rgba(42, 78, 128, 0.36)';
+    c.lineWidth = 2.2;
+    for (let r = 64; r <= 176; r += 36) {
+      c.beginPath();
+      c.arc(half, half, r, 0, Math.PI * 2);
+      c.stroke();
+    }
+    for (let i = 0; i < 16; i++) {
+      const a = (Math.PI * 2 * i) / 16;
+      const wx = half + Math.cos(a) * 130;
+      const wy = half + Math.sin(a) * 130;
+      c.beginPath();
+      c.arc(wx, wy, 22, a - 1.1, a + 1.1);
+      c.stroke();
+    }
+  }
+
+  // Kiln speckles / iron spots / oil-spots
+  const spotCount = vessel.id === 'tenmoku' ? 260 : 140;
+  for (let i = 0; i < spotCount; i++) {
+    const sx = rng() * size;
+    const sy = rng() * size;
+    const sr = vessel.id === 'tenmoku' ? 1.2 + rng() * 3.2 : 0.8 + rng() * 2.1;
+    c.fillStyle = vessel.speckleColor;
+    c.beginPath();
+    c.arc(sx, sy, sr, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  // Subtle kiln crackle (kannyu) lines
+  c.strokeStyle = vessel.crackleColor;
+  c.lineWidth = 0.8;
+  for (let i = 0; i < 24; i++) {
+    let x = 60 + rng() * (size - 120);
+    let y = 60 + rng() * (size - 120);
+    c.beginPath();
+    c.moveTo(x, y);
+    for (let s = 0; s < 4; s++) {
+      x += (rng() - 0.5) * 44;
+      y += (rng() - 0.5) * 44;
+      c.lineTo(x, y);
+    }
+    c.stroke();
+  }
+
+  // Inner well shadow for bowls & plates
+  if (vessel.shape === 'bowl' || vessel.shape === 'round' || vessel.shape === 'plate') {
+    const well = c.createRadialGradient(half + 12, half + 16, 18, half, half, vessel.rx * 0.65);
+    well.addColorStop(0, 'rgba(0,0,0,0.18)');
+    well.addColorStop(0.65, 'rgba(0,0,0,0.06)');
+    well.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = well;
+    c.fillRect(0, 0, size, size);
+  }
+
+  return off;
+}
+
+// ---------- Craft Flow ----------
+function loadVessel(idx) {
+  vesselIdx = idx;
+  const v = VESSELS[vesselIdx];
+  vesselTexCanvas = buildVesselTexture(v);
+  fractureSeed = 2027 + idx * 31 + shardCount * 13;
+  fractureData = fractureVessel(v, shardCount, fractureSeed, { x: 0, y: 0 });
+  stage = 'intact';
+  selectedShard = null;
+  draggingShard = null;
+  sparkles = [];
+  brushMode = 'urushi';
+  syncUI();
+}
+
+function triggerFracture(impactLocal = { x: 0, y: 0 }) {
+  const v = VESSELS[vesselIdx];
+  fractureSeed += 7;
+  fractureData = fractureVessel(v, shardCount, fractureSeed, impactLocal);
+  fractureData.shards.forEach((sh) => {
+    sh.dx = sh.scatterDx;
+    sh.dy = sh.scatterDy;
+    sh.angle = noRotation ? 0 : sh.scatterAngle;
+    sh.snapped = false;
+  });
+  stage = 'assemble';
+  selectedShard = fractureData.shards[0] || null;
+  audio.playCrack();
+  syncUI();
+}
+
+function seamStats() {
+  if (!fractureData) return { urushiPct: 0, metalPct: 0 };
+  let total = 0;
+  let uSum = 0;
+  let mSum = 0;
+  for (const s of fractureData.seams) {
+    for (const n of s.nodes) {
+      total++;
+      uSum += n.urushi;
+      mSum += n.metal;
+    }
+  }
+  if (!total) return { urushiPct: 100, metalPct: 100 };
+  return {
+    urushiPct: Math.round((uSum / total) * 100),
+    metalPct: Math.round((mSum / total) * 100),
+  };
+}
+
+function checkAssembleComplete() {
+  if (!fractureData) return;
+  if (fractureData.shards.every((sh) => sh.snapped)) {
+    stage = 'lacquer';
+    brushMode = 'urushi';
+    selectedShard = null;
+    audio.playSnap();
+    syncUI();
+  }
+}
+
+function finishPolish() {
+  if (!fractureData) return;
+  for (const s of fractureData.seams) {
+    for (const n of s.nodes) {
+      n.urushi = 1;
+      n.metal = 1;
+    }
+  }
+  enterInspect();
+}
+
+function enterInspect() {
+  if (stage === 'inspect') return;
+  stage = 'inspect';
+  const v = VESSELS[vesselIdx];
+  repairedMap[v.id] = { metal: metalId, shards: shardCount };
+  saveRepaired();
+  audio.playComplete();
+  // Celebratory gold shimmer burst
+  for (const s of fractureData.seams) {
+    const mid = s.nodes[Math.floor(s.nodes.length / 2)];
+    if (mid) spawnSparkle(CENTER_X + mid.x, CENTER_Y + mid.y, METALS[metalId].sparkle, 3);
+  }
+  syncUI();
+}
+
+function spawnSparkle(x, y, color, count = 2) {
+  for (let i = 0; i < count; i++) {
+    sparkles.push({
+      x: x + (Math.random() - 0.5) * 10,
+      y: y + (Math.random() - 0.5) * 10,
+      vx: (Math.random() - 0.5) * 28,
+      vy: -12 - Math.random() * 24,
+      r: 1.5 + Math.random() * 2.2,
+      life: 1,
+      color,
+    });
+  }
+}
+
+function syncUI() {
+  const v = VESSELS[vesselIdx];
+  const stats = seamStats();
+
+  bannerKicker.textContent = `${v.era} · ${v.kanji}`;
+  bannerTitle.textContent = v.name;
+  bannerSub.textContent = v.note;
+
+  // Step pills
+  const order = ['intact', 'assemble', 'lacquer', 'inspect'];
+  const curIdx = order.indexOf(stage);
+  [pillFracture, pillAssemble, pillLacquer, pillInspect].forEach((el, idx) => {
+    el.classList.toggle('active', idx === curIdx);
+    el.classList.toggle('done', idx < curIdx);
+  });
+
+  // Ledger
+  const doneCount = VESSELS.filter((x) => repairedMap[x.id]).length;
+  ledgerPill.textContent = `${doneCount} / ${VESSELS.length} Repaired`;
+
+  // Vessel list
+  document.querySelectorAll('.vessel-btn').forEach((b, idx) => {
+    b.classList.toggle('active', idx === vesselIdx);
+    const chk = b.querySelector('.v-check');
+    if (chk) chk.textContent = repairedMap[VESSELS[idx].id] ? '✦' : '';
+  });
+
+  // Metals
+  document.querySelectorAll('.metal-card').forEach((c) => {
+    c.classList.toggle('active', c.dataset.metal === metalId);
+  });
+
+  // Brushes & meters
+  btnUrushi.classList.toggle('active', brushMode === 'urushi');
+  btnMetal.classList.toggle('active', brushMode === 'metal');
+  pctUrushi.textContent = `${stats.urushiPct}%`;
+  pctMetal.textContent = `${stats.metalPct}%`;
+  barUrushi.style.width = `${stats.urushiPct}%`;
+  barMetal.style.width = `${stats.metalPct}%`;
+  barMetal.style.background = METALS[metalId].base;
+
+  // Stage-specific bottom controls & toast
+  btnRotateL.classList.toggle('hidden', stage !== 'assemble' || noRotation);
+  btnRotateR.classList.toggle('hidden', stage !== 'assemble' || noRotation);
+  btnPolish.classList.toggle('hidden', stage !== 'lacquer');
+
+  if (stage === 'intact') {
+    progressLabel.textContent = `INTACT · ${shardCount} SHARDS`;
+    promptToast.textContent = 'Tap the vessel with the cedar mallet (or press Space) to fracture it';
+    btnAction.textContent = 'Strike Vessel (Space)';
+    btnAction.classList.remove('hidden');
+  } else if (stage === 'assemble') {
+    const placed = fractureData.shards.filter((s) => s.snapped).length;
+    progressLabel.textContent = `REASSEMBLE · ${placed}/${fractureData.shards.length} JOINED`;
+    promptToast.textContent = noRotation
+      ? 'Drag each ceramic shard back into the silhouette'
+      : 'Drag shards home · Rotate with Q/E, scroll wheel, or right-click';
+    btnAction.classList.add('hidden');
+  } else if (stage === 'lacquer') {
+    progressLabel.textContent = `URUSHI ${stats.urushiPct}% · ${METALS[metalId].kanji} ${stats.metalPct}%`;
+    promptToast.textContent =
+      brushMode === 'urushi'
+        ? 'Brush vermilion Urushi lacquer along every fracture seam'
+        : `Dust ${METALS[metalId].name} along the lacquered seams`;
+    btnAction.classList.add('hidden');
+  } else {
+    progressLabel.textContent = `MUSEUM LAMP · ${METALS[metalId].name.toUpperCase()}`;
+    promptToast.textContent = 'Repair complete — glide your cursor across the vessel to tilt the studio lamp';
+    btnAction.textContent = 'Next Vessel →';
+    btnAction.classList.remove('hidden');
+  }
+}
+
+// Build Vessel List & Metal Cards
+VESSELS.forEach((v, idx) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'vessel-btn';
+  b.innerHTML = `<div class="v-left"><span class="swatch" style="background:${v.glazeBase}"></span><div><div class="v-name">${v.name}</div><div class="v-kanji">${v.kanji}</div></div></div><span class="v-check"></span>`;
+  b.addEventListener('click', () => loadVessel(idx));
+  elVesselList.appendChild(b);
+});
+
+Object.values(METALS).forEach((m) => {
+  const c = document.createElement('button');
+  c.type = 'button';
+  c.className = 'metal-card';
+  c.dataset.metal = m.id;
+  c.innerHTML = `<span class="mk" style="color:${m.bright}">${m.kanji}</span><span class="mn">${m.id === 'gold' ? '24k Gold' : m.id === 'silver' ? 'Silver' : 'Urushi'}</span>`;
+  c.addEventListener('click', () => {
+    metalId = m.id;
+    if (stage === 'lacquer') brushMode = 'metal';
+    syncUI();
+  });
+  elMetalGrid.appendChild(c);
+});
+
+// Event Listeners
+slShards.addEventListener('input', () => {
+  shardCount = Number(slShards.value);
+  valShards.textContent = `${shardCount} Shards`;
+  loadVessel(vesselIdx);
+});
+chkNoRot.addEventListener('change', () => {
+  noRotation = chkNoRot.checked;
+  if (stage === 'assemble' && noRotation && fractureData) {
+    fractureData.shards.forEach((sh) => { sh.angle = 0; });
+  }
+  syncUI();
+});
+btnUrushi.addEventListener('click', () => { brushMode = 'urushi'; syncUI(); });
+btnMetal.addEventListener('click', () => { brushMode = 'metal'; syncUI(); });
+btnPolish.addEventListener('click', () => finishPolish());
+btnReset.addEventListener('click', () => loadVessel(vesselIdx));
+btnAction.addEventListener('click', () => {
+  if (stage === 'intact') triggerFracture({ x: 0, y: 0 });
+  else if (stage === 'inspect') loadVessel((vesselIdx + 1) % VESSELS.length);
+});
+btnRotateL.addEventListener('click', () => rotateSelected(-0.24));
+btnRotateR.addEventListener('click', () => rotateSelected(0.24));
+btnAudio.addEventListener('click', () => {
+  audio.enabled = !audio.enabled;
+  btnAudio.classList.toggle('active', audio.enabled);
+  btnAudio.textContent = audio.enabled ? 'Sound: On' : 'Sound: Off';
+});
+btnExport.addEventListener('click', () => exportRecordPNG());
+
+function rotateSelected(delta) {
+  if (stage !== 'assemble' || !selectedShard || selectedShard.snapped || noRotation) return;
+  selectedShard.angle += delta;
+  trySnapShard(selectedShard);
+}
+
+window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (stage === 'intact') triggerFracture({ x: 0, y: 0 });
+  } else if (k === 'q') rotateSelected(-0.22);
+  else if (k === 'e') rotateSelected(0.22);
+  else if (k === 'r') loadVessel(vesselIdx);
+  else if (k === 'm') btnAudio.click();
+  else if (k === 'p') exportRecordPNG();
+});
+
+// ---------- Pointer Geometry ----------
+function canvasPoint(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((e.clientX - rect.left) / rect.width) * STAGE_W,
+    y: ((e.clientY - rect.top) / rect.height) * STAGE_H,
+  };
+}
+
+function pointInPoly(px, py, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].x, yi = poly[i].y;
+    const xj = poly[j].x, yj = poly[j].y;
+    const intersect = (yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function shardLocalPoint(wx, wy, sh) {
+  const cx = CENTER_X + sh.centroid.x + sh.dx;
+  const cy = CENTER_Y + sh.centroid.y + sh.dy;
+  const dx = wx - cx;
+  const dy = wy - cy;
+  const ca = Math.cos(-sh.angle);
+  const sa = Math.sin(-sh.angle);
+  return {
+    x: dx * ca - dy * sa + sh.centroid.x,
+    y: dx * sa + dy * ca + sh.centroid.y,
+  };
+}
+
+function trySnapShard(sh) {
+  if (sh.snapped) return false;
+  const dist = Math.hypot(sh.dx, sh.dy);
+  let ang = sh.angle % (Math.PI * 2);
+  if (ang > Math.PI) ang -= Math.PI * 2;
+  if (ang < -Math.PI) ang += Math.PI * 2;
+  if (dist < 34 && Math.abs(ang) < 0.34) {
+    sh.dx = 0;
+    sh.dy = 0;
+    sh.angle = 0;
+    sh.snapped = true;
+    audio.playSnap();
+    spawnSparkle(CENTER_X + sh.centroid.x, CENTER_Y + sh.centroid.y, '#fae39c', 6);
+    checkAssembleComplete();
+    syncUI();
+    return true;
+  }
+  return false;
+}
+
+function paintAt(wx, wy) {
+  if (stage !== 'lacquer' || !fractureData) return;
+  const lx = wx - CENTER_X;
+  const ly = wy - CENTER_Y;
+  let touched = false;
+
+  for (const s of fractureData.seams) {
+    for (const n of s.nodes) {
+      const d = Math.hypot(n.x - lx, n.y - ly);
+      if (d < 26) {
+        if (brushMode === 'urushi') {
+          if (n.urushi < 1) {
+            n.urushi = Math.min(1, n.urushi + 0.55);
+            touched = true;
+          }
+        } else {
+          // Gold/Silver dust adheres over Urushi (and gently primes any missed spot)
+          if (n.urushi < 0.4) n.urushi = 0.6;
+          if (n.metal < 1) {
+            n.metal = Math.min(1, n.metal + 0.55);
+            touched = true;
+            if (Math.random() < 0.35) spawnSparkle(wx, wy, METALS[metalId].sparkle, 1);
+          }
+        }
+      }
+    }
+  }
+
+  if (touched) {
+    audio.playBrush(brushMode === 'metal');
+    const st = seamStats();
+    if (brushMode === 'urushi' && st.urushiPct >= 96) {
+      // Auto-advance brush to Metal Dust when lacquer is virtually complete
+      for (const s of fractureData.seams) for (const n of s.nodes) n.urushi = 1;
+      brushMode = 'metal';
+    }
+    if (st.metalPct >= 96) {
+      finishPolish();
+      return;
+    }
+    syncUI();
+  }
+}
+
+canvas.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  if (stage === 'assemble') rotateSelected(0.28);
+});
+
+canvas.addEventListener('wheel', (e) => {
+  if (stage === 'assemble' && !noRotation) {
+    e.preventDefault();
+    rotateSelected(e.deltaY > 0 ? 0.16 : -0.16);
+  }
+}, { passive: false });
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.button === 2) return;
+  const pt = canvasPoint(e);
+  lampPos = pt;
+
+  if (stage === 'intact') {
+    const lx = pt.x - CENTER_X;
+    const ly = pt.y - CENTER_Y;
+    triggerFracture({ x: lx, y: ly });
+    return;
+  }
+
+  if (stage === 'assemble') {
+    // Pick topmost unsnapped shard under pointer
+    for (let i = fractureData.shards.length - 1; i >= 0; i--) {
+      const sh = fractureData.shards[i];
+      if (sh.snapped) continue;
+      const lp = shardLocalPoint(pt.x, pt.y, sh);
+      if (pointInPoly(lp.x, lp.y, sh.poly)) {
+        draggingShard = sh;
+        selectedShard = sh;
+        // Move to end for top z-order
+        fractureData.shards.splice(i, 1);
+        fractureData.shards.push(sh);
+        dragOffset = {
+          x: pt.x - (CENTER_X + sh.centroid.x + sh.dx),
+          y: pt.y - (CENTER_Y + sh.centroid.y + sh.dy),
+        };
+        return;
+      }
+    }
+    return;
+  }
+
+  if (stage === 'lacquer') {
+    painting = true;
+    paintAt(pt.x, pt.y);
+  }
+});
+
+window.addEventListener('pointermove', (e) => {
+  const pt = canvasPoint(e);
+  if (pt.x >= 0 && pt.x <= STAGE_W && pt.y >= 0 && pt.y <= STAGE_H) {
+    lampPos = pt;
+  }
+  if (draggingShard && stage === 'assemble') {
+    draggingShard.dx = pt.x - dragOffset.x - (CENTER_X + draggingShard.centroid.x);
+    draggingShard.dy = pt.y - dragOffset.y - (CENTER_Y + draggingShard.centroid.y);
+    if (trySnapShard(draggingShard)) {
+      draggingShard = null;
+    }
+  } else if (painting && stage === 'lacquer') {
+    paintAt(pt.x, pt.y);
+  }
+});
+
+window.addEventListener('pointerup', () => {
+  if (draggingShard) {
+    trySnapShard(draggingShard);
+    draggingShard = null;
+  }
+  painting = false;
+});
+
+// ---------- Rendering ----------
+function drawWorkbench(c, W, H, forPrint = false) {
+  const v = VESSELS[vesselIdx];
+  const m = METALS[metalId];
+  c.save();
+  c.scale(W / STAGE_W, H / STAGE_H);
+
+  // 1. Dark Slate-Linen Craftsman's Mat
+  const bgGrad = c.createRadialGradient(CENTER_X, CENTER_Y, 40, CENTER_X, CENTER_Y, 540);
+  bgGrad.addColorStop(0, '#292c33');
+  bgGrad.addColorStop(1, '#15171b');
+  c.fillStyle = bgGrad;
+  c.fillRect(0, 0, STAGE_W, STAGE_H);
+
+  // Subtle woven linen grid
+  c.strokeStyle = 'rgba(255, 250, 240, 0.025)';
+  c.lineWidth = 1;
+  for (let x = 0; x < STAGE_W; x += 16) {
+    c.beginPath(); c.moveTo(x, 0); c.lineTo(x, STAGE_H); c.stroke();
+  }
+  for (let y = 0; y < STAGE_H; y += 16) {
+    c.beginPath(); c.moveTo(0, y); c.lineTo(STAGE_W, y); c.stroke();
+  }
+
+  // Round woven dark-walnut potter's mat under center
+  c.fillStyle = 'rgba(15, 16, 19, 0.45)';
+  c.beginPath();
+  c.arc(CENTER_X, CENTER_Y, 246, 0, Math.PI * 2);
+  c.fill();
+  c.strokeStyle = 'rgba(228, 185, 79, 0.16)';
+  c.lineWidth = 1.5;
+  c.beginPath();
+  c.arc(CENTER_X, CENTER_Y, 242, 0, Math.PI * 2);
+  c.stroke();
+
+  if (!fractureData) { c.restore(); return; }
+
+  // 2. Dotted Vessel Silhouette Guide during Assembly
+  if (stage === 'assemble') {
+    c.save();
+    c.translate(CENTER_X, CENTER_Y);
+    c.strokeStyle = 'rgba(228, 185, 79, 0.36)';
+    c.lineWidth = 1.8;
+    c.setLineDash([6, 6]);
+    c.beginPath();
+    fractureData.hull.forEach((p, i) => (i === 0 ? c.moveTo(p.x, p.y) : c.lineTo(p.x, p.y)));
+    c.closePath();
+    c.stroke();
+    c.restore();
+  }
+
+  // 3. Draw Vessel or Shards
+  const drawPoly = (poly) => {
+    c.beginPath();
+    poly.forEach((p, i) => (i === 0 ? c.moveTo(p.x, p.y) : c.lineTo(p.x, p.y)));
+    c.closePath();
+  };
+
+  if (stage === 'intact') {
+    c.save();
+    c.translate(CENTER_X, CENTER_Y);
+    // Soft drop shadow
+    c.shadowColor = 'rgba(0, 0, 0, 0.52)';
+    c.shadowBlur = 24;
+    c.shadowOffsetY = 12;
+    drawPoly(fractureData.hull);
+    c.fillStyle = v.glazeBase;
+    c.fill();
+    c.shadowColor = 'transparent';
+
+    c.save();
+    drawPoly(fractureData.hull);
+    c.clip();
+    c.drawImage(vesselTexCanvas, -260, -260);
+    c.restore();
+
+    drawPoly(fractureData.hull);
+    c.strokeStyle = v.rimColor;
+    c.lineWidth = 3.2;
+    c.stroke();
+    c.restore();
+  } else {
+    // Draw snapped shards first, then unsnapped shards on top
+    const ordered = [
+      ...fractureData.shards.filter((s) => s.snapped),
+      ...fractureData.shards.filter((s) => !s.snapped),
+    ];
+
+    for (const sh of ordered) {
+      c.save();
+      c.translate(CENTER_X + sh.centroid.x + sh.dx, CENTER_Y + sh.centroid.y + sh.dy);
+      c.rotate(sh.angle);
+      c.translate(-sh.centroid.x, -sh.centroid.y);
+
+      // Shadow (stronger when lifted/unsnapped)
+      c.shadowColor = 'rgba(0, 0, 0, 0.55)';
+      c.shadowBlur = sh.snapped ? 14 : 22;
+      c.shadowOffsetY = sh.snapped ? 6 : 12;
+      drawPoly(sh.poly);
+      c.fillStyle = v.clayColor;
+      c.fill();
+      c.shadowColor = 'transparent';
+
+      // Ceramic glaze clipped to exact Voronoi shard polygon
+      c.save();
+      drawPoly(sh.poly);
+      c.clip();
+      c.drawImage(vesselTexCanvas, -260, -260);
+      c.restore();
+
+      // Exposed stoneware clay cross-section edge
+      drawPoly(sh.poly);
+      c.strokeStyle = sh === selectedShard && !sh.snapped ? '#fae39c' : v.clayColor;
+      c.lineWidth = sh === selectedShard && !sh.snapped ? 2.8 : 2.1;
+      c.stroke();
+
+      c.restore();
+    }
+
+    // Outer ceramic rim stroke once assembled
+    if (stage === 'lacquer' || stage === 'inspect') {
+      c.save();
+      c.translate(CENTER_X, CENTER_Y);
+      drawPoly(fractureData.hull);
+      c.strokeStyle = v.rimColor;
+      c.lineWidth = 3;
+      c.stroke();
+      c.restore();
+    }
+  }
+
+  // 4. Interactive Specular Museum Lamp Glint on Vessel Glaze
+  if (stage === 'inspect' || stage === 'lacquer') {
+    c.save();
+    c.translate(CENTER_X, CENTER_Y);
+    drawPoly(fractureData.hull);
+    c.clip();
+    const lx = clampNum(lampPos.x - CENTER_X, -220, 220);
+    const ly = clampNum(lampPos.y - CENTER_Y, -220, 220);
+    const spec = c.createRadialGradient(lx, ly, 8, lx, ly, 210);
+    spec.addColorStop(0, 'rgba(255, 250, 232, 0.22)');
+    spec.addColorStop(0.5, 'rgba(255, 245, 215, 0.06)');
+    spec.addColorStop(1, 'rgba(255, 245, 215, 0)');
+    c.fillStyle = spec;
+    c.fillRect(-260, -260, 520, 520);
+    c.restore();
+  }
+
+  // 5. Fracture Seams -> Urushi Lacquer -> Shimmering Kintsugi Gold/Silver/Vermilion
+  if (stage === 'lacquer' || stage === 'inspect') {
+    c.save();
+    c.translate(CENTER_X, CENTER_Y);
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+
+    const lampLocalX = lampPos.x - CENTER_X;
+    const lampLocalY = lampPos.y - CENTER_Y;
+
+    for (const s of fractureData.seams) {
+      // Base hairline dark crack
+      c.strokeStyle = 'rgba(18, 15, 12, 0.78)';
+      c.lineWidth = 3.2;
+      c.beginPath();
+      s.nodes.forEach((n, i) => (i === 0 ? c.moveTo(n.x, n.y) : c.lineTo(n.x, n.y)));
+      c.stroke();
+
+      // Per-segment Urushi & Metallic Kintsugi paint
+      for (let i = 0; i < s.nodes.length - 1; i++) {
+        const a = s.nodes[i];
+        const b = s.nodes[i + 1];
+        const u = Math.min(a.urushi, b.urushi);
+        const mt = Math.min(a.metal, b.metal);
+
+        if (u > 0.05) {
+          c.strokeStyle = `rgba(175, 42, 30, ${0.4 + u * 0.6})`;
+          c.lineWidth = 4.6;
+          c.beginPath();
+          c.moveTo(a.x, a.y);
+          c.lineTo(b.x, b.y);
+          c.stroke();
+        }
+
+        if (mt > 0.05) {
+          // Metallic seam with directional lamp specular glint!
+          const mx = (a.x + b.x) * 0.5;
+          const my = (a.y + b.y) * 0.5;
+          const distLamp = Math.hypot(mx - lampLocalX, my - lampLocalY);
+          const glint = Math.max(0, 1 - distLamp / 185);
+          const shimmer = 0.5 + 0.5 * Math.sin(animTime * 2.4 + mx * 0.04 + my * 0.04);
+
+          // Deep gold shadow under-bead
+          c.strokeStyle = m.deep;
+          c.lineWidth = 5.4;
+          c.beginPath();
+          c.moveTo(a.x, a.y + 1);
+          c.lineTo(b.x, b.y + 1);
+          c.stroke();
+
+          // Main metallic bead
+          c.strokeStyle = m.base;
+          c.lineWidth = 4.4;
+          c.beginPath();
+          c.moveTo(a.x, a.y);
+          c.lineTo(b.x, b.y);
+          c.stroke();
+
+          // Highlight specular core reacting to studio lamp position
+          c.strokeStyle = glint > 0.35 ? m.sparkle : m.bright;
+          c.globalAlpha = Math.min(1, 0.35 + glint * 0.65 + shimmer * 0.12) * mt;
+          c.lineWidth = 1.9 + glint * 1.4;
+          c.beginPath();
+          c.moveTo(a.x, a.y - 0.5);
+          c.lineTo(b.x, b.y - 0.5);
+          c.stroke();
+          c.globalAlpha = 1;
+        }
+      }
+    }
+    c.restore();
+  }
+
+  // 6. Floating Gold-Dust Sparkles
+  for (const sp of sparkles) {
+    c.save();
+    c.globalAlpha = Math.max(0, sp.life);
+    c.fillStyle = sp.color;
+    c.beginPath();
+    c.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+
+  // 7. Museum Record Frame (PNG export only)
+  if (forPrint) {
+    c.strokeStyle = 'rgba(228, 185, 79, 0.65)';
+    c.lineWidth = 2.5;
+    c.strokeRect(18, 18, STAGE_W - 36, STAGE_H - 36);
+
+    c.fillStyle = 'rgba(21, 23, 27, 0.9)';
+    c.fillRect(34, 34, 290, 68);
+    c.strokeStyle = 'rgba(228, 185, 79, 0.5)';
+    c.lineWidth = 1.2;
+    c.strokeRect(34, 34, 290, 68);
+
+    c.fillStyle = '#e4b94f';
+    c.font = 'bold 11px system-ui, sans-serif';
+    c.fillText(`KINTSUGI RECORD · ${v.kanji} · ${m.name.toUpperCase()}`, 46, 56);
+    c.fillStyle = '#efe9dc';
+    c.font = 'bold 19px Georgia, serif';
+    c.fillText(v.name, 46, 82);
+
+    // Hanko seal bottom-right
+    c.strokeStyle = '#c94635';
+    c.lineWidth = 2.5;
+    c.strokeRect(STAGE_W - 76, STAGE_H - 76, 42, 42);
+    c.fillStyle = '#c94635';
+    c.font = 'bold 18px Georgia, serif';
+    c.fillText('金', STAGE_W - 64, STAGE_H - 56);
+    c.fillText('継', STAGE_W - 64, STAGE_H - 39);
+  }
+
+  c.restore();
+}
+
+function clampNum(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+function exportRecordPNG() {
+  const out = document.createElement('canvas');
+  out.width = 1600;
+  out.height = 1000;
+  const octx = out.getContext('2d');
+  drawWorkbench(octx, 1600, 1000, true);
+  const a = document.createElement('a');
+  a.download = `kintsugi-${VESSELS[vesselIdx].id}-${metalId}.png`;
+  a.href = out.toDataURL('image/png');
+  a.click();
+}
+
+// ---------- Loop ----------
+let lastTs = performance.now();
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  animTime += dt;
+
+  for (const sp of sparkles) {
+    sp.x += sp.vx * dt;
+    sp.y += sp.vy * dt;
+    sp.life -= dt * 1.1;
+  }
+  sparkles = sparkles.filter((sp) => sp.life > 0);
+
+  drawWorkbench(ctx, STAGE_W, STAGE_H, false);
+  requestAnimationFrame(loop);
+}
+
+// Test hook for automated verification
+window.__kintsugi = {
+  loadVessel,
+  triggerFracture,
+  snapAll() {
+    if (!fractureData) return;
+    fractureData.shards.forEach((sh) => { sh.dx = 0; sh.dy = 0; sh.angle = 0; sh.snapped = true; });
+    checkAssembleComplete();
+  },
+  finishPolish,
+  setMetal(id) { metalId = id; syncUI(); },
+  getState: () => ({ stage, vessel: VESSELS[vesselIdx].id, metalId, shards: fractureData?.shards.length, seams: fractureData?.seams.length, stats: seamStats() }),
+};
+
+loadVessel(0);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
