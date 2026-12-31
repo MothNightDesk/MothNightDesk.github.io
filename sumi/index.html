@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sumi — Sumi-e &amp; Kakizome Ink Studio · Moth's Night Desk</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%23b9362a'/><text x='32' y='44' font-size='38' text-anchor='middle' fill='%23f4eee0' font-family='serif'>墨</text></svg>" />
+<style>
+  :root {
+    --desk: #171411;
+    --desk-panel: #211c18;
+    --desk-border: #3a3129;
+    --paper: #f4eee0;
+    --ink: #eae2d3;
+    --muted: #a69987;
+    --accent: #c94736;
+    --gold: #c89f5d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--desk);
+    color: var(--ink);
+    font-family: "Georgia", "Times New Roman", serif;
+    overflow: hidden;
+    user-select: none;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 276px;
+    height: 100vh;
+    width: 100vw;
+  }
+  .stage-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 20px;
+    background:
+      radial-gradient(ellipse at 30% 20%, rgba(200, 159, 93, 0.08), transparent 60%),
+      repeating-linear-gradient(92deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 2px, transparent 2px, transparent 9px),
+      linear-gradient(160deg, #1b1713 0%, #14110e 100%);
+  }
+  .scroll-frame {
+    position: relative;
+    width: min(100%, calc((100vh - 44px) * 1.6));
+    aspect-ratio: 16 / 10;
+    border-radius: 3px;
+    box-shadow:
+      0 22px 54px rgba(0, 0, 0, 0.65),
+      0 0 0 1px rgba(200, 159, 93, 0.22);
+    background: var(--paper);
+    overflow: hidden;
+  }
+  #scrollCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .hud-pill {
+    position: absolute;
+    bottom: 12px;
+    left: 14px;
+    background: rgba(23, 20, 17, 0.78);
+    border: 1px solid rgba(200, 159, 93, 0.28);
+    color: #e6dcc8;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.03em;
+    padding: 5px 10px;
+    border-radius: 999px;
+    pointer-events: none;
+    backdrop-filter: blur(4px);
+  }
+  .sidebar {
+    background: var(--desk-panel);
+    border-left: 1px solid var(--desk-border);
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+  }
+  .header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--desk-border);
+    padding-bottom: 8px;
+  }
+  .title {
+    font-size: 18px;
+    letter-spacing: 0.04em;
+    color: #f3ead8;
+  }
+  .title .kanji {
+    color: var(--accent);
+    margin-right: 6px;
+    font-weight: 700;
+  }
+  .subtitle {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--muted);
+  }
+  .label-row strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .btn-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+  }
+  .btn-row.four {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .btn-row.three {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  button {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    background: #2b251f;
+    color: #dfd5c3;
+    border: 1px solid #40372e;
+    border-radius: 5px;
+    padding: 5px 6px;
+    cursor: pointer;
+    transition: background 0.14s, border-color 0.14s, color 0.14s;
+  }
+  button:hover {
+    background: #362e26;
+    border-color: #615244;
+  }
+  button.active {
+    background: #3d2c24;
+    border-color: var(--gold);
+    color: #fff6e5;
+  }
+  button.primary {
+    background: #8f3025;
+    border-color: #c94736;
+    color: #fff4ec;
+    font-weight: 600;
+  }
+  button.primary:hover {
+    background: #a6382b;
+  }
+  .pigments {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .swatch {
+    flex: 1;
+    height: 30px;
+    border-radius: 6px;
+    border: 2px solid #443a30;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.12s, border-color 0.12s;
+  }
+  .swatch:hover { transform: translateY(-1px); }
+  .swatch.active {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px rgba(200, 159, 93, 0.55);
+  }
+  .swatch span {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-family: system-ui, -apple-system, sans-serif;
+    color: rgba(255, 248, 236, 0.88);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  }
+  .meter-track {
+    height: 8px;
+    background: #14110e;
+    border: 1px solid #3c332a;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .meter-fill {
+    height: 100%;
+    width: 92%;
+    background: linear-gradient(90deg, #4b4642 0%, #c89f5d 100%);
+    transition: width 0.08s linear;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--gold);
+    cursor: pointer;
+  }
+  .seal-btn {
+    font-family: "Georgia", serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: #e46c5c;
+  }
+  .seal-btn.active {
+    background: #47211d;
+    border-color: #d95241;
+    color: #ffb9ae;
+  }
+  .divider {
+    height: 1px;
+    background: var(--desk-border);
+  }
+  .footer-note {
+    margin-top: auto;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10px;
+    line-height: 1.4;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .footer-note a {
+    color: var(--gold);
+    text-decoration: none;
+  }
+  .footer-note a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="stage-wrap">
+    <div class="scroll-frame">
+      <canvas id="scrollCanvas" width="1000" height="625"></canvas>
+      <div class="hud-pill" id="hudStatus">Fude · Chūfude · Nōboku · Wetness 58% · Space to dip</div>
+    </div>
+  </main>
+
+  <aside class="sidebar">
+    <div class="header">
+      <div>
+        <div class="title"><span class="kanji">墨</span>Sumi</div>
+        <div class="subtitle">Kakizome &amp; Ink Wash Studio</div>
+      </div>
+      <div class="subtitle">No. 32</div>
+    </div>
+
+    <div class="section">
+      <div class="label-row"><span>Instrument</span><strong id="modeLabel">Brush (Fude)</strong></div>
+      <div class="btn-row">
+        <button id="modeBrush" class="active">Fude · Brush</button>
+        <button id="modeSeal">Hanko · Seal</button>
+      </div>
+    </div>
+
+    <div class="section" id="brushSection">
+      <div class="label-row"><span>Brush Hair (1–4)</span><strong id="brushLabel">Chūfude</strong></div>
+      <div class="btn-row four">
+        <button data-brush="fine">Fine</button>
+        <button data-brush="medium" class="active">Med</button>
+        <button data-brush="broad">Broad</button>
+        <button data-brush="hake">Hake</button>
+      </div>
+    </div>
+
+    <div class="section" id="sealSection" style="display:none;">
+      <div class="label-row"><span>Carved Vermilion Seal</span><strong id="sealLabel">New Year (春)</strong></div>
+      <div class="btn-row three">
+        <button class="seal-btn" data-seal="moth">蛾</button>
+        <button class="seal-btn" data-seal="kiri">霧</button>
+        <button class="seal-btn active" data-seal="haru">春</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="label-row"><span>Suzuri Inkstone</span><strong id="pigmentLabel">Nōboku</strong></div>
+      <div class="pigments">
+        <button class="swatch active" data-pigment="sumi" style="background:#1c1c20" title="Nōboku (Deep Sumi)"><span>濃</span></button>
+        <button class="swatch" data-pigment="tanboku" style="background:#565a62" title="Tanboku (Mist Wash)"><span>淡</span></button>
+        <button class="swatch" data-pigment="ai" style="background:#263f63" title="Ai (Indigo)"><span>藍</span></button>
+        <button class="swatch" data-pigment="shu" style="background:#b9362a" title="Shu (Vermilion)"><span>朱</span></button>
+        <button class="swatch" data-pigment="ochre" style="background:#966b33" title="Ōdo (Ochre)"><span>黄</span></button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="label-row"><span>Brush Ink Load</span><strong id="inkPct">92%</strong></div>
+      <div class="meter-track"><div class="meter-fill" id="inkMeter"></div></div>
+      <button id="dipBtn" class="primary">Dip in Suzuri (Space)</button>
+    </div>
+
+    <div class="section">
+      <div class="label-row"><span>Water · Nijimi Bleed</span><strong id="waterPct">58%</strong></div>
+      <input type="range" id="waterSlider" min="8" max="95" value="58" />
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <div class="label-row"><span>Study Guide (Shitagaki)</span><strong id="guideState">Off (G)</strong></div>
+      <div class="btn-row">
+        <button data-study="plum" class="active">Ume · Plum</button>
+        <button data-study="bamboo">Take · Bamboo</button>
+        <button data-study="pine">Matsu · Pine</button>
+        <button data-study="blank">Blank Scroll</button>
+      </div>
+      <button id="toggleGuideBtn">Toggle Faint Charcoal Guide (G)</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <div class="btn-row three">
+        <button id="undoBtn">Undo (Z)</button>
+        <button id="clearBtn">Clear</button>
+        <button id="muteBtn">Sound On</button>
+      </div>
+      <button id="exportBtn">Export Hanging Scroll PNG (P)</button>
+    </div>
+
+    <div class="footer-note">
+      <span>Slow = wide &amp; wet · Fast = kasure</span>
+      <a href="../index.html">Night Desk ↗</a>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import { PIGMENTS, BRUSH_PRESETS, SEALS, STUDIES, hash2D, BrushEngine } from './brush.js';
+
+const W = 1000;
+const H = 625;
+const canvas = document.getElementById('scrollCanvas');
+const ctx = canvas.getContext('2d');
+
+// Offscreen layers
+const paperTexCanvas = document.createElement('canvas');
+paperTexCanvas.width = W;
+paperTexCanvas.height = H;
+const paperTexCtx = paperTexCanvas.getContext('2d');
+
+const strokeCanvas = document.createElement('canvas');
+strokeCanvas.width = W;
+strokeCanvas.height = H;
+const strokeCtx = strokeCanvas.getContext('2d');
+
+const bleedCanvas = document.createElement('canvas');
+bleedCanvas.width = 200;
+bleedCanvas.height = 125;
+const bleedCtx = bleedCanvas.getContext('2d');
+const bleedImg = bleedCtx.createImageData(200, 125);
+
+const engine = new BrushEngine(W, H);
+let toolMode = 'brush'; // 'brush' | 'seal'
+let activeSeal = 'haru';
+let activeStudy = 'plum';
+let showGuide = false;
+let soundEnabled = true;
+
+// Undo stack (max 14 snapshots)
+const undoStack = [];
+function pushUndo() {
+  const strokeSnap = strokeCtx.getImageData(0, 0, W, H);
+  undoStack.push({
+    strokeSnap,
+    paperSnap: engine.paper.snapshot(),
+    seals: engine.seals.map((s) => ({ ...s })),
+  });
+  if (undoStack.length > 14) undoStack.shift();
+}
+
+function undo() {
+  const prev = undoStack.pop();
+  if (!prev) return;
+  strokeCtx.putImageData(prev.strokeSnap, 0, 0);
+  engine.paper.restore(prev.paperSnap);
+  engine.seals = prev.seals;
+  renderBleedBuffer();
+  compositeFrame();
+}
+
+// --- Procedural WebAudio ---
+let audioCtx = null;
+let noiseBuffer = null;
+let brushGain = null;
+let brushFilter = null;
+
+function ensureAudio() {
+  if (!soundEnabled) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC();
+    const len = audioCtx.sampleRate * 2;
+    noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + white * 0.029;
+      b1 = 0.985 * b1 + white * 0.032;
+      b2 = 0.950 * b2 + white * 0.048;
+      data[i] = (b0 + b1 + b2 + white * 0.015) * 1.4;
+    }
+    const src = audioCtx.createBufferSource();
+    src.buffer = noiseBuffer;
+    src.loop = true;
+    brushFilter = audioCtx.createBiquadFilter();
+    brushFilter.type = 'bandpass';
+    brushFilter.frequency.value = 1100;
+    brushFilter.Q.value = 1.4;
+    brushGain = audioCtx.createGain();
+    brushGain.gain.value = 0.0;
+    src.connect(brushFilter);
+    brushFilter.connect(brushGain);
+    brushGain.connect(audioCtx.destination);
+    src.start();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function updateBrushSound(speedNorm, active) {
+  if (!soundEnabled || !brushGain || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  if (!active) {
+    brushGain.gain.setTargetAtTime(0, now, 0.04);
+    return;
+  }
+  const vol = Math.min(0.11, 0.015 + speedNorm * 0.065) * (1.15 - engine.waterLoad * 0.45);
+  const freq = 750 + speedNorm * 1100 + (1 - engine.waterLoad) * 600;
+  brushFilter.frequency.setTargetAtTime(freq, now, 0.03);
+  brushGain.gain.setTargetAtTime(vol, now, 0.025);
+}
+
+function playDipSound() {
+  const ac = ensureAudio();
+  if (!ac) return;
+  const now = ac.currentTime;
+  const osc = ac.createOscillator();
+  const g = ac.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(520, now);
+  osc.frequency.exponentialRampToValueAtTime(290, now + 0.11);
+  g.gain.setValueAtTime(0.08, now);
+  g.gain.exponentialRampToValueAtTime(0.0008, now + 0.14);
+  osc.connect(g);
+  g.connect(ac.destination);
+  osc.start(now);
+  osc.stop(now + 0.15);
+}
+
+function playSealSound() {
+  const ac = ensureAudio();
+  if (!ac) return;
+  const now = ac.currentTime;
+  const osc = ac.createOscillator();
+  const g = ac.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(145, now);
+  osc.frequency.exponentialRampToValueAtTime(58, now + 0.09);
+  g.gain.setValueAtTime(0.16, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+  osc.connect(g);
+  g.connect(ac.destination);
+  osc.start(now);
+  osc.stop(now + 0.12);
+}
+
+// --- Paper Texture Generation (Kozo mulberry fibers & sugeta laid lines) ---
+function buildPaperTexture() {
+  const img = paperTexCtx.createImageData(W, H);
+  const d = img.data;
+  for (let y = 0; y < H; y++) {
+    const laid = Math.sin(y * 0.85) * 2.2;
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      const n1 = hash2D(x >> 1, y >> 1, 101) - 0.5;
+      const n2 = hash2D(x >> 3, y >> 1, 307) - 0.5;
+      const vigX = (x / W - 0.5) * 2;
+      const vigY = (y / H - 0.5) * 2;
+      const vig = (vigX * vigX + vigY * vigY) * 7.5;
+      const v = laid + n1 * 7 + n2 * 5 - vig;
+      d[i]     = Math.max(0, Math.min(255, 244 + v));
+      d[i + 1] = Math.max(0, Math.min(255, 237 + v * 0.96));
+      d[i + 2] = Math.max(0, Math.min(255, 222 + v * 0.92));
+      d[i + 3] = 255;
+    }
+  }
+  paperTexCtx.putImageData(img, 0, 0);
+
+  // Subtle kozo mulberry flecks & long pale fibers
+  paperTexCtx.save();
+  paperTexCtx.strokeStyle = 'rgba(182, 166, 138, 0.24)';
+  paperTexCtx.lineWidth = 0.8;
+  for (let k = 0; k < 240; k++) {
+    const fx = hash2D(k, 1, 555) * W;
+    const fy = hash2D(k, 2, 555) * H;
+    const len = 6 + hash2D(k, 3, 555) * 24;
+    const ang = (hash2D(k, 4, 555) - 0.5) * 0.9;
+    paperTexCtx.beginPath();
+    paperTexCtx.moveTo(fx, fy);
+    paperTexCtx.lineTo(fx + Math.cos(ang) * len, fy + Math.sin(ang) * len);
+    paperTexCtx.stroke();
+  }
+  paperTexCtx.restore();
+}
+
+// --- Render Dab onto Stroke Canvas (continuous silk-like bristle ribbons) ---
+function drawDab(dab) {
+  if (!dab || dab.bristles.length === 0) return;
+  const [r, g, b] = dab.pigment;
+  strokeCtx.save();
+  strokeCtx.lineCap = 'round';
+  strokeCtx.lineJoin = 'round';
+  for (const br of dab.bristles) {
+    const dx = br.x - br.prevX;
+    const dy = br.y - br.prevY;
+    if (dx * dx + dy * dy < 0.25) {
+      strokeCtx.fillStyle = `rgba(${r},${g},${b},${(br.alpha * 0.72).toFixed(3)})`;
+      strokeCtx.beginPath();
+      strokeCtx.arc(br.x, br.y, br.r, 0, Math.PI * 2);
+      strokeCtx.fill();
+    } else {
+      strokeCtx.strokeStyle = `rgba(${r},${g},${b},${(br.alpha * 0.65).toFixed(3)})`;
+      strokeCtx.lineWidth = br.r * 2;
+      strokeCtx.beginPath();
+      strokeCtx.moveTo(br.prevX, br.prevY);
+      strokeCtx.lineTo(br.x, br.y);
+      strokeCtx.stroke();
+    }
+  }
+  strokeCtx.restore();
+}
+
+// --- Render Capillary Bleed Field to Offscreen Canvas ---
+function renderBleedBuffer() {
+  const pf = engine.paper;
+  const out = bleedImg.data;
+  for (let i = 0; i < pf.size; i++) {
+    const d = pf.density[i];
+    const p = i * 4;
+    if (d <= 0.002) {
+      out[p] = 0;
+      out[p + 1] = 0;
+      out[p + 2] = 0;
+      out[p + 3] = 0;
+      continue;
+    }
+    const inv = 1 / d;
+    const r = Math.min(255, Math.round((pf.rMass[i] * inv) * 255));
+    const g = Math.min(255, Math.round((pf.gMass[i] * inv) * 255));
+    const b = Math.min(255, Math.round((pf.bMass[i] * inv) * 255));
+    // Soft organic alpha with slight wet-edge darkening
+    const a = Math.min(220, Math.round((1 - Math.exp(-d * 1.45)) * 215));
+    out[p] = r;
+    out[p + 1] = g;
+    out[p + 2] = b;
+    out[p + 3] = a;
+  }
+  bleedCtx.putImageData(bleedImg, 0, 0);
+}
+
+// --- Draw Carved Vermilion Hanko Seal ---
+function drawSeal(targetCtx, seal) {
+  targetCtx.save();
+  targetCtx.translate(seal.x, seal.y);
+  targetCtx.rotate(seal.angle);
+  const sz = 44;
+  const half = sz / 2;
+
+  // Vermilion stamp body with slight organic edge wear
+  targetCtx.fillStyle = 'rgba(186, 46, 36, 0.88)';
+  targetCtx.beginPath();
+  targetCtx.roundRect(-half, -half, sz, sz, 4);
+  targetCtx.fill();
+
+  // Inner carved border
+  targetCtx.strokeStyle = 'rgba(244, 237, 222, 0.88)';
+  targetCtx.lineWidth = 2;
+  targetCtx.strokeRect(-half + 4.5, -half + 4.5, sz - 9, sz - 9);
+
+  // Carved glyph
+  targetCtx.fillStyle = 'rgba(244, 237, 222, 0.94)';
+  targetCtx.font = 'bold 26px "Yu Mincho", "MS Mincho", "Georgia", serif';
+  targetCtx.textAlign = 'center';
+  targetCtx.textBaseline = 'middle';
+  targetCtx.fillText(seal.glyph, 0, 1);
+
+  // Stone-grain micro-gaps
+  targetCtx.fillStyle = 'rgba(244, 237, 222, 0.52)';
+  for (let k = 0; k < 22; k++) {
+    const gx = (hash2D(k, 1, seal.seed) - 0.5) * (sz - 4);
+    const gy = (hash2D(k, 2, seal.seed) - 0.5) * (sz - 4);
+    const gr = 0.6 + hash2D(k, 3, seal.seed) * 1.4;
+    targetCtx.fillRect(gx, gy, gr, gr);
+  }
+  targetCtx.restore();
+}
+
+// --- Draw Faint Charcoal Shitagaki Study Guide ---
+function drawStudyGuide(targetCtx, studyId) {
+  if (!showGuide || studyId === 'blank') return;
+  targetCtx.save();
+  targetCtx.strokeStyle = 'rgba(115, 102, 86, 0.25)';
+  targetCtx.fillStyle = 'rgba(115, 102, 86, 0.16)';
+  targetCtx.setLineDash([5, 5]);
+  targetCtx.lineWidth = 1.6;
+
+  if (studyId === 'plum') {
+    targetCtx.beginPath();
+    targetCtx.moveTo(860, 560);
+    targetCtx.quadraticCurveTo(640, 420, 460, 350);
+    targetCtx.quadraticCurveTo(310, 290, 180, 190);
+    targetCtx.stroke();
+    targetCtx.beginPath();
+    targetCtx.moveTo(520, 370);
+    targetCtx.quadraticCurveTo(430, 240, 360, 140);
+    targetCtx.stroke();
+    const buds = [[240, 225], [340, 180], [435, 315], [565, 385], [380, 145], [295, 275]];
+    for (const [bx, by] of buds) {
+      targetCtx.beginPath();
+      targetCtx.arc(bx, by, 14, 0, Math.PI * 2);
+      targetCtx.stroke();
+    }
+  } else if (studyId === 'bamboo') {
+    const culms = [
+      [340, 590, 310, 60],
+      [430, 590, 455, 85],
+      [540, 590, 590, 130],
+    ];
+    for (const [x1, y1, x2, y2] of culms) {
+      targetCtx.beginPath();
+      targetCtx.moveTo(x1, y1);
+      targetCtx.quadraticCurveTo((x1 + x2) / 2 - 18, (y1 + y2) / 2, x2, y2);
+      targetCtx.stroke();
+    }
+    const leaves = [[320, 210, -0.4], [320, 210, -0.8], [445, 260, 0.5], [445, 260, 0.9], [565, 310, 0.4]];
+    for (const [lx, ly, ang] of leaves) {
+      targetCtx.beginPath();
+      targetCtx.moveTo(lx, ly);
+      targetCtx.lineTo(lx + Math.cos(ang) * 95, ly + Math.sin(ang) * 95);
+      targetCtx.stroke();
+    }
+  } else if (studyId === 'pine') {
+    targetCtx.beginPath();
+    targetCtx.moveTo(130, 590);
+    targetCtx.bezierCurveTo(220, 440, 260, 260, 490, 230);
+    targetCtx.bezierCurveTo(640, 210, 740, 260, 840, 290);
+    targetCtx.stroke();
+    const pads = [[480, 225, 85], [640, 240, 75], [780, 285, 65], [340, 320, 60]];
+    for (const [px, py, pr] of pads) {
+      targetCtx.beginPath();
+      targetCtx.ellipse(px, py, pr, pr * 0.36, 0, 0, Math.PI * 2);
+      targetCtx.stroke();
+    }
+  }
+  targetCtx.restore();
+}
+
+// --- Cast-Iron Bunchin Paperweight at Top Edge ---
+function drawBunchin(targetCtx) {
+  targetCtx.save();
+  const bx = 340, by = 14, bw = 320, bh = 18;
+  targetCtx.shadowColor = 'rgba(20, 15, 10, 0.36)';
+  targetCtx.shadowBlur = 10;
+  targetCtx.shadowOffsetY = 4;
+  const grad = targetCtx.createLinearGradient(bx, by, bx, by + bh);
+  grad.addColorStop(0, '#3a3633');
+  grad.addColorStop(0.45, '#24211f');
+  grad.addColorStop(1, '#151312');
+  targetCtx.fillStyle = grad;
+  targetCtx.beginPath();
+  targetCtx.roundRect(bx, by, bw, bh, 4);
+  targetCtx.fill();
+  targetCtx.shadowColor = 'transparent';
+
+  // Subtle brass inlay center bar
+  targetCtx.fillStyle = 'rgba(200, 159, 93, 0.65)';
+  targetCtx.fillRect(bx + bw / 2 - 18, by + 7, 36, 3.5);
+  targetCtx.restore();
+}
+
+// --- Composite Full Scroll View ---
+function compositeFrame() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.drawImage(paperTexCanvas, 0, 0);
+  drawStudyGuide(ctx, activeStudy);
+
+  // Multiply capillary bleed layer onto paper
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(bleedCanvas, 0, 0, W, H);
+  ctx.drawImage(strokeCanvas, 0, 0);
+  ctx.restore();
+
+  // Subtle live wet sheen where ink is still drying
+  if (engine.paper.activeWetCells > 0) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 252, 244, 0.14)';
+    const pf = engine.paper;
+    const cw = W / pf.cols;
+    const ch = H / pf.rows;
+    for (let y = 0; y < pf.rows; y += 2) {
+      for (let x = 0; x < pf.cols; x += 2) {
+        const w = pf.water[y * pf.cols + x];
+        if (w > 0.22) {
+          ctx.fillRect(x * cw, y * ch, cw * 1.8, ch * 1.4);
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  // Carved vermilion seals
+  for (const s of engine.seals) drawSeal(ctx, s);
+
+  // Top iron bunchin paperweight
+  drawBunchin(ctx);
+}
+
+// --- Paint Starter New Year Plum Composition (Ume) ---
+function paintStarterComposition() {
+  strokeCtx.clearRect(0, 0, W, H);
+  engine.paper.clear();
+  engine.seals = [];
+
+  function runPath(pts, dtStep, preset, pigment, ink, water) {
+    engine.setPreset(preset);
+    engine.setPigment(pigment);
+    engine.dipInk(ink, water);
+    const d0 = engine.beginStroke(pts[0][0], pts[0][1]);
+    drawDab(d0);
+    for (let i = 1; i < pts.length; i++) {
+      const dabs = engine.moveStroke(pts[i][0], pts[i][1], dtStep);
+      for (const d of dabs) drawDab(d);
+    }
+    engine.endStroke();
+  }
+
+  // 1. Distant misty Cape Kiri ridge in wet Tanboku wash
+  runPath(
+    [[45, 485], [140, 452], [250, 438], [360, 452], [490, 418], [620, 444], [750, 462], [895, 446]],
+    0.09, 'hake', 'tanboku', 0.68, 0.90
+  );
+  // 2. Main gnarled winter plum bough (deep Sumi with organic taper & kasure tip)
+  runPath(
+    [[920, 568], [845, 518], [760, 468], [665, 424], [568, 392], [465, 344], [358, 282], [252, 222], [168, 174]],
+    0.055, 'broad', 'sumi', 0.98, 0.44
+  );
+  // 3. Upward young shoot
+  runPath(
+    [[548, 386], [508, 330], [466, 266], [422, 198], [376, 134]],
+    0.05, 'medium', 'sumi', 0.92, 0.40
+  );
+  // 4. Lower delicate twig
+  runPath(
+    [[640, 416], [575, 452], [505, 484], [425, 504], [365, 512]],
+    0.045, 'fine', 'sumi', 0.86, 0.36
+  );
+  // 5. Vermilion New Year plum blossoms (5-petal dabs)
+  const blossoms = [
+    [255, 224, 1.0],
+    [372, 162, 0.95],
+    [452, 268, 0.88],
+    [535, 348, 1.05],
+    [605, 442, 0.85],
+    [312, 268, 0.78],
+  ];
+  engine.setPreset('fine');
+  engine.setPigment('shu');
+  for (const [bx, by, sc] of blossoms) {
+    for (let p = 0; p < 5; p++) {
+      const a = (p / 5) * Math.PI * 2 + 0.3;
+      const px = bx + Math.cos(a) * 10 * sc;
+      const py = by + Math.sin(a) * 10 * sc;
+      engine.dipInk(0.86, 0.56);
+      drawDab(engine.beginStroke(px, py));
+      const dabs = engine.moveStroke(px + Math.cos(a) * 4, py + Math.sin(a) * 4, 0.04);
+      for (const d of dabs) drawDab(d);
+      engine.endStroke();
+    }
+    // Deep sumi stamen dots
+    engine.setPigment('sumi');
+    engine.dipInk(0.95, 0.25);
+    drawDab(engine.beginStroke(bx, by));
+    engine.endStroke();
+    engine.setPigment('shu');
+  }
+
+  // Let capillary nijimi bloom gently for 22 steps so it opens with authentic organic halos
+  for (let s = 0; s < 22; s++) engine.paper.step(0.016);
+
+  // Stamp New Year vermilion seal in lower-left
+  engine.stampSeal(112, 535, 'haru', -0.04);
+
+  // Reset user brush to ready Chūfude + Nōboku
+  engine.setPreset('medium');
+  engine.setPigment('sumi');
+  engine.dipInk(0.92, 0.58);
+  renderBleedBuffer();
+  compositeFrame();
+  updateUI();
+}
+
+// --- UI Wiring ---
+const inkMeter = document.getElementById('inkMeter');
+const inkPct = document.getElementById('inkPct');
+const waterPct = document.getElementById('waterPct');
+const waterSlider = document.getElementById('waterSlider');
+const hudStatus = document.getElementById('hudStatus');
+const modeLabel = document.getElementById('modeLabel');
+const brushLabel = document.getElementById('brushLabel');
+const sealLabel = document.getElementById('sealLabel');
+const pigmentLabel = document.getElementById('pigmentLabel');
+const guideState = document.getElementById('guideState');
+
+function updateUI() {
+  const iPct = Math.round(engine.inkLoad * 100);
+  const wPct = Math.round(engine.waterLoad * 100);
+  inkMeter.style.width = `${iPct}%`;
+  inkPct.textContent = `${iPct}%`;
+  waterPct.textContent = `${wPct}%`;
+  waterSlider.value = wPct;
+
+  const bName = BRUSH_PRESETS[engine.presetId].name.split(' ')[0];
+  const pName = PIGMENTS[engine.pigmentId].name.split(' ')[0];
+  brushLabel.textContent = bName;
+  pigmentLabel.textContent = pName;
+  sealLabel.textContent = SEALS[activeSeal].label;
+  modeLabel.textContent = toolMode === 'brush' ? 'Brush (Fude)' : 'Seal (Hanko)';
+  guideState.textContent = showGuide ? `${STUDIES[activeStudy].name.split(' · ')[0]} · On` : 'Off (G)';
+
+  document.getElementById('brushSection').style.display = toolMode === 'brush' ? 'flex' : 'none';
+  document.getElementById('sealSection').style.display = toolMode === 'seal' ? 'flex' : 'none';
+
+  hudStatus.textContent = toolMode === 'brush'
+    ? `Fude · ${bName} · ${pName} · Ink ${iPct}% · Wetness ${wPct}%`
+    : `Hanko · Click scroll to stamp ${SEALS[activeSeal].label}`;
+}
+
+document.getElementById('modeBrush').addEventListener('click', () => {
+  toolMode = 'brush';
+  document.getElementById('modeBrush').classList.add('active');
+  document.getElementById('modeSeal').classList.remove('active');
+  updateUI();
+});
+document.getElementById('modeSeal').addEventListener('click', () => {
+  toolMode = 'seal';
+  document.getElementById('modeSeal').classList.add('active');
+  document.getElementById('modeBrush').classList.remove('active');
+  updateUI();
+});
+
+document.querySelectorAll('[data-brush]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-brush]').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    engine.setPreset(btn.dataset.brush);
+    updateUI();
+  });
+});
+
+document.querySelectorAll('[data-seal]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-seal]').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeSeal = btn.dataset.seal;
+    updateUI();
+  });
+});
+
+document.querySelectorAll('[data-pigment]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-pigment]').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    engine.setPigment(btn.dataset.pigment);
+    engine.dipInk(0.95);
+    playDipSound();
+    updateUI();
+  });
+});
+
+document.getElementById('dipBtn').addEventListener('click', () => {
+  engine.dipInk(0.96);
+  playDipSound();
+  updateUI();
+});
+
+waterSlider.addEventListener('input', () => {
+  engine.waterLoad = Number(waterSlider.value) / 100;
+  updateUI();
+});
+
+document.querySelectorAll('[data-study]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-study]').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeStudy = btn.dataset.study;
+    showGuide = activeStudy !== 'blank';
+    compositeFrame();
+    updateUI();
+  });
+});
+
+document.getElementById('toggleGuideBtn').addEventListener('click', () => {
+  showGuide = !showGuide;
+  compositeFrame();
+  updateUI();
+});
+
+document.getElementById('undoBtn').addEventListener('click', undo);
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  pushUndo();
+  strokeCtx.clearRect(0, 0, W, H);
+  engine.paper.clear();
+  engine.seals = [];
+  renderBleedBuffer();
+  compositeFrame();
+});
+
+document.getElementById('muteBtn').addEventListener('click', (e) => {
+  soundEnabled = !soundEnabled;
+  e.target.textContent = soundEnabled ? 'Sound On' : 'Muted';
+  if (!soundEnabled && brushGain && audioCtx) {
+    brushGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+  }
+});
+
+// --- Export Museum-Mounted 1600x1000 Kakemono Scroll PNG ---
+function exportScrollPNG() {
+  const exp = document.createElement('canvas');
+  exp.width = 1600;
+  exp.height = 1000;
+  const ex = exp.getContext('2d');
+
+  // Woven silk brocade mounting background
+  const bg = ex.createLinearGradient(0, 0, 1600, 1000);
+  bg.addColorStop(0, '#363029');
+  bg.addColorStop(0.5, '#2b2520');
+  bg.addColorStop(1, '#201b17');
+  ex.fillStyle = bg;
+  ex.fillRect(0, 0, 1600, 1000);
+
+  // Subtle gold brocade border around scroll
+  ex.strokeStyle = 'rgba(200, 159, 93, 0.55)';
+  ex.lineWidth = 3;
+  ex.strokeRect(112, 74, 1376, 852);
+  ex.strokeStyle = 'rgba(200, 159, 93, 0.25)';
+  ex.lineWidth = 1;
+  ex.strokeRect(102, 64, 1396, 872);
+
+  // Render clean scroll without bunchin or guide
+  const prevGuide = showGuide;
+  showGuide = false;
+  const clean = document.createElement('canvas');
+  clean.width = W;
+  clean.height = H;
+  const cx = clean.getContext('2d');
+  cx.drawImage(paperTexCanvas, 0, 0);
+  cx.save();
+  cx.globalCompositeOperation = 'multiply';
+  cx.drawImage(bleedCanvas, 0, 0, W, H);
+  cx.drawImage(strokeCanvas, 0, 0);
+  cx.restore();
+  for (const s of engine.seals) drawSeal(cx, s);
+  showGuide = prevGuide;
+
+  ex.drawImage(clean, 120, 82, 1360, 836);
+
+  // Colophon cartouche
+  ex.fillStyle = 'rgba(235, 224, 203, 0.72)';
+  ex.font = '14px Georgia, serif';
+  ex.fillText('SUMI · KAKIZOME INK STUDIO · MOTH\'S NIGHT DESK', 120, 962);
+  ex.textAlign = 'right';
+  ex.fillText('CAPE KIRI · 2027', 1480, 962);
+
+  const link = document.createElement('a');
+  link.download = 'sumi-kakizome-scroll.png';
+  link.href = exp.toDataURL('image/png');
+  link.click();
+}
+document.getElementById('exportBtn').addEventListener('click', exportScrollPNG);
+
+// --- Pointer Interaction ---
+let lastTime = performance.now();
+function getCanvasCoords(e) {
+  const rect = canvas.getBoundingClientRect();
+  return [
+    ((e.clientX - rect.left) / rect.width) * W,
+    ((e.clientY - rect.top) / rect.height) * H,
+  ];
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  ensureAudio();
+  const [x, y] = getCanvasCoords(e);
+  pushUndo();
+
+  if (toolMode === 'seal') {
+    engine.stampSeal(x, y, activeSeal, (Math.random() - 0.5) * 0.12);
+    playSealSound();
+    compositeFrame();
+    return;
+  }
+
+  lastTime = performance.now();
+  const dab = engine.beginStroke(x, y);
+  drawDab(dab);
+  renderBleedBuffer();
+  compositeFrame();
+  updateUI();
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!engine.isDown || toolMode !== 'brush') return;
+  const now = performance.now();
+  const dt = Math.max(0.004, (now - lastTime) / 1000);
+  lastTime = now;
+  const [x, y] = getCanvasCoords(e);
+  const dabs = engine.moveStroke(x, y, dt);
+  if (dabs.length > 0) {
+    for (const d of dabs) drawDab(d);
+    updateBrushSound(dabs[dabs.length - 1].speedNorm, true);
+    renderBleedBuffer();
+    compositeFrame();
+    updateUI();
+  }
+});
+
+function stopStroke() {
+  if (engine.isDown) {
+    engine.endStroke();
+    updateBrushSound(0, false);
+  }
+}
+canvas.addEventListener('pointerup', stopStroke);
+canvas.addEventListener('pointercancel', stopStroke);
+
+// --- Keyboard Shortcuts ---
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') {
+    e.preventDefault();
+    engine.dipInk(0.96);
+    playDipSound();
+    updateUI();
+  } else if (k === 'z') {
+    undo();
+  } else if (k === 'g') {
+    showGuide = !showGuide;
+    compositeFrame();
+    updateUI();
+  } else if (k === 'm') {
+    document.getElementById('muteBtn').click();
+  } else if (k === 'p') {
+    exportScrollPNG();
+  } else if (k === '1') {
+    document.querySelector('[data-brush="fine"]').click();
+  } else if (k === '2') {
+    document.querySelector('[data-brush="medium"]').click();
+  } else if (k === '3') {
+    document.querySelector('[data-brush="broad"]').click();
+  } else if (k === '4') {
+    document.querySelector('[data-brush="hake"]').click();
+  }
+});
+
+// --- Animation Loop for Live Capillary Nijimi Bleed & Drying ---
+function tick() {
+  if (engine.paper.activeWetCells > 0) {
+    engine.paper.step(0.016);
+    renderBleedBuffer();
+    compositeFrame();
+  }
+  requestAnimationFrame(tick);
+}
+
+buildPaperTexture();
+paintStarterComposition();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
