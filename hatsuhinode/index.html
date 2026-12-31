@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hatsuhinode — First Sunrise Over Cape Kiri</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101828'/%3E%3Ccircle cx='32' cy='38' r='14' fill='%23f6a85a'/%3E%3Crect x='6' y='38' width='52' height='20' fill='%23162235'/%3E%3Cpath d='M16 44h32M22 49h20M26 54h12' stroke='%23f6b86b' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #0b101b;
+    --panel: rgba(13, 18, 29, 0.78);
+    --panel-border: rgba(244, 198, 128, 0.24);
+    --gold: #f0b86c;
+    --gold-soft: #d9a05b;
+    --rose: #eb8a73;
+    --ink: #f4ece0;
+    --muted: #a9b2c2;
+    --paper: #f6eedc;
+    --paper-ink: #241b15;
+    --crimson: #b33a2c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Georgia, "Times New Roman", serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #scene {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+
+  /* Top bar */
+  .topbar {
+    position: fixed;
+    top: 16px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 10;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+
+  .title-card {
+    pointer-events: auto;
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 11px 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    max-width: 390px;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .title-card h1 {
+    font-size: 1.08rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--gold);
+  }
+
+  .jp-sub {
+    font-size: 0.78rem;
+    color: var(--rose);
+    letter-spacing: 0.14em;
+    opacity: 0.92;
+  }
+
+  .subtitle {
+    margin-top: 3px;
+    font-size: 0.76rem;
+    color: var(--muted);
+    font-style: italic;
+    line-height: 1.35;
+  }
+
+  .readout-pill {
+    pointer-events: auto;
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 10px 15px;
+    text-align: right;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    min-width: 196px;
+  }
+
+  .clock-time {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 1.18rem;
+    color: var(--ink);
+    letter-spacing: 0.08em;
+  }
+
+  .clock-phase {
+    margin-top: 2px;
+    font-size: 0.73rem;
+    color: var(--gold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .clock-meta {
+    margin-top: 2px;
+    font-size: 0.7rem;
+    color: var(--muted);
+    font-family: "Consolas", "Courier New", monospace;
+  }
+
+  /* Bottom dock */
+  .dock {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(940px, calc(100vw - 28px));
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 11px 16px 12px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+    z-index: 10;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+
+  .scrubber-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .scrubber-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-family: "Consolas", "Courier New", monospace;
+    white-space: nowrap;
+  }
+
+  input[type="range"].dawn-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #16223c 0%, #2a3d68 28%, #9b4f62 56%, #f09e54 76%, #f9d88b 100%);
+    outline: none;
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  input[type="range"].dawn-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fdf3dc;
+    border: 2px solid #c97f3b;
+    box-shadow: 0 0 10px rgba(246, 184, 107, 0.85);
+    cursor: grab;
+  }
+
+  input[type="range"].dawn-slider::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fdf3dc;
+    border: 2px solid #c97f3b;
+    box-shadow: 0 0 10px rgba(246, 184, 107, 0.85);
+    cursor: grab;
+  }
+
+  .controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .btn-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  button.ctrl {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--ink);
+    border: 1px solid rgba(240, 184, 108, 0.25);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+  }
+
+  button.ctrl:hover {
+    background: rgba(240, 184, 108, 0.16);
+    border-color: rgba(240, 184, 108, 0.58);
+  }
+
+  button.ctrl:active { transform: translateY(1px); }
+
+  button.ctrl.active {
+    background: rgba(240, 184, 108, 0.24);
+    border-color: var(--gold);
+    color: #fff5e1;
+  }
+
+  button.ctrl.primary {
+    background: rgba(235, 138, 115, 0.22);
+    border-color: rgba(235, 138, 115, 0.58);
+    color: #ffe8df;
+  }
+
+  button.ctrl.primary:hover {
+    background: rgba(235, 138, 115, 0.34);
+  }
+
+  select.mood-select {
+    background: rgba(16, 22, 34, 0.9);
+    color: var(--ink);
+    border: 1px solid rgba(240, 184, 108, 0.32);
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.75rem;
+    cursor: pointer;
+    outline: none;
+  }
+
+  /* Omikuji card */
+  .omikuji-modal {
+    position: fixed;
+    top: 50%;
+    right: 28px;
+    transform: translateY(-50%) translateX(20px);
+    width: 280px;
+    background: var(--paper);
+    color: var(--paper-ink);
+    border: 2px solid #8c663b;
+    border-radius: 8px;
+    padding: 18px 18px 16px;
+    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55), inset 0 0 0 4px rgba(179, 58, 44, 0.12);
+    z-index: 20;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease, transform 0.28s ease;
+  }
+
+  .omikuji-modal.open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(-50%) translateX(0);
+  }
+
+  .omikuji-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(36, 27, 21, 0.22);
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+  }
+
+  .omikuji-tag {
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #6d543c;
+  }
+
+  .omikuji-close {
+    background: none;
+    border: none;
+    color: #6d543c;
+    font-size: 1.05rem;
+    cursor: pointer;
+    line-height: 1;
+  }
+
+  .omikuji-rank {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 9px;
+  }
+
+  .omikuji-seal {
+    width: 34px;
+    height: 34px;
+    border: 2px solid var(--crimson);
+    border-radius: 4px;
+    color: var(--crimson);
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 0.92rem;
+    flex-shrink: 0;
+  }
+
+  .omikuji-title {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--crimson);
+  }
+
+  .omikuji-jp {
+    font-size: 0.72rem;
+    color: #6d543c;
+    letter-spacing: 0.08em;
+  }
+
+  .omikuji-verse {
+    font-size: 0.84rem;
+    line-height: 1.5;
+    font-style: italic;
+    color: #2c2119;
+    margin-bottom: 11px;
+  }
+
+  .omikuji-details {
+    border-top: 1px dashed rgba(36, 27, 21, 0.25);
+    padding-top: 9px;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: #463529;
+  }
+
+  .omikuji-details strong { color: #241b15; }
+
+  .omikuji-footer {
+    margin-top: 11px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .omikuji-redraw {
+    background: var(--crimson);
+    color: #fff6ea;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-family: Georgia, serif;
+    font-size: 0.73rem;
+    cursor: pointer;
+  }
+
+  .omikuji-redraw:hover { background: #982d21; }
+
+  .omikuji-num {
+    font-family: "Consolas", monospace;
+    font-size: 0.68rem;
+    color: #7c634b;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 84px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    background: rgba(15, 22, 34, 0.88);
+    border: 1px solid rgba(240, 184, 108, 0.45);
+    color: var(--ink);
+    padding: 7px 15px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    z-index: 25;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Hidden UI state */
+  body.ui-hidden .topbar,
+  body.ui-hidden .dock {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+  }
+  body.ui-hidden .dock {
+    transform: translateX(-50%) translateY(18px);
+  }
+
+  .unhide-hint {
+    position: fixed;
+    bottom: 14px;
+    right: 18px;
+    background: rgba(13, 18, 29, 0.72);
+    border: 1px solid rgba(240, 184, 108, 0.35);
+    color: var(--gold);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 0.72rem;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    z-index: 15;
+  }
+
+  body.ui-hidden .unhide-hint {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .back-link {
+    display: inline-block;
+    margin-top: 5px;
+    font-size: 0.7rem;
+    color: var(--gold-soft);
+    text-decoration: none;
+    letter-spacing: 0.04em;
+  }
+  .back-link:hover { text-decoration: underline; }
+
+  @media (max-width: 820px) {
+    .controls-row { flex-wrap: wrap; }
+    .omikuji-modal { right: 14px; width: 250px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="scene"></canvas>
+
+<header class="topbar">
+  <div class="title-card">
+    <div class="title-row">
+      <h1>HATSUHINODE</h1>
+      <span class="jp-sub">初日の出 · CAPE KIRI</span>
+    </div>
+    <p class="subtitle">Click the sky for wish-lanterns or seabirds · Click the sea for gold tide-ripples · Drag the dawn dial</p>
+    <a class="back-link" href="../index.html">← Return to Moth's Night Desk</a>
+  </div>
+
+  <div class="readout-pill">
+    <div class="clock-time" id="clockTime">06:51 JST</div>
+    <div class="clock-phase" id="clockPhase">Hatsuhinode · First Crest</div>
+    <div class="clock-meta" id="clockMeta">2027-01-01 · Solar Alt +1.4°</div>
+  </div>
+</header>
+
+<aside class="omikuji-modal" id="omikujiModal" aria-live="polite">
+  <div class="omikuji-header">
+    <span class="omikuji-tag">Cape Kiri 2027 Omikuji</span>
+    <button class="omikuji-close" id="closeOmikuji" title="Tuck away">✕</button>
+  </div>
+  <div class="omikuji-rank">
+    <div class="omikuji-seal" id="omiSeal">大吉</div>
+    <div>
+      <div class="omikuji-title" id="omiTitle">Daikichi · Great Blessing</div>
+      <div class="omikuji-jp" id="omiSub">First Light on Calm Water</div>
+    </div>
+  </div>
+  <p class="omikuji-verse" id="omiVerse"></p>
+  <div class="omikuji-details">
+    <div><strong>Tide:</strong> <span id="omiTide"></span></div>
+    <div><strong>Landmark:</strong> <span id="omiPlace"></span></div>
+    <div><strong>Keepsake:</strong> <span id="omiKeep"></span></div>
+  </div>
+  <div class="omikuji-footer">
+    <button class="omikuji-redraw" id="redrawOmikuji">Draw Another Slip</button>
+    <span class="omikuji-num" id="omiNum">Slip No. 01</span>
+  </div>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<section class="dock" aria-label="Dawn Observatory Controls">
+  <div class="scrubber-row">
+    <span class="scrubber-label">03:00</span>
+    <input type="range" class="dawn-slider" id="dawnSlider" min="0" max="1" step="0.001" value="0.72" aria-label="Time of Dawn" />
+    <span class="scrubber-label">07:30</span>
+  </div>
+
+  <div class="controls-row">
+    <div class="btn-group">
+      <button class="ctrl active" id="btnFlow" title="Space — Toggle gentle dawn progression">▶ Dawn Flow</button>
+      <button class="ctrl" data-preset="0.00">03:00</button>
+      <button class="ctrl" data-preset="0.40">05:15</button>
+      <button class="ctrl" data-preset="0.60">06:15</button>
+      <button class="ctrl" data-preset="0.72">06:51</button>
+      <button class="ctrl" data-preset="0.93">07:20</button>
+    </div>
+
+    <div class="btn-group">
+      <select class="mood-select" id="moodSelect" aria-label="Atmospheric Palette">
+        <option value="ukiyo">Ukiyo-e Dawn</option>
+        <option value="indigo">3:00 AM Indigo</option>
+        <option value="amber">Amber Glass</option>
+        <option value="frost">Silver Frost</option>
+      </select>
+      <button class="ctrl primary" id="btnOmikuji" title="O — Draw a 2027 Cape Kiri fortune slip">Omikuji</button>
+      <button class="ctrl" id="btnHorn" title="F — Sound Hatsuhinode-Maru ferry horn">Ferry Horn</button>
+      <button class="ctrl" id="btnAudio" title="M — Toggle coastal dawn soundscape">Sound: Off</button>
+      <button class="ctrl" id="btnSave" title="S — Export framed 2027 Postcard PNG">Postcard</button>
+      <button class="ctrl" id="btnHide" title="H — Hide UI">Hide UI</button>
+    </div>
+  </div>
+</section>
+
+<button class="unhide-hint" id="btnUnhide">Show Controls (H)</button>
+
+<script>
+(() => {
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+
+  // UI refs
+  const slider = document.getElementById('dawnSlider');
+  const clockTimeEl = document.getElementById('clockTime');
+  const clockPhaseEl = document.getElementById('clockPhase');
+  const clockMetaEl = document.getElementById('clockMeta');
+  const btnFlow = document.getElementById('btnFlow');
+  const moodSelect = document.getElementById('moodSelect');
+  const btnOmikuji = document.getElementById('btnOmikuji');
+  const btnHorn = document.getElementById('btnHorn');
+  const btnAudio = document.getElementById('btnAudio');
+  const btnSave = document.getElementById('btnSave');
+  const btnHide = document.getElementById('btnHide');
+  const btnUnhide = document.getElementById('btnUnhide');
+  const omikujiModal = document.getElementById('omikujiModal');
+  const closeOmikuji = document.getElementById('closeOmikuji');
+  const redrawOmikuji = document.getElementById('redrawOmikuji');
+  const toastEl = document.getElementById('toast');
+
+  // State
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  let dawnT = 0.72; // Start near 06:51 Hatsuhinode crest for immediate beauty
+  let flowing = true;
+  let mood = 'ukiyo';
+  let timeSec = 0;
+  let ferryX = 0.24;
+  let ferryDir = 1;
+  let lighthouseAngle = 0;
+  let currentOmikuji = null;
+  let lastCrestChime = false;
+
+  // Dynamic entities
+  const stars = [];
+  const clouds = [];
+  const lanterns = [];
+  const birds = [];
+  const ripples = [];
+  const motes = [];
+  const seaStacks = [];
+
+  // Omikuji deck (original Cape Kiri 2027 fortunes)
+  const OMIKUJI_DECK = [
+    {
+      num: '01', seal: '大吉', title: 'Daikichi · Great Blessing',
+      sub: 'First Light on Calm Water',
+      verse: 'What waited through the longest winter watch now catches gold along the waterline. Carry a quiet lamp; the strait is clear ahead.',
+      tide: 'Rising gently at 06:51',
+      place: 'Cape Kiri East Cliff Lookout',
+      keep: 'A warm brass pocket compass'
+    },
+    {
+      num: '02', seal: '中吉', title: 'Chūkichi · Middle Blessing',
+      sub: 'The 108th Resonance',
+      verse: 'Even a delayed chime still reaches the far pier. Do not hurry the first page of the year—the ink dries truest in unhurried air.',
+      tide: 'Slack water beneath the trestle',
+      place: 'Northeast Cliffside Belfry',
+      keep: 'Cedar woodblock & cinnabar seal'
+    },
+    {
+      num: '03', seal: '吉', title: 'Kichi · Quiet Blessing',
+      sub: 'Steam on the Rainpane',
+      verse: 'Small curiosities kept on a winter desk become maps by spring. Notice the moth resting near the glass before you open the shutter.',
+      tide: 'Low basalt pool, glowing faint cyan',
+      place: 'The 3:00 AM Study Window',
+      keep: 'Pressed Camellia nivis petal'
+    },
+    {
+      num: '04', seal: '小吉', title: 'Shōkichi · Small Blessing',
+      sub: 'Two Blasts Across the Fog',
+      verse: 'A friend across the water answers on their own watch. Leave the signal lamp trimmed and tend the work right in front of your hands.',
+      tide: 'Cross-current past East Jetty',
+      place: 'Hatsuhinode-Maru Ferry Lane',
+      keep: 'Perforated paper telegraph strip'
+    },
+    {
+      num: '05', seal: '大吉', title: 'Daikichi · Great Blessing',
+      sub: 'Road of Light (Hikari no Michi)',
+      verse: 'When the sun clears the eastern reef, every ripple becomes a stepping stone. Begin the project you thought was too ambitious for winter.',
+      tide: 'Spring swell, bright gold shimmer',
+      place: 'Sea-Stack Torii & Reef',
+      keep: 'Hand-punched 15-tine melody roll'
+    },
+    {
+      num: '06', seal: '末吉', title: 'Suekichi · Distant Tide',
+      sub: 'Venus Before Dawn',
+      verse: 'The best discoveries this year arrive slightly off-schedule, like the 03:17 mail train in snow. Keep room in the margins of your notebook.',
+      tide: 'Turning north toward Cape Kiri',
+      place: 'South Pier Tide-Clock House',
+      keep: 'Unaddressed wax-sealed parcel'
+    }
+  ];
+
+  // Palettes (each has 5 stops along dawnT: 0.0, 0.35, 0.60, 0.74, 1.0)
+  const PALETTES = {
+    ukiyo: {
+      skyTop:    [[8,13,28],   [16,28,58],  [42,46,84],  [48,66,112],  [78,122,168]],
+      skyMid:    [[14,22,44],  [32,48,88],  [120,66,94], [186,104,96], [198,156,126]],
+      skyHoriz:  [[24,35,62],  [62,74,112], [218,118,96],[252,182,102],[252,226,166]],
+      seaFar:    [[9,15,30],   [18,30,56],  [74,50,72],  [136,84,78],  [92,118,144]],
+      seaNear:   [[6,10,20],   [10,18,36],  [26,24,42],  [36,34,50],   [32,48,66]],
+      sunCore:   [255, 240, 198],
+      sunEdge:   [245, 134, 72]
+    },
+    indigo: {
+      skyTop:    [[5,9,22],    [10,18,44],  [22,34,74],  [30,50,96],   [52,86,138]],
+      skyMid:    [[10,18,38],  [22,38,76],  [64,66,116], [116,96,132], [134,148,176]],
+      skyHoriz:  [[18,30,58],  [44,68,112], [156,116,132],[232,174,132],[244,218,176]],
+      seaFar:    [[7,12,26],   [14,26,52],  [44,48,82],  [86,78,104],  [64,96,132]],
+      seaNear:   [[4,8,18],    [8,15,32],   [16,22,42],  [22,28,48],   [22,38,58]],
+      sunCore:   [255, 242, 212],
+      sunEdge:   [228, 146, 98]
+    },
+    amber: {
+      skyTop:    [[14,12,22],  [28,22,38],  [62,38,52],  [86,58,64],   [114,96,94]],
+      skyMid:    [[24,20,34],  [56,38,52],  [148,74,64], [212,126,74], [224,174,114]],
+      skyHoriz:  [[40,30,44],  [98,64,68],  [234,138,78],[255,202,110],[255,234,168]],
+      seaFar:    [[14,12,20],  [32,24,36],  [94,52,50],  [158,96,64],  [130,104,84]],
+      seaNear:   [[8,8,14],    [18,14,22],  [36,24,28],  [48,32,30],   [44,38,34]],
+      sunCore:   [255, 244, 194],
+      sunEdge:   [248, 144, 58]
+    },
+    frost: {
+      skyTop:    [[10,16,26],  [22,34,52],  [54,68,94],  [78,104,134], [116,148,176]],
+      skyMid:    [[18,28,44],  [42,60,86],  [112,112,136],[172,158,168],[196,208,218]],
+      skyHoriz:  [[30,44,64],  [78,102,128],[194,168,172],[242,216,192],[248,242,226]],
+      seaFar:    [[10,18,30],  [24,40,60],  [68,78,102], [118,122,138],[108,136,158]],
+      seaNear:   [[6,12,22],   [14,24,38],  [28,36,52],  [38,48,64],   [42,62,80]],
+      sunCore:   [255, 250, 236],
+      sunEdge:   [236, 178, 146]
+    }
+  };
+
+  // Seeded pseudo-random for deterministic landscape
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function initWorld() {
+    const rand = mulberry32(20270101);
+    stars.length = 0;
+    for (let i = 0; i < 150; i++) {
+      stars.push({
+        x: rand(),
+        y: rand() * 0.56,
+        r: 0.6 + rand() * 1.45,
+        phase: rand() * Math.PI * 2,
+        speed: 0.7 + rand() * 1.6,
+        warm: rand() > 0.72
+      });
+    }
+
+    clouds.length = 0;
+    for (let i = 0; i < 14; i++) {
+      clouds.push({
+        x: rand() * 1.3 - 0.15,
+        y: 0.10 + rand() * 0.42,
+        w: 0.16 + rand() * 0.24,
+        h: 0.018 + rand() * 0.032,
+        speed: 0.0022 + rand() * 0.0042,
+        layer: i % 3
+      });
+    }
+
+    motes.length = 0;
+    for (let i = 0; i < 42; i++) {
+      motes.push({
+        x: rand(),
+        y: rand(),
+        r: 0.8 + rand() * 1.8,
+        vx: 0.004 + rand() * 0.009,
+        vy: -0.006 - rand() * 0.01,
+        phase: rand() * Math.PI * 2
+      });
+    }
+
+    // Seed 3 gentle drifting pre-dawn lanterns on load
+    lanterns.length = 0;
+    for (let i = 0; i < 3; i++) {
+      lanterns.push({
+        x: 0.34 + i * 0.12 + rand() * 0.05,
+        y: 0.44 - i * 0.07,
+        vx: (rand() - 0.4) * 0.006,
+        vy: -0.009 - rand() * 0.006,
+        size: 7 + rand() * 4,
+        sway: rand() * Math.PI * 2,
+        alpha: 0.9
+      });
+    }
+  }
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+  }
+
+  // Color helpers
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  const STOP_TS = [0.0, 0.35, 0.60, 0.74, 1.0];
+  function sampleColor(arr, t) {
+    t = clamp(t, 0, 1);
+    for (let i = 0; i < STOP_TS.length - 1; i++) {
+      const t0 = STOP_TS[i], t1 = STOP_TS[i + 1];
+      if (t <= t1) {
+        const u = (t - t0) / (t1 - t0);
+        const s = u * u * (3 - 2 * u);
+        return [
+          Math.round(lerp(arr[i][0], arr[i + 1][0], s)),
+          Math.round(lerp(arr[i][1], arr[i + 1][1], s)),
+          Math.round(lerp(arr[i][2], arr[i + 1][2], s))
+        ];
+      }
+    }
+    return arr[arr.length - 1];
+  }
+  function rgb(c, a = 1) { return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+
+  // Time & phase readout (piecewise map so 0.72 == exact 06:51 Hatsuhinode crest)
+  function dawnTToMinutes(t) {
+    const pts = [
+      [0.00, 180], // 03:00
+      [0.40, 315], // 05:15
+      [0.60, 375], // 06:15
+      [0.72, 411], // 06:51 Hatsuhinode
+      [0.93, 440], // 07:20
+      [1.00, 450]  // 07:30
+    ];
+    t = clamp(t, 0, 1);
+    for (let i = 0; i < pts.length - 1; i++) {
+      if (t <= pts[i + 1][0]) {
+        const u = (t - pts[i][0]) / (pts[i + 1][0] - pts[i][0]);
+        return lerp(pts[i][1], pts[i + 1][1], u);
+      }
+    }
+    return 450;
+  }
+
+  function updateReadout() {
+    const totalMin = Math.round(dawnTToMinutes(dawnT));
+    const hh = String(Math.floor(totalMin / 60)).padStart(2, '0');
+    const mm = String(totalMin % 60).padStart(2, '0');
+    clockTimeEl.textContent = `${hh}:${mm} JST`;
+
+    let phase = 'Midnight Watch';
+    if (dawnT >= 0.84) phase = 'Gold Sea · First Morning';
+    else if (dawnT >= 0.69) phase = 'Hatsuhinode · First Crest';
+    else if (dawnT >= 0.56) phase = 'Asayake · First Rose';
+    else if (dawnT >= 0.38) phase = 'Nautical Blue Hour';
+    else if (dawnT >= 0.22) phase = 'Late Night Watch';
+    clockPhaseEl.textContent = phase;
+
+    // Solar altitude: -18° at 0.0 -> +8° at 1.0, crossing 0° around 0.69
+    const alt = lerp(-18.0, 8.2, dawnT);
+    const sign = alt >= 0 ? '+' : '';
+    clockMetaEl.textContent = `2027-01-01 · Solar Alt ${sign}${alt.toFixed(1)}°`;
+  }
+
+  // Toast helper
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+  }
+
+  // Procedural WebAudio Dawn Soundscape
+  let audioCtx = null;
+  let audioEnabled = false;
+  let surfGain = null;
+  let masterGain = null;
+  let nextChimeAt = 0;
+
+  function ensureAudio() {
+    if (audioCtx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.0;
+    masterGain.connect(audioCtx.destination);
+
+    // Coastal surf noise buffer
+    const bufLen = audioCtx.sampleRate * 4;
+    const noiseBuf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    let lastOut = 0;
+    for (let i = 0; i < bufLen; i++) {
+      const white = Math.random() * 2 - 1;
+      data[i] = (lastOut + 0.025 * white) / 1.025;
+      lastOut = data[i];
+      data[i] *= 2.8;
+    }
+
+    const noiseSrc = audioCtx.createBufferSource();
+    noiseSrc.buffer = noiseBuf;
+    noiseSrc.loop = true;
+
+    const surfFilter = audioCtx.createBiquadFilter();
+    surfFilter.type = 'lowpass';
+    surfFilter.frequency.value = 340;
+
+    surfGain = audioCtx.createGain();
+    surfGain.gain.value = 0.22;
+
+    // Tidal swell LFO
+    const lfo = audioCtx.createOscillator();
+    lfo.frequency.value = 0.11;
+    const lfoGain = audioCtx.createGain();
+    lfoGain.gain.value = 0.08;
+    lfo.connect(lfoGain);
+    lfoGain.connect(surfGain.gain);
+    lfo.start();
+
+    noiseSrc.connect(surfFilter);
+    surfFilter.connect(surfGain);
+    surfGain.connect(masterGain);
+    noiseSrc.start();
+  }
+
+  function toggleAudio() {
+    ensureAudio();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioEnabled = !audioEnabled;
+    const now = audioCtx.currentTime;
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setTargetAtTime(audioEnabled ? 0.65 : 0.0, now, 0.25);
+    btnAudio.textContent = audioEnabled ? 'Sound: On' : 'Sound: Off';
+    btnAudio.classList.toggle('active', audioEnabled);
+    if (audioEnabled) playKotoNote(523.25, 0.14);
+  }
+
+  // Japanese Yo / Dawn pentatonic notes (D4, E4, G4, A4, B4, D5, E5, G5, A5)
+  const DAWN_SCALE = [293.66, 329.63, 392.00, 440.00, 493.88, 587.33, 659.25, 783.99, 880.00];
+
+  function playKotoNote(freq, vol = 0.11) {
+    if (!audioEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const filter = audioCtx.createBiquadFilter();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(freq * 2.002, now);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(2400, now);
+    filter.frequency.exponentialRampToValueAtTime(420, now + 2.2);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
+
+    osc.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gain);
+    gain.connect(masterGain);
+
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + 2.7);
+    osc2.stop(now + 2.7);
+  }
+
+  function playDawnArpeggio() {
+    if (!audioEnabled || !audioCtx) return;
+    const notes = [293.66, 392.00, 440.00, 587.33, 659.25];
+    notes.forEach((f, idx) => {
+      setTimeout(() => playKotoNote(f, 0.10), idx * 240);
+    });
+  }
+
+  function playFerryHorn() {
+    ensureAudio();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (!audioEnabled) {
+      audioEnabled = true;
+      masterGain.gain.setTargetAtTime(0.65, audioCtx.currentTime, 0.1);
+      btnAudio.textContent = 'Sound: On';
+      btnAudio.classList.add('active');
+    }
+    const now = audioCtx.currentTime;
+    // Two distant warm brass horn blasts (Hatsuhinode-Maru)
+    [0, 1.35].forEach((offset, i) => {
+      const dur = i === 0 ? 1.05 : 1.55;
+      const g = audioCtx.createGain();
+      const flt = audioCtx.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.value = 460;
+
+      g.gain.setValueAtTime(0.0001, now + offset);
+      g.gain.linearRampToValueAtTime(0.16, now + offset + 0.18);
+      g.gain.setValueAtTime(0.15, now + offset + dur - 0.35);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
+
+      [116.54, 174.61, 233.08].forEach((hz, k) => {
+        const o = audioCtx.createOscillator();
+        o.type = k === 0 ? 'sawtooth' : 'triangle';
+        o.frequency.setValueAtTime(hz, now + offset);
+        o.connect(flt);
+        o.start(now + offset);
+        o.stop(now + offset + dur + 0.05);
+      });
+
+      flt.connect(g);
+      g.connect(masterGain);
+    });
+    showToast('Hatsuhinode-Maru sounds two long blasts across the strait');
+  }
+
+  function playWoodClack() {
+    if (!audioEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(680, now);
+    o.frequency.exponentialRampToValueAtTime(190, now + 0.08);
+    g.gain.setValueAtTime(0.14, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+    o.connect(g);
+    g.connect(masterGain);
+    o.start(now);
+    o.stop(now + 0.1);
+  }
+
+  // Omikuji logic
+  let lastOmiIdx = -1;
+  function drawOmikuji() {
+    let idx = Math.floor(Math.random() * OMIKUJI_DECK.length);
+    if (idx === lastOmiIdx) idx = (idx + 1) % OMIKUJI_DECK.length;
+    lastOmiIdx = idx;
+    const slip = OMIKUJI_DECK[idx];
+    currentOmikuji = slip;
+
+    document.getElementById('omiSeal').textContent = slip.seal;
+    document.getElementById('omiTitle').textContent = slip.title;
+    document.getElementById('omiSub').textContent = slip.sub;
+    document.getElementById('omiVerse').textContent = `“${slip.verse}”`;
+    document.getElementById('omiTide').textContent = slip.tide;
+    document.getElementById('omiPlace').textContent = slip.place;
+    document.getElementById('omiKeep').textContent = slip.keep;
+    document.getElementById('omiNum').textContent = `Slip No. ${slip.num} · 2027`;
+
+    omikujiModal.classList.add('open');
+    playWoodClack();
+    setTimeout(() => playKotoNote(DAWN_SCALE[4 + (idx % 4)], 0.10), 90);
+  }
+
+  // Drawing routines (reusable for live canvas & archival PNG postcard)
+  function renderScene(c, width, height, tSec, dT) {
+    const pal = PALETTES[mood] || PALETTES.ukiyo;
+    const horizonY = height * 0.60;
+
+    // 1. Sky gradient
+    const cTop = sampleColor(pal.skyTop, dT);
+    const cMid = sampleColor(pal.skyMid, dT);
+    const cHor = sampleColor(pal.skyHoriz, dT);
+
+    const skyGrad = c.createLinearGradient(0, 0, 0, horizonY);
+    skyGrad.addColorStop(0, rgb(cTop));
+    skyGrad.addColorStop(0.58, rgb(cMid));
+    skyGrad.addColorStop(1, rgb(cHor));
+    c.fillStyle = skyGrad;
+    c.fillRect(0, 0, width, horizonY + 2);
+
+    // 2. Stars & Venus (fade as dawn progresses)
+    const starAlpha = clamp(1 - (dT - 0.12) / 0.56, 0, 1);
+    if (starAlpha > 0.01) {
+      for (const s of stars) {
+        const tw = 0.55 + 0.45 * Math.sin(tSec * s.speed + s.phase);
+        const a = starAlpha * tw * 0.85;
+        c.fillStyle = s.warm ? `rgba(255,232,192,${a})` : `rgba(218,232,255,${a})`;
+        c.beginPath();
+        c.arc(s.x * width, s.y * horizonY, s.r, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+
+    // Morning Star (Venus) — lingers into rose twilight
+    const venusAlpha = clamp(1 - (dT - 0.35) / 0.42, 0, 1);
+    if (venusAlpha > 0.02) {
+      const vx = width * 0.62;
+      const vy = horizonY * 0.46;
+      const vg = c.createRadialGradient(vx, vy, 0, vx, vy, 12);
+      vg.addColorStop(0, `rgba(255,250,235,${venusAlpha})`);
+      vg.addColorStop(0.35, `rgba(255,234,195,${venusAlpha * 0.45})`);
+      vg.addColorStop(1, 'rgba(255,234,195,0)');
+      c.fillStyle = vg;
+      c.beginPath();
+      c.arc(vx, vy, 12, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    // Waning crescent moon (upper left, fades with dawn)
+    const moonAlpha = clamp(1 - (dT - 0.25) / 0.48, 0, 0.92);
+    if (moonAlpha > 0.02) {
+      const mx = width * 0.21;
+      const my = horizonY * 0.27;
+      const mr = Math.min(width, height) * 0.026;
+      c.save();
+      c.translate(mx, my);
+      c.rotate(-0.35);
+      c.fillStyle = `rgba(252,240,214,${moonAlpha})`;
+      c.beginPath();
+      c.arc(0, 0, mr, -Math.PI * 0.5, Math.PI * 0.5, false);
+      c.quadraticCurveTo(mr * 0.38, 0, 0, -mr);
+      c.closePath();
+      c.fill();
+      c.restore();
+    }
+
+    // 3. Solar position & atmospheric glow
+    const sunX = width * 0.56;
+    // Below horizon at 0.0, touching waterline at ~0.68, clear above at 0.78..1.0
+    const sunY = lerp(horizonY + height * 0.24, horizonY - height * 0.22, clamp((dT - 0.32) / 0.68, 0, 1));
+    const sunR = Math.min(width, height) * 0.068;
+    const sunWarmth = clamp((dT - 0.40) / 0.40, 0, 1);
+
+    // Wide horizon bloom behind clouds
+    if (sunWarmth > 0.01) {
+      const bloomR = width * 0.48;
+      const bloom = c.createRadialGradient(sunX, Math.min(sunY, horizonY), sunR * 0.4, sunX, Math.min(sunY, horizonY), bloomR);
+      bloom.addColorStop(0, rgb(pal.sunCore, 0.42 * sunWarmth));
+      bloom.addColorStop(0.28, rgb(pal.sunEdge, 0.26 * sunWarmth));
+      bloom.addColorStop(0.65, rgb(pal.sunEdge, 0.08 * sunWarmth));
+      bloom.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = bloom;
+      c.fillRect(0, 0, width, horizonY);
+    }
+
+    // Subtle crepuscular god-rays once sun nears/crosses horizon
+    const rayStrength = clamp((dT - 0.58) / 0.30, 0, 1);
+    if (rayStrength > 0.01) {
+      c.save();
+      c.beginPath();
+      c.rect(0, 0, width, horizonY);
+      c.clip();
+      for (let i = -4; i <= 4; i++) {
+        const ang = -Math.PI / 2 + i * 0.24 + Math.sin(tSec * 0.18 + i) * 0.02;
+        const spread = 0.065;
+        const len = width * 0.75;
+        const rg = c.createRadialGradient(sunX, sunY, sunR * 0.8, sunX, sunY, len);
+        rg.addColorStop(0, rgb(pal.sunCore, 0.11 * rayStrength));
+        rg.addColorStop(0.5, rgb(pal.sunEdge, 0.04 * rayStrength));
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = rg;
+        c.beginPath();
+        c.moveTo(sunX, sunY);
+        c.lineTo(sunX + Math.cos(ang - spread) * len, sunY + Math.sin(ang - spread) * len);
+        c.lineTo(sunX + Math.cos(ang + spread) * len, sunY + Math.sin(ang + spread) * len);
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+    }
+
+    // The Sun Disc itself (clipped to sky above horizon)
+    if (sunY - sunR < horizonY) {
+      c.save();
+      c.beginPath();
+      c.rect(0, 0, width, horizonY);
+      c.clip();
+
+      // Outer corona
+      const cg = c.createRadialGradient(sunX, sunY, sunR * 0.7, sunX, sunY, sunR * 2.8);
+      cg.addColorStop(0, rgb(pal.sunCore, 0.75));
+      cg.addColorStop(0.45, rgb(pal.sunEdge, 0.32));
+      cg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = cg;
+      c.beginPath();
+      c.arc(sunX, sunY, sunR * 2.8, 0, Math.PI * 2);
+      c.fill();
+
+      // Refracted disc (slightly oblate right at the waterline)
+      const nearHoriz = clamp(1 - Math.abs(horizonY - sunY) / (sunR * 2.2), 0, 1);
+      c.save();
+      c.translate(sunX, sunY);
+      c.scale(1 + nearHoriz * 0.09, 1 - nearHoriz * 0.05);
+      const dg = c.createLinearGradient(0, -sunR, 0, sunR);
+      dg.addColorStop(0, rgb(pal.sunCore, 1));
+      dg.addColorStop(0.75, rgb(pal.sunEdge, 0.96));
+      dg.addColorStop(1, rgb(pal.sunEdge, 0.92));
+      c.fillStyle = dg;
+      c.beginPath();
+      c.arc(0, 0, sunR, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+      c.restore();
+    }
+
+    // 4. Layered Asayake Clouds
+    for (const cl of clouds) {
+      const cx = (((cl.x + tSec * cl.speed * 0.06) % 1.35) - 0.175) * width;
+      const cy = cl.y * horizonY;
+      const cw = cl.w * width;
+      const ch = cl.h * height;
+
+      const lit = clamp((dT - 0.38) / 0.45, 0, 1);
+      const baseC = sampleColor(pal.skyMid, dT);
+      const rimC = [
+        Math.round(lerp(baseC[0], pal.sunEdge[0], lit * 0.85)),
+        Math.round(lerp(baseC[1], pal.sunEdge[1], lit * 0.72)),
+        Math.round(lerp(baseC[2], pal.sunEdge[2], lit * 0.55))
+      ];
+      const topC = [
+        Math.round(baseC[0] * 0.72),
+        Math.round(baseC[1] * 0.74),
+        Math.round(baseC[2] * 0.82)
+      ];
+
+      const cg = c.createLinearGradient(cx, cy - ch, cx, cy + ch);
+      cg.addColorStop(0, rgb(topC, 0.42));
+      cg.addColorStop(0.7, rgb(rimC, 0.55));
+      cg.addColorStop(1, rgb(pal.sunCore, 0.28 * lit));
+
+      c.fillStyle = cg;
+      c.beginPath();
+      c.ellipse(cx, cy, cw * 0.5, ch * 0.55, 0, 0, Math.PI * 2);
+      c.ellipse(cx - cw * 0.24, cy + ch * 0.12, cw * 0.32, ch * 0.42, 0, 0, Math.PI * 2);
+      c.ellipse(cx + cw * 0.25, cy + ch * 0.08, cw * 0.30, ch * 0.40, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    // 5. Distant Mountain / Cape Silhouette on far horizon
+    const ridgeC = sampleColor(pal.seaFar, dT);
+    c.fillStyle = rgb([Math.round(ridgeC[0]*0.72), Math.round(ridgeC[1]*0.72), Math.round(ridgeC[2]*0.78)], 0.78);
+    c.beginPath();
+    c.moveTo(0, horizonY);
+    c.lineTo(0, horizonY - height * 0.045);
+    c.quadraticCurveTo(width * 0.12, horizonY - height * 0.095, width * 0.25, horizonY - height * 0.025);
+    c.quadraticCurveTo(width * 0.33, horizonY - height * 0.006, width * 0.40, horizonY);
+    c.closePath();
+    c.fill();
+
+    // Cape Kiri Lighthouse on left headland
+    const lhX = width * 0.145;
+    const lhBaseY = horizonY - height * 0.068;
+    const lhH = Math.max(22, height * 0.044);
+    c.fillStyle = rgb([26, 28, 38], 0.92);
+    c.beginPath();
+    c.moveTo(lhX - 4.5, lhBaseY);
+    c.lineTo(lhX - 2.6, lhBaseY - lhH);
+    c.lineTo(lhX + 2.6, lhBaseY - lhH);
+    c.lineTo(lhX + 4.5, lhBaseY);
+    c.closePath();
+    c.fill();
+    // Lantern dome
+    c.fillRect(lhX - 3.6, lhBaseY - lhH - 5, 7.2, 5);
+
+    // Lighthouse Fresnel beam (strong in pre-dawn, dims gently after sunrise)
+    const beamAlpha = clamp(1 - (dT - 0.55) / 0.38, 0.10, 0.90);
+    const sweep = Math.sin(lighthouseAngle);
+    const lampY = lhBaseY - lhH - 3;
+    const beamLen = width * 0.34;
+    const beamDx = sweep * beamLen;
+    const beamDy = -height * 0.025 + Math.cos(lighthouseAngle) * height * 0.015;
+    const bg = c.createLinearGradient(lhX, lampY, lhX + beamDx, lampY + beamDy);
+    bg.addColorStop(0, `rgba(255,232,162,${0.55 * beamAlpha})`);
+    bg.addColorStop(0.5, `rgba(255,218,136,${0.18 * beamAlpha})`);
+    bg.addColorStop(1, 'rgba(255,218,136,0)');
+    c.fillStyle = bg;
+    c.beginPath();
+    c.moveTo(lhX, lampY);
+    c.lineTo(lhX + beamDx, lampY + beamDy - 18);
+    c.lineTo(lhX + beamDx, lampY + beamDy + 22);
+    c.closePath();
+    c.fill();
+
+    // Lighthouse lantern core glow
+    c.fillStyle = `rgba(255,244,196,${0.9 * beamAlpha})`;
+    c.beginPath();
+    c.arc(lhX, lampY, 2.8, 0, Math.PI * 2);
+    c.fill();
+
+    // 6. Sea Surface
+    const cSeaFar = sampleColor(pal.seaFar, dT);
+    const cSeaNear = sampleColor(pal.seaNear, dT);
+    const seaGrad = c.createLinearGradient(0, horizonY, 0, height);
+    seaGrad.addColorStop(0, rgb(cSeaFar));
+    seaGrad.addColorStop(0.35, rgb([
+      Math.round(lerp(cSeaFar[0], cSeaNear[0], 0.55)),
+      Math.round(lerp(cSeaFar[1], cSeaNear[1], 0.55)),
+      Math.round(lerp(cSeaFar[2], cSeaNear[2], 0.55))
+    ]));
+    seaGrad.addColorStop(1, rgb(cSeaNear));
+    c.fillStyle = seaGrad;
+    c.fillRect(0, horizonY, width, height - horizonY);
+
+    // Horizon mist line
+    const mistG = c.createLinearGradient(0, horizonY - 12, 0, horizonY + 18);
+    mistG.addColorStop(0, rgb(cHor, 0));
+    mistG.addColorStop(0.5, rgb(cHor, 0.35));
+    mistG.addColorStop(1, rgb(cSeaFar, 0));
+    c.fillStyle = mistG;
+    c.fillRect(0, horizonY - 12, width, 30);
+
+    // 7. Hikari no Michi (Road of Light) — shimmering wave glints on water
+    const shimmerStrength = clamp((dT - 0.34) / 0.42, 0.12, 1.0);
+    const rows = 58;
+    for (let i = 0; i < rows; i++) {
+      const p = i / rows; // 0 at horizon, 1 at foreground
+      const y = horizonY + Math.pow(p, 1.75) * (height - horizonY);
+      const bandW = lerp(width * 0.08, width * 0.34, p);
+      const waveOff = Math.sin(tSec * (1.2 + p * 1.4) + i * 1.9) * (6 + p * 16);
+      const segCount = 3 + Math.floor(p * 4);
+      for (let s = 0; s < segCount; s++) {
+        const spread = (s / (segCount - 1 || 1) - 0.5) * 2;
+        const gx = sunX + spread * bandW * 0.55 + waveOff * (s % 2 === 0 ? 1 : -0.7);
+        const gw = lerp(16, 78, p) * (0.55 + 0.45 * Math.sin(tSec * 2.1 + i * 2.7 + s));
+        const gh = Math.max(1.2, lerp(1.1, 4.2, p));
+        const coreProx = clamp(1 - Math.abs(spread), 0.15, 1);
+        const alpha = shimmerStrength * coreProx * lerp(0.58, 0.24, p);
+        c.fillStyle = i % 3 === 0 ? rgb(pal.sunCore, alpha) : rgb(pal.sunEdge, alpha * 0.85);
+        c.fillRect(gx - gw * 0.5, y, gw, gh);
+      }
+    }
+
+    // Subtle ambient ocean wave crests across full width
+    c.strokeStyle = rgb(cHor, 0.12 + 0.08 * shimmerStrength);
+    c.lineWidth = 1;
+    for (let i = 0; i < 18; i++) {
+      const p = (i + 0.5) / 18;
+      const y = horizonY + Math.pow(p, 1.6) * (height - horizonY);
+      const shift = Math.sin(tSec * 0.7 + i * 1.3) * 22;
+      c.beginPath();
+      c.moveTo(width * 0.05 + shift, y);
+      c.lineTo(width * 0.28 + shift, y);
+      c.moveTo(width * 0.72 - shift * 0.6, y + 2);
+      c.lineTo(width * 0.94 - shift * 0.6, y + 2);
+      c.stroke();
+    }
+
+    // 8. Interactive Gold Tide-Ripples
+    for (const rp of ripples) {
+      const prog = rp.age / rp.maxAge;
+      const rx = lerp(10, 120, prog);
+      const ry = rx * 0.22;
+      const a = (1 - prog) * 0.65;
+      c.strokeStyle = rgb(pal.sunCore, a);
+      c.lineWidth = 1.6 * (1 - prog * 0.5);
+      c.beginPath();
+      c.ellipse(rp.x * width, rp.y * height, rx, ry, 0, 0, Math.PI * 2);
+      c.stroke();
+    }
+
+    // 9. Midnight Ferry Hatsuhinode-Maru gliding on the strait
+    const fx = ferryX * width;
+    const fy = horizonY + (height - horizonY) * 0.11;
+    c.save();
+    c.translate(fx, fy);
+    if (ferryDir < 0) c.scale(-1, 1);
+    // Wake
+    c.strokeStyle = rgb(pal.sunCore, 0.26);
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.moveTo(-24, 3);
+    c.lineTo(-78, 5);
+    c.stroke();
+    // Hull & cabin silhouette
+    c.fillStyle = 'rgba(18, 20, 30, 0.92)';
+    c.beginPath();
+    c.moveTo(-24, 2);
+    c.lineTo(24, 2);
+    c.lineTo(20, -4);
+    c.lineTo(-22, -4);
+    c.closePath();
+    c.fill();
+    c.fillRect(-15, -10, 26, 6);
+    c.fillRect(-4, -15, 6, 5);
+    // Warm cabin portholes
+    c.fillStyle = `rgba(255, 214, 130, ${lerp(0.95, 0.45, dT)})`;
+    for (let k = -12; k <= 8; k += 5) {
+      c.fillRect(k, -8, 2.5, 2.2);
+    }
+    c.restore();
+
+    // 10. Iconic Silhouetted Sea-Stack & Coastal Torii on right reef
+    const reefX = width * 0.79;
+    const reefY = horizonY + (height - horizonY) * 0.19;
+    const reefScale = Math.min(width, height) / 720;
+
+    // Sea-stack rock silhouette
+    c.fillStyle = rgb([16, 17, 25], 0.94);
+    c.beginPath();
+    c.moveTo(reefX - 74 * reefScale, reefY + 12 * reefScale);
+    c.quadraticCurveTo(reefX - 54 * reefScale, reefY - 38 * reefScale, reefX - 18 * reefScale, reefY - 46 * reefScale);
+    c.quadraticCurveTo(reefX + 18 * reefScale, reefY - 52 * reefScale, reefX + 44 * reefScale, reefY - 22 * reefScale);
+    c.quadraticCurveTo(reefX + 68 * reefScale, reefY - 4 * reefScale, reefX + 78 * reefScale, reefY + 12 * reefScale);
+    c.closePath();
+    c.fill();
+
+    // Warm rim-light on left edge of sea-stack facing the sun
+    if (sunWarmth > 0.15) {
+      c.strokeStyle = rgb(pal.sunEdge, 0.45 * sunWarmth);
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(reefX - 70 * reefScale, reefY + 6 * reefScale);
+      c.quadraticCurveTo(reefX - 52 * reefScale, reefY - 36 * reefScale, reefX - 16 * reefScale, reefY - 45 * reefScale);
+      c.stroke();
+    }
+
+    // Coastal Torii gate perched on the sea-stack
+    const tx = reefX - 6 * reefScale;
+    const ty = reefY - 44 * reefScale;
+    const ts = reefScale * 0.92;
+    c.fillStyle = rgb([18, 16, 22], 0.96);
+    // Pillars
+    c.fillRect(tx - 16 * ts, ty - 38 * ts, 4.2 * ts, 40 * ts);
+    c.fillRect(tx + 12 * ts, ty - 38 * ts, 4.2 * ts, 40 * ts);
+    // Nuki (lower beam)
+    c.fillRect(tx - 23 * ts, ty - 28 * ts, 46 * ts, 3.8 * ts);
+    // Kasagi (curved top beam)
+    c.beginPath();
+    c.moveTo(tx - 29 * ts, ty - 42 * ts);
+    c.quadraticCurveTo(tx, ty - 36 * ts, tx + 29 * ts, ty - 42 * ts);
+    c.lineTo(tx + 26 * ts, ty - 36 * ts);
+    c.quadraticCurveTo(tx, ty - 32 * ts, tx - 26 * ts, ty - 36 * ts);
+    c.closePath();
+    c.fill();
+
+    // 11. Floating Wish-Lanterns
+    for (const ln of lanterns) {
+      const lx = (ln.x + Math.sin(tSec * 0.9 + ln.sway) * 0.008) * width;
+      const ly = ln.y * height;
+      const s = ln.size;
+      const lg = c.createRadialGradient(lx, ly, 1, lx, ly, s * 3.4);
+      lg.addColorStop(0, `rgba(255,226,154,${0.85 * ln.alpha})`);
+      lg.addColorStop(0.4, `rgba(244,148,74,${0.32 * ln.alpha})`);
+      lg.addColorStop(1, 'rgba(244,148,74,0)');
+      c.fillStyle = lg;
+      c.beginPath();
+      c.arc(lx, ly, s * 3.4, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = `rgba(255,236,184,${0.95 * ln.alpha})`;
+      c.fillRect(lx - s * 0.42, ly - s * 0.58, s * 0.84, s * 1.15);
+    }
+
+    // 12. Gliding Seabirds
+    c.strokeStyle = rgb([26, 22, 30], 0.82);
+    c.lineWidth = 1.6;
+    for (const b of birds) {
+      const bx = b.x * width;
+      const by = b.y * height;
+      const flap = Math.sin(tSec * b.flapSpeed + b.phase) * b.size * 0.55;
+      c.beginPath();
+      c.moveTo(bx - b.size, by + flap);
+      c.quadraticCurveTo(bx - b.size * 0.45, by - b.size * 0.45, bx, by);
+      c.quadraticCurveTo(bx + b.size * 0.45, by - b.size * 0.45, bx + b.size, by + flap);
+      c.stroke();
+    }
+
+    // 13. Foreground Framing: Coastal Cedar Lookout Rail (bottom-left)
+    c.save();
+    // Soft glowing coastal lantern on left cliff rail
+    const railY = height * 0.90;
+    const postX = width * 0.06;
+    c.fillStyle = 'rgba(12, 13, 19, 0.92)';
+    c.fillRect(0, railY, width * 0.19, 7);
+    c.fillRect(postX - 5, railY - 16, 10, height - railY + 20);
+    // Brass rail lantern
+    const lGlow = c.createRadialGradient(postX, railY - 26, 2, postX, railY - 26, 48);
+    lGlow.addColorStop(0, `rgba(255,214,132,${lerp(0.75, 0.25, dT)})`);
+    lGlow.addColorStop(1, 'rgba(255,180,90,0)');
+    c.fillStyle = lGlow;
+    c.beginPath();
+    c.arc(postX, railY - 26, 48, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = 'rgba(255,232,168,0.92)';
+    c.fillRect(postX - 4, railY - 32, 8, 12);
+    c.restore();
+
+    // 14. Drifting Frost Motes / Sea-Mist
+    for (const m of motes) {
+      const mx = m.x * width;
+      const my = m.y * height;
+      const a = (0.18 + 0.16 * Math.sin(tSec * 1.4 + m.phase));
+      c.fillStyle = dT > 0.55 ? rgb(pal.sunCore, a) : `rgba(218,232,250,${a})`;
+      c.beginPath();
+      c.arc(mx, my, m.r, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+
+  // Export framed 1600x1000 Archival Postcard PNG
+  function exportPostcard() {
+    const pw = 1600, ph = 1000;
+    const off = document.createElement('canvas');
+    off.width = pw;
+    off.height = ph;
+    const octx = off.getContext('2d');
+
+    // Warm archival mat
+    octx.fillStyle = '#f4ecd9';
+    octx.fillRect(0, 0, pw, ph);
+
+    const padX = 56, padTop = 52, padBot = 128;
+    const imgW = pw - padX * 2;
+    const imgH = ph - padTop - padBot;
+
+    octx.save();
+    octx.beginPath();
+    octx.rect(padX, padTop, imgW, imgH);
+    octx.clip();
+    octx.translate(padX, padTop);
+    renderScene(octx, imgW, imgH, timeSec, dawnT);
+    octx.restore();
+
+    // Hairline brass frame
+    octx.strokeStyle = '#a37b46';
+    octx.lineWidth = 2;
+    octx.strokeRect(padX, padTop, imgW, imgH);
+
+    // Caption bar
+    octx.fillStyle = '#251c16';
+    octx.font = '600 26px Georgia, serif';
+    octx.fillText('HATSUHINODE · FIRST SUNRISE OVER CAPE KIRI', padX, ph - 68);
+
+    octx.fillStyle = '#6c543e';
+    octx.font = 'italic 18px Georgia, serif';
+    const caption = currentOmikuji
+      ? `${clockTimeEl.textContent} · ${clockPhaseEl.textContent} · Omikuji: ${currentOmikuji.title}`
+      : `${clockTimeEl.textContent} · ${clockPhaseEl.textContent} · 2027-01-01`;
+    octx.fillText(caption, padX, ph - 36);
+
+    // Red hanko seal bottom-right
+    const sx = pw - padX - 54;
+    const sy = ph - 98;
+    octx.strokeStyle = '#b33a2c';
+    octx.lineWidth = 2.5;
+    octx.strokeRect(sx, sy, 54, 54);
+    octx.fillStyle = '#b33a2c';
+    octx.font = '700 22px Georgia, serif';
+    octx.textAlign = 'center';
+    octx.fillText(currentOmikuji ? currentOmikuji.seal : '初日', sx + 27, sy + 35);
+    octx.textAlign = 'left';
+
+    const link = document.createElement('a');
+    link.download = `cape-kiri-hatsuhinode-2027.png`;
+    link.href = off.toDataURL('image/png');
+    link.click();
+    showToast('Saved Cape Kiri 2027 Hatsuhinode Postcard PNG');
+  }
+
+  // Interaction on canvas
+  canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+    const horizonNorm = 0.60;
+
+    // Check if clicked near ferry
+    if (Math.abs(nx - ferryX) < 0.05 && Math.abs(ny - (horizonNorm + 0.045)) < 0.045) {
+      playFerryHorn();
+      return;
+    }
+
+    if (ny < horizonNorm) {
+      if (dawnT < 0.66) {
+        // Release warm wish-lantern
+        lanterns.push({
+          x: nx,
+          y: ny,
+          vx: (Math.random() - 0.45) * 0.008,
+          vy: -0.012 - Math.random() * 0.008,
+          size: 7 + Math.random() * 4,
+          sway: Math.random() * Math.PI * 2,
+          alpha: 1.0
+        });
+        playKotoNote(DAWN_SCALE[Math.floor(Math.random() * 5)], 0.09);
+      } else {
+        // Release a small flock of coastal seabirds
+        for (let i = 0; i < 3; i++) {
+          birds.push({
+            x: nx + (i - 1) * 0.025,
+            y: ny + (Math.random() - 0.5) * 0.025,
+            vx: 0.028 + Math.random() * 0.018,
+            vy: -0.004 + (Math.random() - 0.5) * 0.006,
+            size: 6 + Math.random() * 4,
+            flapSpeed: 4.5 + Math.random() * 2.5,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+        playKotoNote(DAWN_SCALE[4 + Math.floor(Math.random() * 5)], 0.09);
+      }
+    } else {
+      // Cast golden tide-ripple on the sea
+      ripples.push({ x: nx, y: ny, age: 0, maxAge: 2.6 });
+      const idx = Math.floor(clamp(nx, 0, 0.99) * DAWN_SCALE.length);
+      playKotoNote(DAWN_SCALE[idx], 0.08);
+    }
+  });
+
+  // Controls
+  slider.addEventListener('input', () => {
+    dawnT = parseFloat(slider.value);
+    updateReadout();
+  });
+
+  btnFlow.addEventListener('click', () => {
+    flowing = !flowing;
+    btnFlow.textContent = flowing ? '▶ Dawn Flow' : '❚❚ Paused';
+    btnFlow.classList.toggle('active', flowing);
+  });
+
+  document.querySelectorAll('[data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      dawnT = parseFloat(btn.dataset.preset);
+      slider.value = dawnT;
+      updateReadout();
+      if (Math.abs(dawnT - 0.72) < 0.02) playDawnArpeggio();
+    });
+  });
+
+  moodSelect.addEventListener('change', () => {
+    mood = moodSelect.value;
+    showToast(`Palette: ${moodSelect.options[moodSelect.selectedIndex].text}`);
+  });
+
+  btnOmikuji.addEventListener('click', drawOmikuji);
+  redrawOmikuji.addEventListener('click', drawOmikuji);
+  closeOmikuji.addEventListener('click', () => omikujiModal.classList.remove('open'));
+  btnHorn.addEventListener('click', playFerryHorn);
+  btnAudio.addEventListener('click', toggleAudio);
+  btnSave.addEventListener('click', exportPostcard);
+
+  function toggleUI() {
+    document.body.classList.toggle('ui-hidden');
+  }
+  btnHide.addEventListener('click', toggleUI);
+  btnUnhide.addEventListener('click', toggleUI);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    const k = e.key.toLowerCase();
+    if (k === ' ') { e.preventDefault(); btnFlow.click(); }
+    else if (k === 'h') toggleUI();
+    else if (k === 'o') drawOmikuji();
+    else if (k === 'f') playFerryHorn();
+    else if (k === 'm') toggleAudio();
+    else if (k === 's') exportPostcard();
+    else if (k === 'escape') omikujiModal.classList.remove('open');
+  });
+
+  // Main animation loop
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = Math.min((now - lastTs) / 1000, 0.05);
+    lastTs = now;
+    timeSec += dt;
+
+    // Gentle dawn progression
+    if (flowing) {
+      const prev = dawnT;
+      dawnT += dt * 0.0045;
+      if (dawnT > 1.0) dawnT = 0.0;
+      slider.value = dawnT.toFixed(3);
+      updateReadout();
+
+      if (prev < 0.70 && dawnT >= 0.70 && !lastCrestChime) {
+        lastCrestChime = true;
+        playDawnArpeggio();
+      } else if (dawnT < 0.5) {
+        lastCrestChime = false;
+      }
+    }
+
+    // Occasional gentle ambient koto note when sound is on
+    if (audioEnabled && timeSec > nextChimeAt) {
+      nextChimeAt = timeSec + 4.5 + Math.random() * 5.0;
+      const idx = Math.floor(Math.random() * DAWN_SCALE.length);
+      playKotoNote(DAWN_SCALE[idx], 0.055);
+    }
+
+    // Lighthouse sweep
+    lighthouseAngle += dt * 0.72;
+
+    // Ferry glide
+    ferryX += dt * 0.009 * ferryDir;
+    if (ferryX > 0.72) ferryDir = -1;
+    if (ferryX < 0.22) ferryDir = 1;
+
+    // Update lanterns
+    for (let i = lanterns.length - 1; i >= 0; i--) {
+      const ln = lanterns[i];
+      ln.x += ln.vx * dt;
+      ln.y += ln.vy * dt;
+      if (ln.y < -0.06) lanterns.splice(i, 1);
+    }
+
+    // Update birds
+    for (let i = birds.length - 1; i >= 0; i--) {
+      const b = birds[i];
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (b.x > 1.12 || b.y < -0.08) birds.splice(i, 1);
+    }
+
+    // Update ripples
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      ripples[i].age += dt;
+      if (ripples[i].age >= ripples[i].maxAge) ripples.splice(i, 1);
+    }
+
+    // Update motes
+    for (const m of motes) {
+      m.x = (m.x + m.vx * dt + 1) % 1;
+      m.y = (m.y + m.vy * dt + 1) % 1;
+    }
+
+    // Render
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    renderScene(ctx, W, H, timeSec, dawnT);
+    ctx.restore();
+
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('resize', resize);
+  initWorld();
+  resize();
+  updateReadout();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
