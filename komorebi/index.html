@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Komorebi — Sunlit Bonsai &amp; Four Seasons Conservatory</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23f6f0e2' stroke='%23b8422e' stroke-width='2'/><path d='M16 7 L19 14 L25 13 L20 18 L22 25 L16 21 L10 25 L12 18 L7 13 L13 14 Z' fill='%23c83e2b'/></svg>" />
+<style>
+  :root {
+    --ink: #2a2520;
+    --ink-soft: #5c5349;
+    --paper: rgba(248, 243, 232, 0.88);
+    --paper-solid: #f6f0e2;
+    --border: rgba(74, 62, 48, 0.22);
+    --vermilion: #b8422e;
+    --copper: #b06735;
+    --moss: #486b42;
+    --shadow: 0 8px 26px rgba(42, 34, 24, 0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #ece4d2;
+    color: var(--ink);
+    font-family: "Georgia", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  }
+  #stage {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: crosshair;
+  }
+
+  /* Top-left title & season placard */
+  .placard {
+    position: fixed; top: 18px; left: 20px; z-index: 10;
+    background: var(--paper);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    box-shadow: var(--shadow);
+    min-width: 248px;
+  }
+  .title-row {
+    display: flex; align-items: baseline; gap: 10px;
+  }
+  .title-row h1 {
+    font-size: 20px; font-weight: 600; letter-spacing: 0.04em;
+  }
+  .title-row .jp {
+    font-size: 13px; color: var(--vermilion); letter-spacing: 0.14em;
+  }
+  .meta-row {
+    margin-top: 6px; font-size: 12.5px; color: var(--ink-soft);
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .season-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 999px;
+    background: rgba(72, 107, 66, 0.12);
+    color: #2f522a; font-weight: 600; font-size: 12px;
+  }
+  .season-pill.autumn { background: rgba(184, 66, 46, 0.13); color: #8f2f1e; }
+  .season-pill.winter { background: rgba(74, 98, 122, 0.13); color: #364e66; }
+  .season-pill.spring { background: rgba(196, 102, 126, 0.15); color: #8c3950; }
+  .style-line {
+    margin-top: 7px; padding-top: 7px; border-top: 1px solid rgba(74,62,48,0.12);
+    font-size: 12px; color: var(--ink-soft);
+    display: flex; justify-content: space-between; gap: 10px;
+  }
+  .style-line strong { color: var(--ink); font-weight: 600; }
+
+  /* Top-right species & pot selector */
+  .selector-panel {
+    position: fixed; top: 18px; right: 20px; z-index: 10;
+    background: var(--paper);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    box-shadow: var(--shadow);
+    display: flex; flex-direction: column; gap: 8px;
+    max-width: 310px;
+  }
+  .row-label {
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--ink-soft); margin-bottom: 3px;
+  }
+  .chip-group { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    border: 1px solid var(--border);
+    background: rgba(255, 252, 245, 0.72);
+    color: var(--ink);
+    font-family: inherit; font-size: 11.5px;
+    padding: 4px 8px; border-radius: 6px;
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .chip:hover { border-color: var(--ink-soft); background: #fffdf8; }
+  .chip.active {
+    background: var(--ink); color: #f8f3e8; border-color: var(--ink);
+  }
+  .icon-row {
+    display: flex; justify-content: flex-end; gap: 6px; margin-top: 2px;
+  }
+
+  /* Bottom dock: tools & season controls */
+  .dock {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    z-index: 10;
+    background: var(--paper);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 10px;
+    box-shadow: var(--shadow);
+    display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+  }
+  .divider {
+    width: 1px; height: 26px; background: var(--border); margin: 0 3px;
+  }
+  .btn {
+    border: 1px solid var(--border);
+    background: rgba(255, 252, 245, 0.85);
+    color: var(--ink);
+    font-family: inherit; font-size: 12.5px;
+    padding: 7px 11px; border-radius: 8px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: all 0.15s ease; white-space: nowrap;
+  }
+  .btn:hover { background: #fffdf8; border-color: rgba(42, 37, 32, 0.45); transform: translateY(-1px); }
+  .btn.active {
+    background: var(--ink); color: #f8f3e8; border-color: var(--ink);
+  }
+  .btn.active.prune-btn { background: var(--vermilion); border-color: var(--vermilion); }
+  .btn.active.wire-btn { background: var(--copper); border-color: var(--copper); }
+  .btn.season-btn {
+    background: var(--moss); color: #f8f5ec; border-color: var(--moss);
+    font-weight: 600;
+  }
+  .btn.season-btn:hover { background: #3b5936; }
+  .kbd {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px; opacity: 0.72;
+    padding: 1px 4px; border-radius: 4px;
+    border: 1px solid currentColor;
+  }
+
+  /* Toast / tip banner */
+  .toast {
+    position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%);
+    z-index: 12; pointer-events: none;
+    background: rgba(42, 37, 32, 0.86); color: #f8f3e8;
+    padding: 6px 14px; border-radius: 999px;
+    font-size: 12px; letter-spacing: 0.02em;
+    opacity: 0; transition: opacity 0.28s ease;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 780px) {
+    .selector-panel { top: auto; bottom: 76px; right: 12px; max-width: 240px; }
+    .dock { max-width: 96vw; overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<div class="placard">
+  <div class="title-row">
+    <h1>Komorebi</h1>
+    <span class="jp">木漏れ日</span>
+  </div>
+  <div class="meta-row">
+    <span id="speciesLabel">Momiji · Japanese Maple</span>
+    <span>·</span>
+    <span id="yearLabel">Year 4</span>
+    <span id="seasonPill" class="season-pill spring">春 Spring</span>
+  </div>
+  <div class="style-line">
+    <span id="styleLabel"><strong>模様木</strong> Moyogi</span>
+    <span id="harmonyLabel">Harmony 86%</span>
+  </div>
+</div>
+
+<div class="selector-panel">
+  <div>
+    <div class="row-label">Species</div>
+    <div class="chip-group" id="speciesChips"></div>
+  </div>
+  <div>
+    <div class="row-label">Vessel</div>
+    <div class="chip-group" id="potChips"></div>
+  </div>
+  <div class="icon-row">
+    <button class="chip" id="newSaplingBtn" title="Plant a fresh sapling (N)">New Sapling</button>
+    <button class="chip" id="soundBtn" title="Toggle conservatory audio (M)">Sound: Off</button>
+    <button class="chip" id="exportBtn" title="Export 1600×1000 Herbarium Scroll PNG (P)">Export PNG</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="dock">
+  <button class="btn active prune-btn" id="toolPrune" title="Click any branch to prune & stimulate back-budding">
+    ✂ Prune <span class="kbd">1</span>
+  </button>
+  <button class="btn wire-btn" id="toolWire" title="Drag any branch to shape with copper bonsai wire">
+    ∿ Wire <span class="kbd">2</span>
+  </button>
+  <button class="btn" id="toolUnwire" title="Remove copper wire (wood sets permanently after 4 seasons)">
+    ◌ Unwire <span class="kbd">3</span>
+  </button>
+  <div class="divider"></div>
+  <button class="btn season-btn" id="nextSeasonBtn" title="Advance one season (Space)">
+    Next Season <span class="kbd">Space</span>
+  </button>
+  <button class="btn" id="autoBtn" title="Gently drift through the seasons">
+    Auto: Off
+  </button>
+  <div class="divider"></div>
+  <button class="btn" id="undoBtn" title="Undo last edit (Z)">
+    ↶ Undo <span class="kbd">Z</span>
+  </button>
+</div>
+
+<script type="module">
+import {
+  SEASONS,
+  SPECIES,
+  POTS,
+  mulberry32,
+  createTree,
+  cloneTree,
+  findNode,
+  computeLayout,
+  advanceSeason,
+  pruneNode,
+  wireNode,
+  unwireNode,
+  findClosestBranch,
+  computeMetrics,
+} from './tree.js';
+
+const STORAGE_KEY = 'komorebi_bonsai_v1';
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+
+// State
+let tree = loadTree();
+let undoStack = [];
+let tool = 'prune'; // 'prune' | 'wire' | 'unwire'
+let autoDrift = false;
+let autoTimer = 0;
+let hoveredSeg = null;
+let dragWire = null; // { nodeId, baseWorldAngle, startPointerAngle, startWireDelta }
+let pointer = { x: 0, y: 0, inside: false };
+let windPhase = 0;
+let seasonTransition = 1; // 0..1 smooth pulse on season change
+let fallingTwigs = [];
+let particles = [];
+let toastTimer = null;
+
+// Procedural Conservatory WebAudio
+let audioCtx = null;
+let soundEnabled = false;
+
+function ensureAudio() {
+  if (!soundEnabled) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function playSnip() {
+  const ac = ensureAudio();
+  if (!ac) return;
+  const now = ac.currentTime;
+  // Crisp metallic shears click
+  const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.055), ac.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) {
+    const env = Math.exp(-i / (ac.sampleRate * 0.011));
+    data[i] = (Math.random() * 2 - 1) * env * 0.45;
+  }
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  const bp = ac.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.setValueAtTime(2900, now);
+  bp.Q.value = 3.2;
+  const gain = ac.createGain();
+  gain.gain.setValueAtTime(0.32, now);
+  src.connect(bp).connect(gain).connect(ac.destination);
+  src.start(now);
+}
+
+function playWireCreak() {
+  const ac = ensureAudio();
+  if (!ac) return;
+  const now = ac.currentTime;
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(220, now);
+  osc.frequency.exponentialRampToValueAtTime(340, now + 0.09);
+  gain.gain.setValueAtTime(0.06, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+  osc.connect(gain).connect(ac.destination);
+  osc.start(now);
+  osc.stop(now + 0.12);
+}
+
+function playSeasonChime(seasonId) {
+  const ac = ensureAudio();
+  if (!ac) return;
+  const now = ac.currentTime;
+  // Bamboo shishi-odoshi knock + seasonal pentatonic koto tone
+  const notes = [392.0, 440.0, 329.63, 293.66]; // G4, A4, E4, D4
+  const freq = notes[seasonId % 4];
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.11, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.35);
+  osc.connect(gain).connect(ac.destination);
+  osc.start(now);
+  osc.stop(now + 1.4);
+
+  // Soft harmonic overtone
+  const osc2 = ac.createOscillator();
+  const gain2 = ac.createGain();
+  osc2.type = 'triangle';
+  osc2.frequency.setValueAtTime(freq * 2, now + 0.05);
+  gain2.gain.setValueAtTime(0.001, now + 0.05);
+  gain2.gain.linearRampToValueAtTime(0.04, now + 0.07);
+  gain2.gain.exponentialRampToValueAtTime(0.0005, now + 0.9);
+  osc2.connect(gain2).connect(ac.destination);
+  osc2.start(now + 0.05);
+  osc2.stop(now + 0.95);
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function loadTree() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.root && SPECIES[parsed.speciesId]) return parsed;
+    }
+  } catch (_) {}
+  return createTree('momiji', 2027, 'slate');
+}
+
+function saveTree() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tree));
+  } catch (_) {}
+}
+
+function pushUndo() {
+  undoStack.push(cloneTree(tree));
+  if (undoStack.length > 24) undoStack.shift();
+}
+
+// Coordinate transform: tree origin (0,0) sits at center of pot soil
+function getStageTransform(w, h) {
+  const scale = Math.min(w / 960, h / 640);
+  const s = Math.max(0.72, Math.min(1.38, scale));
+  return {
+    ox: w * 0.5,
+    oy: h * 0.72,
+    s,
+  };
+}
+
+function screenToWorld(sx, sy, w, h) {
+  const tr = getStageTransform(w, h);
+  return {
+    x: (sx - tr.ox) / tr.s,
+    y: (sy - tr.oy) / tr.s,
+  };
+}
+
+// Ambient seasonal particles (petals, firefly dust motes, autumn maple leaves, winter snow)
+function spawnParticles(count = 16, burst = false) {
+  const w = canvas.clientWidth || 1280;
+  const h = canvas.clientHeight || 720;
+  const sp = SPECIES[tree.speciesId];
+  for (let i = 0; i < count; i++) {
+    let kind = 'dust';
+    let color = 'rgba(255, 248, 224, 0.55)';
+    if (tree.season === 0 && sp.blossomsInSpring) {
+      kind = 'petal';
+      color = sp.palette.spring[i % sp.palette.spring.length];
+    } else if (tree.season === 2 && !sp.evergreen) {
+      kind = 'leaf';
+      color = sp.palette.autumn[i % sp.palette.autumn.length];
+    } else if (tree.season === 3) {
+      kind = 'snow';
+      color = 'rgba(255, 255, 255, 0.85)';
+    }
+    particles.push({
+      x: burst ? w * (0.28 + Math.random() * 0.44) : Math.random() * w,
+      y: burst ? h * (0.12 + Math.random() * 0.42) : Math.random() * h,
+      vx: 0.25 + Math.random() * 0.55,
+      vy: kind === 'dust' ? -0.08 + Math.random() * 0.16 : 0.45 + Math.random() * 0.65,
+      size: kind === 'dust' ? 1.8 + Math.random() * 2.2 : 4 + Math.random() * 4.5,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.04,
+      alpha: 0.45 + Math.random() * 0.5,
+      kind,
+      color,
+    });
+  }
+  if (particles.length > 75) particles = particles.slice(-75);
+}
+
+// Render the full sunlit shoji conservatory scene onto any 2D context (live or PNG export)
+function renderScene(g, w, h, opts = {}) {
+  const isExport = !!opts.exportMode;
+  const season = SEASONS[tree.season];
+  const sp = SPECIES[tree.speciesId];
+  const pot = POTS.find((p) => p.id === tree.potId) || POTS[0];
+  const tr = getStageTransform(w, h);
+
+  // 1. Shoji sunlit background gradient per season
+  const bgPalettes = [
+    ['#f7f1e3', '#eae0cc'], // Spring warm morning
+    ['#f5f0e0', '#e3dbbf'], // Summer bright sun
+    ['#f6ead8', '#e5cfb4'], // Autumn golden afternoon
+    ['#eff2f5', '#dde3e9'], // Winter crisp frost light
+  ];
+  const [bgTop, bgBot] = bgPalettes[tree.season];
+  const grad = g.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, bgTop);
+  grad.addColorStop(1, bgBot);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, w, h);
+
+  // 2. Subtle Shoji kumiko wooden lattice behind the bonsai
+  g.save();
+  const latticeAlpha = tree.season === 3 ? 0.11 : 0.13;
+  g.strokeStyle = `rgba(116, 94, 68, ${latticeAlpha})`;
+  g.lineWidth = Math.max(1.5, w * 0.0022);
+  const cols = 8;
+  const rows = 5;
+  const tableY = tr.oy + 74 * tr.s;
+  for (let c = 1; c < cols; c++) {
+    const x = (w / cols) * c;
+    g.beginPath();
+    g.moveTo(x, 0);
+    g.lineTo(x, tableY);
+    g.stroke();
+  }
+  for (let r = 1; r < rows; r++) {
+    const y = (tableY / rows) * r;
+    g.beginPath();
+    g.moveTo(0, y);
+    g.lineTo(w, y);
+    g.stroke();
+  }
+  g.restore();
+
+  // 3. Soft diagonal Komorebi sunbeams streaming across the shoji
+  g.save();
+  const beamColor =
+    tree.season === 2
+      ? 'rgba(255, 224, 168, 0.22)'
+      : tree.season === 3
+      ? 'rgba(255, 255, 255, 0.24)'
+      : 'rgba(255, 248, 220, 0.26)';
+  g.fillStyle = beamColor;
+  const drift = isExport ? 0 : Math.sin(windPhase * 0.25) * 14;
+  for (let i = 0; i < 3; i++) {
+    const bx = w * (0.14 + i * 0.24) + drift;
+    g.beginPath();
+    g.moveTo(bx, 0);
+    g.lineTo(bx + w * 0.12, 0);
+    g.lineTo(bx + w * 0.34, tableY);
+    g.lineTo(bx + w * 0.20, tableY);
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
+
+  // 4. Cypress wooden display bench (kadan / engawa)
+  const benchGrad = g.createLinearGradient(0, tableY, 0, h);
+  benchGrad.addColorStop(0, '#d8c2a0');
+  benchGrad.addColorStop(0.14, '#c7ab82');
+  benchGrad.addColorStop(1, '#a9895e');
+  g.fillStyle = benchGrad;
+  g.fillRect(0, tableY, w, h - tableY);
+
+  // Bench horizon molding & subtle wood grain
+  g.strokeStyle = 'rgba(72, 52, 32, 0.28)';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(0, tableY);
+  g.lineTo(w, tableY);
+  g.stroke();
+
+  g.strokeStyle = 'rgba(98, 72, 44, 0.10)';
+  g.lineWidth = 1;
+  for (let i = 1; i <= 7; i++) {
+    const gy = tableY + ((h - tableY) / 8) * i;
+    g.beginPath();
+    g.moveTo(0, gy);
+    g.lineTo(w, gy);
+    g.stroke();
+  }
+
+  // Grounded elliptical shadow beneath the pot
+  g.save();
+  g.fillStyle = 'rgba(48, 36, 22, 0.22)';
+  g.beginPath();
+  g.ellipse(tr.ox + 10 * tr.s, tableY + 26 * tr.s, 128 * tr.s, 18 * tr.s, 0, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+
+  // 5. Compute tree geometry
+  const layout = computeLayout(tree, isExport ? 0 : windPhase, isExport ? 0 : 0.45);
+
+  // Highlighted subtree IDs when hovering with Prune tool
+  const highlightIds = new Set();
+  if (!isExport && hoveredSeg) {
+    if (tool === 'prune' && hoveredSeg.depth > 0) {
+      function collectSub(node) {
+        highlightIds.add(node.id);
+        for (const c of node.children) collectSub(c);
+      }
+      collectSub(hoveredSeg.node);
+    } else if (tool === 'wire' || (tool === 'unwire' && hoveredSeg.wired)) {
+      highlightIds.add(hoveredSeg.id);
+    }
+  }
+
+  // 6. Transform into tree world coordinates
+  g.save();
+  g.translate(tr.ox, tr.oy);
+  g.scale(tr.s, tr.s);
+
+  // 6a. Ceramic Pot & Velvet Moss Mound
+  drawPotAndMoss(g, pot, tree.season);
+
+  // 6b. Subtle back foliage layer for lush depth
+  drawFoliageLayer(g, layout.segments, sp, tree.season, 'back', highlightIds);
+
+  // 6c. Articulated tapered bark branches & root nebari
+  drawBranches(g, layout.segments, sp, highlightIds);
+
+  // 6d. Copper bonsai wire coils on wired limbs
+  drawCopperWire(g, layout.segments, highlightIds);
+
+  // 6e. Front foliage clusters (blossoms, maple fans, pine needle clouds) & winter snow caps
+  drawFoliageLayer(g, layout.segments, sp, tree.season, 'front', highlightIds);
+
+  // 6f. Falling snipped twigs animation
+  if (!isExport) {
+    for (const tw of fallingTwigs) {
+      g.save();
+      g.globalAlpha = Math.max(0, tw.alpha);
+      g.translate(tw.x, tw.y);
+      g.rotate(tw.rot);
+      g.strokeStyle = sp.barkDark;
+      g.lineCap = 'round';
+      for (const s of tw.segs) {
+        g.lineWidth = Math.max(1.5, s.thickness * 0.8);
+        g.beginPath();
+        g.moveTo(s.x0 - tw.anchorX, s.y0 - tw.anchorY);
+        g.lineTo(s.x1 - tw.anchorX, s.y1 - tw.anchorY);
+        g.stroke();
+      }
+      g.restore();
+    }
+  }
+
+  // 6g. Interactive tool overlay (cut ring or wire bend arc)
+  if (!isExport && hoveredSeg) {
+    if (tool === 'prune' && hoveredSeg.depth > 0) {
+      g.save();
+      g.strokeStyle = '#c83e2b';
+      g.lineWidth = 2.2;
+      g.setLineDash([4, 3]);
+      g.beginPath();
+      g.arc(hoveredSeg.x0, hoveredSeg.y0, Math.max(9, hoveredSeg.thickness * 0.9), 0, Math.PI * 2);
+      g.stroke();
+      g.restore();
+    } else if (tool === 'wire') {
+      g.save();
+      g.strokeStyle = '#b06735';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(hoveredSeg.x1, hoveredSeg.y1, 8, 0, Math.PI * 2);
+      g.stroke();
+      g.restore();
+    } else if (tool === 'unwire' && hoveredSeg.wired) {
+      const pct = Math.min(100, Math.round((0.35 + hoveredSeg.wiredSeasons * 0.2) * 100));
+      g.save();
+      g.fillStyle = 'rgba(42, 37, 32, 0.84)';
+      const lx = hoveredSeg.x1 + 12;
+      const ly = hoveredSeg.y1 - 8;
+      g.fillRect(lx - 4, ly - 13, 86, 19);
+      g.fillStyle = '#f8f3e8';
+      g.font = '11px Georgia, serif';
+      g.fillText(`Wood ${pct}% set`, lx + 2, ly);
+      g.restore();
+    }
+  }
+
+  g.restore();
+
+  // 7. Ambient drifting seasonal particles
+  if (!isExport) {
+    for (const p of particles) {
+      g.save();
+      g.globalAlpha = p.alpha;
+      g.translate(p.x, p.y);
+      g.rotate(p.rot);
+      g.fillStyle = p.color;
+      if (p.kind === 'petal') {
+        g.beginPath();
+        g.ellipse(0, 0, p.size * 0.72, p.size * 0.42, 0, 0, Math.PI * 2);
+        g.fill();
+      } else if (p.kind === 'leaf') {
+        g.beginPath();
+        g.moveTo(0, -p.size * 0.7);
+        g.lineTo(p.size * 0.55, 0);
+        g.lineTo(0, p.size * 0.7);
+        g.lineTo(-p.size * 0.55, 0);
+        g.closePath();
+        g.fill();
+      } else {
+        g.beginPath();
+        g.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.restore();
+    }
+  }
+
+  // 8. Export-only museum herbarium typography & vermilion hanko seal
+  if (isExport) {
+    const m = computeMetrics(tree);
+    g.save();
+    g.fillStyle = '#2a2520';
+    g.font = '600 34px Georgia, serif';
+    g.fillText(`Komorebi — ${sp.name} (${sp.jp})`, 56, 78);
+    g.fillStyle = '#5c5349';
+    g.font = '18px Georgia, serif';
+    g.fillText(
+      `${sp.subtitle}  ·  Year ${tree.year}, ${season.name} (${season.jp})  ·  ${m.styleEn}  ·  Harmony ${m.harmony}%`,
+      56,
+      110
+    );
+
+    // Vermilion hanko seal in bottom-right corner
+    const sx = w - 108;
+    const sy = h - 108;
+    g.strokeStyle = '#b8422e';
+    g.lineWidth = 3;
+    g.strokeRect(sx, sy, 52, 52);
+    g.fillStyle = '#b8422e';
+    g.font = '700 22px "Yu Mincho", Georgia, serif';
+    g.textAlign = 'center';
+    g.fillText('木漏', sx + 26, sy + 23);
+    g.fillText('れ日', sx + 26, sy + 44);
+    g.restore();
+  }
+}
+
+function drawPotAndMoss(g, pot, seasonId) {
+  // Soil & velvet moss mound behind root flare
+  g.save();
+  const mossGrad = g.createLinearGradient(0, -14, 0, 14);
+  if (seasonId === 3) {
+    mossGrad.addColorStop(0, '#cfd8d4');
+    mossGrad.addColorStop(0.45, '#597455');
+    mossGrad.addColorStop(1, '#3b4e38');
+  } else if (seasonId === 2) {
+    mossGrad.addColorStop(0, '#6a7d47');
+    mossGrad.addColorStop(1, '#44532e');
+  } else {
+    mossGrad.addColorStop(0, '#5e884b');
+    mossGrad.addColorStop(1, '#3b5c30');
+  }
+  g.fillStyle = mossGrad;
+  g.beginPath();
+  g.ellipse(0, 4, 88, 17, 0, Math.PI, Math.PI * 2);
+  g.lineTo(88, 10);
+  g.lineTo(-88, 10);
+  g.closePath();
+  g.fill();
+
+  // Two small weathered river stones on the moss
+  g.fillStyle = '#7c7870';
+  g.beginPath();
+  g.ellipse(-44, 2, 13, 6.5, -0.1, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#928d84';
+  g.beginPath();
+  g.ellipse(48, 3, 9, 4.8, 0.12, 0, Math.PI * 2);
+  g.fill();
+
+  // Ceramic pot silhouette
+  const bodyGrad = g.createLinearGradient(-105, 10, 105, 76);
+  bodyGrad.addColorStop(0, pot.rim);
+  bodyGrad.addColorStop(0.45, pot.body);
+  bodyGrad.addColorStop(1, pot.accent);
+  g.fillStyle = bodyGrad;
+
+  if (pot.shape === 'rect') {
+    // Tokonoma rectangular tray with classic corner feet
+    g.fillRect(-94, 72, 22, 12);
+    g.fillRect(72, 72, 22, 12);
+    g.beginPath();
+    g.moveTo(-108, 10);
+    g.lineTo(108, 10);
+    g.lineTo(98, 74);
+    g.lineTo(-98, 74);
+    g.closePath();
+    g.fill();
+    // Top rim lip
+    g.fillStyle = pot.rim;
+    g.fillRect(-114, 6, 228, 9);
+  } else if (pot.shape === 'oval') {
+    g.beginPath();
+    g.moveTo(-106, 12);
+    g.bezierCurveTo(-104, 62, -74, 78, 0, 78);
+    g.bezierCurveTo(74, 78, 104, 62, 106, 12);
+    g.closePath();
+    g.fill();
+    g.fillStyle = pot.rim;
+    g.beginPath();
+    g.roundRect(-112, 6, 224, 10, 5);
+    g.fill();
+  } else if (pot.shape === 'bowl') {
+    g.beginPath();
+    g.moveTo(-98, 12);
+    g.quadraticCurveTo(-92, 82, 0, 82);
+    g.quadraticCurveTo(92, 82, 98, 12);
+    g.closePath();
+    g.fill();
+    g.fillStyle = pot.rim;
+    g.beginPath();
+    g.roundRect(-104, 6, 208, 10, 5);
+    g.fill();
+  } else {
+    // Shallow Suiban stone tray
+    g.fillRect(-98, 52, 24, 10);
+    g.fillRect(74, 52, 24, 10);
+    g.beginPath();
+    g.roundRect(-124, 8, 248, 46, 6);
+    g.fill();
+    g.fillStyle = pot.rim;
+    g.fillRect(-128, 6, 256, 7);
+  }
+
+  // Subtle ceramic sheen highlight
+  g.fillStyle = 'rgba(255, 255, 255, 0.14)';
+  g.fillRect(-76, 18, 28, pot.shape === 'tray' ? 28 : 46);
+  g.restore();
+}
+
+function drawBranches(g, segments, sp, highlightIds) {
+  // Root nebari flare gripping the moss
+  const rootSeg = segments[0];
+  if (rootSeg) {
+    g.save();
+    g.fillStyle = sp.barkDark;
+    g.beginPath();
+    g.moveTo(-rootSeg.thickness * 1.15, 6);
+    g.quadraticCurveTo(-rootSeg.thickness * 0.65, -8, -rootSeg.thickness * 0.5, -18);
+    g.lineTo(rootSeg.thickness * 0.5, -18);
+    g.quadraticCurveTo(rootSeg.thickness * 0.65, -8, rootSeg.thickness * 1.15, 6);
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+
+  for (const s of segments) {
+    const isHi = highlightIds.has(s.id);
+    const dx = s.x1 - s.x0;
+    const dy = s.y1 - s.y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const r0 = s.thickness * 0.5;
+    const r1 = s.endThickness * 0.5;
+
+    g.save();
+    g.fillStyle = isHi
+      ? tool === 'prune'
+        ? '#b8422e'
+        : '#b06735'
+      : sp.barkDark;
+
+    g.beginPath();
+    g.moveTo(s.x0 + nx * r0, s.y0 + ny * r0);
+    g.lineTo(s.x1 + nx * r1, s.y1 + ny * r1);
+    g.lineTo(s.x1 - nx * r1, s.y1 - ny * r1);
+    g.lineTo(s.x0 - nx * r0, s.y0 - ny * r0);
+    g.closePath();
+    g.fill();
+
+    // Seamless rounded bark joints at both ends of every segment
+    g.beginPath();
+    g.arc(s.x0, s.y0, r0, 0, Math.PI * 2);
+    g.arc(s.x1, s.y1, r1, 0, Math.PI * 2);
+    g.fill();
+
+    // Sunlit left-side bark highlight
+    if (!isHi && s.thickness > 3) {
+      g.strokeStyle = sp.barkLight;
+      g.lineWidth = Math.max(1.1, s.thickness * 0.22);
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(s.x0 - nx * r0 * 0.45, s.y0 - ny * r0 * 0.45);
+      g.lineTo(s.x1 - nx * r1 * 0.45, s.y1 - ny * r1 * 0.45);
+      g.stroke();
+    }
+    g.restore();
+  }
+}
+
+function drawCopperWire(g, segments, highlightIds) {
+  for (const s of segments) {
+    if (!s.wired) continue;
+    const turns = Math.max(3, Math.floor(s.len / 13));
+    const dx = s.x1 - s.x0;
+    const dy = s.y1 - s.y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const isHi = highlightIds.has(s.id);
+
+    g.save();
+    g.strokeStyle = isHi ? '#e39652' : '#b86e3b';
+    g.lineWidth = Math.max(1.5, Math.min(2.6, s.thickness * 0.16));
+    g.lineCap = 'round';
+    for (let i = 0; i < turns; i++) {
+      const t0 = (i + 0.15) / turns;
+      const t1 = (i + 0.72) / turns;
+      const r = (s.thickness * (1 - t0) + s.endThickness * t0) * 0.56;
+      g.beginPath();
+      g.moveTo(s.x0 + dx * t0 - nx * r, s.y0 + dy * t0 - ny * r);
+      g.lineTo(s.x0 + dx * t1 + nx * r, s.y0 + dy * t1 + ny * r);
+      g.stroke();
+    }
+    g.restore();
+  }
+}
+
+function drawFoliageLayer(g, segments, sp, seasonId, pass, highlightIds) {
+  const seasonKey = SEASONS[seasonId].key;
+  const colors = sp.palette[seasonKey] || [];
+  const hasSnow = seasonId === 3;
+
+  for (const s of segments) {
+    if (s.depth < 2 && !s.isTip) continue;
+    const isPruneHi = tool === 'prune' && highlightIds.has(s.id);
+
+    // Winter snow dusting along horizontal upper boughs
+    if (hasSnow && pass === 'front' && Math.abs(Math.cos(s.angle)) > 0.45 && s.thickness > 2.5) {
+      g.save();
+      g.strokeStyle = 'rgba(255, 255, 255, 0.86)';
+      g.lineWidth = Math.max(2, s.thickness * 0.34);
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(s.x0, s.y0 - s.thickness * 0.42);
+      g.lineTo(s.x1, s.y1 - s.endThickness * 0.42);
+      g.stroke();
+      g.restore();
+    }
+
+    if (colors.length === 0) continue;
+    if (!s.isTip && s.depth < 3) continue;
+
+    const rng = mulberry32(s.foliageSeed + (pass === 'back' ? 17 : 97));
+    const baseCount = s.isTip ? (sp.leafShape === 'pine' ? 14 : 13) : 7;
+    const count = pass === 'back' ? Math.ceil(baseCount * 0.55) : baseCount;
+    const spreadR = s.isTip ? 27 : 18;
+
+    g.save();
+    if (isPruneHi) g.globalAlpha = 0.42;
+
+    for (let i = 0; i < count; i++) {
+      const ang = rng() * Math.PI * 2;
+      const dist = Math.sqrt(rng()) * spreadR;
+      const lx = s.x1 + Math.cos(ang) * dist * 1.18;
+      const ly = s.y1 + Math.sin(ang) * dist * 0.84;
+      const col = colors[Math.floor(rng() * colors.length)];
+      const sz = 5.5 + rng() * 5.2;
+
+      if (sp.leafShape === 'pine') {
+        // Radiating pine needle fan
+        g.strokeStyle = col;
+        g.lineWidth = 1.6;
+        const baseA = -Math.PI * 0.5 + (rng() - 0.5) * 1.4;
+        for (let k = -2; k <= 2; k++) {
+          const na = baseA + k * 0.24;
+          g.beginPath();
+          g.moveTo(lx, ly);
+          g.lineTo(lx + Math.cos(na) * sz * 1.35, ly + Math.sin(na) * sz * 1.35);
+          g.stroke();
+        }
+        if (hasSnow && pass === 'front' && i % 3 === 0) {
+          g.fillStyle = 'rgba(255, 255, 255, 0.78)';
+          g.beginPath();
+          g.ellipse(lx, ly - sz * 0.55, sz * 0.7, sz * 0.32, 0, 0, Math.PI * 2);
+          g.fill();
+        }
+      } else if (sp.blossomsInSpring && (seasonId === 0 || (sp.id === 'ume' && seasonId === 3))) {
+        // Five-petal plum or cherry blossom
+        const petR = sz * 0.42;
+        g.fillStyle = col;
+        for (let p = 0; p < 5; p++) {
+          const pa = (p / 5) * Math.PI * 2 + rng() * 0.3;
+          g.beginPath();
+          g.arc(lx + Math.cos(pa) * petR, ly + Math.sin(pa) * petR, petR * 0.76, 0, Math.PI * 2);
+          g.fill();
+        }
+        g.fillStyle = '#e5b94b';
+        g.beginPath();
+        g.arc(lx, ly, petR * 0.38, 0, Math.PI * 2);
+        g.fill();
+      } else if (sp.leafShape === 'maple') {
+        // Star-like delicate maple leaf silhouette
+        g.save();
+        g.translate(lx, ly);
+        g.rotate(rng() * Math.PI * 2);
+        g.fillStyle = col;
+        g.beginPath();
+        for (let p = 0; p < 5; p++) {
+          const a = -Math.PI / 2 + (p - 2) * 0.58;
+          g.lineTo(Math.cos(a) * sz, Math.sin(a) * sz);
+          g.lineTo(Math.cos(a + 0.28) * sz * 0.38, Math.sin(a + 0.28) * sz * 0.38);
+        }
+        g.closePath();
+        g.fill();
+        g.restore();
+      } else {
+        // Soft painterly oval leaf
+        g.save();
+        g.translate(lx, ly);
+        g.rotate(rng() * Math.PI);
+        g.fillStyle = col;
+        g.beginPath();
+        g.ellipse(0, 0, sz * 0.85, sz * 0.46, 0, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
+    }
+    g.restore();
+  }
+}
+
+// UI Sync
+function updateHUD() {
+  const sp = SPECIES[tree.speciesId];
+  const season = SEASONS[tree.season];
+  const m = computeMetrics(tree);
+
+  document.getElementById('speciesLabel').textContent = `${sp.name} · ${sp.subtitle}`;
+  document.getElementById('yearLabel').textContent = `Year ${tree.year}`;
+
+  const pill = document.getElementById('seasonPill');
+  pill.textContent = `${season.jp} ${season.name}`;
+  pill.className = `season-pill ${season.key}`;
+
+  document.getElementById('styleLabel').innerHTML = `<strong>${m.styleJp}</strong> ${m.styleEn.split(' ')[0]}`;
+  document.getElementById('harmonyLabel').textContent = `Harmony ${m.harmony}%`;
+
+  // Update active chips
+  document.querySelectorAll('#speciesChips .chip').forEach((el) => {
+    el.classList.toggle('active', el.dataset.id === tree.speciesId);
+  });
+  document.querySelectorAll('#potChips .chip').forEach((el) => {
+    el.classList.toggle('active', el.dataset.id === tree.potId);
+  });
+
+  // Update tool buttons
+  document.getElementById('toolPrune').classList.toggle('active', tool === 'prune');
+  document.getElementById('toolWire').classList.toggle('active', tool === 'wire');
+  document.getElementById('toolUnwire').classList.toggle('active', tool === 'unwire');
+  canvas.style.cursor = tool === 'prune' ? 'crosshair' : tool === 'wire' ? 'grab' : 'pointer';
+}
+
+function buildSelectorChips() {
+  const spWrap = document.getElementById('speciesChips');
+  for (const sp of Object.values(SPECIES)) {
+    const btn = document.createElement('button');
+    btn.className = 'chip';
+    btn.dataset.id = sp.id;
+    btn.textContent = `${sp.name} ${sp.jp}`;
+    btn.addEventListener('click', () => {
+      if (tree.speciesId === sp.id) return;
+      pushUndo();
+      tree = createTree(sp.id, Math.floor(Math.random() * 99999) + 1, tree.potId);
+      saveTree();
+      spawnParticles(14, true);
+      updateHUD();
+      showToast(`Planted ${sp.name} (${sp.subtitle})`);
+    });
+    spWrap.appendChild(btn);
+  }
+
+  const potWrap = document.getElementById('potChips');
+  for (const pot of POTS) {
+    const btn = document.createElement('button');
+    btn.className = 'chip';
+    btn.dataset.id = pot.id;
+    btn.textContent = pot.name.split(' ')[0];
+    btn.addEventListener('click', () => {
+      tree.potId = pot.id;
+      saveTree();
+      updateHUD();
+      showToast(`Potted in ${pot.name}`);
+    });
+    potWrap.appendChild(btn);
+  }
+}
+
+function doNextSeason() {
+  pushUndo();
+  advanceSeason(tree);
+  saveTree();
+  seasonTransition = 0;
+  spawnParticles(18, true);
+  playSeasonChime(tree.season);
+  updateHUD();
+  const s = SEASONS[tree.season];
+  showToast(`Year ${tree.year} · ${s.jp} ${s.name} — ${s.desc}`);
+}
+
+function exportScrollPNG() {
+  const exp = document.createElement('canvas');
+  exp.width = 1600;
+  exp.height = 1000;
+  const ex = exp.getContext('2d');
+  renderScene(ex, 1600, 1000, { exportMode: true });
+  const link = document.createElement('a');
+  link.download = `komorebi-${tree.speciesId}-year${tree.year}-${SEASONS[tree.season].key}.png`;
+  link.href = exp.toDataURL('image/png');
+  link.click();
+  showToast('Exported 1600×1000 Herbarium Scroll PNG');
+}
+
+// Pointer Interactions
+function updateHover(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  pointer.x = clientX - rect.left;
+  pointer.y = clientY - rect.top;
+  pointer.inside = true;
+  if (dragWire) return;
+  const wPos = screenToWorld(pointer.x, pointer.y, rect.width, rect.height);
+  const layout = computeLayout(tree, windPhase, 0.45);
+  hoveredSeg = findClosestBranch(layout, wPos.x, wPos.y, 20);
+}
+
+canvas.addEventListener('pointermove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  if (dragWire) {
+    const wPos = screenToWorld(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+    const curAngle = Math.atan2(wPos.y - dragWire.y0, wPos.x - dragWire.x0);
+    let diff = curAngle - dragWire.startPointerAngle;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    wireNode(tree, dragWire.nodeId, dragWire.startWireDelta + diff);
+    updateHUD();
+    return;
+  }
+  updateHover(e.clientX, e.clientY);
+});
+
+canvas.addEventListener('pointerdown', (e) => {
+  updateHover(e.clientX, e.clientY);
+  if (!hoveredSeg) return;
+
+  if (tool === 'prune') {
+    if (hoveredSeg.depth === 0) {
+      showToast('The main root trunk cannot be cut');
+      return;
+    }
+    pushUndo();
+    const detached = pruneNode(tree, hoveredSeg.id);
+    if (detached && detached.length) {
+      fallingTwigs.push({
+        segs: detached,
+        anchorX: hoveredSeg.x0,
+        anchorY: hoveredSeg.y0,
+        x: hoveredSeg.x0,
+        y: hoveredSeg.y0,
+        vx: (Math.random() - 0.5) * 1.4,
+        vy: -0.6,
+        rot: 0,
+        vrot: (Math.random() - 0.5) * 0.06,
+        alpha: 1,
+      });
+      playSnip();
+      saveTree();
+      hoveredSeg = null;
+      updateHUD();
+      showToast('Pruned — energy redirected to back-bud next spring');
+    }
+  } else if (tool === 'wire') {
+    const rect = canvas.getBoundingClientRect();
+    const wPos = screenToWorld(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+    pushUndo();
+    const node = findNode(tree.root, hoveredSeg.id);
+    dragWire = {
+      nodeId: hoveredSeg.id,
+      x0: hoveredSeg.x0,
+      y0: hoveredSeg.y0,
+      startPointerAngle: Math.atan2(wPos.y - hoveredSeg.y0, wPos.x - hoveredSeg.x0),
+      startWireDelta: node ? node.wireDelta : 0,
+    };
+    canvas.style.cursor = 'grabbing';
+    playWireCreak();
+  } else if (tool === 'unwire') {
+    if (!hoveredSeg.wired) {
+      showToast('Select a copper-wired branch to remove wire');
+      return;
+    }
+    pushUndo();
+    const seasons = hoveredSeg.wiredSeasons;
+    unwireNode(tree, hoveredSeg.id);
+    saveTree();
+    playWireCreak();
+    updateHUD();
+    showToast(
+      seasons >= 4
+        ? 'Wire removed — branch shape is permanently set'
+        : `Wire removed — branch partially set (${Math.min(100, Math.round((0.35 + seasons * 0.2) * 100))}%)`
+    );
+  }
+});
+
+window.addEventListener('pointerup', () => {
+  if (dragWire) {
+    dragWire = null;
+    saveTree();
+    updateHUD();
+    showToast('Copper wire wrapped — advance 4 seasons to set permanently');
+  }
+});
+
+// Controls
+document.getElementById('toolPrune').addEventListener('click', () => { tool = 'prune'; updateHUD(); });
+document.getElementById('toolWire').addEventListener('click', () => { tool = 'wire'; updateHUD(); });
+document.getElementById('toolUnwire').addEventListener('click', () => { tool = 'unwire'; updateHUD(); });
+document.getElementById('nextSeasonBtn').addEventListener('click', doNextSeason);
+
+document.getElementById('autoBtn').addEventListener('click', () => {
+  autoDrift = !autoDrift;
+  autoTimer = 0;
+  const btn = document.getElementById('autoBtn');
+  btn.textContent = autoDrift ? 'Auto: On' : 'Auto: Off';
+  btn.classList.toggle('active', autoDrift);
+});
+
+document.getElementById('undoBtn').addEventListener('click', () => {
+  if (!undoStack.length) {
+    showToast('Nothing to undo');
+    return;
+  }
+  tree = undoStack.pop();
+  saveTree();
+  updateHUD();
+  showToast('Undid last change');
+});
+
+document.getElementById('newSaplingBtn').addEventListener('click', () => {
+  pushUndo();
+  tree = createTree(tree.speciesId, Math.floor(Math.random() * 99999) + 1, tree.potId);
+  saveTree();
+  spawnParticles(14, true);
+  updateHUD();
+  showToast(`Planted a fresh ${SPECIES[tree.speciesId].name} sapling`);
+});
+
+document.getElementById('soundBtn').addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  document.getElementById('soundBtn').textContent = soundEnabled ? 'Sound: On' : 'Sound: Off';
+  if (soundEnabled) playSeasonChime(tree.season);
+});
+
+document.getElementById('exportBtn').addEventListener('click', exportScrollPNG);
+
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === '1') { tool = 'prune'; updateHUD(); }
+  else if (e.key === '2') { tool = 'wire'; updateHUD(); }
+  else if (e.key === '3') { tool = 'unwire'; updateHUD(); }
+  else if (e.code === 'Space') { e.preventDefault(); doNextSeason(); }
+  else if (e.key.toLowerCase() === 'z') { document.getElementById('undoBtn').click(); }
+  else if (e.key.toLowerCase() === 'm') { document.getElementById('soundBtn').click(); }
+  else if (e.key.toLowerCase() === 'p') { exportScrollPNG(); }
+  else if (e.key.toLowerCase() === 'n') { document.getElementById('newSaplingBtn').click(); }
+});
+
+// Resize & Animation Loop
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  canvas.width = Math.floor(w * dpr);
+  canvas.height = Math.floor(h * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+
+let lastTime = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  windPhase += dt * 1.15;
+
+  if (autoDrift) {
+    autoTimer += dt;
+    if (autoTimer >= 3.2) {
+      autoTimer = 0;
+      doNextSeason();
+    }
+  }
+
+  // Update falling snipped twigs
+  for (const tw of fallingTwigs) {
+    tw.vy += 9.8 * dt * 14;
+    tw.x += tw.vx;
+    tw.y += tw.vy * dt * 10;
+    tw.rot += tw.vrot;
+    tw.alpha -= dt * 0.72;
+  }
+  fallingTwigs = fallingTwigs.filter((t) => t.alpha > 0.02);
+
+  // Update ambient particles
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  for (const p of particles) {
+    p.x += p.vx + Math.sin(windPhase + p.rot) * 0.35;
+    p.y += p.vy;
+    p.rot += p.vrot;
+    if (p.x > w + 20) p.x = -20;
+    if (p.y > h + 20) { p.y = -15; p.x = Math.random() * w; }
+    if (p.y < -20) p.y = h + 15;
+  }
+
+  renderScene(ctx, w, h, { exportMode: false });
+  requestAnimationFrame(tick);
+}
+
+buildSelectorChips();
+resize();
+spawnParticles(24, false);
+updateHUD();
+requestAnimationFrame(tick);
+
+// Expose clean hook for automated verification
+window.__komorebi = {
+  getTree: () => tree,
+  nextSeason: doNextSeason,
+  setSpecies: (id) => {
+    tree = createTree(id, 2027, tree.potId);
+    updateHUD();
+  },
+  setPot: (id) => {
+    tree.potId = id;
+    updateHUD();
+  },
+};
+</script>
+</body>
+</html>
