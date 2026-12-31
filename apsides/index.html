@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apsides — Archival Orbital Slingshot &amp; Orrery</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%230b1e30' stroke='%23e0a458' stroke-width='2'/><circle cx='16' cy='16' r='5' fill='%23f4c87a'/><ellipse cx='16' cy='16' rx='12' ry='4.5' fill='none' stroke='%2353d8d0' stroke-width='1.5' transform='rotate(-25 16 16)'/></svg>">
+<style>
+  :root {
+    --bg-deep: #071421;
+    --bg-chart: #0b1e30;
+    --bg-panel: rgba(9, 25, 40, 0.92);
+    --line-grid: rgba(126, 184, 218, 0.12);
+    --line-border: rgba(224, 164, 88, 0.34);
+    --ivory: #f2e9d6;
+    --ivory-dim: rgba(242, 233, 214, 0.68);
+    --brass: #e0a458;
+    --brass-bright: #f4c87a;
+    --cyan: #53d8d0;
+    --vermilion: #eb5e48;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg-deep);
+    color: var(--ivory);
+    font-family: 'Georgia', 'Times New Roman', serif;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+  }
+  header {
+    height: 50px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(180deg, #0a1b2c 0%, #071523 100%);
+    border-bottom: 1px solid var(--line-border);
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    white-space: nowrap;
+  }
+  .brand h1 {
+    font-size: 18px;
+    letter-spacing: 0.18em;
+    font-weight: 400;
+    color: var(--brass-bright);
+  }
+  .brand span {
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--ivory-dim);
+    text-transform: uppercase;
+  }
+  .level-strip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    overflow-x: auto;
+    padding: 2px 0;
+  }
+  .lvl-btn {
+    background: rgba(16, 40, 62, 0.7);
+    border: 1px solid rgba(126, 184, 218, 0.25);
+    color: var(--ivory-dim);
+    font-family: 'Georgia', serif;
+    font-size: 12px;
+    min-width: 30px;
+    height: 28px;
+    padding: 0 7px;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: all 0.15s ease;
+    position: relative;
+  }
+  .lvl-btn:hover {
+    border-color: var(--brass);
+    color: var(--ivory);
+  }
+  .lvl-btn.active {
+    background: rgba(224, 164, 88, 0.2);
+    border-color: var(--brass-bright);
+    color: var(--brass-bright);
+    box-shadow: 0 0 10px rgba(224, 164, 88, 0.22);
+  }
+  .lvl-btn.solved::after {
+    content: '';
+    position: absolute;
+    bottom: 2px; left: 50%;
+    transform: translateX(-50%);
+    width: 10px; height: 2px;
+    background: var(--cyan);
+    border-radius: 1px;
+  }
+  .lvl-btn.sandbox-btn {
+    margin-left: 6px;
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    padding: 0 10px;
+    border-color: rgba(83, 216, 208, 0.4);
+    color: var(--cyan);
+  }
+  .lvl-btn.sandbox-btn.active {
+    background: rgba(83, 216, 208, 0.18);
+    border-color: var(--cyan);
+    color: #fff;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .btn {
+    background: rgba(16, 40, 62, 0.8);
+    border: 1px solid rgba(224, 164, 88, 0.35);
+    color: var(--ivory);
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    padding: 5px 10px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    background: rgba(224, 164, 88, 0.18);
+    border-color: var(--brass-bright);
+  }
+  .btn.active {
+    background: rgba(83, 216, 208, 0.18);
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+  .btn.primary {
+    background: linear-gradient(180deg, rgba(224, 164, 88, 0.32), rgba(185, 118, 48, 0.28));
+    border-color: var(--brass-bright);
+    color: var(--brass-bright);
+    font-weight: 700;
+  }
+  .btn.primary:hover {
+    background: linear-gradient(180deg, rgba(244, 200, 122, 0.42), rgba(205, 134, 56, 0.38));
+  }
+
+  main {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #0d253b 0%, #071523 78%, #040d16 100%);
+  }
+  canvas#chart {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+
+  /* Chart title cartouche */
+  #cartouche {
+    position: absolute;
+    top: 14px;
+    left: 18px;
+    pointer-events: none;
+    background: rgba(7, 20, 33, 0.78);
+    border: 1px solid rgba(224, 164, 88, 0.32);
+    padding: 8px 13px;
+    border-radius: 3px;
+    max-width: 390px;
+    backdrop-filter: blur(4px);
+  }
+  #cartouche .kicker {
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--cyan);
+    text-transform: uppercase;
+  }
+  #cartouche h2 {
+    font-size: 17px;
+    font-weight: 400;
+    color: var(--brass-bright);
+    margin: 2px 0 3px;
+  }
+  #cartouche p {
+    font-size: 12px;
+    line-height: 1.38;
+    color: var(--ivory-dim);
+  }
+
+  /* Telemetry readout */
+  #telemetry {
+    position: absolute;
+    top: 14px;
+    right: 18px;
+    pointer-events: none;
+    background: rgba(7, 20, 33, 0.78);
+    border: 1px solid rgba(126, 184, 218, 0.28);
+    padding: 8px 12px;
+    border-radius: 3px;
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    line-height: 1.55;
+    color: var(--ivory-dim);
+    min-width: 185px;
+    backdrop-filter: blur(4px);
+  }
+  #telemetry .row {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  #telemetry .val {
+    color: var(--ivory);
+    font-weight: 700;
+  }
+  #telemetry .val.accent { color: var(--brass-bright); }
+  #telemetry .val.cyan { color: var(--cyan); }
+  #telemetry .val.warn { color: var(--vermilion); }
+
+  /* Sandbox palette bar */
+  #sandbox-bar {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    align-items: center;
+    gap: 6px;
+    background: rgba(7, 20, 33, 0.9);
+    border: 1px solid rgba(83, 216, 208, 0.42);
+    padding: 6px 10px;
+    border-radius: 4px;
+    z-index: 5;
+  }
+  #sandbox-bar.visible { display: flex; }
+  #sandbox-bar .sb-label {
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--cyan);
+    margin-right: 4px;
+  }
+
+  /* Victory / Docking modal */
+  #dock-modal {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(4, 12, 20, 0.56);
+    backdrop-filter: blur(3px);
+    z-index: 10;
+  }
+  #dock-modal.visible { display: flex; }
+  .dock-card {
+    background: linear-gradient(180deg, #0d2236 0%, #081726 100%);
+    border: 1px solid var(--brass-bright);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65), inset 0 0 0 4px rgba(224, 164, 88, 0.12);
+    padding: 24px 30px;
+    border-radius: 4px;
+    text-align: center;
+    max-width: 410px;
+    width: 90%;
+  }
+  .dock-card .stamp {
+    display: inline-block;
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--cyan);
+    border: 1px solid rgba(83, 216, 208, 0.45);
+    padding: 3px 10px;
+    margin-bottom: 10px;
+  }
+  .dock-card h3 {
+    font-size: 22px;
+    font-weight: 400;
+    color: var(--brass-bright);
+    margin-bottom: 6px;
+  }
+  .dock-card p {
+    font-size: 13px;
+    color: var(--ivory-dim);
+    margin-bottom: 16px;
+    line-height: 1.45;
+  }
+  .dock-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    border-top: 1px solid rgba(224, 164, 88, 0.25);
+    border-bottom: 1px solid rgba(224, 164, 88, 0.25);
+    padding: 10px 0;
+  }
+  .dock-stats div span {
+    display: block;
+    font-size: 9px;
+    color: var(--ivory-dim);
+    letter-spacing: 0.1em;
+    margin-bottom: 3px;
+  }
+  .dock-stats div strong {
+    font-size: 14px;
+    color: var(--ivory);
+  }
+  .dock-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  /* Bottom instrument bar */
+  footer {
+    height: 54px;
+    padding: 0 18px;
+    background: linear-gradient(180deg, #091a2a 0%, #06121e 100%);
+    border-top: 1px solid var(--line-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .slider-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    color: var(--ivory-dim);
+  }
+  .slider-wrap input[type="range"] {
+    width: 118px;
+    accent-color: var(--brass);
+    cursor: pointer;
+  }
+  .slider-wrap .readout {
+    min-width: 56px;
+    color: var(--brass-bright);
+    font-weight: 700;
+  }
+  #status-line {
+    font-size: 12px;
+    font-style: italic;
+    color: var(--ivory-dim);
+    text-align: center;
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <h1>APSIDES</h1>
+      <span>Royal Observatory Orbital Charts</span>
+    </div>
+    <div class="level-strip" id="level-strip"></div>
+    <div class="header-actions">
+      <button class="btn active" id="btn-contours" title="Toggle Equipotential Gravity Contours (G)">Contours</button>
+      <button class="btn" id="btn-speed" title="Toggle Simulation Speed (F)">1×</button>
+      <button class="btn active" id="btn-audio" title="Toggle Observatory Audio (M)">Audio</button>
+      <button class="btn" id="btn-export" title="Export Archival Star Chart PNG (P)">Export PNG</button>
+    </div>
+  </header>
+
+  <main>
+    <canvas id="chart"></canvas>
+
+    <div id="cartouche">
+      <div class="kicker" id="chart-kicker">CHART I OF X</div>
+      <h2 id="chart-title">Kepler's First</h2>
+      <p id="chart-sub">Curve around a bronze sun to dock at the eastern observatory.</p>
+    </div>
+
+    <div id="sandbox-bar">
+      <span class="sb-label">PLACE:</span>
+      <button class="btn active" data-tool="aim">Aim</button>
+      <button class="btn" data-tool="star">Star</button>
+      <button class="btn" data-tool="planet">Planet</button>
+      <button class="btn" data-tool="ringed">Ringed</button>
+      <button class="btn" data-tool="dwarf">Dwarf</button>
+      <button class="btn" data-tool="erase">Remove</button>
+      <button class="btn" id="sb-clear">Clear</button>
+    </div>
+
+    <div id="telemetry">
+      <div class="row"><span>AZIMUTH θ</span><span class="val accent" id="tel-ang">-10.0°</span></div>
+      <div class="row"><span>VELOCITY v₀</span><span class="val accent" id="tel-spd">210 m/s</span></div>
+      <div class="row"><span>RINGS SWEPT</span><span class="val cyan" id="tel-rings">0 / 1</span></div>
+      <div class="row"><span>LAUNCHES</span><span class="val" id="tel-tries">0</span></div>
+      <div class="row"><span>STATUS</span><span class="val" id="tel-state">READY</span></div>
+    </div>
+
+    <div id="dock-modal">
+      <div class="dock-card">
+        <div class="stamp">OBSERVATORY DOCKING CONFIRMED</div>
+        <h3 id="dock-title">Chart I Complete</h3>
+        <p id="dock-desc">Telemetry archived in the Greenwich ledger.</p>
+        <div class="dock-stats">
+          <div><span>AZIMUTH</span><strong id="ds-ang">24.0°</strong></div>
+          <div><span>VELOCITY</span><strong id="ds-spd">216</strong></div>
+          <div><span>LAUNCHES</span><strong id="ds-tries">1</strong></div>
+        </div>
+        <div class="dock-actions">
+          <button class="btn" id="btn-replay">Replay</button>
+          <button class="btn" id="btn-dock-png">Save Chart PNG</button>
+          <button class="btn primary" id="btn-next">Next Chart →</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="control-group">
+      <button class="btn primary" id="btn-launch">Launch Probe (Space)</button>
+      <button class="btn" id="btn-reset">Reset</button>
+    </div>
+
+    <div id="status-line">Drag from the launcher or adjust dials to aim your orbital slingshot.</div>
+
+    <div class="control-group">
+      <div class="slider-wrap">
+        <span>θ</span>
+        <input type="range" id="sl-ang" min="-180" max="180" step="0.5" value="-10">
+        <span class="readout" id="rd-ang">-10.0°</span>
+      </div>
+      <div class="slider-wrap">
+        <span>v₀</span>
+        <input type="range" id="sl-spd" min="90" max="420" step="1" value="210">
+        <span class="readout" id="rd-spd">210</span>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script type="module">
+import {
+  WORLD_W, WORLD_H, MIN_SPEED, MAX_SPEED,
+  stepProbe, predictTrajectory, gravityPotential
+} from './sim.js';
+import { LEVELS } from './levels.js';
+
+// ---- Audio Engine (Procedural Observatory Foley & Celestial Chimes) ----
+class ObservatoryAudio {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+    this.droneOsc = null;
+    this.droneGain = null;
+  }
+  init() {
+    if (!this.enabled) return;
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+  }
+  launch() {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    // Brass release chime + soft air impulse
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(440, now + 0.16);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.11, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.34);
+    osc.connect(g).connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.36);
+
+    this.startFlightHum();
+  }
+  startFlightHum() {
+    this.stopFlightHum();
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(196, now);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.028, now + 0.15);
+    osc.connect(g).connect(this.ctx.destination);
+    osc.start(now);
+    this.droneOsc = osc;
+    this.droneGain = g;
+  }
+  updateFlightHum(speed) {
+    if (!this.droneOsc || !this.ctx) return;
+    const freq = 160 + Math.min(340, speed * 0.65);
+    this.droneOsc.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.05);
+  }
+  stopFlightHum() {
+    if (this.droneGain && this.ctx) {
+      const now = this.ctx.currentTime;
+      try {
+        this.droneGain.gain.cancelScheduledValues(now);
+        this.droneGain.gain.setTargetAtTime(0.0001, now, 0.06);
+        this.droneOsc.stop(now + 0.2);
+      } catch (_) {}
+    }
+    this.droneOsc = null;
+    this.droneGain = null;
+  }
+  ring(idx) {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const notes = [587.33, 659.25, 783.99, 987.77, 1174.66];
+    const f = notes[idx % notes.length];
+    const now = this.ctx.currentTime;
+    [1, 2.003].forEach((mul, k) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = k === 0 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(f * mul, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(k === 0 ? 0.11 : 0.035, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0006, now + 0.85);
+      osc.connect(g).connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.9);
+    });
+  }
+  dock() {
+    this.stopFlightHum();
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const chord = [293.66, 440.0, 554.37, 659.25, 880.0]; // D major 9
+    const now = this.ctx.currentTime;
+    chord.forEach((f, i) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = i < 2 ? 'triangle' : 'sine';
+      const t = now + i * 0.055;
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.065, t + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 1.65);
+      osc.connect(g).connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + 1.7);
+    });
+  }
+  impact() {
+    this.stopFlightHum();
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.28);
+    g.gain.setValueAtTime(0.14, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    osc.connect(g).connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.32);
+  }
+}
+
+const audio = new ObservatoryAudio();
+
+// ---- State ----
+const STORAGE_KEY = 'apsides_progress_v1';
+let solvedMap = {};
+try {
+  solvedMap = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+} catch (_) {}
+
+let isSandbox = false;
+let currentLevelIdx = 0;
+let currentChart = null;
+let angleDeg = -10;
+let speed = 210;
+let showContours = true;
+let simSpeed = 1;
+let tries = 0;
+let sandboxTool = 'aim';
+
+// Active probes (1 in puzzle mode, multiple allowed in sandbox)
+let probes = [];
+let ghostTrail = [];
+let particles = [];
+let stars = [];
+let contourCanvas = null;
+let draggingAim = false;
+let animTime = 0;
+
+// Deterministic background starfield
+for (let i = 0; i < 140; i++) {
+  const s = (n) => {
+    const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  stars.push({
+    x: s(1) * WORLD_W,
+    y: s(2) * WORLD_H,
+    r: 0.5 + s(3) * 1.4,
+    a: 0.18 + s(4) * 0.55,
+    tw: s(5) * Math.PI * 2,
+  });
+}
+
+// ---- DOM Elements ----
+const canvas = document.getElementById('chart');
+const ctx = canvas.getContext('2d');
+const levelStrip = document.getElementById('level-strip');
+const cartoucheKicker = document.getElementById('chart-kicker');
+const cartoucheTitle = document.getElementById('chart-title');
+const cartoucheSub = document.getElementById('chart-sub');
+const statusLine = document.getElementById('status-line');
+const telAng = document.getElementById('tel-ang');
+const telSpd = document.getElementById('tel-spd');
+const telRings = document.getElementById('tel-rings');
+const telTries = document.getElementById('tel-tries');
+const telState = document.getElementById('tel-state');
+const slAng = document.getElementById('sl-ang');
+const slSpd = document.getElementById('sl-spd');
+const rdAng = document.getElementById('rd-ang');
+const rdSpd = document.getElementById('rd-spd');
+const dockModal = document.getElementById('dock-modal');
+const sandboxBar = document.getElementById('sandbox-bar');
+
+// Coordinate mapping
+let viewScale = 1;
+let viewOffX = 0;
+let viewOffY = 0;
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const pad = 16;
+  const sx = (rect.width - pad * 2) / WORLD_W;
+  const sy = (rect.height - pad * 2) / WORLD_H;
+  viewScale = Math.min(sx, sy);
+  viewOffX = (rect.width - WORLD_W * viewScale) * 0.5;
+  viewOffY = (rect.height - WORLD_H * viewScale) * 0.5;
+}
+
+function screenToWorld(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (clientX - rect.left - viewOffX) / viewScale,
+    y: (clientY - rect.top - viewOffY) / viewScale,
+  };
+}
+
+// ---- Equipotential Gravity Contours ----
+function rebuildContours() {
+  const gw = 200;
+  const gh = 128;
+  const oc = document.createElement('canvas');
+  oc.width = gw;
+  oc.height = gh;
+  const octx = oc.getContext('2d');
+  const img = octx.createImageData(gw, gh);
+  const bodies = currentChart.bodies;
+
+  if (!bodies.length) {
+    contourCanvas = oc;
+    return;
+  }
+
+  const field = new Float32Array(gw * gh);
+  for (let y = 0; y < gh; y++) {
+    const wy = (y / gh) * WORLD_H;
+    for (let x = 0; x < gw; x++) {
+      const wx = (x / gw) * WORLD_W;
+      field[y * gw + x] = gravityPotential(wx, wy, bodies);
+    }
+  }
+
+  // Draw crisp cyan isolines where quantized potential changes between neighbors
+  const stepVal = 18;
+  for (let y = 1; y < gh - 1; y++) {
+    for (let x = 1; x < gw - 1; x++) {
+      const v = field[y * gw + x];
+      const q = Math.floor(v / stepVal);
+      const qR = Math.floor(field[y * gw + (x + 1)] / stepVal);
+      const qD = Math.floor(field[(y + 1) * gw + x] / stepVal);
+      if (q !== qR || q !== qD) {
+        const idx = (y * gw + x) * 4;
+        const depth = Math.min(1, Math.abs(v) / 360);
+        img.data[idx] = 83;
+        img.data[idx + 1] = 216;
+        img.data[idx + 2] = 208;
+        img.data[idx + 3] = Math.round(28 + depth * 68);
+      }
+    }
+  }
+  octx.putImageData(img, 0, 0);
+  contourCanvas = oc;
+}
+
+// ---- Level Management ----
+function cloneLevel(src) {
+  return {
+    ...src,
+    launcher: { ...src.launcher },
+    target: { ...src.target },
+    bodies: src.bodies.map((b) => ({ ...b })),
+    rings: (src.rings || []).map((r) => ({ ...r, hit: false })),
+  };
+}
+
+function loadLevel(idx) {
+  isSandbox = false;
+  currentLevelIdx = idx;
+  currentChart = cloneLevel(LEVELS[idx]);
+  angleDeg = currentChart.defaultAngle;
+  speed = currentChart.defaultSpeed;
+  tries = 0;
+  probes = [];
+  ghostTrail = [];
+  particles = [];
+  audio.stopFlightHum();
+  dockModal.classList.remove('visible');
+  sandboxBar.classList.remove('visible');
+
+  cartoucheKicker.textContent = `CHART ${currentChart.roman} OF X`;
+  cartoucheTitle.textContent = currentChart.name;
+  cartoucheSub.textContent = currentChart.subtitle;
+  statusLine.textContent = currentChart.note;
+
+  syncControls();
+  rebuildContours();
+  renderLevelStrip();
+  updateTelemetry('READY');
+}
+
+function enterSandbox() {
+  isSandbox = true;
+  currentChart = {
+    id: 0,
+    roman: '∞',
+    name: 'Free Orrery Sandbox',
+    subtitle: 'Place celestial bodies and launch multiple probes into N-body orbits.',
+    note: 'Select a body tool above to place worlds, or Aim to fire multiple probes.',
+    launcher: { x: 140, y: 320 },
+    target: { x: 860, y: 320, r: 28 },
+    bodies: [
+      { x: 420, y: 265, r: 38, mass: 240, kind: 'star', label: 'SOL I' },
+      { x: 615, y: 385, r: 30, mass: 175, kind: 'ringed', label: 'SOL II' },
+    ],
+    rings: [],
+  };
+  angleDeg = -14;
+  speed = 235;
+  tries = 0;
+  probes = [];
+  ghostTrail = [];
+  particles = [];
+  audio.stopFlightHum();
+  dockModal.classList.remove('visible');
+  sandboxBar.classList.add('visible');
+
+  cartoucheKicker.textContent = 'FREE SANDBOX';
+  cartoucheTitle.textContent = currentChart.name;
+  cartoucheSub.textContent = currentChart.subtitle;
+  statusLine.textContent = currentChart.note;
+
+  syncControls();
+  rebuildContours();
+  renderLevelStrip();
+  updateTelemetry('SANDBOX');
+}
+
+function renderLevelStrip() {
+  levelStrip.innerHTML = '';
+  LEVELS.forEach((lvl, idx) => {
+    const b = document.createElement('button');
+    b.className = 'lvl-btn' + (!isSandbox && idx === currentLevelIdx ? ' active' : '') + (solvedMap[lvl.id] ? ' solved' : '');
+    b.textContent = lvl.roman;
+    b.title = `Chart ${lvl.roman}: ${lvl.name}`;
+    b.addEventListener('click', () => loadLevel(idx));
+    levelStrip.appendChild(b);
+  });
+  const sb = document.createElement('button');
+  sb.className = 'lvl-btn sandbox-btn' + (isSandbox ? ' active' : '');
+  sb.textContent = 'SANDBOX';
+  sb.title = 'Free N-Body Orrery Sandbox';
+  sb.addEventListener('click', enterSandbox);
+  levelStrip.appendChild(sb);
+}
+
+function syncControls() {
+  slAng.value = angleDeg.toFixed(1);
+  slSpd.value = Math.round(speed);
+  rdAng.textContent = `${angleDeg.toFixed(1)}°`;
+  rdSpd.textContent = `${Math.round(speed)}`;
+  telAng.textContent = `${angleDeg.toFixed(1)}°`;
+  telSpd.textContent = `${Math.round(speed)} m/s`;
+}
+
+function updateTelemetry(stateText) {
+  const hitCount = currentChart.rings.filter((r) => r.hit).length;
+  telRings.textContent = isSandbox ? '—' : `${hitCount} / ${currentChart.rings.length}`;
+  telTries.textContent = String(tries);
+  telState.textContent = stateText;
+  telState.className = 'val ' + (stateText === 'DOCKED' ? 'cyan' : (stateText === 'IMPACT' || stateText === 'ESCAPED' ? 'warn' : ''));
+}
+
+// ---- Launch & Simulation ----
+function spawnBurst(x, y, color, count = 18) {
+  for (let i = 0; i < count; i++) {
+    const a = (Math.PI * 2 * i) / count + Math.random() * 0.35;
+    const sp = 35 + Math.random() * 110;
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      life: 0.55 + Math.random() * 0.45,
+      maxLife: 1.0,
+      color,
+      size: 1.5 + Math.random() * 2.5,
+    });
+  }
+}
+
+function launchProbe() {
+  dockModal.classList.remove('visible');
+  if (!isSandbox) {
+    // Save last trail as ghost before resetting
+    if (probes.length && probes[0].trail.length > 4) {
+      ghostTrail = probes[0].trail.slice();
+    }
+    probes = [];
+    currentChart.rings.forEach((r) => (r.hit = false));
+  }
+  const rad = (angleDeg * Math.PI) / 180;
+  probes.push({
+    x: currentChart.launcher.x,
+    y: currentChart.launcher.y,
+    vx: Math.cos(rad) * speed,
+    vy: Math.sin(rad) * speed,
+    alive: true,
+    steps: 0,
+    trail: [{ x: currentChart.launcher.x, y: currentChart.launcher.y, spd: speed }],
+  });
+  tries += 1;
+  audio.launch();
+  spawnBurst(currentChart.launcher.x, currentChart.launcher.y, '#f4c87a', 10);
+  updateTelemetry('IN FLIGHT');
+  document.getElementById('btn-launch').textContent = isSandbox ? 'Launch Probe (Space)' : 'Recall / Retry (Space)';
+}
+
+function resetFlight() {
+  if (!isSandbox && probes.length && probes[0].trail.length > 4) {
+    ghostTrail = probes[0].trail.slice();
+  }
+  probes = [];
+  currentChart.rings.forEach((r) => (r.hit = false));
+  audio.stopFlightHum();
+  dockModal.classList.remove('visible');
+  document.getElementById('btn-launch').textContent = 'Launch Probe (Space)';
+  updateTelemetry(isSandbox ? 'SANDBOX' : 'READY');
+}
+
+function stepSimulation() {
+  const ticks = simSpeed;
+  for (let t = 0; t < ticks; t++) {
+    for (let pIdx = 0; pIdx < probes.length; pIdx++) {
+      const p = probes[pIdx];
+      if (!p.alive) continue;
+      stepProbe(p, currentChart.bodies);
+      p.steps += 1;
+      const spd = Math.hypot(p.vx, p.vy);
+      p.trail.push({ x: p.x, y: p.y, spd });
+      if (isSandbox && p.trail.length > 460) p.trail.shift();
+
+      if (pIdx === 0) audio.updateFlightHum(spd);
+
+      // Impact check
+      let impacted = false;
+      for (let i = 0; i < currentChart.bodies.length; i++) {
+        const b = currentChart.bodies[i];
+        if (Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 3.5) {
+          p.alive = false;
+          impacted = true;
+          audio.impact();
+          spawnBurst(p.x, p.y, '#eb5e48', 22);
+          if (!isSandbox) {
+            updateTelemetry('IMPACT');
+            statusLine.textContent = `Probe impacted ${b.label || 'celestial body'}. Ghost arc saved — nudge your aim and relaunch.`;
+            document.getElementById('btn-launch').textContent = 'Launch Probe (Space)';
+          }
+          break;
+        }
+      }
+      if (impacted) continue;
+
+      // Starlight rings
+      if (!isSandbox) {
+        currentChart.rings.forEach((r, rIdx) => {
+          if (!r.hit && Math.hypot(p.x - r.x, p.y - r.y) <= (r.r || 24) + 4) {
+            r.hit = true;
+            audio.ring(rIdx);
+            spawnBurst(r.x, r.y, '#53d8d0', 20);
+            updateTelemetry('IN FLIGHT');
+          }
+        });
+
+        // Target Observatory Dock
+        const dockDist = Math.hypot(p.x - currentChart.target.x, p.y - currentChart.target.y);
+        if (dockDist <= (currentChart.target.r || 26)) {
+          const allHit = currentChart.rings.every((r) => r.hit);
+          if (allHit) {
+            p.alive = false;
+            audio.dock();
+            spawnBurst(currentChart.target.x, currentChart.target.y, '#f4c87a', 34);
+            spawnBurst(currentChart.target.x, currentChart.target.y, '#53d8d0', 24);
+            solvedMap[currentChart.id] = Math.min(solvedMap[currentChart.id] || 999, tries);
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(solvedMap)); } catch (_) {}
+            renderLevelStrip();
+            updateTelemetry('DOCKED');
+            document.getElementById('dock-title').textContent = `Chart ${currentChart.roman}: ${currentChart.name}`;
+            document.getElementById('dock-desc').textContent = currentLevelIdx < LEVELS.length - 1
+              ? 'Orbital transfer verified and logged in the observatory ledger.'
+              : 'All ten Greenwich charts completed! Try the Free Orrery Sandbox or export your chart.';
+            document.getElementById('ds-ang').textContent = `${angleDeg.toFixed(1)}°`;
+            document.getElementById('ds-spd').textContent = `${Math.round(speed)} m/s`;
+            document.getElementById('ds-tries').textContent = String(tries);
+            document.getElementById('btn-next').textContent = currentLevelIdx < LEVELS.length - 1 ? 'Next Chart →' : 'Open Sandbox →';
+            dockModal.classList.add('visible');
+            document.getElementById('btn-launch').textContent = 'Launch Probe (Space)';
+            continue;
+          } else {
+            statusLine.textContent = 'Collect all Starlight Rings before docking at the Observatory!';
+          }
+        }
+      }
+
+      // Escaped bounds
+      if (p.x < -140 || p.x > WORLD_W + 140 || p.y < -140 || p.y > WORLD_H + 140) {
+        p.alive = false;
+        if (!isSandbox) {
+          audio.stopFlightHum();
+          updateTelemetry('ESCAPED');
+          statusLine.textContent = 'Probe escaped chart bounds. Adjust velocity or angle and try again.';
+          document.getElementById('btn-launch').textContent = 'Launch Probe (Space)';
+        }
+      }
+    }
+  }
+
+  // Update particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx * 0.016;
+    pt.y += pt.vy * 0.016;
+    pt.vx *= 0.96;
+    pt.vy *= 0.96;
+    pt.life -= 0.022;
+    if (pt.life <= 0) particles.splice(i, 1);
+  }
+}
+
+// ---- Drawing ----
+function drawBlueprintFrame(c) {
+  // Subtle Prussian cyanotype gradient
+  const bg = c.createRadialGradient(WORLD_W * 0.5, WORLD_H * 0.45, 40, WORLD_W * 0.5, WORLD_H * 0.5, WORLD_W * 0.65);
+  bg.addColorStop(0, '#0f2942');
+  bg.addColorStop(0.7, '#091b2d');
+  bg.addColorStop(1, '#06121f');
+  c.fillStyle = bg;
+  c.fillRect(0, 0, WORLD_W, WORLD_H);
+
+  // Graticule lines
+  c.save();
+  c.strokeStyle = 'rgba(130, 192, 228, 0.09)';
+  c.lineWidth = 1;
+  for (let x = 50; x < WORLD_W; x += 50) {
+    c.beginPath(); c.moveTo(x, 0); c.lineTo(x, WORLD_H); c.stroke();
+  }
+  for (let y = 40; y < WORLD_H; y += 40) {
+    c.beginPath(); c.moveTo(0, y); c.lineTo(WORLD_W, y); c.stroke();
+  }
+
+  // Celestial declination arcs
+  c.strokeStyle = 'rgba(130, 192, 228, 0.065)';
+  [160, 300, 440].forEach((rad) => {
+    c.beginPath();
+    c.arc(WORLD_W * 0.5, WORLD_H * 0.5, rad, 0, Math.PI * 2);
+    c.stroke();
+  });
+
+  // Archival double border & degree ticks
+  c.strokeStyle = 'rgba(224, 164, 88, 0.42)';
+  c.lineWidth = 1.2;
+  c.strokeRect(8, 8, WORLD_W - 16, WORLD_H - 16);
+  c.strokeStyle = 'rgba(224, 164, 88, 0.18)';
+  c.strokeRect(13, 13, WORLD_W - 26, WORLD_H - 26);
+
+  c.fillStyle = 'rgba(224, 164, 88, 0.42)';
+  c.font = '9px "Courier New", monospace';
+  c.textAlign = 'center';
+  for (let x = 100; x <= WORLD_W - 100; x += 100) {
+    c.beginPath();
+    c.moveTo(x, 8); c.lineTo(x, 15);
+    c.moveTo(x, WORLD_H - 8); c.lineTo(x, WORLD_H - 15);
+    c.stroke();
+    c.fillText(`${Math.round((x / WORLD_W) * 360)}°`, x, WORLD_H - 17);
+  }
+  c.restore();
+
+  // Twinkling background stars
+  for (let i = 0; i < stars.length; i++) {
+    const s = stars[i];
+    const alpha = s.a * (0.75 + 0.25 * Math.sin(animTime * 1.4 + s.tw));
+    c.fillStyle = `rgba(242, 233, 214, ${alpha.toFixed(3)})`;
+    c.beginPath();
+    c.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    c.fill();
+  }
+}
+
+function drawBody(c, b) {
+  c.save();
+  c.translate(b.x, b.y);
+
+  // Subtle Hill-sphere engraved ring
+  c.strokeStyle = b.kind === 'dwarf' ? 'rgba(83, 216, 208, 0.22)' : 'rgba(224, 164, 88, 0.17)';
+  c.lineWidth = 1;
+  c.setLineDash([4, 5]);
+  c.beginPath();
+  c.arc(0, 0, b.r + 24, 0, Math.PI * 2);
+  c.stroke();
+  c.setLineDash([]);
+
+  // Back half of Saturnian rings
+  if (b.kind === 'ringed') {
+    c.save();
+    c.rotate(-0.34);
+    c.strokeStyle = 'rgba(244, 200, 122, 0.55)';
+    c.lineWidth = 5;
+    c.beginPath();
+    c.ellipse(0, 0, b.r * 1.85, b.r * 0.45, 0, Math.PI, Math.PI * 2);
+    c.stroke();
+    c.strokeStyle = 'rgba(242, 233, 214, 0.35)';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.ellipse(0, 0, b.r * 2.1, b.r * 0.52, 0, Math.PI, Math.PI * 2);
+    c.stroke();
+    c.restore();
+  }
+
+  // Outer atmospheric / coronal glow
+  const glow = c.createRadialGradient(0, 0, b.r * 0.6, 0, 0, b.r * 2.1);
+  if (b.kind === 'star') {
+    glow.addColorStop(0, 'rgba(244, 200, 122, 0.38)');
+    glow.addColorStop(1, 'rgba(244, 200, 122, 0)');
+  } else if (b.kind === 'dwarf') {
+    glow.addColorStop(0, 'rgba(83, 216, 208, 0.48)');
+    glow.addColorStop(1, 'rgba(83, 216, 208, 0)');
+  } else {
+    glow.addColorStop(0, 'rgba(224, 164, 88, 0.22)');
+    glow.addColorStop(1, 'rgba(224, 164, 88, 0)');
+  }
+  c.fillStyle = glow;
+  c.beginPath();
+  c.arc(0, 0, b.r * 2.1, 0, Math.PI * 2);
+  c.fill();
+
+  // Main sphere
+  const sph = c.createRadialGradient(-b.r * 0.32, -b.r * 0.32, b.r * 0.12, 0, 0, b.r);
+  if (b.kind === 'star') {
+    sph.addColorStop(0, '#fff4d2');
+    sph.addColorStop(0.55, '#e8a84e');
+    sph.addColorStop(1, '#9e5420');
+  } else if (b.kind === 'dwarf') {
+    sph.addColorStop(0, '#ffffff');
+    sph.addColorStop(0.5, '#7deae4');
+    sph.addColorStop(1, '#1d6c7d');
+  } else if (b.kind === 'giant' || b.kind === 'ringed') {
+    sph.addColorStop(0, '#f0c888');
+    sph.addColorStop(0.55, '#b8723a');
+    sph.addColorStop(1, '#4c2817');
+  } else if (b.kind === 'moon') {
+    sph.addColorStop(0, '#d8d2c3');
+    sph.addColorStop(0.65, '#8695a3');
+    sph.addColorStop(1, '#2b3a4a');
+  } else {
+    sph.addColorStop(0, '#e3ba82');
+    sph.addColorStop(0.6, '#8f5f3c');
+    sph.addColorStop(1, '#2e2428');
+  }
+  c.fillStyle = sph;
+  c.beginPath();
+  c.arc(0, 0, b.r, 0, Math.PI * 2);
+  c.fill();
+
+  // Engraved copper rim & latitude line
+  c.strokeStyle = b.kind === 'dwarf' ? '#a6f7f2' : 'rgba(244, 214, 156, 0.78)';
+  c.lineWidth = 1.4;
+  c.stroke();
+
+  c.strokeStyle = 'rgba(7, 20, 33, 0.25)';
+  c.lineWidth = 1;
+  c.beginPath();
+  c.ellipse(0, 0, b.r * 0.94, b.r * 0.34, -0.25, 0, Math.PI * 2);
+  c.stroke();
+
+  // Front half of Saturnian rings
+  if (b.kind === 'ringed') {
+    c.save();
+    c.rotate(-0.34);
+    c.strokeStyle = 'rgba(244, 200, 122, 0.72)';
+    c.lineWidth = 5;
+    c.beginPath();
+    c.ellipse(0, 0, b.r * 1.85, b.r * 0.45, 0, 0, Math.PI);
+    c.stroke();
+    c.strokeStyle = 'rgba(242, 233, 214, 0.45)';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.ellipse(0, 0, b.r * 2.1, b.r * 0.52, 0, 0, Math.PI);
+    c.stroke();
+    c.restore();
+  }
+
+  // Engraved label
+  if (b.label) {
+    c.fillStyle = 'rgba(242, 233, 214, 0.72)';
+    c.font = '10px "Courier New", monospace';
+    c.textAlign = 'center';
+    c.fillText(b.label, 0, b.r + 16);
+  }
+  c.restore();
+}
+
+function drawRing(c, r) {
+  c.save();
+  c.translate(r.x, r.y);
+  const pulse = 1 + 0.06 * Math.sin(animTime * 3.2 + r.x * 0.02);
+  const rad = (r.r || 26) * pulse;
+  if (r.hit) {
+    c.strokeStyle = 'rgba(83, 216, 208, 0.35)';
+    c.lineWidth = 1.5;
+    c.setLineDash([3, 4]);
+    c.beginPath(); c.arc(0, 0, rad * 0.9, 0, Math.PI * 2); c.stroke();
+    c.setLineDash([]);
+    c.fillStyle = '#53d8d0';
+    c.beginPath(); c.arc(0, 0, 4, 0, Math.PI * 2); c.fill();
+  } else {
+    c.strokeStyle = '#53d8d0';
+    c.lineWidth = 2;
+    c.beginPath(); c.arc(0, 0, rad, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = 'rgba(244, 200, 122, 0.65)';
+    c.lineWidth = 1;
+    c.beginPath(); c.arc(0, 0, rad - 5, animTime, animTime + Math.PI * 1.4); c.stroke();
+    // 4-point star center
+    c.fillStyle = '#f2e9d6';
+    c.beginPath();
+    c.moveTo(0, -6); c.lineTo(2, -2); c.lineTo(6, 0); c.lineTo(2, 2);
+    c.lineTo(0, 6); c.lineTo(-2, 2); c.lineTo(-6, 0); c.lineTo(-2, -2);
+    c.closePath();
+    c.fill();
+  }
+  c.restore();
+}
+
+function drawTarget(c, t) {
+  c.save();
+  c.translate(t.x, t.y);
+  const rad = t.r || 28;
+  const allRingsHit = currentChart.rings.every((r) => r.hit);
+  const col = allRingsHit ? '#f4c87a' : 'rgba(242, 233, 214, 0.55)';
+
+  // Rotating brass octagonal reticle
+  c.save();
+  c.rotate(animTime * 0.35);
+  c.strokeStyle = col;
+  c.lineWidth = 1.8;
+  c.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    const px = Math.cos(a) * rad;
+    const py = Math.sin(a) * rad;
+    if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+  }
+  c.closePath();
+  c.stroke();
+  c.restore();
+
+  // Inner docking bullseye
+  c.strokeStyle = allRingsHit ? '#53d8d0' : 'rgba(83, 216, 208, 0.35)';
+  c.lineWidth = 1.3;
+  c.beginPath(); c.arc(0, 0, rad * 0.55, 0, Math.PI * 2); c.stroke();
+  c.beginPath();
+  c.moveTo(-rad * 1.25, 0); c.lineTo(-rad * 0.65, 0);
+  c.moveTo(rad * 0.65, 0); c.lineTo(rad * 1.25, 0);
+  c.moveTo(0, -rad * 1.25); c.lineTo(0, -rad * 0.65);
+  c.moveTo(0, rad * 0.65); c.lineTo(0, rad * 1.25);
+  c.stroke();
+
+  c.fillStyle = col;
+  c.font = '9px "Courier New", monospace';
+  c.textAlign = 'center';
+  c.fillText('OBSERVATORY', 0, rad + 15);
+  c.restore();
+}
+
+function drawLauncherAndAim(c) {
+  const L = currentChart.launcher;
+  const rad = (angleDeg * Math.PI) / 180;
+  const vecLen = 28 + ((speed - MIN_SPEED) / (MAX_SPEED - MIN_SPEED)) * 84;
+  const tipX = L.x + Math.cos(rad) * vecLen;
+  const tipY = L.y + Math.sin(rad) * vecLen;
+
+  // Predicted trajectory arc
+  const pred = predictTrajectory(currentChart, angleDeg, speed, 185);
+  if (pred.points.length > 2) {
+    c.save();
+    c.strokeStyle = 'rgba(242, 233, 214, 0.58)';
+    c.lineWidth = 1.6;
+    c.setLineDash([5, 6]);
+    c.beginPath();
+    c.moveTo(pred.points[0].x, pred.points[0].y);
+    for (let i = 1; i < pred.points.length; i++) {
+      c.lineTo(pred.points[i].x, pred.points[i].y);
+    }
+    c.stroke();
+    c.setLineDash([]);
+
+    // Vermilion periapsis tick
+    if (pred.periapsis) {
+      c.strokeStyle = '#eb5e48';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.arc(pred.periapsis.x, pred.periapsis.y, 4.5, 0, Math.PI * 2);
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  // Brass protractor ring around launcher
+  c.save();
+  c.translate(L.x, L.y);
+  c.strokeStyle = 'rgba(224, 164, 88, 0.34)';
+  c.lineWidth = 1;
+  c.beginPath(); c.arc(0, 0, 26, 0, Math.PI * 2); c.stroke();
+  for (let a = 0; a < 360; a += 30) {
+    const ar = (a * Math.PI) / 180;
+    c.beginPath();
+    c.moveTo(Math.cos(ar) * 23, Math.sin(ar) * 23);
+    c.lineTo(Math.cos(ar) * 28, Math.sin(ar) * 28);
+    c.stroke();
+  }
+  c.restore();
+
+  // Aim vector arrow
+  c.save();
+  c.strokeStyle = '#f4c87a';
+  c.lineWidth = 2.2;
+  c.beginPath();
+  c.moveTo(L.x, L.y);
+  c.lineTo(tipX, tipY);
+  c.stroke();
+
+  // Arrowhead
+  c.translate(tipX, tipY);
+  c.rotate(rad);
+  c.fillStyle = '#f4c87a';
+  c.beginPath();
+  c.moveTo(7, 0); c.lineTo(-5, -4.5); c.lineTo(-3, 0); c.lineTo(-5, 4.5);
+  c.closePath();
+  c.fill();
+  c.restore();
+
+  // Launcher brass hub
+  c.save();
+  c.translate(L.x, L.y);
+  c.fillStyle = '#0d2438';
+  c.strokeStyle = '#f4c87a';
+  c.lineWidth = 2;
+  c.beginPath(); c.arc(0, 0, 8, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.fillStyle = '#53d8d0';
+  c.beginPath(); c.arc(0, 0, 3, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+
+function drawScene(c) {
+  drawBlueprintFrame(c);
+
+  // Equipotential gravity contours
+  if (showContours && contourCanvas) {
+    c.save();
+    c.globalAlpha = 0.85;
+    c.drawImage(contourCanvas, 0, 0, WORLD_W, WORLD_H);
+    c.restore();
+  }
+
+  // Ghost trail of last shot
+  if (ghostTrail.length > 2) {
+    c.save();
+    c.strokeStyle = 'rgba(224, 164, 88, 0.28)';
+    c.lineWidth = 1.3;
+    c.setLineDash([3, 5]);
+    c.beginPath();
+    c.moveTo(ghostTrail[0].x, ghostTrail[0].y);
+    for (let i = 1; i < ghostTrail.length; i++) c.lineTo(ghostTrail[i].x, ghostTrail[i].y);
+    c.stroke();
+    c.restore();
+  }
+
+  // Bodies
+  for (let i = 0; i < currentChart.bodies.length; i++) {
+    drawBody(c, currentChart.bodies[i]);
+  }
+
+  // Starlight rings & target
+  if (!isSandbox) {
+    for (let i = 0; i < currentChart.rings.length; i++) drawRing(c, currentChart.rings[i]);
+    drawTarget(c, currentChart.target);
+  }
+
+  // Launcher & predicted arc
+  drawLauncherAndAim(c);
+
+  // Active probes & trails
+  for (let pIdx = 0; pIdx < probes.length; pIdx++) {
+    const p = probes[pIdx];
+    if (p.trail.length > 1) {
+      c.save();
+      c.lineWidth = 2.4;
+      c.strokeStyle = pIdx % 2 === 0 ? '#53d8d0' : '#f4c87a';
+      c.shadowColor = c.strokeStyle;
+      c.shadowBlur = 8;
+      c.beginPath();
+      c.moveTo(p.trail[0].x, p.trail[0].y);
+      for (let i = 1; i < p.trail.length; i++) c.lineTo(p.trail[i].x, p.trail[i].y);
+      c.stroke();
+      c.restore();
+    }
+    if (p.alive) {
+      const ang = Math.atan2(p.vy, p.vx);
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(ang);
+      c.fillStyle = '#ffffff';
+      c.shadowColor = '#53d8d0';
+      c.shadowBlur = 12;
+      c.beginPath();
+      c.moveTo(9, 0); c.lineTo(-5, -4.2); c.lineTo(-2.5, 0); c.lineTo(-5, 4.2);
+      c.closePath();
+      c.fill();
+      c.restore();
+    }
+  }
+
+  // Particles
+  for (let i = 0; i < particles.length; i++) {
+    const pt = particles[i];
+    c.save();
+    c.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    c.fillStyle = pt.color;
+    c.beginPath();
+    c.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+}
+
+function renderLoop() {
+  animTime += 0.016;
+  stepSimulation();
+
+  const rect = canvas.parentElement.getBoundingClientRect();
+  ctx.clearRect(0, 0, rect.width, rect.height);
+  ctx.save();
+  ctx.translate(viewOffX, viewOffY);
+  ctx.scale(viewScale, viewScale);
+  drawScene(ctx);
+  ctx.restore();
+
+  requestAnimationFrame(renderLoop);
+}
+
+// ---- Pointer & Keyboard Interaction ----
+function updateAimFromWorld(wx, wy) {
+  const dx = wx - currentChart.launcher.x;
+  const dy = wy - currentChart.launcher.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 6) return;
+  angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+  // Map drag distance (30..240) to MIN_SPEED..MAX_SPEED
+  const norm = Math.max(0, Math.min(1, (dist - 24) / 210));
+  speed = MIN_SPEED + norm * (MAX_SPEED - MIN_SPEED);
+  syncControls();
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  const w = screenToWorld(e.clientX, e.clientY);
+  if (isSandbox && sandboxTool !== 'aim') {
+    if (sandboxTool === 'erase') {
+      const idx = currentChart.bodies.findIndex((b) => Math.hypot(b.x - w.x, b.y - w.y) <= b.r + 14);
+      if (idx >= 0) {
+        currentChart.bodies.splice(idx, 1);
+        rebuildContours();
+      }
+      return;
+    }
+    const specs = {
+      star: { r: 40, mass: 270, kind: 'star', label: 'STAR' },
+      planet: { r: 30, mass: 180, kind: 'planet', label: 'PLANET' },
+      ringed: { r: 42, mass: 295, kind: 'ringed', label: 'RINGED' },
+      dwarf: { r: 22, mass: 285, kind: 'dwarf', label: 'DWARF' },
+    };
+    const sp = specs[sandboxTool];
+    if (sp && w.x > 40 && w.x < WORLD_W - 40 && w.y > 40 && w.y < WORLD_H - 40) {
+      currentChart.bodies.push({ x: Math.round(w.x), y: Math.round(w.y), ...sp });
+      rebuildContours();
+    }
+    return;
+  }
+  draggingAim = true;
+  canvas.setPointerCapture(e.pointerId);
+  updateAimFromWorld(w.x, w.y);
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!draggingAim) return;
+  const w = screenToWorld(e.clientX, e.clientY);
+  updateAimFromWorld(w.x, w.y);
+});
+
+canvas.addEventListener('pointerup', () => {
+  draggingAim = false;
+});
+
+slAng.addEventListener('input', () => {
+  angleDeg = parseFloat(slAng.value);
+  syncControls();
+});
+slSpd.addEventListener('input', () => {
+  speed = parseFloat(slSpd.value);
+  syncControls();
+});
+
+document.getElementById('btn-launch').addEventListener('click', () => {
+  if (!isSandbox && probes.some((p) => p.alive)) {
+    resetFlight();
+  } else {
+    launchProbe();
+  }
+});
+document.getElementById('btn-reset').addEventListener('click', resetFlight);
+
+document.getElementById('btn-contours').addEventListener('click', (e) => {
+  showContours = !showContours;
+  e.currentTarget.classList.toggle('active', showContours);
+});
+document.getElementById('btn-speed').addEventListener('click', (e) => {
+  simSpeed = simSpeed === 1 ? 2 : 1;
+  e.currentTarget.textContent = `${simSpeed}×`;
+  e.currentTarget.classList.toggle('active', simSpeed === 2);
+});
+document.getElementById('btn-audio').addEventListener('click', (e) => {
+  audio.enabled = !audio.enabled;
+  if (!audio.enabled) audio.stopFlightHum();
+  e.currentTarget.classList.toggle('active', audio.enabled);
+});
+
+// Sandbox tools
+sandboxBar.querySelectorAll('[data-tool]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    sandboxTool = btn.dataset.tool;
+    sandboxBar.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('active', b === btn));
+  });
+});
+document.getElementById('sb-clear').addEventListener('click', () => {
+  currentChart.bodies = [];
+  probes = [];
+  rebuildContours();
+});
+
+// Modal actions
+document.getElementById('btn-replay').addEventListener('click', () => {
+  resetFlight();
+});
+document.getElementById('btn-next').addEventListener('click', () => {
+  if (currentLevelIdx < LEVELS.length - 1) {
+    loadLevel(currentLevelIdx + 1);
+  } else {
+    enterSandbox();
+  }
+});
+
+// Export Archival Star Chart PNG (1600x1000)
+function exportChartPNG() {
+  const ec = document.createElement('canvas');
+  ec.width = 1600;
+  ec.height = 1000;
+  const ectx = ec.getContext('2d');
+  ectx.fillStyle = '#06121f';
+  ectx.fillRect(0, 0, 1600, 1000);
+
+  // Outer frame
+  ectx.strokeStyle = 'rgba(224, 164, 88, 0.5)';
+  ectx.lineWidth = 2;
+  ectx.strokeRect(24, 24, 1552, 952);
+
+  // Draw world centered at 1.48x scale
+  const sc = 1.48;
+  const ox = (1600 - WORLD_W * sc) * 0.5;
+  const oy = 32;
+  ectx.save();
+  ectx.translate(ox, oy);
+  ectx.scale(sc, sc);
+  drawScene(ectx);
+  ectx.restore();
+
+  // Bottom archival legend strip
+  ectx.fillStyle = '#f2e9d6';
+  ectx.font = '20px Georgia, serif';
+  ectx.fillText(`APSIDES  ·  CHART ${currentChart.roman} — ${currentChart.name.toUpperCase()}`, 60, 964);
+  ectx.fillStyle = '#e0a458';
+  ectx.font = '14px "Courier New", monospace';
+  ectx.textAlign = 'right';
+  ectx.fillText(`θ ${angleDeg.toFixed(1)}°  |  v₀ ${Math.round(speed)} m/s  |  MOTH'S NIGHT DESK · 2027`, 1540, 964);
+
+  const a = document.createElement('a');
+  a.download = `apsides-chart-${currentChart.id || 'sandbox'}.png`;
+  a.href = ec.toDataURL('image/png');
+  a.click();
+}
+document.getElementById('btn-export').addEventListener('click', exportChartPNG);
+document.getElementById('btn-dock-png').addEventListener('click', exportChartPNG);
+
+// Keyboard shortcuts
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.code === 'Enter') {
+    e.preventDefault();
+    if (dockModal.classList.contains('visible')) {
+      document.getElementById('btn-next').click();
+    } else if (!isSandbox && probes.some((p) => p.alive)) {
+      resetFlight();
+    } else {
+      launchProbe();
+    }
+  } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+    angleDeg = Math.max(-180, angleDeg - 0.5); syncControls();
+  } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+    angleDeg = Math.min(180, angleDeg + 0.5); syncControls();
+  } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+    speed = Math.min(MAX_SPEED, speed + 3); syncControls();
+  } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+    speed = Math.max(MIN_SPEED, speed - 3); syncControls();
+  } else if (e.key === 'g' || e.key === 'G') {
+    document.getElementById('btn-contours').click();
+  } else if (e.key === 'f' || e.key === 'F') {
+    document.getElementById('btn-speed').click();
+  } else if (e.key === 'm' || e.key === 'M') {
+    document.getElementById('btn-audio').click();
+  } else if (e.key === 'p' || e.key === 'P') {
+    exportChartPNG();
+  }
+});
+
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+loadLevel(0);
+requestAnimationFrame(renderLoop);
+</script>
+</body>
+</html>
