@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vitrail — Cathedral Rose Window &amp; Stained-Glass Studio</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%231c4fb8' stroke='%23d9931a' stroke-width='2.5'/><circle cx='16' cy='16' r='6' fill='%23b81d2c' stroke='%23ffd65c' stroke-width='1.5'/></svg>" />
+<style>
+  :root {
+    --stone: #141319;
+    --panel: rgba(20, 19, 26, 0.86);
+    --border: rgba(232, 206, 152, 0.22);
+    --text: #f2ead9;
+    --muted: #b3a792;
+    --gold: #e6b85c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--stone);
+    color: var(--text);
+    font-family: "Georgia", "Palatino Linotype", serif;
+  }
+  #stage {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: pointer;
+  }
+
+  .card {
+    position: fixed; z-index: 10;
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+
+  .placard {
+    top: 18px; left: 20px; padding: 12px 16px; min-width: 245px;
+  }
+  .placard h1 {
+    font-size: 21px; font-weight: 600; letter-spacing: 0.06em; color: #f8e9c8;
+    display: flex; align-items: baseline; gap: 10px;
+  }
+  .placard h1 span {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.16em;
+    color: var(--gold); font-weight: 400;
+  }
+  .placard .sub {
+    margin-top: 5px; font-size: 12px; color: var(--muted);
+  }
+  .sun-row {
+    margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(232, 206, 152, 0.14);
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .sun-head {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 11.5px; color: var(--muted);
+  }
+  .sun-head strong { color: var(--gold); font-weight: 600; }
+  input[type="range"] {
+    width: 100%; accent-color: var(--gold); cursor: pointer;
+  }
+
+  .right-panel {
+    top: 18px; right: 20px; padding: 11px 13px; width: 272px;
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .label {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em;
+    color: var(--muted); margin-bottom: 4px;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    border: 1px solid var(--border);
+    background: rgba(255, 248, 232, 0.06);
+    color: var(--text);
+    font-family: inherit; font-size: 11.5px;
+    padding: 4px 8px; border-radius: 6px;
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .chip:hover { background: rgba(255, 248, 232, 0.14); border-color: rgba(230, 184, 92, 0.5); }
+  .chip.active {
+    background: var(--gold); color: #19161d; border-color: var(--gold); font-weight: 600;
+  }
+
+  /* Bottom stained-glass pigment palette dock */
+  .dock {
+    bottom: 16px; left: 50%; transform: translateX(-50%);
+    padding: 8px 12px; border-radius: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .swatch-group { display: flex; align-items: center; gap: 6px; }
+  .swatch {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid rgba(255, 248, 230, 0.25);
+    cursor: pointer; position: relative;
+    transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  }
+  .swatch:hover { transform: scale(1.12); border-color: rgba(255, 255, 255, 0.75); }
+  .swatch.active {
+    transform: scale(1.18);
+    border-color: #fff8e6;
+    box-shadow: 0 0 12px rgba(255, 224, 140, 0.8);
+  }
+  .divider { width: 1px; height: 24px; background: var(--border); }
+  .btn {
+    border: 1px solid var(--border);
+    background: rgba(255, 248, 232, 0.08);
+    color: var(--text);
+    font-family: inherit; font-size: 12px;
+    padding: 6px 10px; border-radius: 7px;
+    cursor: pointer; white-space: nowrap;
+    transition: all 0.15s ease;
+  }
+  .btn:hover { background: rgba(255, 248, 232, 0.16); border-color: var(--gold); }
+  .btn.active { background: var(--gold); color: #19161d; border-color: var(--gold); font-weight: 600; }
+
+  .toast {
+    position: fixed; bottom: 68px; left: 50%; transform: translateX(-50%);
+    z-index: 12; pointer-events: none;
+    background: rgba(16, 15, 22, 0.92); color: #f6e7c3;
+    border: 1px solid var(--border);
+    padding: 5px 13px; border-radius: 999px;
+    font-size: 12px; opacity: 0; transition: opacity 0.25s ease;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<div class="card placard">
+  <h1>Vitrail <span>Rose Window</span></h1>
+  <div class="sub" id="rosetteSubtitle">Chartres XII · 85 Hand-Leaded Panes</div>
+  <div class="sun-row">
+    <div class="sun-head">
+      <span>Cathedral Light</span>
+      <strong id="sunLabel">Morning Gold (09:30)</strong>
+    </div>
+    <input type="range" id="sunSlider" min="0" max="100" value="34" />
+  </div>
+</div>
+
+<div class="card right-panel">
+  <div>
+    <div class="label">Tracery Rosette</div>
+    <div class="row" id="rosetteChips"></div>
+  </div>
+  <div>
+    <div class="label">Radial Symmetry</div>
+    <div class="row" id="symChips">
+      <button class="chip active" data-sym="full">Full Radial</button>
+      <button class="chip" data-sym="half">Alternating</button>
+      <button class="chip" data-sym="single">Single Pane</button>
+    </div>
+  </div>
+  <div>
+    <div class="label">Historic Palettes</div>
+    <div class="row" id="presetChips">
+      <button class="chip" data-preset="chartres">Chartres</button>
+      <button class="chip" data-preset="vespers">Vespers</button>
+      <button class="chip" data-preset="conservatory">Conservatory</button>
+    </div>
+  </div>
+  <div class="row" style="justify-content: space-between; margin-top: 2px;">
+    <button class="chip" id="soundBtn" title="Toggle cathedral glass-organ audio (M)">Sound: Off</button>
+    <button class="chip" id="exportBtn" title="Export 1600×1000 Stained-Glass Plate PNG (P)">Export PNG</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="card dock">
+  <div class="swatch-group" id="swatches"></div>
+  <div class="divider"></div>
+  <button class="btn" id="driftBtn" title="Slowly sweep sun from Dawn to Moonlight (Space)">Drift: Off</button>
+  <button class="btn" id="undoBtn" title="Undo last glaze (Z)">↶ Undo</button>
+</div>
+
+<script type="module">
+import {
+  GLASS_PALETTE,
+  GLASS_BY_ID,
+  ROSETTES,
+  buildRosette,
+  applyPreset,
+  hitTestPane,
+  paintPaneWithSymmetry,
+} from './rosette.js';
+
+const STORAGE_KEY = 'vitrail_rosette_v1';
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+
+let winData = loadWindow();
+let undoStack = [];
+let activeColorId = 'ruby';
+let symmetryMode = 'full';
+let sunPos = 34; // 0..100 (0=Dawn, 35=Morning, 60=Vespers, 92=Moonlight)
+let sunDrift = false;
+let hoveredPane = null;
+let isPainting = false;
+let lastPaintedId = null;
+let toastTimer = null;
+
+// Procedural Cathedral Glass-Organ WebAudio
+let audioCtx = null;
+let soundEnabled = false;
+
+function ensureAudio() {
+  if (!soundEnabled) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function playGlassChord(glass, ringIdx) {
+  const ac = ensureAudio();
+  if (!ac || !glass) return;
+  const now = ac.currentTime;
+  const octave = ringIdx <= 1 ? 1.0 : ringIdx >= 3 ? 2.0 : 1.5;
+  const freq = glass.note * octave;
+
+  const osc1 = ac.createOscillator();
+  const osc2 = ac.createOscillator();
+  const gain = ac.createGain();
+  osc1.type = 'sine';
+  osc2.type = 'triangle';
+  osc1.frequency.setValueAtTime(freq, now);
+  osc2.frequency.setValueAtTime(freq * 1.5, now); // fifth pipe-organ shimmer
+
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.075, now + 0.04);
+  gain.gain.exponentialRampToValueAtTime(0.0006, now + 1.45);
+
+  osc1.connect(gain);
+  osc2.connect(gain);
+  gain.connect(ac.destination);
+  osc1.start(now);
+  osc2.start(now);
+  osc1.stop(now + 1.5);
+  osc2.stop(now + 1.5);
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function loadWindow() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.rosetteId && Array.isArray(parsed.panes) && parsed.panes.length) {
+        return parsed;
+      }
+    }
+  } catch (_) {}
+  return applyPreset(buildRosette('chartres12'), 'chartres');
+}
+
+function saveWindow() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(winData));
+  } catch (_) {}
+}
+
+function pushUndo() {
+  undoStack.push(winData.panes.map((p) => p.colorId));
+  if (undoStack.length > 30) undoStack.shift();
+}
+
+function getLayout(w, h) {
+  const r = Math.min(w * 0.30, h * 0.34);
+  return {
+    cx: w * 0.5,
+    cy: h * 0.43,
+    r: Math.max(135, r),
+    floorY: h * 0.81,
+  };
+}
+
+function getSunAtmosphere(pos) {
+  // 0..100: Dawn (0-22) -> Morning Gold (22-52) -> Vespers Amber (52-78) -> Moonlight (78-100)
+  const angleX = (pos / 100 - 0.5) * 1.45; // -0.72 left to +0.72 right
+  if (pos < 24) {
+    return {
+      label: 'Dawn Rose (06:15)',
+      tint: 'rgba(255, 198, 172, 0.24)',
+      beamAlpha: 0.16,
+      brightness: 0.94,
+      angleX,
+      stoneTop: '#191621',
+      stoneBot: '#110f17',
+    };
+  }
+  if (pos < 54) {
+    return {
+      label: 'Morning Gold (09:30)',
+      tint: 'rgba(255, 240, 196, 0.30)',
+      beamAlpha: 0.22,
+      brightness: 1.06,
+      angleX,
+      stoneTop: '#1c1a22',
+      stoneBot: '#131218',
+    };
+  }
+  if (pos < 78) {
+    return {
+      label: 'Vespers Amber (17:40)',
+      tint: 'rgba(255, 168, 96, 0.28)',
+      beamAlpha: 0.20,
+      brightness: 0.98,
+      angleX,
+      stoneTop: '#1d161b',
+      stoneBot: '#120e12',
+    };
+  }
+  return {
+    label: 'Cathedral Moon (02:30)',
+    tint: 'rgba(138, 180, 255, 0.22)',
+    beamAlpha: 0.15,
+    brightness: 0.78,
+    angleX,
+    stoneTop: '#111420',
+    stoneBot: '#090b12',
+  };
+}
+
+function renderScene(g, w, h, opts = {}) {
+  const isExport = !!opts.exportMode;
+  const L = getLayout(w, h);
+  const atm = getSunAtmosphere(sunPos);
+
+  // 1. Deep Gothic Limestone Wall
+  const wallGrad = g.createLinearGradient(0, 0, 0, L.floorY);
+  wallGrad.addColorStop(0, atm.stoneTop);
+  wallGrad.addColorStop(1, atm.stoneBot);
+  g.fillStyle = wallGrad;
+  g.fillRect(0, 0, w, L.floorY);
+
+  // Subtle carved ashlar stone courses
+  g.save();
+  g.strokeStyle = 'rgba(255, 244, 224, 0.035)';
+  g.lineWidth = 1;
+  const rowH = 44;
+  for (let y = rowH; y < L.floorY; y += rowH) {
+    g.beginPath();
+    g.moveTo(0, y);
+    g.lineTo(w, y);
+    g.stroke();
+    const offset = (Math.floor(y / rowH) % 2) * 52;
+    for (let x = offset; x < w; x += 104) {
+      g.beginPath();
+      g.moveTo(x, y - rowH);
+      g.lineTo(x, y);
+      g.stroke();
+    }
+  }
+  g.restore();
+
+  // 2. Flagstone Chapel Floor
+  const floorGrad = g.createLinearGradient(0, L.floorY, 0, h);
+  floorGrad.addColorStop(0, '#18171e');
+  floorGrad.addColorStop(1, '#0d0c11');
+  g.fillStyle = floorGrad;
+  g.fillRect(0, L.floorY, w, h - L.floorY);
+
+  // Perspective floor flagstone grid
+  g.save();
+  g.strokeStyle = 'rgba(255, 244, 224, 0.05)';
+  g.lineWidth = 1;
+  for (let i = -6; i <= 6; i++) {
+    g.beginPath();
+    g.moveTo(L.cx + i * 80, L.floorY);
+    g.lineTo(L.cx + i * 210, h);
+    g.stroke();
+  }
+  g.beginPath();
+  g.moveTo(0, L.floorY);
+  g.lineTo(w, L.floorY);
+  g.stroke();
+  g.restore();
+
+  // 3. Ambient Backlight Halo behind Rose Window
+  g.save();
+  const halo = g.createRadialGradient(L.cx, L.cy, L.r * 0.25, L.cx, L.cy, L.r * 1.48);
+  halo.addColorStop(0, atm.tint);
+  halo.addColorStop(0.65, 'rgba(255, 210, 140, 0.06)');
+  halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  g.fillStyle = halo;
+  g.beginPath();
+  g.arc(L.cx, L.cy, L.r * 1.48, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+
+  // 4. Perspective Colored Stained-Glass Caustic Projection on Stone Floor!
+  const projCx = L.cx + atm.angleX * w * 0.24;
+  const projCy = L.floorY + (h - L.floorY) * 0.46;
+  const projRx = L.r * 1.18;
+  const projRy = (h - L.floorY) * 0.36;
+
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  g.globalAlpha = atm.beamAlpha * 1.65;
+  for (const p of winData.panes) {
+    const gl = GLASS_BY_ID[p.colorId] || GLASS_PALETTE[0];
+    if (gl.id === 'lead') continue;
+    g.fillStyle = gl.glow;
+    g.beginPath();
+    for (let i = 0; i < p.pts.length; i++) {
+      const px = projCx + p.pts[i][0] * projRx;
+      const py = projCy + p.pts[i][1] * projRy;
+      if (i === 0) g.moveTo(px, py);
+      else g.lineTo(px, py);
+    }
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
+
+  // 5. Volumetric Colored Sunbeams streaming from the Rose Window to the floor caustics
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  const beamStep = Math.max(1, Math.floor(winData.panes.length / 26));
+  for (let i = 0; i < winData.panes.length; i += beamStep) {
+    const p = winData.panes[i];
+    const gl = GLASS_BY_ID[p.colorId];
+    if (!gl || gl.id === 'lead') continue;
+    const wx = L.cx + p.cx * L.r;
+    const wy = L.cy + p.cy * L.r;
+    const fx = projCx + p.cx * projRx;
+    const fy = projCy + p.cy * projRy;
+    const bGrad = g.createLinearGradient(wx, wy, fx, fy);
+    bGrad.addColorStop(0, gl.glow + '2a');
+    bGrad.addColorStop(0.7, gl.hex + '14');
+    bGrad.addColorStop(1, gl.hex + '00');
+    g.fillStyle = bGrad;
+    g.beginPath();
+    g.moveTo(wx - 12, wy);
+    g.lineTo(wx + 12, wy);
+    g.lineTo(fx + 26, fy);
+    g.lineTo(fx - 26, fy);
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
+
+  // 6. Carved Stone Outer Rose Frame
+  g.save();
+  g.beginPath();
+  g.arc(L.cx, L.cy, L.r + 16, 0, Math.PI * 2);
+  g.fillStyle = '#0e0d12';
+  g.fill();
+  g.lineWidth = 10;
+  g.strokeStyle = '#292630';
+  g.stroke();
+  g.lineWidth = 2;
+  g.strokeStyle = 'rgba(232, 206, 152, 0.22)';
+  g.beginPath();
+  g.arc(L.cx, L.cy, L.r + 21, 0, Math.PI * 2);
+  g.stroke();
+  g.restore();
+
+  // 7. Compute hover symmetry preview set
+  const hoverSet = new Set();
+  if (!isExport && hoveredPane) {
+    if (hoveredPane.isCenter || symmetryMode === 'single') {
+      hoverSet.add(hoveredPane.id);
+    } else {
+      const step = symmetryMode === 'half' ? 2 : 1;
+      for (const p of winData.panes) {
+        if (p.ringIdx === hoveredPane.ringIdx && p.subIdx === hoveredPane.subIdx) {
+          if (step === 1 || p.sectorIdx % 2 === hoveredPane.sectorIdx % 2) {
+            hoverSet.add(p.id);
+          }
+        }
+      }
+    }
+  }
+
+  // 8. Draw every mouth-blown stained-glass pane + lead cames
+  g.save();
+  for (const p of winData.panes) {
+    const gl = GLASS_BY_ID[p.colorId] || GLASS_PALETTE[0];
+    const pcx = L.cx + p.cx * L.r;
+    const pcy = L.cy + p.cy * L.r;
+
+    g.beginPath();
+    for (let i = 0; i < p.pts.length; i++) {
+      const x = L.cx + p.pts[i][0] * L.r;
+      const y = L.cy + p.pts[i][1] * L.r;
+      if (i === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+    g.closePath();
+
+    // Luminous handmade glass radial gradient
+    const rad = p.isCenter ? L.r * 0.22 : L.r * 0.19;
+    const pGrad = g.createRadialGradient(
+      pcx - atm.angleX * 14,
+      pcy - 8,
+      2,
+      pcx,
+      pcy,
+      rad
+    );
+    pGrad.addColorStop(0, gl.glow);
+    pGrad.addColorStop(0.55, gl.hex);
+    pGrad.addColorStop(1, gl.dark);
+    g.fillStyle = pGrad;
+    g.globalAlpha = atm.brightness > 1 ? 1 : atm.brightness;
+    g.fill();
+
+    // Subtle glass-annealing sheen streak (clipped cleanly to pane polygon)
+    if (gl.id !== 'lead') {
+      g.save();
+      g.clip();
+      g.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      g.lineWidth = 4;
+      g.beginPath();
+      g.moveTo(pcx - rad, pcy - rad * 0.35);
+      g.lineTo(pcx + rad, pcy + rad * 0.35);
+      g.stroke();
+      g.restore();
+    }
+
+    // Crisp hand-soldered lead came outline around the polygon itself
+    g.beginPath();
+    for (let i = 0; i < p.pts.length; i++) {
+      const x = L.cx + p.pts[i][0] * L.r;
+      const y = L.cy + p.pts[i][1] * L.r;
+      if (i === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+    g.closePath();
+    g.globalAlpha = 1;
+    g.strokeStyle = hoverSet.has(p.id) ? '#fff4cf' : '#111015';
+    g.lineWidth = hoverSet.has(p.id) ? 3.2 : 2.6;
+    g.lineJoin = 'round';
+    g.stroke();
+  }
+
+  // Concentric Gothic stone ring mullions for architectural crispness
+  const spec = ROSETTES[winData.rosetteId] || ROSETTES.chartres12;
+  for (const ring of spec.rings) {
+    g.strokeStyle = '#14131a';
+    g.lineWidth = ring.r1 === 1.0 ? 5.5 : 3.2;
+    g.beginPath();
+    g.arc(L.cx, L.cy, ring.r1 * L.r, 0, Math.PI * 2);
+    g.stroke();
+  }
+  g.restore();
+
+  // 9. Export-only archival plate inscription
+  if (isExport) {
+    g.save();
+    g.fillStyle = '#f6e8c8';
+    g.font = '600 34px Georgia, serif';
+    g.fillText(`Vitrail — ${spec.name}`, 56, 76);
+    g.fillStyle = '#bfb29c';
+    g.font = '18px Georgia, serif';
+    g.fillText(
+      `${winData.panes.length} Hand-Leaded Panes  ·  ${atm.label}  ·  Moth's Night Desk`,
+      56,
+      108
+    );
+    g.restore();
+  }
+}
+
+// UI Builders & Sync
+function buildUI() {
+  const rWrap = document.getElementById('rosetteChips');
+  for (const r of Object.values(ROSETTES)) {
+    const btn = document.createElement('button');
+    btn.className = 'chip';
+    btn.dataset.id = r.id;
+    btn.textContent = r.name;
+    btn.addEventListener('click', () => {
+      if (winData.rosetteId === r.id) return;
+      winData = applyPreset(buildRosette(r.id), 'chartres');
+      undoStack = [];
+      saveWindow();
+      updateHUD();
+      showToast(`Loaded ${r.name} tracery`);
+    });
+    rWrap.appendChild(btn);
+  }
+
+  const swWrap = document.getElementById('swatches');
+  for (const g of GLASS_PALETTE) {
+    const sw = document.createElement('button');
+    sw.className = 'swatch';
+    sw.dataset.id = g.id;
+    sw.title = g.name;
+    sw.style.background = `radial-gradient(circle at 35% 35%, ${g.glow}, ${g.hex} 62%, ${g.dark})`;
+    sw.addEventListener('click', () => {
+      activeColorId = g.id;
+      updateHUD();
+      playGlassChord(g, 2);
+      showToast(`Glass: ${g.name}`);
+    });
+    swWrap.appendChild(sw);
+  }
+
+  document.querySelectorAll('#symChips .chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      symmetryMode = btn.dataset.sym;
+      updateHUD();
+    });
+  });
+
+  document.querySelectorAll('#presetChips .chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      pushUndo();
+      applyPreset(winData, btn.dataset.preset);
+      saveWindow();
+      updateHUD();
+      showToast(`Applied ${btn.textContent} glass palette`);
+    });
+  });
+}
+
+function updateHUD() {
+  const spec = ROSETTES[winData.rosetteId] || ROSETTES.chartres12;
+  document.getElementById('rosetteSubtitle').textContent = `${spec.name} · ${winData.panes.length} Hand-Leaded Panes`;
+  document.getElementById('sunLabel').textContent = getSunAtmosphere(sunPos).label;
+
+  document.querySelectorAll('#rosetteChips .chip').forEach((b) => {
+    b.classList.toggle('active', b.dataset.id === winData.rosetteId);
+  });
+  document.querySelectorAll('#symChips .chip').forEach((b) => {
+    b.classList.toggle('active', b.dataset.sym === symmetryMode);
+  });
+  document.querySelectorAll('#swatches .swatch').forEach((b) => {
+    b.classList.toggle('active', b.dataset.id === activeColorId);
+  });
+}
+
+function pointerToNorm(e) {
+  const rect = canvas.getBoundingClientRect();
+  const L = getLayout(rect.width, rect.height);
+  return {
+    nx: (e.clientX - rect.left - L.cx) / L.r,
+    ny: (e.clientY - rect.top - L.cy) / L.r,
+  };
+}
+
+function glazeAt(e, recordUndo) {
+  const { nx, ny } = pointerToNorm(e);
+  const hit = hitTestPane(winData, nx, ny);
+  hoveredPane = hit;
+  if (!hit || hit.id === lastPaintedId) return;
+  if (recordUndo) pushUndo();
+  paintPaneWithSymmetry(winData, hit, activeColorId, symmetryMode);
+  lastPaintedId = hit.id;
+  saveWindow();
+  playGlassChord(GLASS_BY_ID[activeColorId], hit.ringIdx);
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  isPainting = true;
+  lastPaintedId = null;
+  glazeAt(e, true);
+});
+canvas.addEventListener('pointermove', (e) => {
+  const { nx, ny } = pointerToNorm(e);
+  hoveredPane = hitTestPane(winData, nx, ny);
+  if (isPainting) glazeAt(e, false);
+});
+window.addEventListener('pointerup', () => {
+  isPainting = false;
+  lastPaintedId = null;
+});
+
+document.getElementById('sunSlider').addEventListener('input', (e) => {
+  sunPos = Number(e.target.value);
+  updateHUD();
+});
+
+document.getElementById('driftBtn').addEventListener('click', () => {
+  sunDrift = !sunDrift;
+  const b = document.getElementById('driftBtn');
+  b.textContent = sunDrift ? 'Drift: On' : 'Drift: Off';
+  b.classList.toggle('active', sunDrift);
+});
+
+document.getElementById('undoBtn').addEventListener('click', () => {
+  if (!undoStack.length) {
+    showToast('Nothing to undo');
+    return;
+  }
+  const prev = undoStack.pop();
+  if (prev.length === winData.panes.length) {
+    for (let i = 0; i < prev.length; i++) winData.panes[i].colorId = prev[i];
+    saveWindow();
+    showToast('Undid last glaze');
+  }
+});
+
+document.getElementById('soundBtn').addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  document.getElementById('soundBtn').textContent = soundEnabled ? 'Sound: On' : 'Sound: Off';
+  if (soundEnabled) playGlassChord(GLASS_BY_ID[activeColorId], 2);
+});
+
+function exportPlatePNG() {
+  const exp = document.createElement('canvas');
+  exp.width = 1600;
+  exp.height = 1000;
+  const ex = exp.getContext('2d');
+  renderScene(ex, 1600, 1000, { exportMode: true });
+  const a = document.createElement('a');
+  a.download = `vitrail-${winData.rosetteId}.png`;
+  a.href = exp.toDataURL('image/png');
+  a.click();
+  showToast('Exported 1600×1000 Stained-Glass Plate PNG');
+}
+document.getElementById('exportBtn').addEventListener('click', exportPlatePNG);
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') { e.preventDefault(); document.getElementById('driftBtn').click(); }
+  else if (e.key.toLowerCase() === 'z') document.getElementById('undoBtn').click();
+  else if (e.key.toLowerCase() === 'm') document.getElementById('soundBtn').click();
+  else if (e.key.toLowerCase() === 'p') exportPlatePNG();
+});
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(window.innerWidth * dpr);
+  canvas.height = Math.floor(window.innerHeight * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+
+let lastTime = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  if (sunDrift) {
+    sunPos = (sunPos + dt * 5.5) % 100;
+    document.getElementById('sunSlider').value = String(Math.round(sunPos));
+    document.getElementById('sunLabel').textContent = getSunAtmosphere(sunPos).label;
+  }
+  renderScene(ctx, window.innerWidth, window.innerHeight, { exportMode: false });
+  requestAnimationFrame(tick);
+}
+
+buildUI();
+resize();
+updateHUD();
+requestAnimationFrame(tick);
+
+window.__vitrail = {
+  getWindow: () => winData,
+  setPreset: (id) => { applyPreset(winData, id); updateHUD(); },
+  setRosette: (id) => { winData = applyPreset(buildRosette(id), 'chartres'); updateHUD(); },
+  setSun: (v) => { sunPos = v; document.getElementById('sunSlider').value = String(v); updateHUD(); },
+};
+</script>
+</body>
+</html>
