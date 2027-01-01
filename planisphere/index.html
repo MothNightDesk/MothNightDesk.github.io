@@ -1,0 +1,1100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Planisphere — Brass Star-Finder · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%230d182b' stroke='%23cfa968' stroke-width='3'/%3E%3Cellipse cx='32' cy='36' rx='22' ry='17' fill='none' stroke='%23cfa968' stroke-width='2'/%3E%3Ccircle cx='32' cy='26' r='3.5' fill='%23fff4d4'/%3E%3Ccircle cx='20' cy='38' r='2' fill='%23b9d8ff'/%3E%3Ccircle cx='44' cy='34' r='2.2' fill='%23ffc37c'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e15;
+      --panel: #141210;
+      --panel-2: #1c1915;
+      --border: #332a1e;
+      --brass: #cfa968;
+      --brass-soft: #9c7d47;
+      --ink: #efe6d4;
+      --muted: #9c927e;
+      --accent: #ecd29b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 1fr 314px;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .stage-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 48% 46%, #161a24 0%, #0b0e15 74%, #06080d 100%);
+      overflow: hidden;
+    }
+    canvas#skyCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    canvas#skyCanvas.dragging { cursor: grabbing; }
+    .hud-top {
+      position: absolute;
+      top: 13px;
+      left: 16px;
+      display: flex;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .badge {
+      background: rgba(15, 14, 12, 0.84);
+      border: 1px solid rgba(207, 169, 104, 0.34);
+      color: var(--brass);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      backdrop-filter: blur(4px);
+    }
+    .hud-hint {
+      position: absolute;
+      bottom: 13px;
+      left: 16px;
+      background: rgba(15, 14, 12, 0.80);
+      border: 1px solid rgba(207, 169, 104, 0.22);
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      pointer-events: none;
+    }
+    .hud-hint strong { color: var(--ink); font-weight: 600; }
+
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+    }
+    .header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    .header h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+    .header .no {
+      font-size: 10.5px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .readout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 9px;
+    }
+    .readout-item .lbl {
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+    }
+    .readout-item .val {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12.5px;
+      color: var(--ink);
+      margin-top: 1px;
+    }
+    .inspector {
+      background: var(--panel-2);
+      border: 1px solid rgba(207, 169, 104, 0.30);
+      border-radius: 7px;
+      padding: 7px 9px;
+      min-height: 58px;
+    }
+    .inspector .star-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .inspector .star-name {
+      font-family: Georgia, serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .inspector .star-con {
+      font-size: 10.5px;
+      color: var(--brass-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .inspector .star-coords {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11px;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+    .inspector .star-note {
+      font-size: 10.5px;
+      color: var(--muted);
+      font-style: italic;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .section-lbl {
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--brass-soft);
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .sliders {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 9px;
+    }
+    .slider-row {
+      display: grid;
+      grid-template-columns: 64px 1fr 48px;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+    }
+    .slider-row label { color: var(--muted); }
+    .slider-row .num {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      text-align: right;
+      color: var(--ink);
+      font-size: 11px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--brass);
+      cursor: pointer;
+      height: 4px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    .btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      padding: 5px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s, color 0.12s;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn:hover {
+      border-color: var(--brass-soft);
+      background: #26211b;
+    }
+    .btn.active {
+      background: rgba(207, 169, 104, 0.18);
+      border-color: var(--brass);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      margin-top: auto;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+    .btn.primary {
+      background: rgba(207, 169, 104, 0.22);
+      border-color: var(--brass);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .back-link {
+      font-size: 10.5px;
+      color: var(--muted);
+      text-decoration: none;
+      text-align: center;
+    }
+    .back-link:hover { color: var(--brass); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="skyCanvas"></canvas>
+      <div class="hud-top">
+        <span class="badge" id="hudSky">Jan 1 · 03:00 Local · 35.0°N</span>
+        <span class="badge" id="hudLst">LST 09h 41m</span>
+      </div>
+      <div class="hud-hint">
+        <strong>Drag wheel</strong> to rotate sky · <strong>Click star</strong> to inspect &amp; chime · <strong>C</strong> lines · <strong>L</strong> labels · <strong>P</strong> folio
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="header">
+        <h1>Planisphere</h1>
+        <span class="no">Exhibit No. 42</span>
+      </div>
+
+      <div class="readout">
+        <div class="readout-item">
+          <div class="lbl">Sidereal Time</div>
+          <div class="val" id="lstReadout">09h 41m</div>
+        </div>
+        <div class="readout-item">
+          <div class="lbl">Visible Stars</div>
+          <div class="val" id="visReadout">74 / 115</div>
+        </div>
+      </div>
+
+      <div class="inspector">
+        <div class="star-head">
+          <span class="star-name" id="inspName">Polaris</span>
+          <span class="star-con" id="inspCon">Ursa Minor</span>
+        </div>
+        <div class="star-coords" id="inspCoords">Alt 35.0° · Az 000° · Mag 1.98</div>
+        <div class="star-note" id="inspNote">North Star · F7 supergiant 433 ly</div>
+      </div>
+
+      <div class="sliders">
+        <div class="slider-row">
+          <label>Day</label>
+          <input type="range" id="slDay" min="1" max="365" step="1" value="1" />
+          <span class="num" id="valDay">Jan 1</span>
+        </div>
+        <div class="slider-row">
+          <label>Time</label>
+          <input type="range" id="slHour" min="0" max="23.95" step="0.05" value="3.0" />
+          <span class="num" id="valHour">03:00</span>
+        </div>
+        <div class="slider-row">
+          <label>Latitude</label>
+          <input type="range" id="slLat" min="20" max="68" step="0.5" value="35.0" />
+          <span class="num" id="valLat">35.0°N</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-lbl"><span>Observatory Latitude</span></div>
+        <div class="grid-2" id="locGrid"></div>
+      </div>
+
+      <div>
+        <div class="section-lbl"><span>Seasonal Night Watches</span></div>
+        <div class="grid-2" id="presetGrid"></div>
+      </div>
+
+      <div>
+        <div class="section-lbl"><span>Archival Finish</span></div>
+        <div class="grid-2" id="finishGrid"></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn active" id="btnLines">Lines (C)</button>
+        <button class="btn active" id="btnLabels">Labels (L)</button>
+        <button class="btn active" id="btnGrid">Ecliptic (G)</button>
+        <button class="btn primary" id="btnExport">Folio PNG (P)</button>
+      </div>
+      <a class="back-link" href="../index.html">← Moth's Night Desk</a>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      DEG,
+      RAD,
+      FINISHES,
+      LOCATIONS,
+      SKY_PRESETS,
+      STARS,
+      STAR_MAP,
+      CONSTELLATIONS,
+      MONTH_NAMES,
+      MONTH_DAYS,
+      decToRadius,
+      localSiderealTimeHours,
+      projectStar,
+      eqToAltAz,
+      horizonPolygon,
+      bvToRgb,
+      formatLST,
+      formatHour,
+    } from './planisphere.js';
+
+    const canvas = document.getElementById('skyCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      doy: 1,
+      hour: 3.0,
+      lat: 35.0,
+      finishIdx: 0,
+      presetId: 'new-year-3am',
+      showLines: true,
+      showLabels: true,
+      showGrid: true,
+      selectedStarId: 'polaris',
+      hoveredStarId: null,
+      dragging: false,
+      dragLastAngle: 0,
+    };
+
+    // Subtle WebAudio celestial chime on star click
+    let audioCtx = null;
+    function chimeStar(mag) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        // Brighter stars ring lower & warmer; fainter stars ring higher & crystalline
+        const freq = Math.max(330, Math.min(1320, 660 + mag * 140));
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.055, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.68);
+      } catch {}
+    }
+
+    function doyToMonthDay(doy) {
+      let rem = ((Math.round(doy) - 1) % 365 + 365) % 365;
+      for (let m = 0; m < 12; m++) {
+        if (rem < MONTH_DAYS[m]) return { month: m + 1, day: rem + 1 };
+        rem -= MONTH_DAYS[m];
+      }
+      return { month: 12, day: 31 };
+    }
+
+    function monthDayToDoy(month, day) {
+      let sum = 0;
+      for (let i = 0; i < month - 1; i++) sum += MONTH_DAYS[i];
+      return sum + day;
+    }
+
+    function currentLST() {
+      const { month, day } = doyToMonthDay(state.doy);
+      return localSiderealTimeHours(month, day, state.hour);
+    }
+
+    // Screen layout
+    let wheel = { cx: 450, cy: 360, R: 280 };
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      wheel = { cx: w * 0.5, cy: h * 0.5, R: Math.floor(Math.min(w, h) * 0.415) };
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Draw the complete Planisphere onto any 2D context (live canvas or 1600x1000 export)
+    function renderPlanisphere(g, cx, cy, R, lst, lat, fin) {
+      const skyR = R * 0.875; // Inner star disc radius (declination -30°)
+
+      // Outer shadow
+      g.save();
+      g.shadowColor = 'rgba(0,0,0,0.72)';
+      g.shadowBlur = 36;
+      g.shadowOffsetY = 12;
+      const outerRim = g.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+      outerRim.addColorStop(0, fin.brassBright);
+      outerRim.addColorStop(0.45, fin.brassDark);
+      outerRim.addColorStop(1, fin.brassBright);
+      g.fillStyle = outerRim;
+      g.beginPath();
+      g.arc(cx, cy, R + 8, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+
+      // Engraved Date / Calendar Ring (rotates with LST!)
+      const ringGrad = g.createRadialGradient(cx, cy, skyR, cx, cy, R + 4);
+      ringGrad.addColorStop(0, fin.maskInner);
+      ringGrad.addColorStop(1, fin.maskOuter);
+      g.fillStyle = ringGrad;
+      g.beginPath();
+      g.arc(cx, cy, R + 2, 0, Math.PI * 2);
+      g.fill();
+
+      // Rotating Month ticks on the outer bezel
+      g.save();
+      g.translate(cx, cy);
+      for (let m = 0; m < 12; m++) {
+        const doyStart = monthDayToDoy(m + 1, 1);
+        const lstM = localSiderealTimeHours(m + 1, 1, 0);
+        // Align month scale so current date aligns at top (local time index)
+        const ang = ((lst - lstM) * 15) * DEG - Math.PI / 2;
+        const x1 = Math.cos(ang) * (skyR + 2);
+        const y1 = Math.sin(ang) * (skyR + 2);
+        const x2 = Math.cos(ang) * (R - 2);
+        const y2 = Math.sin(ang) * (R - 2);
+        g.strokeStyle = fin.brass;
+        g.globalAlpha = 0.55;
+        g.lineWidth = 1.2;
+        g.beginPath();
+        g.moveTo(x1, y1);
+        g.lineTo(x2, y2);
+        g.stroke();
+
+        // Month label halfway into month
+        const midAng = ang - (15 * DEG);
+        const lr = (skyR + R) * 0.5;
+        g.save();
+        g.translate(Math.cos(midAng) * lr, Math.sin(midAng) * lr);
+        g.rotate(midAng + Math.PI / 2);
+        g.globalAlpha = 0.85;
+        g.fillStyle = fin.brassBright;
+        g.font = `600 ${Math.max(9, Math.round(R * 0.036))}px Georgia, serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(MONTH_NAMES[m].toUpperCase(), 0, 0);
+        g.restore();
+      }
+      g.restore();
+
+      // Inner brass groove separating calendar ring from sky aperture mask
+      g.strokeStyle = fin.brass;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(cx, cy, skyR + 2, 0, Math.PI * 2);
+      g.stroke();
+
+      // Compute exact horizon aperture polygon
+      const hPoly = horizonPolygon(lat, 180);
+
+      // Clip to full sky disc first, draw faint masked under-sky or opaque mask,
+      // then clip cleanly to the exact horizon window for full-brightness sky!
+      g.save();
+      g.beginPath();
+      g.arc(cx, cy, skyR, 0, Math.PI * 2);
+      g.clip();
+
+      // Velvet upper mask (area outside the horizon window)
+      const maskGrad = g.createRadialGradient(cx, cy, skyR * 0.2, cx, cy, skyR);
+      maskGrad.addColorStop(0, fin.maskOuter);
+      maskGrad.addColorStop(1, fin.maskInner);
+      g.fillStyle = maskGrad;
+      g.fillRect(cx - skyR, cy - skyR, skyR * 2, skyR * 2);
+
+      // Subtle concentric engraving on the mask
+      g.strokeStyle = fin.grid;
+      g.lineWidth = 1;
+      for (const rFrac of [0.35, 0.65, 0.92]) {
+        g.beginPath();
+        g.arc(cx, cy, skyR * rFrac, 0, Math.PI * 2);
+        g.stroke();
+      }
+
+      // Clip to the exact elliptical Horizon Window
+      g.save();
+      g.beginPath();
+      hPoly.forEach((p, idx) => {
+        const px = cx + p.x * skyR;
+        const py = cy + p.y * skyR;
+        if (idx === 0) g.moveTo(px, py);
+        else g.lineTo(px, py);
+      });
+      g.closePath();
+      g.clip();
+
+      // Deep night sky backdrop inside the horizon window
+      const skyGrad = g.createRadialGradient(cx, cy + skyR * 0.12, skyR * 0.05, cx, cy, skyR);
+      skyGrad.addColorStop(0, fin.skyCenter);
+      skyGrad.addColorStop(1, fin.skyEdge);
+      g.fillStyle = skyGrad;
+      g.fillRect(cx - skyR, cy - skyR, skyR * 2, skyR * 2);
+
+      // Luminous Milky Way band (great circle perpendicular to North Galactic Pole RA=12.857h, Dec=+27.13°)
+      const gpRa = 12.857 * 15 * DEG;
+      const gpDec = 27.13 * DEG;
+      const gx = Math.cos(gpDec) * Math.cos(gpRa);
+      const gy = Math.cos(gpDec) * Math.sin(gpRa);
+      const gz = Math.sin(gpDec);
+      // Two orthonormal basis vectors in the galactic plane
+      const u1Len = Math.hypot(gy, gx);
+      const u1 = [-gy / u1Len, gx / u1Len, 0];
+      const u2 = [
+        gy * u1[2] - gz * u1[1],
+        gz * u1[0] - gx * u1[2],
+        gx * u1[1] - gy * u1[0],
+      ];
+      g.save();
+      g.strokeStyle = fin.milkyWay;
+      g.lineWidth = skyR * 0.14;
+      g.lineCap = 'round';
+      g.beginPath();
+      let mwStarted = false;
+      for (let i = 0; i <= 144; i++) {
+        const t = (i / 144) * Math.PI * 2;
+        const vx = Math.cos(t) * u1[0] + Math.sin(t) * u2[0];
+        const vy = Math.cos(t) * u1[1] + Math.sin(t) * u2[1];
+        const vz = Math.cos(t) * u1[2] + Math.sin(t) * u2[2];
+        const dec = Math.asin(Math.max(-1, Math.min(1, vz))) * RAD;
+        if (dec < -32) {
+          mwStarted = false;
+          continue;
+        }
+        const ra = ((Math.atan2(vy, vx) * RAD) / 15 + 24) % 24;
+        const p = projectStar(ra, dec, lst);
+        const sx = cx + p.x * skyR;
+        const sy = cy + p.y * skyR;
+        if (!mwStarted) {
+          g.moveTo(sx, sy);
+          mwStarted = true;
+        } else {
+          g.lineTo(sx, sy);
+        }
+      }
+      g.stroke();
+      g.restore();
+
+      // Equatorial Grid & Ecliptic
+      if (state.showGrid) {
+        // Declination circles (+60°, +30°, 0° Celestial Equator)
+        g.save();
+        for (const dec of [60, 30, 0]) {
+          g.strokeStyle = dec === 0 ? fin.brass : fin.grid;
+          g.globalAlpha = dec === 0 ? 0.34 : 1.0;
+          g.lineWidth = dec === 0 ? 1.2 : 0.8;
+          g.beginPath();
+          g.arc(cx, cy, decToRadius(dec) * skyR, 0, Math.PI * 2);
+          g.stroke();
+        }
+        // RA radial spokes every 2h
+        g.strokeStyle = fin.grid;
+        g.globalAlpha = 0.8;
+        g.lineWidth = 0.7;
+        for (let h = 0; h < 24; h += 2) {
+          const p = projectStar(h, -30, lst);
+          g.beginPath();
+          g.moveTo(cx, cy);
+          g.lineTo(cx + p.x * skyR, cy + p.y * skyR);
+          g.stroke();
+        }
+
+        // Ecliptic curve (obliquity 23.44°)
+        g.strokeStyle = fin.ecliptic;
+        g.globalAlpha = 1.0;
+        g.lineWidth = 1.3;
+        g.setLineDash([5, 4]);
+        g.beginPath();
+        for (let i = 0; i <= 120; i++) {
+          const ra = (i / 120) * 24;
+          const dec = Math.atan(Math.tan(23.44 * DEG) * Math.sin(ra * 15 * DEG)) * RAD;
+          const p = projectStar(ra, dec, lst);
+          const sx = cx + p.x * skyR;
+          const sy = cy + p.y * skyR;
+          if (i === 0) g.moveTo(sx, sy);
+          else g.lineTo(sx, sy);
+        }
+        g.stroke();
+        g.setLineDash([]);
+        g.restore();
+      }
+
+      // Constellation stick-figures
+      if (state.showLines) {
+        g.save();
+        g.strokeStyle = fin.constLine;
+        g.lineWidth = 1.15;
+        for (const c of CONSTELLATIONS) {
+          for (const poly of c.lines) {
+            g.beginPath();
+            poly.forEach((id, idx) => {
+              const s = STAR_MAP[id];
+              const p = projectStar(s.ra, s.dec, lst);
+              const sx = cx + p.x * skyR;
+              const sy = cy + p.y * skyR;
+              if (idx === 0) g.moveTo(sx, sy);
+              else g.lineTo(sx, sy);
+            });
+            g.stroke();
+          }
+        }
+        g.restore();
+      }
+
+      // Draw all real stars
+      for (const s of STARS) {
+        const p = projectStar(s.ra, s.dec, lst);
+        const sx = cx + p.x * skyR;
+        const sy = cy + p.y * skyR;
+        const col = bvToRgb(s.bv, fin.isLight);
+        const baseR = Math.max(1.15, (3.9 - s.mag * 0.68) * (R / 280));
+
+        // Soft luminous halo on bright stars
+        if (s.mag < 1.6 && !fin.isLight) {
+          const glow = g.createRadialGradient(sx, sy, 0.5, sx, sy, baseR * 3.4);
+          glow.addColorStop(0, col);
+          glow.addColorStop(1, 'rgba(0,0,0,0)');
+          g.save();
+          g.globalAlpha = 0.42;
+          g.fillStyle = glow;
+          g.beginPath();
+          g.arc(sx, sy, baseR * 3.4, 0, Math.PI * 2);
+          g.fill();
+          g.restore();
+        }
+
+        // Star core
+        g.fillStyle = col;
+        g.beginPath();
+        g.arc(sx, sy, baseR, 0, Math.PI * 2);
+        g.fill();
+
+        // Highlight ring on selected or hovered star
+        if (s.id === state.selectedStarId || s.id === state.hoveredStarId) {
+          g.save();
+          g.strokeStyle = fin.brassBright;
+          g.lineWidth = s.id === state.selectedStarId ? 1.6 : 1.1;
+          g.beginPath();
+          g.arc(sx, sy, baseR + 5.5, 0, Math.PI * 2);
+          g.stroke();
+          g.restore();
+        }
+
+        // Bright 1st-magnitude beacon star labels + Polaris (crisp, non-overlapping)
+        if (state.showLabels && s.name && (s.mag <= 1.35 || s.id === 'polaris')) {
+          g.fillStyle = fin.starLabel;
+          g.font = `${s.mag < 0.8 ? '600 ' : ''}${Math.max(9.5, Math.round(R * 0.036))}px "Segoe UI", sans-serif`;
+          g.textAlign = 'left';
+          g.textBaseline = 'middle';
+          g.fillText(s.name, sx + baseR + 4, sy - 1);
+        }
+      }
+
+      // Constellation italic names
+      if (state.showLabels) {
+        g.save();
+        g.fillStyle = fin.constLabel;
+        g.font = `italic ${Math.max(9, Math.round(R * 0.034))}px Georgia, serif`;
+        g.textAlign = 'center';
+        for (const c of CONSTELLATIONS) {
+          const anchor = STAR_MAP[c.labelAt];
+          const p = projectStar(anchor.ra, anchor.dec, lst);
+          const sx = cx + p.x * skyR;
+          const sy = cy + p.y * skyR + 13;
+          g.fillText(c.name, sx, sy);
+        }
+        g.restore();
+      }
+
+      // Zenith crosshair (at meridian HA = 0, dec = lat)
+      const zR = decToRadius(lat) * skyR;
+      g.save();
+      g.strokeStyle = fin.brass;
+      g.globalAlpha = 0.55;
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(cx - 6, cy + zR);
+      g.lineTo(cx + 6, cy + zR);
+      g.moveTo(cx, cy + zR - 6);
+      g.lineTo(cx, cy + zR + 6);
+      g.stroke();
+      g.restore();
+
+      g.restore(); // end horizon aperture clip
+
+      // Brass Horizon Aperture Bezel
+      g.save();
+      g.strokeStyle = fin.brass;
+      g.lineWidth = 2.6;
+      g.beginPath();
+      hPoly.forEach((p, idx) => {
+        const px = cx + p.x * skyR;
+        const py = cy + p.y * skyR;
+        if (idx === 0) g.moveTo(px, py);
+        else g.lineTo(px, py);
+      });
+      g.closePath();
+      g.stroke();
+      g.restore();
+
+      // Engraved Cardinal Points (N, E, S, W) along the horizon bezel
+      const northPt = { x: cx, y: cy - decToRadius(90 - lat) * skyR - 13 };
+      const southPt = { x: cx, y: Math.min(cy + skyR - 11, cy + decToRadius(lat - 90) * skyR + 13) };
+      const eqR = decToRadius(0) * skyR;
+      const eastPt = { x: cx - eqR - 14, y: cy };
+      const westPt = { x: cx + eqR + 14, y: cy };
+      g.save();
+      g.fillStyle = fin.brassBright;
+      g.font = `700 ${Math.max(10, Math.round(R * 0.042))}px Georgia, serif`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('N', northPt.x, northPt.y);
+      g.fillText('S', southPt.x, southPt.y);
+      g.fillText('E', eastPt.x, eastPt.y);
+      g.fillText('W', westPt.x, westPt.y);
+      g.restore();
+
+      g.restore(); // end inner skyR clip
+
+      // Center Brass Polaris Pivot Rivet
+      const pivGrad = g.createRadialGradient(cx - 2, cy - 2, 0.5, cx, cy, 5.5);
+      pivGrad.addColorStop(0, fin.brassBright);
+      pivGrad.addColorStop(0.6, fin.brass);
+      pivGrad.addColorStop(1, fin.brassDark);
+      g.fillStyle = pivGrad;
+      g.beginPath();
+      g.arc(cx, cy, 5.5, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.6)';
+      g.lineWidth = 1;
+      g.stroke();
+    }
+
+    // UI Sync & Redraw
+    const elHudSky = document.getElementById('hudSky');
+    const elHudLst = document.getElementById('hudLst');
+    const elLst = document.getElementById('lstReadout');
+    const elVis = document.getElementById('visReadout');
+    const elInspName = document.getElementById('inspName');
+    const elInspCon = document.getElementById('inspCon');
+    const elInspCoords = document.getElementById('inspCoords');
+    const elInspNote = document.getElementById('inspNote');
+    const slDay = document.getElementById('slDay');
+    const slHour = document.getElementById('slHour');
+    const slLat = document.getElementById('slLat');
+    const valDay = document.getElementById('valDay');
+    const valHour = document.getElementById('valHour');
+    const valLat = document.getElementById('valLat');
+
+    function redraw() {
+      const lst = currentLST();
+      const fin = FINISHES[state.finishIdx];
+      const { month, day } = doyToMonthDay(state.doy);
+      const dateStr = `${MONTH_NAMES[month - 1]} ${day}`;
+      const timeStr = formatHour(state.hour);
+
+      // Update background mood subtly
+      document.getElementById('stageWrap').style.background =
+        `radial-gradient(circle at 48% 46%, ${fin.skyCenter}44 0%, ${fin.bg} 74%, #05070b 100%)`;
+
+      elHudSky.textContent = `${dateStr} · ${timeStr} Local · ${state.lat.toFixed(1)}°N`;
+      elHudLst.textContent = `LST ${formatLST(lst)}`;
+      elLst.textContent = formatLST(lst);
+      valDay.textContent = dateStr;
+      valHour.textContent = timeStr;
+      valLat.textContent = `${state.lat.toFixed(1)}°N`;
+      slDay.value = Math.round(state.doy);
+      slHour.value = state.hour.toFixed(2);
+      slLat.value = state.lat;
+
+      // Count visible stars above horizon
+      let visCount = 0;
+      for (const s of STARS) {
+        if (eqToAltAz(s.ra, s.dec, lst, state.lat).alt > 0) visCount++;
+      }
+      elVis.textContent = `${visCount} / ${STARS.length}`;
+
+      // Inspector
+      const targetId = state.hoveredStarId || state.selectedStarId;
+      const star = STAR_MAP[targetId] || STAR_MAP.polaris;
+      const { alt, az } = eqToAltAz(star.ra, star.dec, lst, state.lat);
+      elInspName.textContent = star.name || star.id.toUpperCase();
+      elInspCon.textContent = star.con;
+      const status = alt >= 0 ? `Alt ${alt.toFixed(1)}°` : `Below horizon (${alt.toFixed(1)}°)`;
+      elInspCoords.textContent = `${status} · Az ${String(Math.round(az)).padStart(3, '0')}° · Mag ${star.mag.toFixed(2)}`;
+      elInspNote.textContent = star.note || `RA ${star.ra.toFixed(2)}h · Dec ${star.dec >= 0 ? '+' : ''}${star.dec.toFixed(1)}°`;
+
+      document.getElementById('btnLines').classList.toggle('active', state.showLines);
+      document.getElementById('btnLabels').classList.toggle('active', state.showLabels);
+      document.getElementById('btnGrid').classList.toggle('active', state.showGrid);
+      document.querySelectorAll('[data-loc]').forEach((b) => {
+        b.classList.toggle('active', Math.abs(Number(b.dataset.lat) - state.lat) < 0.25);
+      });
+      document.querySelectorAll('[data-preset]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.preset === state.presetId);
+      });
+      document.querySelectorAll('[data-finish]').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.finish) === state.finishIdx);
+      });
+
+      ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+      renderPlanisphere(ctx, wheel.cx, wheel.cy, wheel.R, lst, state.lat, fin);
+    }
+
+    // Build Buttons
+    const locGrid = document.getElementById('locGrid');
+    LOCATIONS.forEach((loc) => {
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.dataset.loc = loc.id;
+      b.dataset.lat = loc.lat;
+      b.textContent = loc.name;
+      b.addEventListener('click', () => {
+        state.lat = loc.lat;
+        redraw();
+      });
+      locGrid.appendChild(b);
+    });
+
+    const presetGrid = document.getElementById('presetGrid');
+    SKY_PRESETS.forEach((pr) => {
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.dataset.preset = pr.id;
+      b.textContent = pr.name;
+      b.addEventListener('click', () => {
+        state.presetId = pr.id;
+        if (pr.isLive) {
+          const now = new Date();
+          state.doy = monthDayToDoy(now.getMonth() + 1, now.getDate());
+          state.hour = now.getHours() + now.getMinutes() / 60;
+        } else {
+          state.doy = monthDayToDoy(pr.month, pr.day);
+          state.hour = pr.hour;
+        }
+        redraw();
+      });
+      presetGrid.appendChild(b);
+    });
+
+    const finishGrid = document.getElementById('finishGrid');
+    FINISHES.forEach((fin, idx) => {
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.dataset.finish = idx;
+      b.textContent = fin.name;
+      b.addEventListener('click', () => {
+        state.finishIdx = idx;
+        redraw();
+      });
+      finishGrid.appendChild(b);
+    });
+
+    // Slider events
+    slDay.addEventListener('input', () => {
+      state.doy = Number(slDay.value);
+      state.presetId = '';
+      redraw();
+    });
+    slHour.addEventListener('input', () => {
+      state.hour = Number(slHour.value);
+      state.presetId = '';
+      redraw();
+    });
+    slLat.addEventListener('input', () => {
+      state.lat = Number(slLat.value);
+      redraw();
+    });
+
+    document.getElementById('btnLines').addEventListener('click', () => { state.showLines = !state.showLines; redraw(); });
+    document.getElementById('btnLabels').addEventListener('click', () => { state.showLabels = !state.showLabels; redraw(); });
+    document.getElementById('btnGrid').addEventListener('click', () => { state.showGrid = !state.showGrid; redraw(); });
+
+    // Hit-test visible stars
+    function findStarAt(sx, sy) {
+      const lst = currentLST();
+      const skyR = wheel.R * 0.875;
+      let best = null;
+      let bestDist = 18;
+      for (const s of STARS) {
+        if (eqToAltAz(s.ra, s.dec, lst, state.lat).alt < -1) continue;
+        const p = projectStar(s.ra, s.dec, lst);
+        const px = wheel.cx + p.x * skyR;
+        const py = wheel.cy + p.y * skyR;
+        const d = Math.hypot(sx - px, sy - py);
+        if (d < bestDist) {
+          bestDist = d;
+          best = s;
+        }
+      }
+      return best;
+    }
+
+    // Pointer drag to rotate wheel + star click/hover
+    let downX = 0, downY = 0, moved = false;
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      downX = sx; downY = sy; moved = false;
+      state.dragging = true;
+      state.dragLastAngle = Math.atan2(sy - wheel.cy, sx - wheel.cx);
+      canvas.classList.add('dragging');
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      if (state.dragging) {
+        if (Math.hypot(sx - downX, sy - downY) > 4) moved = true;
+        const ang = Math.atan2(sy - wheel.cy, sx - wheel.cx);
+        let delta = ang - state.dragLastAngle;
+        if (delta > Math.PI) delta -= Math.PI * 2;
+        if (delta < -Math.PI) delta += Math.PI * 2;
+        state.dragLastAngle = ang;
+        // Turning wheel clockwise advances local hour
+        state.hour = ((state.hour + (delta * RAD) / 15) % 24 + 24) % 24;
+        state.presetId = '';
+        redraw();
+      } else {
+        const hit = findStarAt(sx, sy);
+        const nextId = hit ? hit.id : null;
+        if (nextId !== state.hoveredStarId) {
+          state.hoveredStarId = nextId;
+          redraw();
+        }
+      }
+    });
+
+    function endDrag(e) {
+      if (!state.dragging) return;
+      state.dragging = false;
+      canvas.classList.remove('dragging');
+      if (!moved && e) {
+        const rect = canvas.getBoundingClientRect();
+        const hit = findStarAt(e.clientX - rect.left, e.clientY - rect.top);
+        if (hit) {
+          state.selectedStarId = hit.id;
+          chimeStar(hit.mag);
+          redraw();
+        }
+      }
+    }
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', () => endDrag(null));
+
+    // 1600x1000 Archival Planisphere Folio PNG Export
+    function exportFolio() {
+      const exp = document.createElement('canvas');
+      exp.width = 1600;
+      exp.height = 1000;
+      const g = exp.getContext('2d');
+      const fin = FINISHES[state.finishIdx];
+      const lst = currentLST();
+      const { month, day } = doyToMonthDay(state.doy);
+
+      const bg = g.createRadialGradient(740, 480, 90, 800, 500, 950);
+      bg.addColorStop(0, fin.skyCenter);
+      bg.addColorStop(1, '#080a0f');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, 1600, 1000);
+
+      g.strokeStyle = 'rgba(207, 169, 104, 0.45)';
+      g.lineWidth = 2;
+      g.strokeRect(34, 34, 1532, 932);
+      g.strokeStyle = 'rgba(207, 169, 104, 0.18)';
+      g.lineWidth = 1;
+      g.strokeRect(46, 46, 1508, 908);
+
+      renderPlanisphere(g, 560, 500, 405, lst, state.lat, fin);
+
+      const tx = 1045;
+      g.fillStyle = fin.brass;
+      g.font = '600 16px "Segoe UI", sans-serif';
+      g.fillText('MOTH\'S NIGHT DESK · EXHIBIT NO. 42', tx, 240);
+
+      g.fillStyle = '#efe6d4';
+      g.font = '600 52px Georgia, serif';
+      g.fillText('Planisphere', tx, 304);
+
+      g.fillStyle = '#a89c86';
+      g.font = 'italic 22px Georgia, serif';
+      g.fillText('Brass & Indigo Star-Finder', tx, 342);
+
+      g.strokeStyle = 'rgba(207, 169, 104, 0.35)';
+      g.beginPath();
+      g.moveTo(tx, 376);
+      g.lineTo(1495, 376);
+      g.stroke();
+
+      const sel = STAR_MAP[state.selectedStarId] || STAR_MAP.polaris;
+      const { alt, az } = eqToAltAz(sel.ra, sel.dec, lst, state.lat);
+      const rows = [
+        ['DATE & LOCAL TIME', `${MONTH_NAMES[month - 1]} ${day}  ·  ${formatHour(state.hour)} Local`],
+        ['LOCAL SIDEREAL TIME', formatLST(lst)],
+        ['OBSERVER LATITUDE', `${state.lat.toFixed(1)}° North`],
+        ['ARCHIVAL FINISH', fin.name],
+        ['SELECTED STAR', `${sel.name || sel.id} (${sel.con}) · Alt ${alt.toFixed(1)}° Az ${Math.round(az)}°`],
+      ];
+      let ry = 434;
+      for (const [k, v] of rows) {
+        g.fillStyle = '#9c7d47';
+        g.font = '600 13px "Segoe UI", sans-serif';
+        g.fillText(k, tx, ry);
+        g.fillStyle = '#efe6d4';
+        g.font = '18px ui-monospace, Consolas, monospace';
+        g.fillText(v, tx, ry + 26);
+        ry += 78;
+      }
+
+      const a = document.createElement('a');
+      a.download = `planisphere-${MONTH_NAMES[month - 1].toLowerCase()}${day}-${Math.round(state.lat)}N.png`;
+      a.href = exp.toDataURL('image/png');
+      a.click();
+    }
+    document.getElementById('btnExport').addEventListener('click', exportFolio);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      const k = e.key.toLowerCase();
+      if (k === 'c') { state.showLines = !state.showLines; redraw(); }
+      else if (k === 'l') { state.showLabels = !state.showLabels; redraw(); }
+      else if (k === 'g') { state.showGrid = !state.showGrid; redraw(); }
+      else if (k === 'p') { exportFolio(); }
+    });
+
+    window.addEventListener('resize', redraw);
+    redraw();
+  </script>
+</body>
+</html>
