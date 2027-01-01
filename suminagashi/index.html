@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Suminagashi — Floating Ink &amp; Paper Marbling · Moth's Night Desk</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23b83a2c'/%3E%3Crect x='3' y='3' width='26' height='26' rx='2' fill='none' stroke='%23f4efe4' stroke-width='1.5'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' font-family='Georgia,serif' fill='%23f4efe4'%3E%E5%A2%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #111316;
+    --panel: #171a1f;
+    --panel-border: #2a2f38;
+    --ink: #ebe5d8;
+    --muted: #989286;
+    --gold: #d2a85a;
+    --gold-dim: rgba(210, 168, 90, 0.16);
+    --vermilion: #c24b3a;
+    --accent: #6da7a2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Georgia", "Times New Roman", serif;
+    user-select: none;
+  }
+  .app {
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* Left Stage */
+  .stage {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px 12px;
+    background:
+      radial-gradient(ellipse at 50% 45%, #1d2128 0%, #111316 74%);
+    position: relative;
+  }
+  .topbar {
+    width: 100%;
+    max-width: 920px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .eyebrow {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .title-block {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .title-block h1 {
+    font-size: 21px;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+  }
+  .title-block .jp {
+    font-size: 14px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+  }
+  .status-pill {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .status-pill span strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .back-link {
+    color: var(--gold);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(210, 168, 90, 0.35);
+    padding-bottom: 1px;
+  }
+  .back-link:hover { color: #f0cf8c; }
+
+  /* Lacquered Water Tray */
+  .tray-wrap {
+    flex: 1;
+    width: 100%;
+    max-width: 920px;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 0;
+    position: relative;
+  }
+  .tray-frame {
+    position: relative;
+    padding: 12px;
+    border-radius: 6px;
+    background: linear-gradient(145deg, #27221d 0%, #171411 55%, #231e19 100%);
+    box-shadow:
+      0 22px 54px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 235, 200, 0.12),
+      inset 0 0 0 1px rgba(210, 168, 90, 0.22);
+    max-width: 100%;
+    max-height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .bath-container {
+    position: relative;
+    overflow: hidden;
+    border-radius: 2px;
+    box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.35);
+    cursor: crosshair;
+  }
+  #bathCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #overlayCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Washi Pull Sheet Overlay */
+  .washi-toast {
+    position: absolute;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(8px);
+    background: rgba(17, 19, 22, 0.88);
+    border: 1px solid rgba(210, 168, 90, 0.45);
+    color: var(--ink);
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    padding: 6px 14px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    white-space: nowrap;
+  }
+  .washi-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .bottombar {
+    width: 100%;
+    max-width: 920px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .caption-text {
+    font-family: "Georgia", serif;
+    font-style: italic;
+    font-size: 12px;
+    color: #bfb8aa;
+  }
+
+  /* Right Sidebar */
+  .sidebar {
+    width: 294px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border-left: 1px solid var(--panel-border);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    overflow: hidden;
+  }
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .sec-label {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gold);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sec-label span.sub {
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    text-transform: none;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .grid-5 {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+  }
+
+  button.btn {
+    background: #20242c;
+    color: #d6d0c4;
+    border: 1px solid #303642;
+    border-radius: 4px;
+    padding: 5px 6px;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 10.5px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  button.btn:hover {
+    border-color: rgba(210, 168, 90, 0.55);
+    color: #fff;
+  }
+  button.btn.active {
+    background: var(--gold-dim);
+    border-color: var(--gold);
+    color: #f6e0b3;
+  }
+  button.btn.primary {
+    background: rgba(109, 167, 162, 0.18);
+    border-color: var(--accent);
+    color: #d9f3f0;
+    padding: 7px 8px;
+    font-weight: 600;
+  }
+  button.btn.primary:hover {
+    background: rgba(109, 167, 162, 0.3);
+  }
+  button.btn.export {
+    background: rgba(210, 168, 90, 0.18);
+    border-color: var(--gold);
+    color: #f7e4ba;
+    padding: 7px 8px;
+    font-weight: 600;
+  }
+  button.btn.export:hover {
+    background: rgba(210, 168, 90, 0.3);
+  }
+
+  /* Pigment Swatches */
+  .swatch-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .swatch {
+    height: 26px;
+    border-radius: 4px;
+    border: 2px solid rgba(255, 255, 255, 0.14);
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .swatch:hover { transform: translateY(-1px); }
+  .swatch.active {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px rgba(210, 168, 90, 0.55);
+  }
+
+  /* Sliders */
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .slider-head strong {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--gold);
+    height: 4px;
+    cursor: pointer;
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--panel-border);
+    margin: 1px 0;
+  }
+
+  @media (max-width: 960px) {
+    .app { flex-direction: column; overflow-y: auto; }
+    .sidebar { width: 100%; border-left: none; border-top: 1px solid var(--panel-border); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="stage">
+    <header class="topbar">
+      <div class="title-block">
+        <span class="eyebrow">Exhibit No. 40</span>
+        <h1>Suminagashi</h1>
+        <span class="jp">墨流し</span>
+      </div>
+      <div class="status-pill">
+        <span>Ops: <strong id="opCount">0</strong></span>
+        <span>Tool: <strong id="toolReadout">Drop</strong></span>
+        <a class="back-link" href="../">← Night Desk</a>
+      </div>
+    </header>
+
+    <div class="tray-wrap" id="trayWrap">
+      <div class="tray-frame">
+        <div class="bath-container" id="bathContainer">
+          <canvas id="bathCanvas"></canvas>
+          <canvas id="overlayCanvas"></canvas>
+        </div>
+      </div>
+      <div class="washi-toast" id="toast">Kozo Washi Pulled</div>
+    </div>
+
+    <footer class="bottombar">
+      <span class="caption-text" id="presetCaption">Concentric tidal rings swept by a gentle harbour breeze &amp; twin eddies</span>
+      <span>1–5 Tools · Z Undo · W Washi · P Export · M Audio</span>
+    </footer>
+  </main>
+
+  <aside class="sidebar">
+    <div class="section">
+      <div class="sec-label">Master Studies <span class="sub">Presets</span></div>
+      <div class="grid-2" id="presetGrid"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <div class="sec-label">Mineral Pigments <span class="sub" id="inkName">Midnight Tide</span></div>
+      <div class="grid-3" id="paletteGrid"></div>
+      <div class="swatch-row" id="swatchRow"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <div class="sec-label">Bath Instruments <span class="sub">Click or Drag</span></div>
+      <div class="grid-3" id="toolGrid"></div>
+      <div class="grid-3">
+        <button class="btn" id="btnBreeze" title="Blow a gentle breath across the bath">Breeze</button>
+        <button class="btn" id="btnUndo" title="Undo last operation (Z)">Undo</button>
+        <button class="btn" id="btnClear" title="Reset to still water bath">Clear</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <div class="sec-label">Instrument Tuning</div>
+      <div class="slider-row">
+        <div class="slider-head">
+          <span id="sizeLabel">Drop Radius</span>
+          <strong id="sizeVal">0.075</strong>
+        </div>
+        <input type="range" id="sizeSlider" min="0.025" max="0.14" step="0.005" value="0.075" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head">
+          <span id="strengthLabel">Flow / Tines</span>
+          <strong id="strengthVal">9 tines</strong>
+        </div>
+        <input type="range" id="strengthSlider" min="1" max="10" step="1" value="6" />
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <div class="sec-label">Washi Print &amp; Audio</div>
+      <div class="grid-2">
+        <button class="btn active" id="btnGrain">Kozo Grain: On</button>
+        <button class="btn" id="btnAudio">Audio: Off</button>
+      </div>
+      <div class="grid-2">
+        <button class="btn primary" id="btnPull">Pull Washi [W]</button>
+        <button class="btn export" id="btnExport">Folio PNG [P]</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import {
+  PALETTES,
+  PRESETS,
+  BATH_ASPECT,
+  getPalette,
+  getPreset,
+  renderBathBuffer
+} from './suminagashi.js';
+
+// --- State ---
+const state = {
+  presetId: 'kiri-tide',
+  paletteId: 'cape-kiri',
+  colorIdx: 0,
+  tool: 'drop', // 'drop' | 'rings' | 'stylus' | 'comb' | 'vortex'
+  size: 0.075,
+  strength: 6,
+  washiGrain: true,
+  washiPulled: false,
+  audioEnabled: false,
+  ops: []
+};
+
+// Interactive render buffer resolution (high-res crisp 1:1 display, fast preview during drag)
+const FULL_W = 900;
+const FULL_H = Math.round(FULL_W / BATH_ASPECT);
+const PREVIEW_W = 280;
+const PREVIEW_H = Math.round(PREVIEW_W / BATH_ASPECT);
+
+const bathCanvas = document.getElementById('bathCanvas');
+const overlayCanvas = document.getElementById('overlayCanvas');
+const bathContainer = document.getElementById('bathContainer');
+const trayWrap = document.getElementById('trayWrap');
+const ctx = bathCanvas.getContext('2d');
+const octx = overlayCanvas.getContext('2d');
+
+const offFull = document.createElement('canvas');
+offFull.width = FULL_W;
+offFull.height = FULL_H;
+const offFullCtx = offFull.getContext('2d');
+const fullImg = offFullCtx.createImageData(FULL_W, FULL_H);
+
+const offPrev = document.createElement('canvas');
+offPrev.width = PREVIEW_W;
+offPrev.height = PREVIEW_H;
+const offPrevCtx = offPrev.getContext('2d');
+const prevImg = offPrevCtx.createImageData(PREVIEW_W, PREVIEW_H);
+
+// --- WebAudio Procedural Water-Bath Sound ---
+let audioCtx = null;
+const PENTA = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+
+function ensureAudio() {
+  if (!state.audioEnabled) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function playDropPlink(colorIdx = 0) {
+  const ac = ensureAudio();
+  if (!ac) return;
+  const now = ac.currentTime;
+  const freq = PENTA[(colorIdx + Math.floor(Math.random() * 3)) % PENTA.length];
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq * 1.15, now);
+  osc.frequency.exponentialRampToValueAtTime(freq, now + 0.09);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.09, now + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.42);
+  osc.connect(gain).connect(ac.destination);
+  osc.start(now);
+  osc.stop(now + 0.45);
+}
+
+function playBrushWhisper(duration = 0.24) {
+  const ac = ensureAudio();
+  if (!ac) return;
+  const now = ac.currentTime;
+  const len = Math.floor(ac.sampleRate * duration);
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const ch = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * 0.4;
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  const filt = ac.createBiquadFilter();
+  filt.type = 'bandpass';
+  filt.frequency.setValueAtTime(720, now);
+  filt.Q.setValueAtTime(2.2, now);
+  const gain = ac.createGain();
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.06, now + 0.04);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+  src.connect(filt).connect(gain).connect(ac.destination);
+  src.start(now);
+}
+
+// --- Toast ---
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+}
+
+// --- Layout Sizing ---
+function resizeTray() {
+  const rect = trayWrap.getBoundingClientRect();
+  const availW = Math.max(240, rect.width - 36);
+  const availH = Math.max(180, rect.height - 32);
+  let w = availW;
+  let h = w / BATH_ASPECT;
+  if (h > availH) {
+    h = availH;
+    w = h * BATH_ASPECT;
+  }
+  w = Math.floor(w);
+  h = Math.floor(h);
+  bathContainer.style.width = `${w}px`;
+  bathContainer.style.height = `${h}px`;
+  bathCanvas.width = w;
+  bathCanvas.height = h;
+  overlayCanvas.width = w;
+  overlayCanvas.height = h;
+  renderBath(false);
+}
+
+// --- Core Rendering ---
+function renderBath(preview = false) {
+  const pal = getPalette(state.paletteId);
+  const grain = state.washiGrain ? (state.washiPulled ? 0.65 : 0.28) : 0;
+
+  if (preview) {
+    renderBathBuffer(prevImg.data, PREVIEW_W, PREVIEW_H, state.ops, pal, {
+      aspect: BATH_ASPECT,
+      paperGrain: grain * 0.6
+    });
+    offPrevCtx.putImageData(prevImg, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(offPrev, 0, 0, bathCanvas.width, bathCanvas.height);
+  } else {
+    renderBathBuffer(fullImg.data, FULL_W, FULL_H, state.ops, pal, {
+      aspect: BATH_ASPECT,
+      paperGrain: grain
+    });
+    offFullCtx.putImageData(fullImg, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(offFull, 0, 0, bathCanvas.width, bathCanvas.height);
+  }
+
+  // Subtle water sheen or pulled washi hanko seal
+  if (state.washiPulled) {
+    drawWashiBorderAndSeal(ctx, bathCanvas.width, bathCanvas.height);
+  } else {
+    // Faint water bath reflection highlight
+    const grad = ctx.createLinearGradient(0, 0, bathCanvas.width, bathCanvas.height);
+    grad.addColorStop(0, 'rgba(255,255,255,0.06)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,0.0)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.06)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, bathCanvas.width, bathCanvas.height);
+  }
+
+  document.getElementById('opCount').textContent = state.ops.length;
+}
+
+function drawWashiBorderAndSeal(c, w, h) {
+  c.save();
+  // Soft inner deckle vignette
+  const pad = Math.round(Math.min(w, h) * 0.032);
+  c.strokeStyle = 'rgba(246, 241, 231, 0.92)';
+  c.lineWidth = pad * 2;
+  c.strokeRect(0, 0, w, h);
+  c.strokeStyle = 'rgba(130, 118, 98, 0.25)';
+  c.lineWidth = 1;
+  c.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+
+  // Vermilion studio hanko seal in bottom-right corner
+  const s = Math.max(22, Math.round(h * 0.058));
+  const sx = w - pad - s - 10;
+  const sy = h - pad - s - 10;
+  c.fillStyle = 'rgba(184, 58, 44, 0.88)';
+  c.fillRect(sx, sy, s, s);
+  c.strokeStyle = 'rgba(248, 241, 230, 0.85)';
+  c.lineWidth = 1.4;
+  c.strokeRect(sx + 2.5, sy + 2.5, s - 5, s - 5);
+  c.fillStyle = '#f8f1e6';
+  c.font = `600 ${Math.round(s * 0.56)}px Georgia, serif`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText('墨', sx + s / 2, sy + s / 2 + 1);
+  c.restore();
+}
+
+// --- Pointer Interaction ---
+let pointer = {
+  down: false,
+  nx: 0,
+  ny: 0,
+  startNx: 0,
+  startNy: 0,
+  hover: false,
+  liveOpIdx: -1
+};
+
+function clientToNorm(clientX, clientY) {
+  const rect = bathCanvas.getBoundingClientRect();
+  const u = (clientX - rect.left) / rect.width;
+  const v = (clientY - rect.top) / rect.height;
+  return {
+    nx: (u - 0.5) * BATH_ASPECT,
+    ny: v - 0.5,
+    px: (clientX - rect.left) * (overlayCanvas.width / rect.width),
+    py: (clientY - rect.top) * (overlayCanvas.height / rect.height)
+  };
+}
+
+function drawOverlay() {
+  octx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+  if (!pointer.hover && !pointer.down) return;
+  const w = overlayCanvas.width;
+  const h = overlayCanvas.height;
+  const toPxX = nx => (nx / BATH_ASPECT + 0.5) * w;
+  const toPxY = ny => (ny + 0.5) * h;
+
+  octx.save();
+  octx.strokeStyle = 'rgba(210, 168, 90, 0.85)';
+  octx.lineWidth = 1.4;
+
+  const px = toPxX(pointer.nx);
+  const py = toPxY(pointer.ny);
+
+  if (state.tool === 'drop' || state.tool === 'rings') {
+    const rPx = state.size * h;
+    octx.beginPath();
+    octx.arc(px, py, rPx, 0, Math.PI * 2);
+    octx.stroke();
+    if (state.tool === 'rings') {
+      octx.setLineDash([3, 3]);
+      octx.beginPath();
+      octx.arc(px, py, rPx * 1.45, 0, Math.PI * 2);
+      octx.stroke();
+    }
+  } else if (state.tool === 'vortex') {
+    const rPx = (0.1 + state.size * 1.4) * h;
+    octx.setLineDash([5, 4]);
+    octx.beginPath();
+    octx.arc(px, py, rPx, 0, Math.PI * 2);
+    octx.stroke();
+    octx.setLineDash([]);
+    octx.beginPath();
+    octx.arc(px, py, 3, 0, Math.PI * 2);
+    octx.fillStyle = 'rgba(210, 168, 90, 0.9)';
+    octx.fill();
+  } else if (state.tool === 'stylus') {
+    if (pointer.down) {
+      const sx = toPxX(pointer.startNx);
+      const sy = toPxY(pointer.startNy);
+      octx.beginPath();
+      octx.moveTo(sx, sy);
+      octx.lineTo(px, py);
+      octx.stroke();
+    } else {
+      octx.beginPath();
+      octx.arc(px, py, 5, 0, Math.PI * 2);
+      octx.stroke();
+    }
+  } else if (state.tool === 'comb') {
+    const tines = Math.max(4, state.strength + 3);
+    const spacing = 1.0 / tines;
+    if (pointer.down) {
+      const dx = pointer.nx - pointer.startNx;
+      const dy = pointer.ny - pointer.startNy;
+      const horizontal = Math.abs(dx) >= Math.abs(dy);
+      octx.setLineDash([4, 4]);
+      if (horizontal) {
+        for (let t = -0.5; t <= 0.501; t += spacing) {
+          const y = toPxY(t);
+          octx.beginPath();
+          octx.moveTo(0, y);
+          octx.lineTo(w, y);
+          octx.stroke();
+        }
+      } else {
+        for (let t = -BATH_ASPECT * 0.5; t <= BATH_ASPECT * 0.501; t += spacing) {
+          const x = toPxX(t);
+          octx.beginPath();
+          octx.moveTo(x, 0);
+          octx.lineTo(x, h);
+          octx.stroke();
+        }
+      }
+    } else {
+      // Show subtle comb indicator near cursor
+      for (let k = -2; k <= 2; k++) {
+        octx.beginPath();
+        octx.arc(px, py + k * 14, 2.5, 0, Math.PI * 2);
+        octx.fillStyle = 'rgba(210, 168, 90, 0.85)';
+        octx.fill();
+      }
+    }
+  }
+  octx.restore();
+}
+
+bathCanvas.addEventListener('pointerenter', () => { pointer.hover = true; });
+bathCanvas.addEventListener('pointerleave', () => {
+  pointer.hover = false;
+  if (!pointer.down) drawOverlay();
+});
+
+bathCanvas.addEventListener('pointerdown', e => {
+  bathCanvas.setPointerCapture(e.pointerId);
+  state.washiPulled = false;
+  const pt = clientToNorm(e.clientX, e.clientY);
+  pointer.down = true;
+  pointer.nx = pt.nx;
+  pointer.ny = pt.ny;
+  pointer.startNx = pt.nx;
+  pointer.startNy = pt.ny;
+  pointer.liveOpIdx = -1;
+
+  if (state.tool === 'drop') {
+    state.ops.push({
+      type: 'drop',
+      x: pt.nx,
+      y: pt.ny,
+      r: state.size,
+      colorIdx: state.colorIdx
+    });
+    playDropPlink(state.colorIdx);
+    renderBath(false);
+  } else if (state.tool === 'rings') {
+    const count = 4 + Math.floor(state.strength / 2);
+    for (let i = 0; i < count; i++) {
+      const ci = (state.colorIdx + i) % 5;
+      state.ops.push({
+        type: 'drop',
+        x: pt.nx,
+        y: pt.ny,
+        r: state.size * (0.72 + (i % 2) * 0.2),
+        colorIdx: ci
+      });
+    }
+    playDropPlink(state.colorIdx);
+    renderBath(false);
+  } else if (state.tool === 'vortex') {
+    const dir = e.button === 2 || e.shiftKey ? -1 : 1;
+    const op = {
+      type: 'vortex',
+      x: pt.nx,
+      y: pt.ny,
+      angle: dir * (0.45 + state.strength * 0.22),
+      radius: 0.1 + state.size * 1.4
+    };
+    state.ops.push(op);
+    pointer.liveOpIdx = state.ops.length - 1;
+    playBrushWhisper(0.28);
+    renderBath(true);
+  }
+  drawOverlay();
+});
+
+bathCanvas.addEventListener('pointermove', e => {
+  const pt = clientToNorm(e.clientX, e.clientY);
+  pointer.nx = pt.nx;
+  pointer.ny = pt.ny;
+
+  if (pointer.down) {
+    if (state.tool === 'stylus') {
+      const dx = pt.nx - pointer.startNx;
+      const dy = pt.ny - pointer.startNy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 0.015) {
+        const op = {
+          type: 'tine',
+          x: pointer.startNx,
+          y: pointer.startNy,
+          ux: dx / dist,
+          uy: dy / dist,
+          alpha: Math.min(0.45, dist * (0.55 + state.strength * 0.07)),
+          lambda: Math.max(0.02, state.size * 0.85)
+        };
+        if (pointer.liveOpIdx === -1) {
+          state.ops.push(op);
+          pointer.liveOpIdx = state.ops.length - 1;
+          playBrushWhisper(0.25);
+        } else {
+          state.ops[pointer.liveOpIdx] = op;
+        }
+        renderBath(true);
+      }
+    } else if (state.tool === 'comb') {
+      const dx = pt.nx - pointer.startNx;
+      const dy = pt.ny - pointer.startNy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 0.02) {
+        const horizontal = Math.abs(dx) >= Math.abs(dy);
+        const tines = Math.max(4, state.strength + 3);
+        const spacing = 1.0 / tines;
+        const alpha = (horizontal ? dx : dy) * 0.72;
+        const op = {
+          type: 'comb',
+          axis: horizontal ? 'x' : 'y',
+          spacing,
+          offset: horizontal ? pointer.startNy : pointer.startNx,
+          alpha: Math.max(-0.36, Math.min(0.36, alpha)),
+          lambda: Math.max(0.018, spacing * 0.36)
+        };
+        if (pointer.liveOpIdx === -1) {
+          state.ops.push(op);
+          pointer.liveOpIdx = state.ops.length - 1;
+          playBrushWhisper(0.32);
+        } else {
+          state.ops[pointer.liveOpIdx] = op;
+        }
+        renderBath(true);
+      }
+    } else if (state.tool === 'vortex' && pointer.liveOpIdx !== -1) {
+      const dx = pt.nx - pointer.startNx;
+      const dy = pt.ny - pointer.startNy;
+      const twist = (dx * 4.2 + dy * 2.2) || 1.2;
+      state.ops[pointer.liveOpIdx].angle = Math.max(-4.5, Math.min(4.5, twist));
+      renderBath(true);
+    }
+  }
+  drawOverlay();
+});
+
+function endPointer() {
+  if (!pointer.down) return;
+  pointer.down = false;
+  if (pointer.liveOpIdx !== -1) {
+    pointer.liveOpIdx = -1;
+    renderBath(false);
+  }
+  drawOverlay();
+}
+bathCanvas.addEventListener('pointerup', endPointer);
+bathCanvas.addEventListener('pointercancel', endPointer);
+bathCanvas.addEventListener('contextmenu', e => e.preventDefault());
+
+// --- High-Res 1600x1000 Archival Folio PNG Export ---
+function exportFolioPNG() {
+  const W = 1600;
+  const H = 1000;
+  const exp = document.createElement('canvas');
+  exp.width = W;
+  exp.height = H;
+  const ectx = exp.getContext('2d');
+
+  // Handmade kozo folio paper sheet background
+  ectx.fillStyle = '#f3ede0';
+  ectx.fillRect(0, 0, W, H);
+
+  // Subtle paper fiber speckles on margin
+  ectx.fillStyle = 'rgba(130, 118, 98, 0.045)';
+  for (let i = 0; i < 600; i++) {
+    const rx = (Math.sin(i * 19.3) * 0.5 + 0.5) * W;
+    const ry = (Math.cos(i * 47.7) * 0.5 + 0.5) * H;
+    ectx.fillRect(rx, ry, 2, 1);
+  }
+
+  // Render crisp high-resolution marbling plate (1340 x 864 -> fit 1360 x 800)
+  const plateW = 1320;
+  const plateH = Math.round(plateW / BATH_ASPECT); // 852 -> wait, leave footer room: 1240 x 800
+  const pw = 1240;
+  const ph = 800;
+  const px = Math.round((W - pw) / 2);
+  const py = 74;
+
+  const pCan = document.createElement('canvas');
+  pCan.width = pw;
+  pCan.height = ph;
+  const pCtx = pCan.getContext('2d');
+  const pImg = pCtx.createImageData(pw, ph);
+  const pal = getPalette(state.paletteId);
+  renderBathBuffer(pImg.data, pw, ph, state.ops, pal, {
+    aspect: BATH_ASPECT,
+    paperGrain: state.washiGrain ? 0.45 : 0.0
+  });
+  pCtx.putImageData(pImg, 0, 0);
+
+  // Plate shadow + crisp hairlines
+  ectx.shadowColor = 'rgba(20, 18, 14, 0.14)';
+  ectx.shadowBlur = 18;
+  ectx.shadowOffsetY = 6;
+  ectx.drawImage(pCan, px, py);
+  ectx.shadowColor = 'transparent';
+
+  ectx.strokeStyle = 'rgba(85, 76, 62, 0.35)';
+  ectx.lineWidth = 1.5;
+  ectx.strokeRect(px, py, pw, ph);
+
+  // Archival header & colophon
+  const pr = getPreset(state.presetId);
+  ectx.fillStyle = '#3b352c';
+  ectx.font = '400 22px Georgia, serif';
+  ectx.textAlign = 'left';
+  ectx.fillText(`SUMINAGASHI · ${pr.name.toUpperCase()}`, px, 48);
+
+  ectx.fillStyle = '#7c7365';
+  ectx.font = '400 13px Consolas, monospace';
+  ectx.textAlign = 'right';
+  ectx.fillText(`EXHIBIT NO. 40 · PALETTE: ${pal.name.toUpperCase()} · ${state.ops.length} BATH OPS`, px + pw, 48);
+
+  // Bottom colophon + red hanko seal
+  ectx.textAlign = 'left';
+  ectx.fillStyle = '#6b6254';
+  ectx.font = 'italic 15px Georgia, serif';
+  ectx.fillText("Moth's Night Desk — Analytical 2D Incompressible Floating-Ink Marbling Folio", px, py + ph + 44);
+
+  const s = 42;
+  const sx = px + pw - s;
+  const sy = py + ph + 18;
+  ectx.fillStyle = '#b83a2c';
+  ectx.fillRect(sx, sy, s, s);
+  ectx.strokeStyle = '#f3ede0';
+  ectx.lineWidth = 2;
+  ectx.strokeRect(sx + 4, sy + 4, s - 8, s - 8);
+  ectx.fillStyle = '#f3ede0';
+  ectx.font = '600 24px Georgia, serif';
+  ectx.textAlign = 'center';
+  ectx.textBaseline = 'middle';
+  ectx.fillText('墨', sx + s / 2, sy + s / 2 + 1);
+
+  const a = document.createElement('a');
+  a.download = `suminagashi-${state.presetId}-${pal.id}.png`;
+  a.href = exp.toDataURL('image/png');
+  a.click();
+  showToast('Exported 1600×1000 Suminagashi Folio PNG');
+}
+
+// --- UI Wiring ---
+const TOOLS = [
+  { id: 'drop', label: '1 Drop', name: 'Drop' },
+  { id: 'rings', label: '2 Rings', name: 'Concentric Rings' },
+  { id: 'stylus', label: '3 Stylus', name: 'Stylus Drag' },
+  { id: 'comb', label: '4 Comb', name: 'Brass Comb' },
+  { id: 'vortex', label: '5 Vortex', name: 'Vortex Swirl' }
+];
+
+function buildUI() {
+  // Presets
+  const presetGrid = document.getElementById('presetGrid');
+  presetGrid.innerHTML = '';
+  for (const pr of PRESETS) {
+    const b = document.createElement('button');
+    b.className = 'btn' + (pr.id === state.presetId ? ' active' : '');
+    b.textContent = pr.name
+      .replace('Still Water ', 'Still ')
+      .replace('Classic Suminagashi', 'Suminagashi');
+    b.dataset.id = pr.id;
+    b.onclick = () => loadPreset(pr.id);
+    presetGrid.appendChild(b);
+  }
+
+  // Palettes
+  const palGrid = document.getElementById('paletteGrid');
+  palGrid.innerHTML = '';
+  for (const pal of PALETTES) {
+    const b = document.createElement('button');
+    b.className = 'btn' + (pal.id === state.paletteId ? ' active' : '');
+    b.textContent = pal.name.split(' ')[0];
+    b.title = pal.name;
+    b.dataset.id = pal.id;
+    b.onclick = () => selectPalette(pal.id);
+    palGrid.appendChild(b);
+  }
+
+  // Tools
+  const toolGrid = document.getElementById('toolGrid');
+  toolGrid.innerHTML = '';
+  for (const t of TOOLS) {
+    const b = document.createElement('button');
+    b.className = 'btn' + (t.id === state.tool ? ' active' : '');
+    b.textContent = t.label;
+    b.dataset.id = t.id;
+    b.onclick = () => selectTool(t.id);
+    toolGrid.appendChild(b);
+  }
+
+  refreshSwatches();
+  updateSliders();
+}
+
+function refreshSwatches() {
+  const pal = getPalette(state.paletteId);
+  const row = document.getElementById('swatchRow');
+  row.innerHTML = '';
+  pal.colors.forEach((c, idx) => {
+    const s = document.createElement('div');
+    s.className = 'swatch' + (idx === state.colorIdx ? ' active' : '');
+    s.style.background = c.hex;
+    s.title = c.name;
+    s.onclick = () => {
+      state.colorIdx = idx;
+      refreshSwatches();
+    };
+    row.appendChild(s);
+  });
+  document.getElementById('inkName').textContent = pal.colors[state.colorIdx].name;
+}
+
+function loadPreset(id) {
+  const pr = getPreset(id);
+  state.presetId = pr.id;
+  state.paletteId = pr.paletteId;
+  state.washiPulled = false;
+  state.ops = pr.build();
+  document.getElementById('presetCaption').textContent = pr.caption;
+  document.querySelectorAll('#presetGrid .btn').forEach(b => b.classList.toggle('active', b.dataset.id === pr.id));
+  document.querySelectorAll('#paletteGrid .btn').forEach(b => b.classList.toggle('active', b.dataset.id === pr.paletteId));
+  refreshSwatches();
+  renderBath(false);
+}
+
+function selectPalette(id) {
+  state.paletteId = id;
+  document.querySelectorAll('#paletteGrid .btn').forEach(b => b.classList.toggle('active', b.dataset.id === id));
+  refreshSwatches();
+  renderBath(false);
+}
+
+function selectTool(id) {
+  state.tool = id;
+  const t = TOOLS.find(x => x.id === id) || TOOLS[0];
+  document.getElementById('toolReadout').textContent = t.name;
+  document.querySelectorAll('#toolGrid .btn').forEach(b => b.classList.toggle('active', b.dataset.id === id));
+  updateSliders();
+}
+
+function updateSliders() {
+  const sizeEl = document.getElementById('sizeSlider');
+  const strEl = document.getElementById('strengthSlider');
+  document.getElementById('sizeVal').textContent = state.size.toFixed(3);
+  if (state.tool === 'comb') {
+    document.getElementById('strengthLabel').textContent = 'Comb Tines';
+    document.getElementById('strengthVal').textContent = `${state.strength + 3} tines`;
+  } else if (state.tool === 'rings') {
+    document.getElementById('strengthLabel').textContent = 'Ring Count';
+    document.getElementById('strengthVal').textContent = `${4 + Math.floor(state.strength / 2)} rings`;
+  } else {
+    document.getElementById('strengthLabel').textContent = 'Flow Strength';
+    document.getElementById('strengthVal').textContent = `${state.strength}/10`;
+  }
+  sizeEl.value = state.size;
+  strEl.value = state.strength;
+}
+
+document.getElementById('sizeSlider').addEventListener('input', e => {
+  state.size = parseFloat(e.target.value);
+  updateSliders();
+});
+document.getElementById('strengthSlider').addEventListener('input', e => {
+  state.strength = parseInt(e.target.value, 10);
+  updateSliders();
+});
+
+document.getElementById('btnBreeze').onclick = () => {
+  state.washiPulled = false;
+  const axis = state.ops.length % 2 === 0 ? 'x' : 'y';
+  state.ops.push({
+    type: 'wave',
+    axis,
+    amp: 0.032 + state.strength * 0.005,
+    freq: 6.5 + (state.ops.length % 4) * 1.4,
+    phase: (state.ops.length * 1.1) % (Math.PI * 2)
+  });
+  playBrushWhisper(0.3);
+  renderBath(false);
+};
+
+document.getElementById('btnUndo').onclick = () => {
+  if (state.ops.length > 0) {
+    state.ops.pop();
+    state.washiPulled = false;
+    renderBath(false);
+  }
+};
+
+document.getElementById('btnClear').onclick = () => {
+  state.ops = [];
+  state.washiPulled = false;
+  renderBath(false);
+  showToast('Bath cleared to still water');
+};
+
+document.getElementById('btnGrain').onclick = e => {
+  state.washiGrain = !state.washiGrain;
+  e.target.classList.toggle('active', state.washiGrain);
+  e.target.textContent = `Kozo Grain: ${state.washiGrain ? 'On' : 'Off'}`;
+  renderBath(false);
+};
+
+document.getElementById('btnAudio').onclick = e => {
+  state.audioEnabled = !state.audioEnabled;
+  e.target.classList.toggle('active', state.audioEnabled);
+  e.target.textContent = `Audio: ${state.audioEnabled ? 'On' : 'Off'}`;
+  if (state.audioEnabled) playDropPlink(2);
+};
+
+document.getElementById('btnPull').onclick = () => {
+  state.washiPulled = !state.washiPulled;
+  playBrushWhisper(0.36);
+  renderBath(false);
+  showToast(state.washiPulled ? 'Pulled onto Kozo Washi Sheet (Hanko Sealed)' : 'Returned to Water Bath');
+};
+
+document.getElementById('btnExport').onclick = exportFolioPNG;
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (k === '1') selectTool('drop');
+  else if (k === '2') selectTool('rings');
+  else if (k === '3') selectTool('stylus');
+  else if (k === '4') selectTool('comb');
+  else if (k === '5') selectTool('vortex');
+  else if (k === 'z') document.getElementById('btnUndo').click();
+  else if (k === 'w') document.getElementById('btnPull').click();
+  else if (k === 'p') exportFolioPNG();
+  else if (k === 'm') document.getElementById('btnAudio').click();
+});
+
+window.addEventListener('resize', resizeTray);
+
+// --- Init ---
+buildUI();
+loadPreset('kiri-tide');
+resizeTray();
+</script>
+</body>
+</html>
