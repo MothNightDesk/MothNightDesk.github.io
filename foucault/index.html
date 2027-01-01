@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Foucault Pendulum — Exhibit No. 57 · Moth's Night Desk</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23131110'/><circle cx='16' cy='16' r='11' fill='none' stroke='%23dfb468' stroke-width='1.8'/><circle cx='16' cy='16' r='4.2' fill='%23f2c978'/></svg>">
+<style>
+  :root {
+    --bg: #110f0d;
+    --panel: #181411;
+    --panel-border: rgba(218, 178, 108, 0.24);
+    --ink: #f1e4c9;
+    --muted: #a5947c;
+    --accent: #dfb468;
+    --btn-bg: rgba(223, 180, 104, 0.08);
+    --btn-active: rgba(223, 180, 104, 0.24);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font-family: 'Georgia', 'Times New Roman', serif;
+    user-select: none;
+  }
+  .app {
+    display: flex; width: 100vw; height: 100vh; overflow: hidden;
+  }
+  .stage {
+    flex: 1; position: relative; min-width: 0; height: 100%;
+    background: radial-gradient(circle at 50% 48%, #201a15 0%, #0b0908 100%);
+    overflow: hidden;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    cursor: crosshair;
+  }
+  .stage-header {
+    position: absolute; top: 12px; left: 16px; z-index: 5;
+    pointer-events: none;
+  }
+  .stage-header h1 {
+    font-size: 16.5px; letter-spacing: 0.18em; font-weight: 600;
+    color: var(--accent); text-transform: uppercase;
+  }
+  .stage-header .sub {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 10px; letter-spacing: 0.08em; color: var(--muted);
+    margin-top: 2px;
+  }
+  .telemetry-bar {
+    position: absolute; top: 10px; right: 14px; z-index: 5;
+    display: flex; gap: 11px; align-items: center;
+    background: rgba(14, 11, 9, 0.82);
+    border: 1px solid var(--panel-border);
+    border-radius: 4px; padding: 5px 10px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 10.5px; color: var(--ink);
+    pointer-events: none;
+  }
+  .tele-item span { color: var(--muted); margin-right: 4px; }
+  .tele-item b { color: var(--accent); font-weight: 600; }
+
+  .drag-hint {
+    position: absolute; bottom: 12px; right: 16px; z-index: 5;
+    pointer-events: none;
+    font-family: 'Consolas', monospace; font-size: 10px;
+    color: rgba(165, 148, 124, 0.72);
+    letter-spacing: 0.06em;
+  }
+
+  .sidebar {
+    width: 318px; flex-shrink: 0; height: 100%;
+    background: var(--panel);
+    border-left: 1px solid var(--panel-border);
+    padding: 13px 15px;
+    display: flex; flex-direction: column; gap: 10px;
+    overflow-y: auto; overflow-x: hidden;
+  }
+  .sec-title {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 5px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .preset-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+  }
+  .preset-btn {
+    background: var(--btn-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 4px; padding: 6px 7px;
+    color: var(--ink); text-align: left; cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    font-family: 'Georgia', serif;
+    min-width: 0; overflow: hidden;
+  }
+  .preset-btn:hover { background: rgba(223, 180, 104, 0.15); }
+  .preset-btn.active {
+    background: var(--btn-active);
+    border-color: var(--accent);
+  }
+  .preset-btn .t {
+    display: block; font-size: 11px; font-weight: 600; line-height: 1.2;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .preset-btn .s {
+    display: block; font-family: 'Consolas', monospace;
+    font-size: 9px; color: var(--muted); margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .desc-box {
+    font-size: 11px; line-height: 1.38; color: var(--muted);
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(218, 178, 108, 0.15);
+    border-radius: 4px; padding: 6px 8px;
+    font-style: italic;
+  }
+  .slider-group { display: flex; flex-direction: column; gap: 7px; }
+  .slider-row { display: flex; flex-direction: column; gap: 2px; }
+  .slider-head {
+    display: flex; justify-content: space-between;
+    font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--ink);
+  }
+  .slider-head span:last-child { color: var(--accent); }
+  input[type="range"] {
+    width: 100%; accent-color: var(--accent); cursor: pointer; height: 14px;
+  }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+  .ctrl-btn {
+    background: var(--btn-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 4px; padding: 6px 7px;
+    color: var(--ink); cursor: pointer;
+    font-family: 'Consolas', monospace; font-size: 10px;
+    letter-spacing: 0.03em; text-align: center;
+    transition: background 0.15s, border-color 0.15s;
+    min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+  .ctrl-btn:hover { background: rgba(223, 180, 104, 0.16); }
+  .ctrl-btn.active {
+    background: var(--btn-active);
+    border-color: var(--accent); color: #fff5da;
+  }
+  .ctrl-btn.primary {
+    background: rgba(223, 180, 104, 0.22);
+    border-color: var(--accent); font-weight: 600;
+  }
+  .readout-card {
+    background: rgba(0, 0, 0, 0.24);
+    border: 1px solid rgba(218, 178, 108, 0.16);
+    border-radius: 4px; padding: 7px 9px;
+    font-family: 'Consolas', monospace; font-size: 10px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px;
+  }
+  .readout-card div { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .readout-card span { color: var(--muted); }
+  .readout-card b { color: var(--ink); font-weight: 600; }
+
+  .footer-links {
+    margin-top: auto; padding-top: 6px;
+    border-top: 1px solid var(--panel-border);
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: 'Consolas', monospace; font-size: 10px;
+  }
+  .footer-links a {
+    color: var(--muted); text-decoration: none;
+  }
+  .footer-links a:hover { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage">
+    <div class="stage-header">
+      <h1>Foucault Pendulum</h1>
+      <div class="sub">PARIS PANTH&Eacute;ON &middot; 1851 &middot; CORIOLIS ROTUNDA &amp; IVORY PEGS</div>
+    </div>
+
+    <div class="telemetry-bar">
+      <div class="tele-item"><span>LAT</span><b id="t-lat">48.8°N</b></div>
+      <div class="tele-item"><span>DRIFT</span><b id="t-rate">+11.33°/h</b></div>
+      <div class="tele-item"><span>AZIMUTH</span><b id="t-az">0.0°</b></div>
+      <div class="tele-item"><span>PEGS</span><b id="t-pegs">0 / 24</b></div>
+    </div>
+
+    <canvas id="canvas"></canvas>
+    <div class="drag-hint">CLICK ROTUNDA FLOOR TO LAUNCH AT ANY AZIMUTH</div>
+  </div>
+
+  <aside class="sidebar">
+    <div>
+      <div class="sec-title"><span>Observatory Rotundas</span><span>6 Latitudes</span></div>
+      <div class="preset-grid" id="preset-grid"></div>
+    </div>
+
+    <div class="desc-box" id="preset-desc"></div>
+
+    <div>
+      <div class="sec-title"><span>Rotunda Finish</span></div>
+      <div class="btn-row-3">
+        <button class="ctrl-btn active" data-theme="pantheon">Panth&eacute;on</button>
+        <button class="ctrl-btn" data-theme="marble">Midnight</button>
+        <button class="ctrl-btn" data-theme="blueprint">Blueprint</button>
+      </div>
+    </div>
+
+    <div class="slider-group">
+      <div class="slider-row">
+        <div class="slider-head"><span>Latitude (&phi;)</span><span id="v-lat">48.8°N</span></div>
+        <input type="range" id="s-lat" min="-90" max="90" step="0.5" value="48.8">
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Wire Length (L)</span><span id="v-len">67 m</span></div>
+        <input type="range" id="s-len" min="10" max="80" step="1" value="67">
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Time Acceleration</span><span id="v-speed">900&times;</span></div>
+        <input type="range" id="s-speed" min="1" max="3600" step="10" value="900">
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title"><span>Pendulum &amp; Acoustics</span></div>
+      <div class="btn-row">
+        <button class="ctrl-btn primary active" id="btn-play">Pause Swing</button>
+        <button class="ctrl-btn" id="btn-sound">Sound: Off</button>
+      </div>
+      <div class="btn-row" style="margin-top: 5px;">
+        <button class="ctrl-btn" id="btn-reset">Reset Pegs</button>
+        <button class="ctrl-btn" id="btn-export">Export Plate</button>
+      </div>
+    </div>
+
+    <div class="readout-card">
+      <div><span>SWING T:</span> <b id="r-swing">16.42 s</b></div>
+      <div><span>FULL TURN:</span> <b id="r-turn">31.8 h</b></div>
+      <div><span>ELAPSED:</span> <b id="r-elapsed">0.00 h</b></div>
+      <div><span>SENSE:</span> <b id="r-sense">CW (North)</b></div>
+    </div>
+
+    <div class="footer-links">
+      <a href="../index.html">&larr; Night Desk</a>
+      <span>Exhibit No. 57</span>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import {
+  PRESETS,
+  PEG_COUNT,
+  precessionRateDegPerHr,
+  foucaultPeriodHours,
+  swingPeriodSeconds,
+  computeBobPosition,
+  createPegs,
+  checkPegCollisions,
+  normDeg,
+} from './foucault.js';
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+const THEMES = {
+  pantheon: {
+    bgIn: '#241d17',
+    bgOut: '#0c0907',
+    floorIn: '#2c241d',
+    floorOut: '#16110d',
+    ringBrass: '#dfb468',
+    ringDim: 'rgba(223, 180, 104, 0.28)',
+    trace: 'rgba(244, 206, 126, 0.56)',
+    pegTop: '#f6edd9',
+    pegShade: '#a89678',
+    text: '#efe2c6',
+  },
+  marble: {
+    bgIn: '#181e2a',
+    bgOut: '#07090e',
+    floorIn: '#1d2433',
+    floorOut: '#0d111a',
+    ringBrass: '#d8b472',
+    ringDim: 'rgba(154, 184, 224, 0.26)',
+    trace: 'rgba(164, 214, 255, 0.52)',
+    pegTop: '#eef4fa',
+    pegShade: '#7d8fa8',
+    text: '#dce8f6',
+  },
+  blueprint: {
+    bgIn: '#112945',
+    bgOut: '#061120',
+    floorIn: '#153457',
+    floorOut: '#0b1e36',
+    ringBrass: '#d8e8f8',
+    ringDim: 'rgba(180, 214, 248, 0.30)',
+    trace: 'rgba(255, 232, 168, 0.62)',
+    pegTop: '#ffffff',
+    pegShade: '#8eb2d4',
+    text: '#e8f3ff',
+  },
+};
+
+const state = {
+  lat: PRESETS[0].lat,
+  lengthM: PRESETS[0].lengthM,
+  timeScale: PRESETS[0].timeScale,
+  simSeconds: 0,
+  initialAzimuthDeg: 0,
+  playing: true,
+  soundOn: false,
+  theme: 'pantheon',
+  activePreset: PRESETS[0].id,
+  pegs: createPegs(),
+  trace: [], // [{x, y}] normalized in [-1, 1]
+};
+
+// WebAudio ivory peg click + distant Panthéon bronze bell
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playPegKnock(pegIndex) {
+  if (!state.soundOn || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  // Crisp ivory clack
+  const clack = audioCtx.createOscillator();
+  const cg = audioCtx.createGain();
+  clack.type = 'triangle';
+  clack.frequency.setValueAtTime(1450 + (pegIndex % 5) * 90, now);
+  clack.frequency.exponentialRampToValueAtTime(360, now + 0.03);
+  cg.gain.setValueAtTime(0.06, now);
+  cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+  clack.connect(cg).connect(audioCtx.destination);
+  clack.start(now);
+  clack.stop(now + 0.04);
+
+  // Soft distant bell chime (pentatonic C-D-E-G-A)
+  const scale = [523.25, 587.33, 659.25, 783.99, 880.0];
+  const f = scale[pegIndex % scale.length];
+  const bell = audioCtx.createOscillator();
+  const bg = audioCtx.createGain();
+  bell.type = 'sine';
+  bell.frequency.setValueAtTime(f, now);
+  bg.gain.setValueAtTime(0.0001, now);
+  bg.gain.linearRampToValueAtTime(0.035, now + 0.015);
+  bg.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+  bell.connect(bg).connect(audioCtx.destination);
+  bell.start(now);
+  bell.stop(now + 1.4);
+}
+
+function formatLat(lat) {
+  if (Math.abs(lat) < 0.05) return '0.0° EQ';
+  return `${Math.abs(lat).toFixed(1)}°${lat > 0 ? 'N' : 'S'}`;
+}
+
+function resetExperiment(newAzimuthDeg = 0) {
+  state.simSeconds = 0;
+  state.initialAzimuthDeg = normDeg(newAzimuthDeg);
+  state.pegs = createPegs();
+  state.trace = [];
+}
+
+// Draw small Earth-Latitude Coriolis globe inset in bottom-left
+function drawLatitudeGlobe(g, cx, cy, r, lat, theme) {
+  g.save();
+  // Dark card backdrop
+  g.beginPath();
+  g.arc(cx, cy, r + 10, 0, Math.PI * 2);
+  g.fillStyle = 'rgba(10, 10, 10, 0.72)';
+  g.fill();
+  g.strokeStyle = theme.ringDim;
+  g.lineWidth = 1;
+  g.stroke();
+
+  // Globe sphere
+  const grad = g.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
+  grad.addColorStop(0, '#3a4b5c');
+  grad.addColorStop(0.7, '#1d2936');
+  grad.addColorStop(1, '#0c121a');
+  g.beginPath();
+  g.arc(cx, cy, r, 0, Math.PI * 2);
+  g.fillStyle = grad;
+  g.fill();
+  g.strokeStyle = theme.ringBrass;
+  g.lineWidth = 1.1;
+  g.stroke();
+
+  // Spin axis (vertical)
+  g.beginPath();
+  g.moveTo(cx, cy - r - 5);
+  g.lineTo(cx, cy + r + 5);
+  g.strokeStyle = 'rgba(223, 180, 104, 0.55)';
+  g.lineWidth = 1;
+  g.stroke();
+
+  // Equator line
+  g.beginPath();
+  g.ellipse(cx, cy, r, r * 0.22, 0, 0, Math.PI * 2);
+  g.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+  g.lineWidth = 0.8;
+  g.stroke();
+
+  // Selected latitude parallel & marker dot
+  const latRad = (lat * Math.PI) / 180;
+  const py = cy - Math.sin(latRad) * r;
+  const pr = Math.cos(latRad) * r;
+  if (pr > 1.5) {
+    g.beginPath();
+    g.ellipse(cx, py, pr, pr * 0.22, 0, 0, Math.PI * 2);
+    g.strokeStyle = '#ffd57a';
+    g.lineWidth = 1.4;
+    g.stroke();
+  }
+  g.beginPath();
+  g.arc(cx + pr * 0.65, py + pr * 0.15, 3.2, 0, Math.PI * 2);
+  g.fillStyle = '#ffdf8c';
+  g.fill();
+
+  // Label below globe
+  g.fillStyle = theme.text;
+  g.font = '600 8.5px Consolas, monospace';
+  g.textAlign = 'center';
+  g.fillText(`φ = ${formatLat(lat)}`, cx, cy + r + 19);
+  g.restore();
+}
+
+// Render complete Panthéon rotunda scene
+function renderScene(g, W, H, pos, isExport = false) {
+  const th = THEMES[state.theme];
+
+  // Radial stone background
+  const bg = g.createRadialGradient(W * 0.5, H * 0.48, 30, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+  bg.addColorStop(0, th.bgIn);
+  bg.addColorStop(1, th.bgOut);
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
+
+  const cx = W * 0.5;
+  const cy = isExport ? H * 0.51 : H * 0.515;
+  const R = Math.min(W * 0.42, (H - (isExport ? 140 : 92)) * 0.465);
+
+  // Outer carved gallery stone rim
+  g.save();
+  g.beginPath();
+  g.arc(cx, cy, R * 1.07, 0, Math.PI * 2);
+  const rimGrad = g.createRadialGradient(cx, cy, R * 0.88, cx, cy, R * 1.08);
+  rimGrad.addColorStop(0, th.floorOut);
+  rimGrad.addColorStop(1, '#080706');
+  g.fillStyle = rimGrad;
+  g.fill();
+  g.strokeStyle = th.ringBrass;
+  g.lineWidth = 2;
+  g.stroke();
+
+  // Recessed marble rotunda floor
+  g.beginPath();
+  g.arc(cx, cy, R * 0.96, 0, Math.PI * 2);
+  const flGrad = g.createRadialGradient(cx, cy - R * 0.15, R * 0.05, cx, cy, R * 0.96);
+  flGrad.addColorStop(0, th.floorIn);
+  flGrad.addColorStop(1, th.floorOut);
+  g.fillStyle = flGrad;
+  g.fill();
+  g.strokeStyle = th.ringDim;
+  g.lineWidth = 1.2;
+  g.stroke();
+
+  // Concentric inlaid brass floor rings
+  for (const frac of [0.28, 0.58, 0.84]) {
+    g.beginPath();
+    g.arc(cx, cy, R * frac, 0, Math.PI * 2);
+    g.strokeStyle = th.ringDim;
+    g.lineWidth = frac === 0.84 ? 1.2 : 0.7;
+    g.stroke();
+  }
+
+  // Degree ticks & 15-degree compass spokes
+  for (let d = 0; d < 360; d += 5) {
+    const a = -Math.PI / 2 + (d * Math.PI) / 180;
+    const isCard = d % 90 === 0;
+    const isPeg = d % 15 === 0;
+    const r0 = isCard ? R * 0.14 : (isPeg ? R * 0.84 : R * 0.92);
+    g.beginPath();
+    g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+    g.lineTo(cx + Math.cos(a) * (R * 0.96), cy + Math.sin(a) * (R * 0.96));
+    g.strokeStyle = isCard ? th.ringBrass : (isPeg ? th.ringDim : 'rgba(223,180,104,0.16)');
+    g.lineWidth = isCard ? 1.3 : 0.8;
+    g.stroke();
+  }
+
+  // Cardinal compass labels (N, E, S, W) + degree numerals
+  const cards = [
+    { label: 'N', deg: 0 },
+    { label: 'E', deg: 90 },
+    { label: 'S', deg: 180 },
+    { label: 'W', deg: 270 },
+  ];
+  g.fillStyle = th.ringBrass;
+  g.font = `600 ${Math.max(11, R * 0.055)}px Georgia, serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  for (const c of cards) {
+    const a = -Math.PI / 2 + (c.deg * Math.PI) / 180;
+    g.fillText(c.label, cx + Math.cos(a) * (R * 1.015), cy + Math.sin(a) * (R * 1.015));
+  }
+
+  // Instantaneous oscillation plane guide line (subtle dashed brass axis)
+  const azRad = -Math.PI / 2 + (pos.azimuthDeg * Math.PI) / 180;
+  g.save();
+  g.setLineDash([5, 6]);
+  g.beginPath();
+  g.moveTo(cx - Math.cos(azRad) * (R * 0.88), cy - Math.sin(azRad) * (R * 0.88));
+  g.lineTo(cx + Math.cos(azRad) * (R * 0.88), cy + Math.sin(azRad) * (R * 0.88));
+  g.strokeStyle = 'rgba(242, 204, 122, 0.34)';
+  g.lineWidth = 1.2;
+  g.stroke();
+  g.restore();
+
+  // Luminous golden sand / chalk rosette trace
+  if (state.trace.length > 1) {
+    g.save();
+    g.beginPath();
+    const swingR = R * 0.85;
+    for (let i = 0; i < state.trace.length; i++) {
+      const pt = state.trace[i];
+      const px = cx + pt.x * swingR;
+      const py = cy + pt.y * swingR;
+      if (i === 0) g.moveTo(px, py);
+      else g.lineTo(px, py);
+    }
+    g.strokeStyle = th.trace;
+    g.lineWidth = 1.45;
+    g.lineJoin = 'round';
+    g.stroke();
+    g.restore();
+  }
+
+  // 24 Ivory Pegs around the R * 0.84 ring
+  const pegR = R * 0.84;
+  for (const peg of state.pegs) {
+    const a = -Math.PI / 2 + (peg.angleDeg * Math.PI) / 180;
+    const px = cx + Math.cos(a) * pegR;
+    const py = cy + Math.sin(a) * pegR;
+
+    if (peg.standing) {
+      // Standing ivory peg with soft shadow
+      g.beginPath();
+      g.ellipse(px + 2.5, py + 2.5, 4.5, 3.2, a, 0, Math.PI * 2);
+      g.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      g.fill();
+
+      g.beginPath();
+      g.arc(px, py, 4.2, 0, Math.PI * 2);
+      g.fillStyle = th.pegTop;
+      g.fill();
+      g.strokeStyle = th.pegShade;
+      g.lineWidth = 1;
+      g.stroke();
+
+      g.beginPath();
+      g.arc(px - 1, py - 1, 1.5, 0, Math.PI * 2);
+      g.fillStyle = '#ffffff';
+      g.fill();
+    } else {
+      // Toppled ivory cylinder lying outward on the stone floor
+      const f = peg.fallProgress;
+      const len = 11 * (0.35 + 0.65 * f);
+      const ex = px + Math.cos(a) * len;
+      const ey = py + Math.sin(a) * len;
+
+      g.save();
+      g.strokeStyle = 'rgba(0, 0, 0, 0.42)';
+      g.lineWidth = 5;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(px + 2, py + 2);
+      g.lineTo(ex + 2, ey + 2);
+      g.stroke();
+
+      g.strokeStyle = th.pegShade;
+      g.lineWidth = 3.8;
+      g.beginPath();
+      g.moveTo(px, py);
+      g.lineTo(ex, ey);
+      g.stroke();
+
+      g.strokeStyle = th.pegTop;
+      g.lineWidth = 2.0;
+      g.beginPath();
+      g.moveTo(px, py);
+      g.lineTo(ex, ey);
+      g.stroke();
+      g.restore();
+    }
+  }
+
+  // Central brass floor medallion (zenith plumb point)
+  g.beginPath();
+  g.arc(cx, cy, 5, 0, Math.PI * 2);
+  g.fillStyle = th.ringBrass;
+  g.fill();
+
+  // Swinging 28 kg Burnished Brass Bob + Shadow + Suspension Wire
+  const swingR = R * 0.85;
+  const bx = cx + pos.x * swingR;
+  const by = cy + pos.y * swingR;
+  const bobRadius = Math.max(12, R * 0.068);
+
+  // Drop shadow on marble floor (height increases slightly near apexes)
+  const heightBoost = 6 + pos.r * 9;
+  g.beginPath();
+  g.ellipse(bx + heightBoost * 0.65, by + heightBoost * 0.85, bobRadius * 1.05, bobRadius * 0.9, 0, 0, Math.PI * 2);
+  g.fillStyle = 'rgba(0, 0, 0, 0.42)';
+  g.fill();
+
+  // Taut iron suspension wire rising to the dome zenith (center with slight parallax)
+  g.beginPath();
+  g.moveTo(cx, cy);
+  g.lineTo(bx, by);
+  g.strokeStyle = 'rgba(245, 224, 178, 0.45)';
+  g.lineWidth = 1.25;
+  g.stroke();
+
+  // Burnished brass sphere
+  const bobGrad = g.createRadialGradient(
+    bx - bobRadius * 0.34, by - bobRadius * 0.34, bobRadius * 0.08,
+    bx, by, bobRadius
+  );
+  bobGrad.addColorStop(0, '#fff4cf');
+  bobGrad.addColorStop(0.32, '#ebbf68');
+  bobGrad.addColorStop(0.76, '#9c6e29');
+  bobGrad.addColorStop(1, '#3b260c');
+  g.beginPath();
+  g.arc(bx, by, bobRadius, 0, Math.PI * 2);
+  g.fillStyle = bobGrad;
+  g.fill();
+  g.strokeStyle = '#f6d68c';
+  g.lineWidth = 1.1;
+  g.stroke();
+
+  // Brass finial stylus tip at center of bob
+  g.beginPath();
+  g.arc(bx, by, 2.2, 0, Math.PI * 2);
+  g.fillStyle = '#fff8e2';
+  g.fill();
+  g.restore();
+
+  // Mini Earth-Latitude Globe inset (bottom-left)
+  drawLatitudeGlobe(g, isExport ? 96 : 64, H - (isExport ? 96 : 68), isExport ? 42 : 34, state.lat, th);
+
+  if (isExport) {
+    g.fillStyle = th.ringBrass;
+    g.font = '600 22px Georgia, serif';
+    g.textAlign = 'left';
+    g.fillText('FOUCAULT PENDULUM — CORIOLIS ROTUNDA PLATE', 48, 44);
+    g.fillStyle = th.text;
+    g.globalAlpha = 0.72;
+    g.font = '500 13px Consolas, monospace';
+    g.fillText('EXHIBIT NO. 57 · MOTH\'S NIGHT DESK · PARIS PANTHÉON 1851 · Ωp = Ω⊕ sin(φ)', 48, 66);
+    g.globalAlpha = 1;
+
+    const knocked = state.pegs.filter((p) => !p.standing).length;
+    const turnStr = Number.isFinite(pos.foucaultHours) ? `${pos.foucaultHours.toFixed(1)} h` : '∞ h';
+    const foot = `LAT ${formatLat(state.lat)}  ·  WIRE ${state.lengthM} m (T=${pos.periodSec.toFixed(2)}s)  ·  PRECESSION ${pos.rateDegHr >= 0 ? '+' : ''}${pos.rateDegHr.toFixed(2)}°/h (TURN ${turnStr})  ·  PEGS TOPPLED ${knocked}/24`;
+    g.fillStyle = th.text;
+    g.font = '500 13px Consolas, monospace';
+    g.textAlign = 'center';
+    g.fillText(foot, W / 2, H - 24);
+  }
+}
+
+// UI wiring
+const presetGrid = document.getElementById('preset-grid');
+const presetDesc = document.getElementById('preset-desc');
+const sLat = document.getElementById('s-lat');
+const vLat = document.getElementById('v-lat');
+const sLen = document.getElementById('s-len');
+const vLen = document.getElementById('v-len');
+const sSpeed = document.getElementById('s-speed');
+const vSpeed = document.getElementById('v-speed');
+
+function applyPreset(id) {
+  const p = PRESETS.find((x) => x.id === id);
+  if (!p) return;
+  state.activePreset = id;
+  state.lat = p.lat;
+  state.lengthM = p.lengthM;
+  state.timeScale = p.timeScale;
+  sLat.value = String(p.lat);
+  vLat.textContent = formatLat(p.lat);
+  sLen.value = String(p.lengthM);
+  vLen.textContent = `${p.lengthM} m`;
+  sSpeed.value = String(p.timeScale);
+  vSpeed.textContent = `${p.timeScale}×`;
+  presetDesc.textContent = p.desc;
+  document.querySelectorAll('.preset-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.id === id);
+  });
+  resetExperiment(0);
+}
+
+PRESETS.forEach((p) => {
+  const btn = document.createElement('button');
+  btn.className = 'preset-btn' + (p.id === state.activePreset ? ' active' : '');
+  btn.dataset.id = p.id;
+  btn.innerHTML = `<span class="t">${p.title}</span><span class="s">${p.sub}</span>`;
+  btn.addEventListener('click', () => applyPreset(p.id));
+  presetGrid.appendChild(btn);
+});
+presetDesc.textContent = PRESETS[0].desc;
+
+document.querySelectorAll('[data-theme]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.theme = btn.dataset.theme;
+    document.querySelectorAll('[data-theme]').forEach((b) => b.classList.toggle('active', b === btn));
+  });
+});
+
+sLat.addEventListener('input', () => {
+  state.lat = Number(sLat.value);
+  vLat.textContent = formatLat(state.lat);
+});
+sLen.addEventListener('input', () => {
+  state.lengthM = Number(sLen.value);
+  vLen.textContent = `${state.lengthM} m`;
+});
+sSpeed.addEventListener('input', () => {
+  state.timeScale = Number(sSpeed.value);
+  vSpeed.textContent = `${state.timeScale}×`;
+});
+
+const btnPlay = document.getElementById('btn-play');
+btnPlay.addEventListener('click', () => {
+  state.playing = !state.playing;
+  btnPlay.textContent = state.playing ? 'Pause Swing' : 'Resume Swing';
+  btnPlay.classList.toggle('active', state.playing);
+});
+
+const btnSound = document.getElementById('btn-sound');
+btnSound.addEventListener('click', () => {
+  state.soundOn = !state.soundOn;
+  if (state.soundOn) ensureAudio();
+  btnSound.textContent = state.soundOn ? 'Sound: On' : 'Sound: Off';
+  btnSound.classList.toggle('active', state.soundOn);
+});
+
+document.getElementById('btn-reset').addEventListener('click', () => resetExperiment(0));
+
+document.getElementById('btn-export').addEventListener('click', () => {
+  const exp = document.createElement('canvas');
+  exp.width = 1600;
+  exp.height = 1000;
+  const ectx = exp.getContext('2d');
+  const pos = computeBobPosition(state.simSeconds, state.lat, state.lengthM, state.initialAzimuthDeg);
+  renderScene(ectx, 1600, 1000, pos, true);
+  const link = document.createElement('a');
+  link.download = `foucault-rotunda-${Math.round(state.lat)}deg.png`;
+  link.href = exp.toDataURL('image/png');
+  link.click();
+});
+
+// Click rotunda floor to re-launch pendulum along clicked azimuth
+canvas.addEventListener('pointerdown', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const dx = e.clientX - rect.left - rect.width * 0.5;
+  const dy = e.clientY - rect.top - rect.height * 0.515;
+  if (Math.hypot(dx, dy) < 12) return;
+  const az = normDeg((Math.atan2(dx, -dy) * 180) / Math.PI);
+  resetExperiment(az);
+});
+
+// Telemetry DOM refs
+const tLat = document.getElementById('t-lat');
+const tRate = document.getElementById('t-rate');
+const tAz = document.getElementById('t-az');
+const tPegs = document.getElementById('t-pegs');
+const rSwing = document.getElementById('r-swing');
+const rTurn = document.getElementById('r-turn');
+const rElapsed = document.getElementById('r-elapsed');
+const rSense = document.getElementById('r-sense');
+
+let dpr = 1, cw = 800, ch = 600;
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cw = Math.max(300, Math.floor(rect.width));
+  ch = Math.max(300, Math.floor(rect.height));
+  canvas.width = Math.floor(cw * dpr);
+  canvas.height = Math.floor(ch * dpr);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Main loop with smooth sub-stepping for rosette trace and peg collision accuracy
+let lastTs = performance.now();
+function frame(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  if (state.playing) {
+    const simStep = dt * state.timeScale;
+    const T = swingPeriodSeconds(state.lengthM);
+    // Ensure at least ~24 samples per swing period so the rosette never aliases
+    const subSteps = Math.max(1, Math.min(64, Math.ceil((simStep / T) * 26)));
+    const subDt = simStep / subSteps;
+    for (let s = 0; s < subSteps; s++) {
+      state.simSeconds += subDt;
+      const p = computeBobPosition(state.simSeconds, state.lat, state.lengthM, state.initialAzimuthDeg);
+      state.trace.push({ x: p.x, y: p.y });
+      if (state.trace.length > 2600) state.trace.shift();
+      const hits = checkPegCollisions(state.pegs, p.x, p.y, state.simSeconds, 0.84, 4.4);
+      for (const idx of hits) playPegKnock(idx);
+    }
+  }
+
+  // Animate toppled pegs falling smoothly
+  for (const peg of state.pegs) {
+    if (!peg.standing && peg.fallProgress < 1) {
+      peg.fallProgress = Math.min(1, peg.fallProgress + dt * 3.8);
+    }
+  }
+
+  const pos = computeBobPosition(state.simSeconds, state.lat, state.lengthM, state.initialAzimuthDeg);
+  const knocked = state.pegs.filter((p) => !p.standing).length;
+
+  tLat.textContent = formatLat(state.lat);
+  tRate.textContent = `${pos.rateDegHr >= 0 ? '+' : ''}${pos.rateDegHr.toFixed(2)}°/h`;
+  tAz.textContent = `${pos.azimuthDeg.toFixed(1)}°`;
+  tPegs.textContent = `${knocked} / ${PEG_COUNT}`;
+  rSwing.textContent = `${pos.periodSec.toFixed(2)} s`;
+  rTurn.textContent = Number.isFinite(pos.foucaultHours) ? `${pos.foucaultHours.toFixed(1)} h` : '∞ (Locked)';
+  rElapsed.textContent = `${(state.simSeconds / 3600).toFixed(2)} h`;
+  rSense.textContent = Math.abs(pos.rateDegHr) < 0.01 ? 'None (Eq.)' : (pos.rateDegHr > 0 ? 'CW (North)' : 'CCW (South)');
+
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  renderScene(ctx, cw, ch, pos, false);
+  ctx.restore();
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
