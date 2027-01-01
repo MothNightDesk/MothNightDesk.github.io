@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orrery — Exhibit No. 52 · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23120e0b' stroke='%23d9ae5e' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='4.2' fill='%23f7dca0'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='6.5' fill='none' stroke='%23d9ae5e' stroke-width='1.2'/%3E%3Ccircle cx='26' cy='14' r='2.1' fill='%23d97652'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0c0a09;
+      --panel: #151210;
+      --border: rgba(217, 174, 94, 0.24);
+      --border-strong: rgba(217, 174, 94, 0.56);
+      --text: #f1e6d2;
+      --muted: #a19684;
+      --brass: #d9ae5e;
+      --amber: #f5c976;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Georgia", "Times New Roman", serif;
+      overflow: hidden;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    #orrery-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .stage-hud {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+    }
+
+    .badge {
+      background: rgba(12, 10, 9, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 11px;
+      backdrop-filter: blur(6px);
+    }
+
+    .badge .kicker {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--brass);
+    }
+
+    .badge .sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .epoch-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(12, 10, 9, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+    }
+
+    .panel {
+      background: linear-gradient(180deg, #171310 0%, #0f0c0a 100%);
+      border-left: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(217, 174, 94, 0.35) transparent;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 7px;
+    }
+
+    .panel-head h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 600;
+      color: #f8eedb;
+    }
+
+    .back-link {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--brass);
+      text-decoration: none;
+    }
+
+    .back-link:hover { color: #fff4dd; }
+
+    .sec-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--brass);
+      margin-bottom: 4px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    button {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.2px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 6px 6px;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s;
+      text-align: center;
+    }
+
+    button:hover {
+      background: rgba(217, 174, 94, 0.15);
+      border-color: var(--border-strong);
+    }
+
+    button.active {
+      background: rgba(217, 174, 94, 0.24);
+      border-color: var(--amber);
+      color: #fff8e8;
+    }
+
+    button.primary {
+      background: rgba(217, 174, 94, 0.2);
+      border-color: var(--border-strong);
+      color: #fff4dd;
+    }
+
+    .sliders {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid rgba(217, 174, 94, 0.15);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+
+    .slider-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      row-gap: 3px;
+      align-items: center;
+    }
+
+    .slider-row label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .slider-row .val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      color: var(--amber);
+    }
+
+    .slider-row input[type="range"] {
+      grid-column: 1 / -1;
+      width: 100%;
+      accent-color: var(--brass);
+      height: 4px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .readout-box {
+      background: rgba(0, 0, 0, 0.30);
+      border: 1px solid rgba(217, 174, 94, 0.18);
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10px;
+      line-height: 1.5;
+      color: #dcd0bc;
+    }
+
+    .readout-box strong {
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      margin-top: auto;
+    }
+
+    @media (max-width: 860px) {
+      html, body { overflow: auto; }
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: 58vh auto;
+        height: auto;
+        min-height: 100vh;
+      }
+      .panel {
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage-wrap" id="stage-wrap" title="Click any planet to inspect its Keplerian orbit & epicycle">
+      <canvas id="orrery-canvas"></canvas>
+      <div class="stage-hud">
+        <div class="badge">
+          <span class="kicker">CAPE KIRI OBSERVATORY · GRAND BRASS PLANETARY ORRERY</span>
+          <div class="sub" id="epoch-sub">2027-01-01 · Click any planet to inspect Keplerian orbit &amp; retrograde epicycle</div>
+        </div>
+        <div class="epoch-pill" id="date-pill">2027-01-01 · +28 d/s</div>
+      </div>
+    </main>
+
+    <aside class="panel" aria-label="Orrery Controls">
+      <div class="panel-head">
+        <div>
+          <div class="sec-label" style="margin-bottom:2px;">Exhibit No. 52</div>
+          <h1>Orrery</h1>
+        </div>
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      </div>
+
+      <div>
+        <div class="sec-label">Inspect Planet</div>
+        <div class="grid-3" id="planet-grid">
+          <button data-planet="mercury">Mercury</button>
+          <button data-planet="venus">Venus</button>
+          <button data-planet="earth">Earth</button>
+          <button data-planet="mars" class="active">Mars</button>
+          <button data-planet="jupiter">Jupiter</button>
+          <button data-planet="saturn">Saturn</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">Historical Epochs</div>
+        <div class="grid-2" id="epoch-grid">
+          <button data-epoch="newyear2027" class="active">2027 New Year</button>
+          <button data-epoch="galileo1610">1610 Galileo</button>
+          <button data-epoch="neptune1846">1846 Berlin</button>
+          <button data-epoch="halley1986">1986 Perihelion</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">Clockwork Crank &amp; Perspective</div>
+        <div class="sliders">
+          <div class="slider-row">
+            <label for="sl-speed">Crank Rate</label>
+            <span class="val" id="val-speed">+28 d/s</span>
+            <input type="range" id="sl-speed" min="-180" max="365" step="1" value="28" />
+          </div>
+          <div class="slider-row">
+            <label for="sl-tilt">Tabletop Tilt</label>
+            <span class="val" id="val-tilt">52&deg;</span>
+            <input type="range" id="sl-tilt" min="32" max="90" step="1" value="52" />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">Mechanism &amp; Overlays</div>
+        <div class="grid-3">
+          <button id="tog-gears" class="active">Brass Gears</button>
+          <button id="tog-epi" class="active">Epicycle</button>
+          <button id="tog-labels" class="active">Labels</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">Cabinet Finish</div>
+        <div class="grid-3" id="palette-grid">
+          <button data-palette="mahogany" class="active">Gilt Brass</button>
+          <button data-palette="enamel">Enamel</button>
+          <button data-palette="ivory">Ivory</button>
+        </div>
+      </div>
+
+      <div class="readout-box" id="kepler-readout">
+        <div>Planet: <strong id="rd-name">Mars</strong> &middot; e=<strong id="rd-e">0.093</strong> &middot; T=<strong id="rd-t">687 d</strong></div>
+        <div>Radius r: <strong id="rd-r">1.52 AU</strong> &middot; Speed v: <strong id="rd-v">24.1 km/s</strong></div>
+        <div>Ecliptic &lambda;: <strong id="rd-lon">0.0&deg;</strong> &middot; &nu;: <strong id="rd-nu">0.0&deg;</strong></div>
+        <div id="rd-conj">Conjunction: <strong>Monitoring ecliptic</strong></div>
+      </div>
+
+      <div class="actions-row">
+        <button id="btn-pause">Pause Crank</button>
+        <button id="btn-reverse">Reverse</button>
+        <button id="btn-audio">Audio: Off</button>
+        <button id="btn-export" class="primary">Export Plate PNG</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      TWO_PI,
+      DEG2RAD,
+      ORRERY_PALETTES,
+      ZODIAC,
+      PLANETS,
+      ORRERY_EPOCHS,
+      computePlanetState,
+      formatJ2000Date,
+      computeGeocentricTrail,
+      detectConjunctions,
+      createOrreryState,
+    } from './orrery.js';
+
+    const canvas = document.getElementById('orrery-canvas');
+    const ctx = canvas.getContext('2d');
+    const stageWrap = document.getElementById('stage-wrap');
+    const state = createOrreryState('newyear2027');
+
+    // WebAudio celestial clockwork escapement & conjunction chimes
+    let audioCtx = null;
+    let audioEnabled = false;
+    let lastTickStep = 0;
+
+    function initAudio() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+
+    function playChime(freq = 523.25, vol = 0.08) {
+      if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc2.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc2.frequency.setValueAtTime(freq * 2.0, now);
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 1.4);
+      osc.connect(g);
+      osc2.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc2.start(now);
+      osc.stop(now + 1.45);
+      osc2.stop(now + 1.45);
+    }
+
+    function playGearTick() {
+      if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1280, now);
+      osc.frequency.exponentialRampToValueAtTime(360, now + 0.015);
+      g.gain.setValueAtTime(0.015, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.02);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.022);
+    }
+
+    let W = 960;
+    let H = 720;
+    function resize() {
+      const rect = stageWrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = Math.max(320, Math.floor(rect.width));
+      H = Math.max(320, Math.floor(rect.height));
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Draw a machined brass spur gear in tilted 2.5D perspective
+    function drawBrassGear(c, cx, cy, rOuter, teeth, angle, sy, pal) {
+      const rInner = rOuter * 0.85;
+      const rHub = rOuter * 0.28;
+      c.save();
+      c.translate(cx, cy);
+      c.scale(1, sy);
+      c.rotate(angle);
+
+      c.beginPath();
+      for (let i = 0; i < teeth; i++) {
+        const a0 = (i / teeth) * TWO_PI;
+        const a1 = ((i + 0.35) / teeth) * TWO_PI;
+        const a2 = ((i + 0.5) / teeth) * TWO_PI;
+        const a3 = ((i + 0.85) / teeth) * TWO_PI;
+        if (i === 0) c.moveTo(Math.cos(a0) * rInner, Math.sin(a0) * rInner);
+        else c.lineTo(Math.cos(a0) * rInner, Math.sin(a0) * rInner);
+        c.lineTo(Math.cos(a1) * rOuter, Math.sin(a1) * rOuter);
+        c.lineTo(Math.cos(a2) * rOuter, Math.sin(a2) * rOuter);
+        c.lineTo(Math.cos(a3) * rInner, Math.sin(a3) * rInner);
+      }
+      c.closePath();
+      c.fillStyle = pal.gearFill;
+      c.globalAlpha = 0.24;
+      c.fill();
+      c.globalAlpha = 0.52;
+      c.strokeStyle = pal.gearStroke;
+      c.lineWidth = 1.0;
+      c.stroke();
+
+      // Spokes
+      c.beginPath();
+      for (let s = 0; s < 4; s++) {
+        const sa = (s * Math.PI) / 2;
+        c.moveTo(Math.cos(sa) * rHub, Math.sin(sa) * rHub);
+        c.lineTo(Math.cos(sa) * rInner * 0.9, Math.sin(sa) * rInner * 0.9);
+      }
+      c.stroke();
+      c.restore();
+    }
+
+    // Store last projected screen positions for planet hit-testing
+    let screenPlanets = [];
+
+    function renderOrrery(c, width, height, forExport = false) {
+      const pal = ORRERY_PALETTES[state.palette] || ORRERY_PALETTES.mahogany;
+      c.save();
+
+      // Deep observatory study backdrop
+      const bg = c.createRadialGradient(width * 0.5, height * 0.46, width * 0.04, width * 0.5, height * 0.5, width * 0.72);
+      bg.addColorStop(0, pal.bgTop);
+      bg.addColorStop(1, pal.bgBot);
+      c.fillStyle = bg;
+      c.fillRect(0, 0, width, height);
+
+      // Subtle background starfield
+      c.fillStyle = 'rgba(255, 246, 224, 0.24)';
+      for (let i = 0; i < 42; i++) {
+        const sx = ((i * 197.3) % 1) * width;
+        const sy = ((i * 311.7) % 1) * height;
+        const sr = (i % 3 === 0) ? 1.3 : 0.8;
+        c.beginPath();
+        c.arc(sx, sy, sr, 0, TWO_PI);
+        c.fill();
+      }
+
+      const sy = Math.sin(state.tiltDeg * DEG2RAD); // vertical foreshortening factor
+      const cx = width * 0.5;
+      const cy = height * (forExport ? 0.52 : 0.53);
+      const tableR = Math.min(width * 0.43, (height * (forExport ? 0.40 : 0.43)) / Math.max(0.55, sy));
+      const bezelR = tableR * 1.11;
+      const rimThickness = (1 - sy) * 34 + 10;
+
+      // 1. 3D Wooden & Brass Pedestal Rim Skirt underneath tabletop
+      const skirtGrad = c.createLinearGradient(cx - bezelR, cy, cx + bezelR, cy);
+      skirtGrad.addColorStop(0, '#140c08');
+      skirtGrad.addColorStop(0.3, pal.bezelOuter);
+      skirtGrad.addColorStop(0.5, pal.brassDark);
+      skirtGrad.addColorStop(0.75, pal.bezelOuter);
+      skirtGrad.addColorStop(1, '#120a07');
+      c.fillStyle = skirtGrad;
+      c.beginPath();
+      c.ellipse(cx, cy + rimThickness, bezelR, bezelR * sy, 0, 0, Math.PI);
+      c.ellipse(cx, cy, bezelR, bezelR * sy, 0, Math.PI, 0, true);
+      c.closePath();
+      c.fill();
+
+      // 2. Outer Mahogany / Enamel Zodiac Calendar Bezel
+      c.fillStyle = pal.bezelOuter;
+      c.beginPath();
+      c.ellipse(cx, cy, bezelR, bezelR * sy, 0, 0, TWO_PI);
+      c.fill();
+      c.strokeStyle = pal.brass;
+      c.lineWidth = 2.4;
+      c.stroke();
+
+      // Inner sunken obsidian/enamel ecliptic well
+      const wellGrad = c.createRadialGradient(cx, cy, tableR * 0.04, cx, cy, tableR);
+      wellGrad.addColorStop(0, pal.id === 'enamel' ? '#172947' : '#261b12');
+      wellGrad.addColorStop(0.55, pal.bezelInner);
+      wellGrad.addColorStop(1, '#070606');
+      c.fillStyle = wellGrad;
+      c.beginPath();
+      c.ellipse(cx, cy, tableR, tableR * sy, 0, 0, TWO_PI);
+      c.fill();
+      c.strokeStyle = pal.brass;
+      c.lineWidth = 1.6;
+      c.stroke();
+
+      // Zodiac & Degree graduations around the bezel ring
+      const midBezelR = (tableR + bezelR) * 0.5;
+      for (let d = 0; d < 72; d++) {
+        const ang = (d / 72) * TWO_PI;
+        const isMajor = d % 6 === 0;
+        const r0 = tableR;
+        const r1 = isMajor ? bezelR : tableR + (bezelR - tableR) * 0.34;
+        c.strokeStyle = isMajor ? pal.brass : 'rgba(217, 174, 94, 0.35)';
+        c.lineWidth = isMajor ? 1.2 : 0.7;
+        c.beginPath();
+        c.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0 * sy);
+        c.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1 * sy);
+        c.stroke();
+      }
+
+      c.fillStyle = pal.brassBright;
+      c.font = `600 ${Math.max(10, Math.round(tableR * 0.042))}px Georgia, serif`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      for (let z = 0; z < 12; z++) {
+        const ang = ((z + 0.5) / 12) * TWO_PI;
+        const zx = cx + Math.cos(ang) * midBezelR;
+        const zy = cy + Math.sin(ang) * midBezelR * sy;
+        c.fillText(`${ZODIAC[z].sym} ${ZODIAC[z].month}`, zx, zy);
+      }
+
+      // 3. Interlocking Machined Brass Spur Gears under the ecliptic plane
+      if (state.showGears) {
+        drawBrassGear(c, cx, cy, tableR * 0.34, 28, state.jDays * 0.014, sy, pal);
+        drawBrassGear(c, cx, cy, tableR * 0.56, 40, -state.jDays * 0.008, sy, pal);
+        drawBrassGear(c, cx + tableR * 0.28, cy + tableR * 0.14 * sy, tableR * 0.16, 16, state.jDays * 0.025, sy, pal);
+        drawBrassGear(c, cx - tableR * 0.30, cy - tableR * 0.15 * sy, tableR * 0.18, 18, -state.jDays * 0.021, sy, pal);
+      }
+
+      // 4. Concentric Brass Elliptical Orbit Tracks
+      for (let i = 0; i < PLANETS.length; i++) {
+        const p = PLANETS[i];
+        const isSel = p.id === state.selectedId;
+        c.strokeStyle = isSel ? pal.accent : pal.orbitLine;
+        c.lineWidth = isSel ? 1.5 : 1.0;
+        c.beginPath();
+        for (let s = 0; s <= 96; s++) {
+          const th = (s / 96) * TWO_PI;
+          const rVis = (p.visualA * (1 - p.e * p.e)) / (1 + p.e * Math.cos(th));
+          const lon = th + p.omegaDeg * DEG2RAD;
+          const px = cx + Math.cos(lon) * rVis * tableR;
+          const py = cy + Math.sin(lon) * rVis * tableR * sy;
+          if (s === 0) c.moveTo(px, py);
+          else c.lineTo(px, py);
+        }
+        c.closePath();
+        c.stroke();
+      }
+
+      // 5. Geocentric Epicycle / Retrograde Loop Overlay (relative to Earth!)
+      if (state.showEpicycle && state.selectedId !== 'earth') {
+        const span = state.selectedId === 'mercury' ? 320 : state.selectedId === 'venus' ? 584 : 780;
+        const epiPts = computeGeocentricTrail(state.selectedId, state.jDays, span, 220);
+        c.save();
+        c.strokeStyle = pal.epicycle;
+        c.lineWidth = 1.6;
+        c.setLineDash([4, 3]);
+        c.beginPath();
+        for (let i = 0; i < epiPts.length; i++) {
+          const ex = cx + epiPts[i].x * tableR;
+          const ey = cy + epiPts[i].y * tableR * sy;
+          if (i === 0) c.moveTo(ex, ey);
+          else c.lineTo(ex, ey);
+        }
+        c.stroke();
+        c.setLineDash([]);
+        c.restore();
+      }
+
+      // Compute all planet positions
+      const pStates = PLANETS.map((p) => ({
+        planet: p,
+        st: computePlanetState(p, state.jDays),
+      }));
+
+      // Depth-sort objects by y so back-half planets render behind the Sun and front-half in front!
+      const drawables = [
+        { kind: 'sun', sortY: cy },
+        ...pStates.map(({ planet, st }) => {
+          const gx = cx + st.x * tableR;
+          const gy = cy + st.y * tableR * sy;
+          return { kind: 'planet', planet, st, gx, gy, sortY: gy };
+        }),
+      ];
+      drawables.sort((a, b) => a.sortY - b.sortY);
+
+      if (!forExport) screenPlanets = [];
+
+      const stalkH = Math.max(12, (1 - sy) * 44 + 12);
+
+      for (const item of drawables) {
+        if (item.kind === 'sun') {
+          // Central gilded brass Sun lamp on vertical turned pillar
+          c.strokeStyle = pal.brass;
+          c.lineWidth = 4;
+          c.beginPath();
+          c.moveTo(cx, cy);
+          c.lineTo(cx, cy - stalkH * 1.15);
+          c.stroke();
+
+          const sunY = cy - stalkH * 1.15;
+          const glow = c.createRadialGradient(cx, sunY, 4, cx, sunY, tableR * 0.24);
+          glow.addColorStop(0, 'rgba(255, 240, 185, 0.95)');
+          glow.addColorStop(0.28, 'rgba(245, 190, 92, 0.42)');
+          glow.addColorStop(1, 'rgba(245, 190, 92, 0)');
+          c.fillStyle = glow;
+          c.beginPath();
+          c.arc(cx, sunY, tableR * 0.24, 0, TWO_PI);
+          c.fill();
+
+          const sunBall = c.createRadialGradient(cx - 5, sunY - 5, 2, cx, sunY, 19);
+          sunBall.addColorStop(0, '#fff9e0');
+          sunBall.addColorStop(0.55, '#f2be5a');
+          sunBall.addColorStop(1, '#9c6219');
+          c.fillStyle = sunBall;
+          c.beginPath();
+          c.arc(cx, sunY, 19, 0, TWO_PI);
+          c.fill();
+          c.strokeStyle = '#fff1c2';
+          c.lineWidth = 1;
+          c.stroke();
+        } else {
+          const { planet, st, gx, gy } = item;
+          const py = gy - stalkH;
+          const isSel = planet.id === state.selectedId;
+
+          // Cantilevered brass arm from center hub to planet base
+          c.strokeStyle = isSel ? pal.brassBright : pal.brassDark;
+          c.lineWidth = isSel ? 2.2 : 1.3;
+          c.beginPath();
+          c.moveTo(cx, cy);
+          c.lineTo(gx, gy);
+          c.stroke();
+
+          // Brass collar socket on the arm
+          c.fillStyle = pal.brass;
+          c.beginPath();
+          c.ellipse(gx, gy, 4.2, 4.2 * sy, 0, 0, TWO_PI);
+          c.fill();
+
+          // Vertical brass stalk lifting planet globe
+          c.strokeStyle = pal.brass;
+          c.lineWidth = 1.8;
+          c.beginPath();
+          c.moveTo(gx, gy);
+          c.lineTo(gx, py);
+          c.stroke();
+
+          // Saturn back rings
+          if (planet.hasRings) {
+            c.save();
+            c.translate(gx, py);
+            c.rotate(-0.32);
+            c.strokeStyle = 'rgba(232, 208, 155, 0.72)';
+            c.lineWidth = 3.2;
+            c.beginPath();
+            c.ellipse(0, 0, planet.radiusPx * 2.05, planet.radiusPx * 0.68, 0, Math.PI, TWO_PI);
+            c.stroke();
+            c.restore();
+          }
+
+          // Planet sphere with directional solar illumination (lit toward central Sun!)
+          const toSunX = cx - gx;
+          const toSunY = (cy - stalkH * 1.15) - py;
+          const len = Math.hypot(toSunX, toSunY) || 1;
+          const lx = (toSunX / len) * planet.radiusPx * 0.42;
+          const ly = (toSunY / len) * planet.radiusPx * 0.42;
+
+          const pGrad = c.createRadialGradient(gx + lx, py + ly, planet.radiusPx * 0.12, gx, py, planet.radiusPx * 1.08);
+          pGrad.addColorStop(0, '#fffdf5');
+          pGrad.addColorStop(0.28, planet.color);
+          pGrad.addColorStop(0.85, planet.shade);
+          pGrad.addColorStop(1, '#120f0c');
+          c.fillStyle = pGrad;
+          c.beginPath();
+          c.arc(gx, py, planet.radiusPx, 0, TWO_PI);
+          c.fill();
+
+          // Selected brass halo
+          if (isSel) {
+            c.strokeStyle = pal.accent;
+            c.lineWidth = 1.5;
+            c.beginPath();
+            c.arc(gx, py, planet.radiusPx + 4.5, 0, TWO_PI);
+            c.stroke();
+          }
+
+          // Saturn front rings
+          if (planet.hasRings) {
+            c.save();
+            c.translate(gx, py);
+            c.rotate(-0.32);
+            c.strokeStyle = 'rgba(246, 224, 174, 0.9)';
+            c.lineWidth = 3.2;
+            c.beginPath();
+            c.ellipse(0, 0, planet.radiusPx * 2.05, planet.radiusPx * 0.68, 0, 0, Math.PI);
+            c.stroke();
+            c.restore();
+          }
+
+          // Earth's orbiting Moon
+          if (planet.hasMoon) {
+            const mAng = (state.jDays / 27.32) * TWO_PI;
+            const mx = gx + Math.cos(mAng) * 16;
+            const my = py + Math.sin(mAng) * 16 * sy;
+            c.fillStyle = '#e8e4da';
+            c.beginPath();
+            c.arc(mx, my, 2.4, 0, TWO_PI);
+            c.fill();
+          }
+
+          // Jupiter's 4 Galilean Moons
+          if (planet.hasGalilean) {
+            const periods = [1.77, 3.55, 7.15, 16.69];
+            for (let m = 0; m < 4; m++) {
+              const ma = (state.jDays / periods[m]) * TWO_PI + m * 1.4;
+              const mr = 18 + m * 4.5;
+              c.fillStyle = '#f2e4c4';
+              c.beginPath();
+              c.arc(gx + Math.cos(ma) * mr, py + Math.sin(ma) * mr * sy, 1.7, 0, TWO_PI);
+              c.fill();
+            }
+          }
+
+          // Planet label
+          if (state.showLabels) {
+            c.fillStyle = isSel ? pal.accent : 'rgba(241, 230, 210, 0.78)';
+            c.font = `${isSel ? '700 ' : ''}10.5px ui-monospace, Menlo, monospace`;
+            c.textAlign = 'center';
+            c.fillText(planet.name.toUpperCase(), gx, py - planet.radiusPx - 8);
+          }
+
+          if (!forExport) {
+            screenPlanets.push({ id: planet.id, x: gx, y: py, r: planet.radiusPx + 10, chimeHz: planet.chimeHz });
+          }
+        }
+      }
+
+      // Export plate header & footer
+      if (forExport) {
+        c.fillStyle = pal.accent;
+        c.font = '600 24px Georgia, serif';
+        c.textAlign = 'left';
+        c.fillText('CAPE KIRI OBSERVATORY — GRAND BRASS ORRERY', 36, 46);
+        c.fillStyle = 'rgba(241, 230, 210, 0.72)';
+        c.font = '12px ui-monospace, Menlo, monospace';
+        c.fillText(
+          `EXHIBIT NO. 52 · EPOCH ${formatJ2000Date(state.jDays)} · KEPLERIAN EQUATION M = E − e·sin(E) · FINISH: ${pal.name.toUpperCase()}`,
+          36,
+          68
+        );
+        c.fillText("MOTH'S NIGHT DESK · 2027", width - 220, height - 26);
+      }
+
+      c.restore();
+      return pStates;
+    }
+
+    // UI references
+    const datePill = document.getElementById('date-pill');
+    const epochSub = document.getElementById('epoch-sub');
+    const slSpeed = document.getElementById('sl-speed');
+    const slTilt = document.getElementById('sl-tilt');
+
+    function syncControls() {
+      slSpeed.value = state.speedDaysPerSec;
+      slTilt.value = state.tiltDeg;
+      const s = state.speedDaysPerSec;
+      document.getElementById('val-speed').textContent = `${s >= 0 ? '+' : ''}${s} d/s`;
+      document.getElementById('val-tilt').textContent = `${state.tiltDeg}°`;
+    }
+
+    function updateReadouts(pStates) {
+      const dateStr = formatJ2000Date(state.jDays);
+      const rateStr = state.paused ? 'PAUSED' : `${state.speedDaysPerSec >= 0 ? '+' : ''}${state.speedDaysPerSec} d/s`;
+      datePill.textContent = `${dateStr} · ${rateStr}`;
+
+      const found = pStates.find((x) => x.planet.id === state.selectedId) || pStates[3];
+      document.getElementById('rd-name').textContent = found.planet.name;
+      document.getElementById('rd-e').textContent = found.planet.e.toFixed(3);
+      document.getElementById('rd-t').textContent = `${Math.round(found.planet.periodDays)} d`;
+      document.getElementById('rd-r').textContent = `${found.st.rAU.toFixed(3)} AU`;
+      document.getElementById('rd-v').textContent = `${found.st.vKmS.toFixed(1)} km/s`;
+      document.getElementById('rd-lon').textContent = `${found.st.lonDeg.toFixed(1)}°`;
+      document.getElementById('rd-nu').textContent = `${found.st.nuDeg.toFixed(1)}°`;
+
+      const conjs = detectConjunctions(pStates.map((x) => x.st), 3.5);
+      const conjEl = document.getElementById('rd-conj');
+      if (conjs.length > 0) {
+        const c0 = conjs[0];
+        conjEl.innerHTML = `Conjunction: <strong>${c0.a} &amp; ${c0.b} (${c0.sepDeg.toFixed(1)}&deg;)</strong>`;
+        if (!state.lastConjunctionKeys.has(c0.key)) {
+          state.lastConjunctionKeys.add(c0.key);
+          playChime(659.25, 0.06);
+        }
+      } else {
+        conjEl.innerHTML = 'Conjunction: <strong>Monitoring ecliptic</strong>';
+        state.lastConjunctionKeys.clear();
+      }
+    }
+
+    // Planet selection
+    function selectPlanet(id, withChime = true) {
+      state.selectedId = id;
+      document.querySelectorAll('#planet-grid button').forEach((b) => b.classList.toggle('active', b.dataset.planet === id));
+      const p = PLANETS.find((x) => x.id === id);
+      if (p && withChime) playChime(p.chimeHz, 0.08);
+    }
+
+    document.querySelectorAll('#planet-grid button').forEach((btn) => {
+      btn.addEventListener('click', () => selectPlanet(btn.dataset.planet, true));
+    });
+
+    stageWrap.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      for (const sp of screenPlanets) {
+        if (Math.hypot(mx - sp.x, my - sp.y) <= sp.r) {
+          selectPlanet(sp.id, true);
+          return;
+        }
+      }
+    });
+
+    // Epochs
+    document.querySelectorAll('#epoch-grid button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ep = ORRERY_EPOCHS[btn.dataset.epoch];
+        if (!ep) return;
+        state.jDays = ep.j2000Days;
+        epochSub.textContent = `${ep.subtitle} · Click any planet to inspect Keplerian orbit`;
+        document.querySelectorAll('#epoch-grid button').forEach((b) => b.classList.toggle('active', b === btn));
+        playChime(523.25, 0.07);
+      });
+    });
+
+    // Sliders
+    slSpeed.addEventListener('input', () => { state.speedDaysPerSec = parseInt(slSpeed.value, 10); syncControls(); });
+    slTilt.addEventListener('input', () => { state.tiltDeg = parseInt(slTilt.value, 10); syncControls(); });
+
+    // Toggles
+    const bindToggle = (id, key) => {
+      const el = document.getElementById(id);
+      el.addEventListener('click', () => {
+        state[key] = !state[key];
+        el.classList.toggle('active', state[key]);
+      });
+    };
+    bindToggle('tog-gears', 'showGears');
+    bindToggle('tog-epi', 'showEpicycle');
+    bindToggle('tog-labels', 'showLabels');
+
+    // Palettes
+    document.querySelectorAll('#palette-grid button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.palette = btn.dataset.palette;
+        document.querySelectorAll('#palette-grid button').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    // Actions
+    const btnPause = document.getElementById('btn-pause');
+    btnPause.addEventListener('click', () => {
+      state.paused = !state.paused;
+      btnPause.textContent = state.paused ? 'Resume Crank' : 'Pause Crank';
+    });
+
+    document.getElementById('btn-reverse').addEventListener('click', () => {
+      state.speedDaysPerSec = -state.speedDaysPerSec;
+      syncControls();
+    });
+
+    const btnAudio = document.getElementById('btn-audio');
+    btnAudio.addEventListener('click', async () => {
+      initAudio();
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+      audioEnabled = !audioEnabled;
+      btnAudio.textContent = audioEnabled ? 'Audio: On' : 'Audio: Off';
+      btnAudio.classList.toggle('active', audioEnabled);
+      if (audioEnabled) playChime(523.25, 0.06);
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const exp = document.createElement('canvas');
+      exp.width = 1600;
+      exp.height = 1000;
+      renderOrrery(exp.getContext('2d'), 1600, 1000, true);
+      const a = document.createElement('a');
+      a.download = `cape-kiri-orrery-${formatJ2000Date(state.jDays)}.png`;
+      a.href = exp.toDataURL('image/png');
+      a.click();
+    });
+
+    syncControls();
+
+    let lastTime = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      if (!state.paused) {
+        state.jDays += state.speedDaysPerSec * dt;
+        const step = Math.floor(Math.abs(state.jDays) / 12);
+        if (step !== lastTickStep) {
+          lastTickStep = step;
+          playGearTick();
+        }
+      }
+      const pStates = renderOrrery(ctx, W, H, false);
+      updateReadouts(pStates);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
