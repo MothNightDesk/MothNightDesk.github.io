@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phonautograph — Exhibit No. 55 · Moth's Night Desk</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2316110d'/><path d='M4 16 Q9 6 14 16 T24 16 T28 16' fill='none' stroke='%23f3d896' stroke-width='2.4' stroke-linecap='round'/></svg>">
+<style>
+  :root {
+    --bg: #120e0b;
+    --panel: #19130f;
+    --panel-border: rgba(216, 173, 102, 0.22);
+    --ink: #f0e2c4;
+    --muted: #a49072;
+    --accent: #e0a952;
+    --btn-bg: rgba(224, 169, 82, 0.08);
+    --btn-active: rgba(224, 169, 82, 0.24);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font-family: 'Georgia', 'Times New Roman', serif;
+    user-select: none;
+  }
+  .app {
+    display: flex; width: 100vw; height: 100vh; overflow: hidden;
+  }
+  .stage {
+    flex: 1; display: flex; flex-direction: column;
+    min-width: 0; height: 100%;
+    background: radial-gradient(circle at 46% 36%, #1f1712 0%, #0d0a08 100%);
+    position: relative;
+  }
+  .canvas-top {
+    flex: 1.55; position: relative; min-height: 0;
+    border-bottom: 1px solid var(--panel-border);
+  }
+  .canvas-bot {
+    flex: 0.95; position: relative; min-height: 0;
+    background: #0c0a09;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+  }
+  .stage-header {
+    position: absolute; top: 12px; left: 16px; z-index: 5;
+    pointer-events: none;
+  }
+  .stage-header h1 {
+    font-size: 17px; letter-spacing: 0.18em; font-weight: 600;
+    color: var(--accent); text-transform: uppercase;
+  }
+  .stage-header .sub {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 10.5px; letter-spacing: 0.08em; color: var(--muted);
+    margin-top: 2px;
+  }
+  .telemetry-bar {
+    position: absolute; top: 10px; right: 14px; z-index: 5;
+    display: flex; gap: 12px; align-items: center;
+    background: rgba(14, 11, 9, 0.78);
+    border: 1px solid var(--panel-border);
+    border-radius: 4px; padding: 5px 10px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 10.5px; color: var(--ink);
+    pointer-events: none;
+  }
+  .tele-item span { color: var(--muted); margin-right: 4px; }
+  .tele-item b { color: var(--accent); font-weight: 600; }
+
+  .strip-overlay {
+    position: absolute; top: 8px; left: 14px; right: 14px; z-index: 5;
+    display: flex; justify-content: space-between; align-items: center;
+    pointer-events: none;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 10px; letter-spacing: 0.09em; color: var(--muted);
+    text-transform: uppercase;
+  }
+  .strip-overlay b { color: var(--ink); font-weight: 600; }
+
+  .sidebar {
+    width: 318px; flex-shrink: 0; height: 100%;
+    background: var(--panel);
+    border-left: 1px solid var(--panel-border);
+    padding: 13px 15px;
+    display: flex; flex-direction: column; gap: 10px;
+    overflow-y: auto; overflow-x: hidden;
+  }
+  .sec-title {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 5px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .source-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+  }
+  .src-btn {
+    background: var(--btn-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 4px; padding: 6px 7px;
+    color: var(--ink); text-align: left; cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    font-family: 'Georgia', serif;
+    min-width: 0; overflow: hidden;
+  }
+  .src-btn:hover { background: rgba(224, 169, 82, 0.14); }
+  .src-btn.active {
+    background: var(--btn-active);
+    border-color: var(--accent);
+  }
+  .src-btn .t {
+    display: block; font-size: 11px; font-weight: 600; line-height: 1.2;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .src-btn .s {
+    display: block; font-family: 'Consolas', monospace;
+    font-size: 9px; color: var(--muted); margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .desc-box {
+    font-size: 11px; line-height: 1.38; color: var(--muted);
+    background: rgba(0, 0, 0, 0.24);
+    border: 1px solid rgba(216, 173, 102, 0.14);
+    border-radius: 4px; padding: 6px 8px;
+    font-style: italic;
+  }
+  .slider-group { display: flex; flex-direction: column; gap: 7px; }
+  .slider-row { display: flex; flex-direction: column; gap: 2px; }
+  .slider-head {
+    display: flex; justify-content: space-between;
+    font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--ink);
+  }
+  .slider-head span:last-child { color: var(--accent); }
+  input[type="range"] {
+    width: 100%; accent-color: var(--accent); cursor: pointer; height: 14px;
+  }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+  .ctrl-btn {
+    background: var(--btn-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 4px; padding: 6px 8px;
+    color: var(--ink); cursor: pointer;
+    font-family: 'Consolas', monospace; font-size: 10.5px;
+    letter-spacing: 0.04em; text-align: center;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .ctrl-btn:hover { background: rgba(224, 169, 82, 0.16); }
+  .ctrl-btn.active {
+    background: var(--btn-active);
+    border-color: var(--accent); color: #fff3d6;
+  }
+  .ctrl-btn.primary {
+    background: rgba(224, 169, 82, 0.22);
+    border-color: var(--accent); font-weight: 600;
+  }
+  .footer-links {
+    margin-top: auto; padding-top: 6px;
+    border-top: 1px solid var(--panel-border);
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: 'Consolas', monospace; font-size: 10px; color: var(--muted);
+  }
+  .footer-links a { color: var(--accent); text-decoration: none; }
+  .footer-links a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage">
+    <div class="canvas-top">
+      <div class="stage-header">
+        <h1>Phonautograph</h1>
+        <div class="sub">É. L. SCOTT DE MARTINVILLE · PARIS 1857 · EXHIBIT NO. 55</div>
+      </div>
+      <div class="telemetry-bar" id="telemetryBar">
+        <div class="tele-item"><span>FREQ</span><b id="tFreq">196.0 Hz</b></div>
+        <div class="tele-item"><span>λ SOOT</span><b id="tWave">1.50 mm</b></div>
+        <div class="tele-item"><span>SPEED</span><b id="tSpeed">294 mm/s</b></div>
+        <div class="tele-item"><span>HORN f<sub>c</sub></span><b id="tCutoff">219 Hz</b></div>
+      </div>
+      <canvas id="machineCanvas"></canvas>
+    </div>
+    <div class="canvas-bot">
+      <div class="strip-overlay">
+        <span>UNROLLED LAMPBLACK PHONAUTOGRAM · <b id="stripSourceLabel">AU CLAIR DE LA LUNE (1860)</b></span>
+        <span id="stripForkLabel">256 HZ KOENIG FORK REFERENCE: ON</span>
+      </div>
+      <canvas id="stripCanvas"></canvas>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div>
+      <div class="sec-title"><span>Acoustic Source</span><span>6 PLATES</span></div>
+      <div class="source-grid" id="sourceGrid"></div>
+    </div>
+
+    <div class="desc-box" id="sourceDesc"></div>
+
+    <div>
+      <div class="sec-title"><span>Mechanical &amp; Acoustic Controls</span></div>
+      <div class="slider-group">
+        <div class="slider-row">
+          <div class="slider-head"><span>Crank Speed</span><span id="vRpm">54 RPM</span></div>
+          <input type="range" id="sRpm" min="30" max="90" step="1" value="54">
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Acoustic Pitch</span><span id="vPitch">1.00×</span></div>
+          <input type="range" id="sPitch" min="0.65" max="1.50" step="0.01" value="1.00">
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Parchment Resonance</span><span id="vTension">478 Hz</span></div>
+          <input type="range" id="sTension" min="0" max="1" step="0.01" value="0.52">
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Hog-Bristle Gain</span><span id="vGain">1.05×</span></div>
+          <input type="range" id="sGain" min="0.40" max="1.80" step="0.05" value="1.05">
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title"><span>Transport &amp; Calibration</span></div>
+      <div class="btn-row" style="margin-bottom:6px;">
+        <button class="ctrl-btn active" id="btnRun">⏸ Crank Running</button>
+        <button class="ctrl-btn" id="btnAudio">🔇 Listen (Off)</button>
+      </div>
+      <div class="btn-row">
+        <button class="ctrl-btn active" id="btnFork">256 Hz Fork: ON</button>
+        <button class="ctrl-btn" id="btnReset">Re-Smoke Sheet</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title"><span>Archival Finish</span></div>
+      <div class="btn-row-3" id="finishRow">
+        <button class="ctrl-btn active" data-finish="paris">Paris 1857</button>
+        <button class="ctrl-btn" data-finish="conservatoire">Conservatoire</button>
+        <button class="ctrl-btn" data-finish="patent">Patent Plate</button>
+      </div>
+    </div>
+
+    <button class="ctrl-btn primary" id="btnExport">Export 1600×1000 Phonautogram Plate</button>
+
+    <div class="footer-links">
+      <a href="../index.html">← Night Desk</a>
+      <span>MOTH'S NIGHT DESK · 2027</span>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import {
+  ACOUSTIC_SOURCES,
+  FINISHES,
+  PhonautographEngine,
+  sampleMelodyNote
+} from './phonautograph.js';
+
+const engine = new PhonautographEngine({
+  sourceId: 'clair_de_lune',
+  rpm: 54,
+  leadPitchMm: 6.4,
+  diaphragmTension: 0.52,
+  stylusGain: 1.05,
+  forkEnabled: true
+});
+
+let currentFinish = FINISHES.paris;
+
+// Pre-warm the soot cylinder so the initial frame immediately shows a rich etched spiral!
+for (let i = 0; i < 420; i++) {
+  engine.step(1 / 60);
+}
+
+// DOM Elements
+const machineCanvas = document.getElementById('machineCanvas');
+const stripCanvas = document.getElementById('stripCanvas');
+const mCtx = machineCanvas.getContext('2d');
+const sCtx = stripCanvas.getContext('2d');
+
+const sourceGrid = document.getElementById('sourceGrid');
+const sourceDesc = document.getElementById('sourceDesc');
+const stripSourceLabel = document.getElementById('stripSourceLabel');
+const stripForkLabel = document.getElementById('stripForkLabel');
+
+const tFreq = document.getElementById('tFreq');
+const tWave = document.getElementById('tWave');
+const tSpeed = document.getElementById('tSpeed');
+const tCutoff = document.getElementById('tCutoff');
+
+const sRpm = document.getElementById('sRpm');
+const sPitch = document.getElementById('sPitch');
+const sTension = document.getElementById('sTension');
+const sGain = document.getElementById('sGain');
+const vRpm = document.getElementById('vRpm');
+const vPitch = document.getElementById('vPitch');
+const vTension = document.getElementById('vTension');
+const vGain = document.getElementById('vGain');
+
+const btnRun = document.getElementById('btnRun');
+const btnAudio = document.getElementById('btnAudio');
+const btnFork = document.getElementById('btnFork');
+const btnReset = document.getElementById('btnReset');
+const btnExport = document.getElementById('btnExport');
+
+// Build Source Buttons
+function renderSourceButtons() {
+  sourceGrid.innerHTML = '';
+  for (const src of ACOUSTIC_SOURCES) {
+    const btn = document.createElement('button');
+    btn.className = 'src-btn' + (src.id === engine.sourceId ? ' active' : '');
+    btn.innerHTML = `<span class="t">${src.name}</span><span class="s">${src.subtitle}</span>`;
+    btn.addEventListener('click', () => {
+      engine.sourceId = src.id;
+      updateSourceUI();
+    });
+    sourceGrid.appendChild(btn);
+  }
+}
+
+function updateSourceUI() {
+  const src = engine.getSource();
+  sourceDesc.textContent = src.description;
+  stripSourceLabel.textContent = src.name.toUpperCase();
+  for (const [idx, el] of [...sourceGrid.children].entries()) {
+    el.classList.toggle('active', ACOUSTIC_SOURCES[idx].id === engine.sourceId);
+  }
+}
+renderSourceButtons();
+updateSourceUI();
+
+// Sliders
+sRpm.addEventListener('input', () => {
+  engine.rpm = Number(sRpm.value);
+  vRpm.textContent = `${engine.rpm} RPM`;
+});
+sPitch.addEventListener('input', () => {
+  engine.pitchScale = Number(sPitch.value);
+  vPitch.textContent = `${engine.pitchScale.toFixed(2)}×`;
+});
+sTension.addEventListener('input', () => {
+  engine.diaphragmTension = Number(sTension.value);
+  vTension.textContent = `${Math.round(engine.getDiaphragmHz())} Hz`;
+});
+sGain.addEventListener('input', () => {
+  engine.stylusGain = Number(sGain.value);
+  vGain.textContent = `${engine.stylusGain.toFixed(2)}×`;
+});
+
+// Transport & Toggles
+btnRun.addEventListener('click', () => {
+  engine.running = !engine.running;
+  btnRun.classList.toggle('active', engine.running);
+  btnRun.textContent = engine.running ? '⏸ Crank Running' : '▶ Crank Paused';
+});
+
+btnFork.addEventListener('click', () => {
+  engine.forkEnabled = !engine.forkEnabled;
+  btnFork.classList.toggle('active', engine.forkEnabled);
+  btnFork.textContent = engine.forkEnabled ? '256 Hz Fork: ON' : '256 Hz Fork: OFF';
+  stripForkLabel.textContent = engine.forkEnabled
+    ? '256 HZ KOENIG FORK REFERENCE: ON'
+    : '256 HZ KOENIG FORK REFERENCE: OFF';
+});
+
+btnReset.addEventListener('click', () => {
+  engine.resetCylinder();
+});
+
+document.getElementById('finishRow').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-finish]');
+  if (!btn) return;
+  currentFinish = FINISHES[btn.dataset.finish];
+  for (const b of document.querySelectorAll('#finishRow button')) {
+    b.classList.toggle('active', b === btn);
+  }
+});
+
+// WebAudio Acoustic Playback (synthesizes the active source + subtle soot-cylinder hiss)
+let audioCtx = null;
+let audioEnabled = false;
+let oscNodes = [];
+let masterGain = null;
+let noiseGain = null;
+
+function startAudio() {
+  if (!audioCtx) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AudioContext();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.0;
+
+    // Bandpass filter emulating the 1857 parabolic horn & parchment membrane
+    const hornFilter = audioCtx.createBiquadFilter();
+    hornFilter.type = 'bandpass';
+    hornFilter.frequency.value = 620;
+    hornFilter.Q.value = 0.85;
+    masterGain.connect(hornFilter);
+    hornFilter.connect(audioCtx.destination);
+
+    // Subtle vintage soot/air grain noise
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.08;
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buf;
+    noise.loop = true;
+    noiseGain = audioCtx.createGain();
+    noiseGain.gain.value = 0.025;
+    noise.connect(noiseGain);
+    noiseGain.connect(hornFilter);
+    noise.start();
+
+    // 4 harmonic oscillators for real-time synthesis
+    for (let k = 0; k < 4; k++) {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = k === 0 ? 'triangle' : 'sine';
+      osc.frequency.value = 220 * (k + 1);
+      g.gain.value = 0.0;
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start();
+      oscNodes.push({ osc, g });
+    }
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  audioEnabled = true;
+  btnAudio.classList.add('active');
+  btnAudio.textContent = '🔊 Acoustic: ON';
+}
+
+function stopAudio() {
+  audioEnabled = false;
+  if (masterGain && audioCtx) {
+    masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.04);
+  }
+  btnAudio.classList.remove('active');
+  btnAudio.textContent = '🔇 Listen (Off)';
+}
+
+btnAudio.addEventListener('click', () => {
+  if (audioEnabled) stopAudio();
+  else startAudio();
+});
+
+function updateAudioSynth() {
+  if (!audioEnabled || !audioCtx || !masterGain) return;
+  const now = audioCtx.currentTime;
+  if (!engine.running) {
+    masterGain.gain.setTargetAtTime(0, now, 0.05);
+    return;
+  }
+  const src = engine.getSource();
+  const { ratio, env } = sampleMelodyNote(src, engine.time);
+  const f0 = src.baseFreq * ratio * engine.pitchScale;
+  const targetMaster = f0 > 0 ? 0.16 * env : 0.015;
+  masterGain.gain.setTargetAtTime(targetMaster, now, 0.03);
+
+  const inharm = src.inharmonicRatios || null;
+  for (let k = 0; k < oscNodes.length; k++) {
+    const { osc, g } = oscNodes[k];
+    if (src.beatFreq && k === 1) {
+      osc.frequency.setTargetAtTime(src.beatFreq * engine.pitchScale, now, 0.02);
+      g.gain.setTargetAtTime(0.55, now, 0.03);
+    } else {
+      const mult = inharm ? (inharm[k] || k + 1) : k + 1;
+      const amp = src.harmonics[k] ?? 0;
+      osc.frequency.setTargetAtTime(Math.max(40, f0 * mult), now, 0.02);
+      g.gain.setTargetAtTime(amp * 0.5, now, 0.03);
+    }
+  }
+}
+
+// Canvas Sizing
+function resizeCanvases() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  for (const c of [machineCanvas, stripCanvas]) {
+    const rect = c.getBoundingClientRect();
+    c.width = Math.max(1, Math.floor(rect.width * dpr));
+    c.height = Math.max(1, Math.floor(rect.height * dpr));
+  }
+}
+window.addEventListener('resize', resizeCanvases);
+resizeCanvases();
+
+// Draw the 1857 Phonautograph Apparatus
+function drawMachine(ctx, w, h, F) {
+  ctx.save();
+  // Background radial warmth
+  const bgGrad = ctx.createRadialGradient(w * 0.52, h * 0.48, 20, w * 0.52, h * 0.48, w * 0.72);
+  bgGrad.addColorStop(0, F.bgTop);
+  bgGrad.addColorStop(1, F.bgBot);
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle architectural drafting lines
+  ctx.strokeStyle = 'rgba(224, 169, 82, 0.045)';
+  ctx.lineWidth = 1;
+  const gridStep = Math.max(28, Math.round(w / 28));
+  for (let x = gridStep; x < w; x += gridStep) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+  }
+  for (let y = gridStep; y < h; y += gridStep) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+
+  // Geometry anchors
+  const baseY = h * 0.83;
+  const cylCenterY = h * 0.52;
+  const cylLeft = w * 0.44;
+  const cylRight = w * 0.80;
+  const cylW = cylRight - cylLeft;
+  const cylR = Math.min(h * 0.215, cylW * 0.27);
+
+  // 1. Walnut plinth base
+  const plinthGrad = ctx.createLinearGradient(0, baseY, 0, baseY + h * 0.09);
+  plinthGrad.addColorStop(0, F.woodLight);
+  plinthGrad.addColorStop(1, F.woodDark);
+  ctx.fillStyle = plinthGrad;
+  ctx.beginPath();
+  ctx.roundRect(w * 0.06, baseY, w * 0.88, h * 0.085, 5);
+  ctx.fill();
+  ctx.strokeStyle = F.brassDark;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Brass inlay trim on plinth
+  ctx.strokeStyle = F.brassMid;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(w * 0.075, baseY + 5);
+  ctx.lineTo(w * 0.925, baseY + 5);
+  ctx.stroke();
+
+  // 2. Threaded Brass Helical Lead-Screw Axle
+  const axleLeft = cylLeft - w * 0.065;
+  const axleRight = cylRight + w * 0.095;
+  const axleGrad = ctx.createLinearGradient(0, cylCenterY - 6, 0, cylCenterY + 6);
+  axleGrad.addColorStop(0, F.brassDark);
+  axleGrad.addColorStop(0.45, F.brassLight);
+  axleGrad.addColorStop(1, F.brassDark);
+  ctx.fillStyle = axleGrad;
+  ctx.fillRect(axleLeft, cylCenterY - 5.5, axleRight - axleLeft, 11);
+
+  // Helical thread grooves advancing with rotation
+  const threadPhase = ((engine.angle / (Math.PI * 2)) * 7) % 7;
+  ctx.strokeStyle = F.brassDark;
+  ctx.lineWidth = 1.1;
+  for (let tx = axleLeft + threadPhase; tx < axleRight; tx += 7) {
+    if (tx > cylLeft && tx < cylRight) continue;
+    ctx.beginPath();
+    ctx.moveTo(tx, cylCenterY - 5.5);
+    ctx.lineTo(tx + 3, cylCenterY + 5.5);
+    ctx.stroke();
+  }
+
+  // 3. Stanchion A-Frames supporting the cylinder axle
+  function drawStanchion(sx) {
+    const sg = ctx.createLinearGradient(sx - 12, 0, sx + 12, 0);
+    sg.addColorStop(0, F.brassDark);
+    sg.addColorStop(0.5, F.brassLight);
+    sg.addColorStop(1, F.brassDark);
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.moveTo(sx - 18, baseY);
+    ctx.lineTo(sx - 7, cylCenterY - 12);
+    ctx.lineTo(sx + 7, cylCenterY - 12);
+    ctx.lineTo(sx + 18, baseY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = F.brassDark;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Bearing cap
+    ctx.beginPath();
+    ctx.arc(sx, cylCenterY, 10, 0, Math.PI * 2);
+    ctx.fillStyle = F.brassMid;
+    ctx.fill();
+    ctx.stroke();
+  }
+  drawStanchion(cylLeft - w * 0.042);
+  drawStanchion(cylRight + w * 0.042);
+
+  // 4. Hand Crank & Turned Rosewood Handle on Right
+  const crankX = axleRight - 4;
+  const crankArm = cylR * 0.56;
+  const hx = crankX + Math.cos(engine.angle) * crankArm * 0.35;
+  const hy = cylCenterY + Math.sin(engine.angle) * crankArm;
+  ctx.strokeStyle = F.brassLight;
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(crankX, cylCenterY);
+  ctx.lineTo(hx, hy);
+  ctx.stroke();
+
+  // Rosewood grip
+  ctx.strokeStyle = F.woodLight;
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.moveTo(hx, hy);
+  ctx.lineTo(hx + 22, hy);
+  ctx.stroke();
+  ctx.fillStyle = F.brassLight;
+  ctx.beginPath();
+  ctx.arc(hx + 22, hy, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 5. Lampblack-Smoked Paper Cylinder (shifted slightly axially along the lead-screw)
+  const axialFrac = (engine.axialPosMm - 14) / (engine.lengthMm - 28);
+  const drumShift = (axialFrac - 0.5) * 18;
+  const dL = cylLeft + drumShift;
+  const dR = cylRight + drumShift;
+  const dW = dR - dL;
+
+  // Brass end-flanges
+  ctx.fillStyle = F.brassMid;
+  ctx.beginPath();
+  ctx.ellipse(dL, cylCenterY, 11, cylR + 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = F.brassDark;
+  ctx.stroke();
+
+  // Cylindrical smoked-paper body with cylindrical shading
+  const cylGrad = ctx.createLinearGradient(0, cylCenterY - cylR, 0, cylCenterY + cylR);
+  cylGrad.addColorStop(0.0, F.sootDark);
+  cylGrad.addColorStop(0.28, F.sootHighlight);
+  cylGrad.addColorStop(0.50, F.sootMid);
+  cylGrad.addColorStop(0.82, F.sootDark);
+  cylGrad.addColorStop(1.0, '#050404');
+
+  ctx.fillStyle = cylGrad;
+  ctx.fillRect(dL, cylCenterY - cylR, dW, cylR * 2);
+
+  // Subtle smoked-paper seam rotating around cylinder
+  const seamY = Math.sin(engine.angle) * cylR;
+  if (Math.cos(engine.angle) > 0) {
+    ctx.strokeStyle = 'rgba(244, 231, 200, 0.08)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(dL, cylCenterY + seamY);
+    ctx.lineTo(dR, cylCenterY + seamY);
+    ctx.stroke();
+  }
+
+  // Right brass flange cap (visible 3D ellipse)
+  const capGrad = ctx.createLinearGradient(dR - 10, cylCenterY - cylR, dR + 10, cylCenterY + cylR);
+  capGrad.addColorStop(0, F.brassLight);
+  capGrad.addColorStop(0.5, F.brassMid);
+  capGrad.addColorStop(1, F.brassDark);
+  ctx.fillStyle = capGrad;
+  ctx.beginPath();
+  ctx.ellipse(dR, cylCenterY, 11, cylR + 1, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = F.brassDark;
+  ctx.stroke();
+
+  // 6. Real Etched Helical Phonautogram Spiral on the Rotating Soot Cylinder!
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(dL + 2, cylCenterY - cylR + 2, dW - 4, cylR * 2 - 4);
+  ctx.clip();
+
+  const samples = engine.samples;
+  if (samples.length > 2) {
+    // Draw main acoustic etched spiral (visible front hemisphere)
+    ctx.lineWidth = 1.35;
+    ctx.strokeStyle = F.etchStroke;
+    ctx.beginPath();
+    let penDown = false;
+
+    for (let i = 0; i < samples.length; i++) {
+      const sp = samples[i];
+      // Relative angle to current drum angle so etched grooves rotate physically with the drum!
+      const relAngle = sp.theta - engine.angle;
+      const cosA = Math.cos(relAngle);
+      const sinA = Math.sin(relAngle);
+
+      if (cosA > -0.05) {
+        const sx = dL + ((sp.axialMm / engine.lengthMm) * dW);
+        const sy = cylCenterY + sinA * (cylR * 0.94) + sp.y * 5.2;
+        if (!penDown) {
+          ctx.moveTo(sx, sy);
+          penDown = true;
+        } else {
+          ctx.lineTo(sx, sy);
+        }
+      } else {
+        penDown = false;
+      }
+    }
+    ctx.stroke();
+
+    // Optional 256 Hz tuning-fork spiral etched parallel
+    if (engine.forkEnabled) {
+      ctx.lineWidth = 0.85;
+      ctx.strokeStyle = F.forkStroke;
+      ctx.globalAlpha = 0.52;
+      ctx.beginPath();
+      penDown = false;
+      for (let i = 0; i < samples.length; i += 2) {
+        const sp = samples[i];
+        const relAngle = sp.theta - engine.angle;
+        const cosA = Math.cos(relAngle);
+        const sinA = Math.sin(relAngle);
+        if (cosA > 0.05) {
+          const sx = dL + ((sp.axialMm / engine.lengthMm) * dW) + 3.2;
+          const sy = cylCenterY + sinA * (cylR * 0.94) + sp.forkY * 2.0;
+          if (!penDown) { ctx.moveTo(sx, sy); penDown = true; }
+          else ctx.lineTo(sx, sy);
+        } else {
+          penDown = false;
+        }
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1.0;
+    }
+  }
+  ctx.restore();
+
+  // Cylinder top/bottom crisp rim highlights
+  ctx.strokeStyle = 'rgba(255, 240, 210, 0.14)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(dL, cylCenterY - cylR); ctx.lineTo(dR, cylCenterY - cylR);
+  ctx.moveTo(dL, cylCenterY + cylR); ctx.lineTo(dR, cylCenterY + cylR);
+  ctx.stroke();
+
+  // 7. Parabolic Brass Acoustic Horn & Parchment Diaphragm Assembly (Left)
+  const hornMouthX = w * 0.105;
+  const hornThroatX = w * 0.345;
+  const hornY = cylCenterY;
+  const mouthR = cylR * 0.88;
+  const throatR = cylR * 0.24;
+
+  // Acoustic incoming sound-pressure ripples at horn mouth
+  if (engine.running && engine.peakAmplitude > 0.02) {
+    for (let r = 0; r < 3; r++) {
+      const phase = ((engine.time * 2.2 + r * 0.33) % 1);
+      const rx = hornMouthX - 42 + phase * 38;
+      const alpha = (1 - phase) * 0.42 * Math.min(1, engine.peakAmplitude * 1.4);
+      ctx.strokeStyle = F.accent;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(rx, hornY, mouthR * (0.45 + (1 - phase) * 0.55), -0.65, 0.65);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1.0;
+  }
+
+  // Horn support pedestal
+  ctx.fillStyle = F.brassDark;
+  ctx.fillRect(w * 0.23 - 6, hornY + throatR, 12, baseY - (hornY + throatR));
+  ctx.fillStyle = F.brassMid;
+  ctx.fillRect(w * 0.23 - 15, baseY - 8, 30, 8);
+
+  // Parabolic / exponential brass horn body
+  const hornGrad = ctx.createLinearGradient(0, hornY - mouthR, 0, hornY + mouthR);
+  hornGrad.addColorStop(0.0, F.brassDark);
+  hornGrad.addColorStop(0.28, F.brassLight);
+  hornGrad.addColorStop(0.55, F.brassMid);
+  hornGrad.addColorStop(1.0, F.brassDark);
+
+  ctx.fillStyle = hornGrad;
+  ctx.beginPath();
+  ctx.moveTo(hornMouthX, hornY - mouthR);
+  ctx.quadraticCurveTo(w * 0.22, hornY - throatR * 1.45, hornThroatX, hornY - throatR);
+  ctx.lineTo(hornThroatX, hornY + throatR);
+  ctx.quadraticCurveTo(w * 0.22, hornY + throatR * 1.45, hornMouthX, hornY + mouthR);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = F.brassDark;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  // Horn mouth interior dark bell ellipse
+  const mouthGrad = ctx.createRadialGradient(hornMouthX + 6, hornY, 4, hornMouthX, hornY, mouthR);
+  mouthGrad.addColorStop(0, '#070504');
+  mouthGrad.addColorStop(0.75, '#1d140c');
+  mouthGrad.addColorStop(1, F.brassDark);
+  ctx.fillStyle = mouthGrad;
+  ctx.beginPath();
+  ctx.ellipse(hornMouthX, hornY, 18, mouthR, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = F.brassLight;
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // Parchment diaphragm collar at throat
+  const vibPx = engine.currentStylus * 4.5;
+  ctx.fillStyle = F.brassMid;
+  ctx.fillRect(hornThroatX - 4, hornY - throatR - 4, 14, (throatR + 4) * 2);
+  ctx.strokeStyle = F.brassDark;
+  ctx.strokeRect(hornThroatX - 4, hornY - throatR - 4, 14, (throatR + 4) * 2);
+
+  // Vibrating parchment membrane & hog-bristle stylus contacting cylinder
+  const contactX = dL + (engine.axialPosMm / engine.lengthMm) * dW;
+  const contactY = cylCenterY + vibPx * 1.3;
+
+  // Delicate brass bridge arm carrying stylus to active etching point
+  ctx.strokeStyle = F.brassLight;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(hornThroatX + 10, hornY);
+  ctx.lineTo(contactX - 18, cylCenterY + vibPx * 0.6);
+  ctx.stroke();
+
+  // Hog-bristle stylus tip
+  ctx.strokeStyle = F.etchStroke;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(contactX - 18, cylCenterY + vibPx * 0.6);
+  ctx.lineTo(contactX, contactY);
+  ctx.stroke();
+
+  // Glowing white etch contact point on lampblack
+  ctx.fillStyle = F.etchStroke;
+  ctx.shadowColor = F.etchGlow;
+  ctx.shadowBlur = 8;
+  ctx.beginPath();
+  ctx.arc(contactX, contactY, 2.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // 8. Clean engraved apparatus callouts
+  ctx.font = '10px Consolas, monospace';
+  ctx.fillStyle = F.muted;
+  ctx.textAlign = 'center';
+  ctx.fillText('PARABOLIC ACOUSTIC HORN', w * 0.21, baseY + h * 0.055);
+  ctx.fillText('LAMPBLACK SOOT CYLINDER', (cylLeft + cylRight) * 0.5, baseY + h * 0.055);
+  ctx.fillText('HELICAL CRANK', crankX + 8, baseY + h * 0.055);
+
+  ctx.restore();
+}
+
+// Draw the Unrolled Lampblack Phonautogram Strip (Bottom Canvas)
+function drawStrip(ctx, w, h, F) {
+  ctx.save();
+  ctx.fillStyle = F.sootDark;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle soot paper texture bands
+  const bandGrad = ctx.createLinearGradient(0, 0, 0, h);
+  bandGrad.addColorStop(0, F.sootDark);
+  bandGrad.addColorStop(0.5, F.sootMid);
+  bandGrad.addColorStop(1, F.sootDark);
+  ctx.fillStyle = bandGrad;
+  ctx.fillRect(0, 26, w, h - 46);
+
+  // Brass vernier border rules
+  ctx.strokeStyle = 'rgba(224, 169, 82, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, 26); ctx.lineTo(w, 26);
+  ctx.moveTo(0, h - 20); ctx.lineTo(w, h - 20);
+  ctx.stroke();
+
+  // Millimeter calibration ticks along bottom ruler
+  const rulerY = h - 20;
+  ctx.font = '9.5px Consolas, monospace';
+  ctx.fillStyle = F.muted;
+  ctx.textAlign = 'center';
+  const totalMm = 120;
+  for (let mm = 0; mm <= totalMm; mm += 2) {
+    const x = 18 + (mm / totalMm) * (w - 36);
+    const major = mm % 10 === 0;
+    ctx.strokeStyle = major ? F.brassMid : 'rgba(224, 169, 82, 0.22)';
+    ctx.beginPath();
+    ctx.moveTo(x, rulerY);
+    ctx.lineTo(x, rulerY + (major ? 7 : 3.5));
+    ctx.stroke();
+    if (major && mm % 20 === 0) {
+      ctx.fillText(`${mm} mm`, x, h - 4);
+    }
+  }
+
+  const samples = engine.samples;
+  const sigCenterY = engine.forkEnabled ? h * 0.45 : h * 0.52;
+  const forkCenterY = h * 0.74;
+  const sigAmp = (h - 56) * (engine.forkEnabled ? 0.24 : 0.34);
+
+  // Center baseline hairlines
+  ctx.strokeStyle = 'rgba(244, 231, 200, 0.08)';
+  ctx.beginPath();
+  ctx.moveTo(18, sigCenterY); ctx.lineTo(w - 18, sigCenterY);
+  if (engine.forkEnabled) {
+    ctx.moveTo(18, forkCenterY); ctx.lineTo(w - 18, forkCenterY);
+  }
+  ctx.stroke();
+
+  if (samples.length > 2) {
+    const visibleCount = Math.min(samples.length, 520);
+    const startIdx = samples.length - visibleCount;
+    const plotW = w - 36;
+
+    // 1. Etched white acoustic trace on lampblack
+    ctx.save();
+    ctx.strokeStyle = F.etchStroke;
+    ctx.shadowColor = F.etchGlow;
+    ctx.shadowBlur = 5;
+    ctx.lineWidth = 1.65;
+    ctx.beginPath();
+    for (let i = 0; i < visibleCount; i++) {
+      const sp = samples[startIdx + i];
+      const x = 18 + (i / Math.max(1, visibleCount - 1)) * plotW;
+      const y = sigCenterY - Math.max(-1.35, Math.min(1.35, sp.y)) * sigAmp;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. 256 Hz Koenig tuning-fork reference trace
+    if (engine.forkEnabled) {
+      ctx.strokeStyle = F.forkStroke;
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      for (let i = 0; i < visibleCount; i++) {
+        const sp = samples[startIdx + i];
+        const x = 18 + (i / Math.max(1, visibleCount - 1)) * plotW;
+        const y = forkCenterY - sp.forkY * (sigAmp * 0.28);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
+}
+
+// Export 1600×1000 Archival Phonautogram Plate PNG
+btnExport.addEventListener('click', () => {
+  const exp = document.createElement('canvas');
+  exp.width = 1600;
+  exp.height = 1000;
+  const ctx = exp.getContext('2d');
+  const F = currentFinish;
+
+  ctx.fillStyle = F.bgBot;
+  ctx.fillRect(0, 0, 1600, 1000);
+
+  // Top apparatus plate
+  ctx.save();
+  ctx.translate(40, 86);
+  drawMachine(ctx, 1520, 560, F);
+  ctx.restore();
+
+  // Bottom unrolled phonautogram strip
+  ctx.save();
+  ctx.translate(40, 666);
+  drawStrip(ctx, 1520, 270, F);
+  ctx.restore();
+
+  // Archival brass plate border & colophon
+  ctx.strokeStyle = F.brassMid;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 24, 1552, 952);
+
+  ctx.fillStyle = F.accent;
+  ctx.font = '600 24px Georgia, serif';
+  ctx.fillText('PHONAUTOGRAPH — ARCHIVAL SOOT PLATE', 44, 64);
+
+  const kin = engine.getKinematics();
+  ctx.fillStyle = F.muted;
+  ctx.font = '14px Consolas, monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText(
+    `${engine.getSource().name.toUpperCase()} · ${engine.rpm} RPM · λ = ${Number.isFinite(kin.sootWavelengthMm) ? kin.sootWavelengthMm.toFixed(2) : '—'} mm · MOTH'S NIGHT DESK`,
+    1556,
+    62
+  );
+  ctx.textAlign = 'left';
+  ctx.fillText('EXHIBIT NO. 55 · É. L. SCOTT DE MARTINVILLE (1857) · 256 HZ KOENIG TIME-BASE', 44, 962);
+
+  const link = document.createElement('a');
+  link.download = `phonautograph-plate-${engine.sourceId}.png`;
+  link.href = exp.toDataURL('image/png');
+  link.click();
+});
+
+// Main Animation Loop
+let lastTime = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  engine.step(dt);
+  updateAudioSynth();
+
+  // Update telemetry readout
+  const kin = engine.getKinematics();
+  tFreq.textContent = engine.currentFreq > 1 ? `${engine.currentFreq.toFixed(1)} Hz` : 'HUSH';
+  tWave.textContent = Number.isFinite(kin.sootWavelengthMm) && engine.currentFreq > 1
+    ? `${kin.sootWavelengthMm.toFixed(2)} mm`
+    : '—';
+  tSpeed.textContent = `${Math.round(kin.surfaceSpeedMmS)} mm/s`;
+  tCutoff.textContent = `${Math.round(engine.hornCutoff)} Hz`;
+
+  drawMachine(mCtx, machineCanvas.width, machineCanvas.height, currentFinish);
+  drawStrip(sCtx, stripCanvas.width, stripCanvas.height, currentFinish);
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
