@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Harmonium — Victorian Brass-Stop Pump Reed Organ · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%231b120c'/%3E%3Crect x='7' y='11' width='18' height='11' rx='2' fill='%23e5b869'/%3E%3Crect x='9' y='13' width='14' height='7' fill='%23f5efe0'/%3E%3Crect x='12' y='13' width='2' height='4' fill='%231b120c'/%3E%3Crect x='16' y='13' width='2' height='4' fill='%231b120c'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0e0a08;
+      --panel: #17110d;
+      --panel-border: rgba(229, 184, 105, 0.24);
+      --text: #f3eadb;
+      --muted: #b8a68e;
+      --gold: #e5b869;
+      --gold-dim: rgba(229, 184, 105, 0.16);
+      --accent: #d98d4e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Georgia", "Times New Roman", serif;
+      user-select: none;
+    }
+    .app {
+      display: grid;
+      grid-template-rows: 46px 1fr;
+      width: 100vw;
+      height: 100vh;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      background: linear-gradient(180deg, #1d1510 0%, #130d0a 100%);
+      border-bottom: 1px solid var(--panel-border);
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand h1 {
+      font-size: 1.08rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+      white-space: nowrap;
+    }
+    .brand .sub {
+      font-size: 0.72rem;
+      font-family: system-ui, -apple-system, sans-serif;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(229, 184, 105, 0.34);
+      background: rgba(229, 184, 105, 0.09);
+      color: var(--text);
+      padding: 5px 11px;
+      border-radius: 5px;
+      font-size: 0.74rem;
+      font-family: system-ui, -apple-system, sans-serif;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s, transform 0.08s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .btn:hover {
+      background: rgba(229, 184, 105, 0.18);
+      border-color: rgba(229, 184, 105, 0.62);
+    }
+    .btn.active {
+      background: rgba(229, 184, 105, 0.28);
+      border-color: var(--gold);
+      color: #fff6e2;
+    }
+    .btn:active { transform: translateY(1px); }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 308px;
+      height: calc(100vh - 46px);
+      overflow: hidden;
+    }
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(ellipse at 50% 42%, #241912 0%, #120c09 68%, #0a0705 100%);
+      overflow: hidden;
+    }
+    canvas#organCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+    .stage-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 10px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.68rem;
+      color: rgba(235, 220, 196, 0.62);
+      pointer-events: none;
+      letter-spacing: 0.03em;
+    }
+
+    aside.controls {
+      background: linear-gradient(180deg, #18110d 0%, #120c09 100%);
+      border-left: 1px solid var(--panel-border);
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .sec {
+      border: 1px solid rgba(229, 184, 105, 0.16);
+      background: rgba(255, 245, 230, 0.025);
+      border-radius: 7px;
+      padding: 8px 9px;
+    }
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .sec-title {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.13em;
+      color: var(--gold);
+      font-weight: 600;
+    }
+    .sec-meta {
+      font-size: 0.66rem;
+      color: var(--muted);
+    }
+
+    .roll-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 5px;
+    }
+    .roll-btn {
+      min-width: 0;
+      overflow: hidden;
+      text-align: left;
+      padding: 5px 7px;
+      border-radius: 5px;
+      border: 1px solid rgba(229, 184, 105, 0.18);
+      background: rgba(255, 245, 228, 0.03);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .roll-btn:hover { border-color: rgba(229, 184, 105, 0.48); background: rgba(229, 184, 105, 0.09); }
+    .roll-btn.active {
+      border-color: var(--gold);
+      background: rgba(229, 184, 105, 0.2);
+    }
+    .roll-btn .r-name {
+      display: block;
+      font-size: 0.71rem;
+      font-weight: 600;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .roll-btn .r-sub {
+      display: block;
+      font-size: 0.61rem;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+    .roll-bar {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .roll-bar .btn { flex: 1; justify-content: center; padding: 5px 8px; font-size: 0.71rem; }
+
+    .stop-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    .stop-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 8px;
+      border-radius: 5px;
+      border: 1px solid rgba(229, 184, 105, 0.22);
+      background: rgba(20, 14, 10, 0.75);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.71rem;
+      transition: all 0.12s;
+    }
+    .stop-pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #3d3126;
+      border: 1px solid rgba(229, 184, 105, 0.35);
+    }
+    .stop-pill.on {
+      border-color: var(--gold);
+      background: rgba(229, 184, 105, 0.18);
+      color: #fff5e0;
+    }
+    .stop-pill.on .dot {
+      background: var(--gold);
+      box-shadow: 0 0 7px rgba(229, 184, 105, 0.75);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      margin-top: 5px;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.69rem;
+      color: var(--muted);
+    }
+    .slider-label strong { color: var(--text); font-weight: 600; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: pointer;
+      height: 4px;
+    }
+
+    .swatch-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    .swatch {
+      padding: 5px 4px;
+      border-radius: 5px;
+      border: 1px solid rgba(229, 184, 105, 0.22);
+      background: rgba(255, 245, 230, 0.03);
+      color: var(--muted);
+      font-size: 0.64rem;
+      text-align: center;
+      cursor: pointer;
+    }
+    .swatch.active {
+      border-color: var(--gold);
+      color: #fff5e0;
+      background: rgba(229, 184, 105, 0.18);
+    }
+
+    .ledger {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px 8px;
+      font-size: 0.68rem;
+    }
+    .ledger-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .ledger-item .k {
+      font-size: 0.59rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+    }
+    .ledger-item .v {
+      font-family: "Consolas", "Courier New", monospace;
+      color: #f6e7cb;
+      font-size: 0.72rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>HARMONIUM</h1>
+        <span class="sub">Exhibit No. 48 &middot; Victorian Brass-Stop Pump Reed Organ</span>
+      </div>
+      <div class="header-actions">
+        <button id="btnAudio" class="btn">Sound: Off</button>
+        <button id="btnAutoPump" class="btn active">Governor: Auto</button>
+        <button id="btnExport" class="btn">Export Folio PNG</button>
+        <a class="btn" href="../index.html">&larr; Night Desk</a>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <div class="stage-wrap">
+        <canvas id="organCanvas"></canvas>
+        <div class="stage-hint">
+          Keys: A W S E D F T G Y H U J K O L P ; &middot; Space: Pump Bellows &middot; Click brass stops or treadles directly
+        </div>
+      </div>
+
+      <aside class="controls">
+        <div class="sec">
+          <div class="sec-head">
+            <span class="sec-title">Cape Kiri Chorale Rolls</span>
+            <span class="sec-meta" id="rollTempoLabel">64 BPM</span>
+          </div>
+          <div class="roll-grid" id="rollGrid"></div>
+          <div class="roll-bar">
+            <button id="btnPlayRoll" class="btn active">Pause Roll</button>
+            <button id="btnResetRoll" class="btn">Rewind</button>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-head">
+            <span class="sec-title">Drawknob Stops</span>
+            <span class="sec-meta" id="rankCountLabel">3 ranks</span>
+          </div>
+          <div class="stop-grid" id="stopGrid"></div>
+          <div class="row-2">
+            <button id="btnTremulant" class="stop-pill on">
+              <span>Tremulant</span><span class="dot"></span>
+            </button>
+            <button id="btnTemperament" class="stop-pill on" title="Toggle Equal Temperament vs Quarter-Comma Meantone">
+              <span id="tempLabel">Meantone</span><span class="dot"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-head">
+            <span class="sec-title">Bellows &amp; Knee Swell</span>
+            <span class="sec-meta" id="pressureBadge">11.5 cm H₂O</span>
+          </div>
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>Knee Swell Shutters</span>
+              <strong id="swellVal">62%</strong>
+            </div>
+            <input id="swellSlider" type="range" min="0" max="100" value="62" />
+          </div>
+          <div class="roll-bar" style="margin-top:4px;">
+            <button id="btnPumpNow" class="btn" style="flex:1.4;">Pump Treadle [Space]</button>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-head">
+            <span class="sec-title">Cabinet Finish</span>
+            <span class="sec-meta" id="finishLabel">Walnut</span>
+          </div>
+          <div class="swatch-row" id="finishGrid"></div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-head">
+            <span class="sec-title">Wind-Chest Telemetry</span>
+            <span class="sec-meta">Alexandre System</span>
+          </div>
+          <div class="ledger">
+            <div class="ledger-item">
+              <span class="k">Wind Pressure</span>
+              <span class="v" id="statPressure">11.5 cm H₂O</span>
+            </div>
+            <div class="ledger-item">
+              <span class="k">Reed Pitch Sag</span>
+              <span class="v" id="statSag">0.0 ¢</span>
+            </div>
+            <div class="ledger-item">
+              <span class="k">Active Notes</span>
+              <span class="v" id="statNotes">D3 A3 D4 F4</span>
+            </div>
+            <div class="ledger-item">
+              <span class="k">Air Draw</span>
+              <span class="v" id="statAir">0.53 L/s</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      STOPS,
+      FINISHES,
+      ROLLS,
+      MIN_MIDI,
+      MAX_MIDI,
+      midiToNoteName,
+      midiToFreq,
+      computeReedPitchSagCents,
+      pressureToCmH2O,
+      stepBellows,
+      computeReedGain,
+      getRollActiveNotes,
+      buildKeyboardLayout,
+    } from './harmonium.js';
+
+    const canvas = document.getElementById('organCanvas');
+    const ctx = canvas.getContext('2d');
+    const { keys: KEY_LAYOUT, whiteCount: WHITE_COUNT } = buildKeyboardLayout();
+
+    // Computer keyboard mapping (C3..E4+)
+    const KEY_MAP = {
+      'KeyA': 48, 'KeyW': 49, 'KeyS': 50, 'KeyE': 51, 'KeyD': 52,
+      'KeyF': 53, 'KeyT': 54, 'KeyG': 55, 'KeyY': 56, 'KeyH': 57,
+      'KeyU': 58, 'KeyJ': 59, 'KeyK': 60, 'KeyO': 61, 'KeyL': 62,
+      'KeyP': 63, 'Semicolon': 64, 'Quote': 65,
+    };
+
+    const state = {
+      finishId: 'walnut',
+      activeStops: new Set(['bourdon16', 'diapason8', 'celeste8']),
+      tremulant: true,
+      temperament: 'meantone', // 'meantone' | 'equal'
+      autoPump: true,
+      swell: 0.62,
+      pressure: 0.72,
+      effectivePressure: 0.72,
+      airDrawRate: 0.45,
+      tremPhase: 0,
+      pumpImpulse: 0,
+      leftTreadle: 0,
+      rightTreadle: 0,
+      nextTreadle: 'left',
+      rollIndex: 0,
+      rollPlaying: true,
+      rollBeat: 0.4,
+      manualKeys: new Set(),
+      pointerKey: null,
+      pointerDown: false,
+      audioEnabled: false,
+      time: 0,
+      stopPullAnim: {
+        bourdon16: 1,
+        diapason8: 1,
+        flute4: 0,
+        celeste8: 1,
+        tremulant: 1,
+        autoPump: 1,
+      },
+      // Interactive hitboxes updated each frame
+      hitStops: [],
+      hitKeys: [],
+      hitTreadles: [],
+    };
+
+    // --- WebAudio Free-Reed Harmonium Engine ---
+    let audioCtx = null;
+    let masterGain = null;
+    let swellFilter = null;
+    let noiseGain = null;
+    const activeVoices = new Map(); // midi -> { stopNodes: Map<stopId, {osc, gain}>, envGain }
+
+    function initAudio() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+
+      swellFilter = audioCtx.createBiquadFilter();
+      swellFilter.type = 'lowpass';
+      swellFilter.frequency.value = 1800;
+      swellFilter.Q.value = 0.85;
+
+      // Warm wooden reed-pan formant peak around 680 Hz
+      const formant = audioCtx.createBiquadFilter();
+      formant.type = 'peaking';
+      formant.frequency.value = 680;
+      formant.Q.value = 1.4;
+      formant.gain.value = 3.2;
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.34;
+
+      swellFilter.connect(formant);
+      formant.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+
+      // Subtle bellows air-whoosh noise
+      const bufSize = audioCtx.sampleRate * 2;
+      const noiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * 0.25;
+      const noiseSrc = audioCtx.createBufferSource();
+      noiseSrc.buffer = noiseBuf;
+      noiseSrc.loop = true;
+
+      const noiseBand = audioCtx.createBiquadFilter();
+      noiseBand.type = 'bandpass';
+      noiseBand.frequency.value = 420;
+      noiseBand.Q.value = 0.9;
+
+      noiseGain = audioCtx.createGain();
+      noiseGain.gain.value = 0.0;
+      noiseSrc.connect(noiseBand);
+      noiseBand.connect(noiseGain);
+      noiseGain.connect(audioCtx.destination);
+      noiseSrc.start();
+    }
+
+    function createReedPeriodicWave(ctxAudio, kind) {
+      // Harmonium free-reeds have rich odd+even upper harmonics with nasal mid-band roll-off
+      const real = new Float32Array(12);
+      const imag = new Float32Array(12);
+      if (kind === 'bourdon') {
+        const amps = [0, 1.0, 0.32, 0.58, 0.16, 0.28, 0.08, 0.14, 0.04, 0.07, 0.02, 0.03];
+        for (let i = 1; i < amps.length; i++) imag[i] = amps[i];
+      } else if (kind === 'flute') {
+        const amps = [0, 1.0, 0.42, 0.22, 0.12, 0.06, 0.03, 0.015, 0, 0, 0, 0];
+        for (let i = 1; i < amps.length; i++) imag[i] = amps[i];
+      } else {
+        // Diapason / Celeste classic brass free-reed
+        const amps = [0, 1.0, 0.68, 0.55, 0.38, 0.30, 0.22, 0.16, 0.11, 0.08, 0.05, 0.03];
+        for (let i = 1; i < amps.length; i++) imag[i] = amps[i];
+      }
+      return ctxAudio.createPeriodicWave(real, imag, { disableNormalization: false });
+    }
+
+    const waveCache = new Map();
+    function getWave(kind) {
+      if (!waveCache.has(kind)) {
+        waveCache.set(kind, createReedPeriodicWave(audioCtx, kind));
+      }
+      return waveCache.get(kind);
+    }
+
+    function startVoice(midi) {
+      if (!audioCtx || !state.audioEnabled || activeVoices.has(midi)) return;
+      const now = audioCtx.currentTime;
+      const envGain = audioCtx.createGain();
+      envGain.gain.setValueAtTime(0.0001, now);
+      envGain.gain.exponentialRampToValueAtTime(1.0, now + 0.055);
+      envGain.connect(swellFilter);
+
+      const stopNodes = new Map();
+      const baseFreq = midiToFreq(midi, state.temperament);
+      const sagCents = computeReedPitchSagCents(state.effectivePressure);
+
+      for (const stop of STOPS) {
+        const osc = audioCtx.createOscillator();
+        osc.setPeriodicWave(getWave(stop.wave));
+        osc.frequency.setValueAtTime(baseFreq * stop.pitchMult, now);
+        osc.detune.setValueAtTime(stop.detuneCents + sagCents, now);
+
+        const g = audioCtx.createGain();
+        const isOn = state.activeStops.has(stop.id);
+        g.gain.setValueAtTime(isOn ? stop.gain * 0.22 : 0.0001, now);
+
+        osc.connect(g);
+        g.connect(envGain);
+        osc.start(now);
+        stopNodes.set(stop.id, { osc, gain: g, stop });
+      }
+      activeVoices.set(midi, { envGain, stopNodes });
+    }
+
+    function stopVoice(midi) {
+      const v = activeVoices.get(midi);
+      if (!v || !audioCtx) return;
+      activeVoices.delete(midi);
+      const now = audioCtx.currentTime;
+      v.envGain.gain.cancelScheduledValues(now);
+      v.envGain.gain.setValueAtTime(Math.max(0.0001, v.envGain.gain.value), now);
+      v.envGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+      setTimeout(() => {
+        for (const n of v.stopNodes.values()) {
+          try { n.osc.stop(); n.osc.disconnect(); } catch {}
+        }
+        try { v.envGain.disconnect(); } catch {}
+      }, 130);
+    }
+
+    function stopAllVoices() {
+      for (const midi of Array.from(activeVoices.keys())) stopVoice(midi);
+    }
+
+    function syncAudio(activeNotes) {
+      if (!audioCtx || !state.audioEnabled) {
+        if (activeVoices.size > 0) stopAllVoices();
+        return;
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const targetSet = new Set(activeNotes);
+      for (const midi of activeVoices.keys()) {
+        if (!targetSet.has(midi)) stopVoice(midi);
+      }
+      for (const midi of targetSet) {
+        if (!activeVoices.has(midi)) startVoice(midi);
+      }
+
+      const now = audioCtx.currentTime;
+      const reedGain = computeReedGain(state.effectivePressure, state.swell);
+      const sagCents = computeReedPitchSagCents(state.effectivePressure);
+      const cutoff = 520 + (state.swell * 2400 + state.effectivePressure * 1100);
+      swellFilter.frequency.setTargetAtTime(cutoff, now, 0.04);
+
+      if (noiseGain) {
+        const whoosh = Math.min(0.045, state.pumpImpulse * 0.032 + state.airDrawRate * state.effectivePressure * 0.015);
+        noiseGain.gain.setTargetAtTime(whoosh, now, 0.05);
+      }
+
+      for (const [midi, v] of activeVoices.entries()) {
+        const baseFreq = midiToFreq(midi, state.temperament);
+        for (const [stopId, node] of v.stopNodes.entries()) {
+          const isOn = state.activeStops.has(stopId);
+          node.osc.frequency.setTargetAtTime(baseFreq * node.stop.pitchMult, now, 0.025);
+          node.osc.detune.setTargetAtTime(node.stop.detuneCents + sagCents, now, 0.03);
+          const targetG = isOn ? Math.max(0.0001, node.stop.gain * 0.24 * reedGain) : 0.0001;
+          node.gain.gain.setTargetAtTime(targetG, now, 0.035);
+        }
+      }
+    }
+
+    // --- UI Construction ---
+    const rollGrid = document.getElementById('rollGrid');
+    const stopGrid = document.getElementById('stopGrid');
+    const finishGrid = document.getElementById('finishGrid');
+    const btnAudio = document.getElementById('btnAudio');
+    const btnAutoPump = document.getElementById('btnAutoPump');
+    const btnPlayRoll = document.getElementById('btnPlayRoll');
+    const btnResetRoll = document.getElementById('btnResetRoll');
+    const btnTremulant = document.getElementById('btnTremulant');
+    const btnTemperament = document.getElementById('btnTemperament');
+    const tempLabel = document.getElementById('tempLabel');
+    const swellSlider = document.getElementById('swellSlider');
+    const swellVal = document.getElementById('swellVal');
+    const btnPumpNow = document.getElementById('btnPumpNow');
+    const btnExport = document.getElementById('btnExport');
+
+    function buildUI() {
+      rollGrid.innerHTML = '';
+      ROLLS.forEach((r, idx) => {
+        const b = document.createElement('button');
+        b.className = 'roll-btn' + (idx === state.rollIndex ? ' active' : '');
+        b.innerHTML = `<span class="r-name">${r.name}</span><span class="r-sub">${r.keySig} &middot; ${r.bpm} BPM</span>`;
+        b.onclick = () => selectRoll(idx);
+        rollGrid.appendChild(b);
+      });
+
+      stopGrid.innerHTML = '';
+      STOPS.forEach((s) => {
+        const b = document.createElement('button');
+        b.className = 'stop-pill' + (state.activeStops.has(s.id) ? ' on' : '');
+        b.dataset.stopId = s.id;
+        b.innerHTML = `<span>${s.name}</span><span class="dot"></span>`;
+        b.onclick = () => toggleStop(s.id);
+        stopGrid.appendChild(b);
+      });
+
+      finishGrid.innerHTML = '';
+      const shortNames = { walnut: 'Walnut', rosewood: 'Rosewood', driftwood: 'Driftwood', ebony: 'Ebony' };
+      Object.values(FINISHES).forEach((f) => {
+        const b = document.createElement('button');
+        b.className = 'swatch' + (f.id === state.finishId ? ' active' : '');
+        b.textContent = shortNames[f.id] || f.name.split(' ')[0];
+        b.onclick = () => {
+          state.finishId = f.id;
+          refreshUI();
+        };
+        finishGrid.appendChild(b);
+      });
+
+      refreshUI();
+    }
+
+    function selectRoll(idx) {
+      state.rollIndex = idx;
+      const r = ROLLS[idx];
+      state.rollBeat = 0;
+      state.activeStops = new Set(r.stops);
+      state.tremulant = r.tremulant;
+      state.swell = r.swell;
+      state.rollPlaying = true;
+      swellSlider.value = Math.round(r.swell * 100);
+      refreshUI();
+    }
+
+    function toggleStop(id) {
+      if (state.activeStops.has(id)) {
+        if (state.activeStops.size > 1) state.activeStops.delete(id);
+      } else {
+        state.activeStops.add(id);
+      }
+      refreshUI();
+    }
+
+    function triggerPump(side = null) {
+      const chosen = side || state.nextTreadle;
+      state.nextTreadle = chosen === 'left' ? 'right' : 'left';
+      if (chosen === 'left') state.leftTreadle = 1.0;
+      else state.rightTreadle = 1.0;
+      state.pumpImpulse = Math.min(1.8, state.pumpImpulse + 0.95);
+    }
+
+    function refreshUI() {
+      const roll = ROLLS[state.rollIndex];
+      document.getElementById('rollTempoLabel').textContent = `${roll.bpm} BPM`;
+      document.getElementById('rankCountLabel').textContent = `${state.activeStops.size} rank${state.activeStops.size === 1 ? '' : 's'}`;
+      const finishNames = { walnut: 'Walnut', rosewood: 'Rosewood', driftwood: 'Driftwood', ebony: 'Ebony' };
+      document.getElementById('finishLabel').textContent = finishNames[state.finishId] || 'Walnut';
+      swellVal.textContent = `${Math.round(state.swell * 100)}%`;
+
+      rollGrid.querySelectorAll('.roll-btn').forEach((el, i) => {
+        el.classList.toggle('active', i === state.rollIndex);
+      });
+      stopGrid.querySelectorAll('.stop-pill').forEach((el) => {
+        el.classList.toggle('on', state.activeStops.has(el.dataset.stopId));
+      });
+      finishGrid.querySelectorAll('.swatch').forEach((el, i) => {
+        const id = Object.keys(FINISHES)[i];
+        el.classList.toggle('active', id === state.finishId);
+      });
+
+      btnTremulant.classList.toggle('on', state.tremulant);
+      btnTemperament.classList.toggle('on', state.temperament === 'meantone');
+      tempLabel.textContent = state.temperament === 'meantone' ? 'Meantone' : '12-TET';
+      btnPlayRoll.textContent = state.rollPlaying ? 'Pause Roll' : 'Play Roll';
+      btnPlayRoll.classList.toggle('active', state.rollPlaying);
+      btnAutoPump.textContent = state.autoPump ? 'Governor: Auto' : 'Governor: Manual';
+      btnAutoPump.classList.toggle('active', state.autoPump);
+      btnAudio.textContent = state.audioEnabled ? 'Sound: On' : 'Sound: Off';
+      btnAudio.classList.toggle('active', state.audioEnabled);
+    }
+
+    btnAudio.onclick = () => {
+      state.audioEnabled = !state.audioEnabled;
+      if (state.audioEnabled) {
+        initAudio();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      } else {
+        stopAllVoices();
+      }
+      refreshUI();
+    };
+    btnAutoPump.onclick = () => {
+      state.autoPump = !state.autoPump;
+      refreshUI();
+    };
+    btnPlayRoll.onclick = () => {
+      state.rollPlaying = !state.rollPlaying;
+      refreshUI();
+    };
+    btnResetRoll.onclick = () => {
+      state.rollBeat = 0;
+    };
+    btnTremulant.onclick = () => {
+      state.tremulant = !state.tremulant;
+      refreshUI();
+    };
+    btnTemperament.onclick = () => {
+      state.temperament = state.temperament === 'meantone' ? 'equal' : 'meantone';
+      refreshUI();
+    };
+    swellSlider.oninput = (e) => {
+      state.swell = Number(e.target.value) / 100;
+      swellVal.textContent = `${Math.round(state.swell * 100)}%`;
+    };
+    btnPumpNow.onclick = () => triggerPump();
+
+    // Keyboard controls
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        triggerPump();
+        return;
+      }
+      const midi = KEY_MAP[e.code];
+      if (midi !== undefined) {
+        state.manualKeys.add(midi);
+        if (!state.audioEnabled) {
+          state.audioEnabled = true;
+          initAudio();
+          refreshUI();
+        }
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      const midi = KEY_MAP[e.code];
+      if (midi !== undefined) state.manualKeys.delete(midi);
+    });
+
+    // --- Canvas Pointer Interaction (Stops, Keys, Treadles) ---
+    function getCanvasPoint(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    function hitKeyAt(x, y) {
+      // Check black keys first (on top)
+      for (const k of state.hitKeys) {
+        if (k.isBlack && x >= k.x && x <= k.x + k.w && y >= k.y && y <= k.y + k.h) return k.midi;
+      }
+      for (const k of state.hitKeys) {
+        if (!k.isBlack && x >= k.x && x <= k.x + k.w && y >= k.y && y <= k.y + k.h) return k.midi;
+      }
+      return null;
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const { x, y } = getCanvasPoint(e);
+
+      // Check stops
+      for (const s of state.hitStops) {
+        const dx = x - s.cx, dy = y - s.cy;
+        if (dx * dx + dy * dy <= s.r * s.r * 1.25) {
+          if (s.kind === 'stop') toggleStop(s.id);
+          else if (s.kind === 'tremulant') { state.tremulant = !state.tremulant; refreshUI(); }
+          else if (s.kind === 'autoPump') { state.autoPump = !state.autoPump; refreshUI(); }
+          return;
+        }
+      }
+
+      // Check treadles
+      for (const t of state.hitTreadles) {
+        if (x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h) {
+          triggerPump(t.side);
+          return;
+        }
+      }
+
+      // Check keys
+      const midi = hitKeyAt(x, y);
+      if (midi !== null) {
+        state.pointerDown = true;
+        state.pointerKey = midi;
+        if (!state.audioEnabled) {
+          state.audioEnabled = true;
+          initAudio();
+          refreshUI();
+        }
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!state.pointerDown) return;
+      const { x, y } = getCanvasPoint(e);
+      state.pointerKey = hitKeyAt(x, y);
+    });
+
+    window.addEventListener('pointerup', () => {
+      state.pointerDown = false;
+      state.pointerKey = null;
+    });
+
+    // --- Canvas Drawing (Reusable for Live Stage & 1600x1000 Folio Export) ---
+    function drawRoundedRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.roundRect(x, y, w, h, r);
+    }
+
+    function drawCandle(c, cx, baseY, t, pressure) {
+      // Brass sconce bracket
+      c.save();
+      const brass = c.createLinearGradient(cx - 18, baseY, cx + 18, baseY);
+      brass.addColorStop(0, '#856022');
+      brass.addColorStop(0.5, '#f2d38a');
+      brass.addColorStop(1, '#7a541b');
+      c.fillStyle = brass;
+      drawRoundedRect(c, cx - 18, baseY, 36, 7, 3);
+      c.fill();
+      c.fillRect(cx - 4, baseY + 7, 8, 12);
+
+      // Beeswax candle body
+      const cw = 13, ch = 44;
+      const wax = c.createLinearGradient(cx - cw / 2, 0, cx + cw / 2, 0);
+      wax.addColorStop(0, '#d8c59e');
+      wax.addColorStop(0.45, '#f7ecd4');
+      wax.addColorStop(1, '#b8a074');
+      c.fillStyle = wax;
+      drawRoundedRect(c, cx - cw / 2, baseY - ch, cw, ch, 2);
+      c.fill();
+
+      // Flickering flame
+      const sway = Math.sin(t * 7.3 + cx * 0.1) * 1.4 + Math.cos(t * 13.1) * 0.6;
+      const fy = baseY - ch - 3;
+      const glowR = 54 + pressure * 18 + Math.sin(t * 9.2) * 3;
+      const glow = c.createRadialGradient(cx + sway, fy - 12, 2, cx + sway, fy - 12, glowR);
+      glow.addColorStop(0, 'rgba(255, 224, 145, 0.55)');
+      glow.addColorStop(0.45, 'rgba(240, 154, 58, 0.18)');
+      glow.addColorStop(1, 'rgba(240, 154, 58, 0)');
+      c.fillStyle = glow;
+      c.beginPath();
+      c.arc(cx + sway, fy - 12, glowR, 0, Math.PI * 2);
+      c.fill();
+
+      // Outer flame teardrop
+      c.beginPath();
+      c.moveTo(cx, fy);
+      c.quadraticCurveTo(cx - 6, fy - 9, cx + sway, fy - 22);
+      c.quadraticCurveTo(cx + 6, fy - 9, cx, fy);
+      c.fillStyle = '#ffbe4d';
+      c.fill();
+
+      // Inner bright core
+      c.beginPath();
+      c.moveTo(cx, fy - 2);
+      c.quadraticCurveTo(cx - 2.6, fy - 8, cx + sway * 0.5, fy - 15);
+      c.quadraticCurveTo(cx + 2.6, fy - 8, cx, fy - 2);
+      c.fillStyle = '#fff9df';
+      c.fill();
+      c.restore();
+    }
+
+    function drawManometer(c, cx, cy, r, pressure, finish) {
+      c.save();
+      // Brass bezel
+      const bezel = c.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+      bezel.addColorStop(0, finish.brassLight);
+      bezel.addColorStop(0.5, finish.brassMid);
+      bezel.addColorStop(1, finish.brassDark);
+      c.fillStyle = bezel;
+      c.beginPath();
+      c.arc(cx, cy, r + 5, 0, Math.PI * 2);
+      c.fill();
+
+      // Cream dial face
+      const face = c.createRadialGradient(cx, cy - r * 0.25, r * 0.1, cx, cy, r);
+      face.addColorStop(0, '#fbf5e8');
+      face.addColorStop(1, '#dfd1b4');
+      c.fillStyle = face;
+      c.beginPath();
+      c.arc(cx, cy, r, 0, Math.PI * 2);
+      c.fill();
+
+      // Operating green/amber band (0.35..0.90)
+      const startA = Math.PI * 0.75;
+      const sweep = Math.PI * 1.5;
+      c.lineWidth = 4;
+      c.strokeStyle = 'rgba(72, 134, 88, 0.45)';
+      c.beginPath();
+      c.arc(cx, cy, r - 8, startA + sweep * 0.35, startA + sweep * 0.90);
+      c.stroke();
+
+      // Ticks 0..16 cm H2O
+      for (let i = 0; i <= 16; i++) {
+        const frac = i / 16;
+        const a = startA + frac * sweep;
+        const major = i % 4 === 0;
+        const r1 = r - (major ? 10 : 6);
+        const r2 = r - 2;
+        c.strokeStyle = major ? '#2a1d12' : 'rgba(42,29,18,0.45)';
+        c.lineWidth = major ? 1.6 : 1;
+        c.beginPath();
+        c.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+        c.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+        c.stroke();
+      }
+
+      c.fillStyle = '#3b2919';
+      c.font = `600 ${Math.max(8, r * 0.22)}px Georgia, serif`;
+      c.textAlign = 'center';
+      c.fillText('WIND', cx, cy - r * 0.25);
+      c.font = `${Math.max(7, r * 0.18)}px system-ui, sans-serif`;
+      c.fillText('cm H₂O', cx, cy + r * 0.56);
+
+      // Blued-steel needle
+      const na = startA + Math.max(0, Math.min(1, pressure)) * sweep;
+      c.strokeStyle = '#1b2d47';
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(cx - Math.cos(na) * r * 0.2, cy - Math.sin(na) * r * 0.2);
+      c.lineTo(cx + Math.cos(na) * (r - 9), cy + Math.sin(na) * (r - 9));
+      c.stroke();
+
+      c.fillStyle = finish.brassMid;
+      c.beginPath();
+      c.arc(cx, cy, 3.6, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+
+    function drawOrganScene(c, w, h, activeNotes, recordHitboxes = false) {
+      const finish = FINISHES[state.finishId];
+      const activeSet = new Set(activeNotes);
+      const reedGain = computeReedGain(state.effectivePressure, state.swell);
+
+      if (recordHitboxes) {
+        state.hitStops = [];
+        state.hitKeys = [];
+        state.hitTreadles = [];
+      }
+
+      // Parlor vignette background
+      const bg = c.createRadialGradient(w * 0.5, h * 0.36, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      bg.addColorStop(0, '#2a1e16');
+      bg.addColorStop(0.62, '#140e0a');
+      bg.addColorStop(1, '#090604');
+      c.fillStyle = bg;
+      c.fillRect(0, 0, w, h);
+
+      // Cabinet dimensions responsive to canvas size
+      const cabW = Math.min(w - 56, 860);
+      const cabH = Math.min(h - 40, 610);
+      const cabX = (w - cabW) * 0.5;
+      const cabY = (h - cabH) * 0.5 + 4;
+
+      // Subtle floor shadow under cabinet
+      c.fillStyle = 'rgba(0,0,0,0.55)';
+      c.beginPath();
+      c.ellipse(w * 0.5, cabY + cabH + 4, cabW * 0.52, 16, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // Main wooden cabinet body
+      const woodGrad = c.createLinearGradient(cabX, cabY, cabX, cabY + cabH);
+      woodGrad.addColorStop(0, finish.woodLight);
+      woodGrad.addColorStop(0.18, finish.woodMid);
+      woodGrad.addColorStop(0.85, finish.woodDark);
+      woodGrad.addColorStop(1, '#0f0906');
+      c.fillStyle = woodGrad;
+      drawRoundedRect(c, cabX, cabY, cabW, cabH, 12);
+      c.fill();
+
+      // Wood grain horizontal lines
+      c.strokeStyle = finish.woodGrain;
+      c.lineWidth = 1;
+      for (let gy = cabY + 12; gy < cabY + cabH - 12; gy += 9) {
+        c.beginPath();
+        c.moveTo(cabX + 8, gy);
+        c.lineTo(cabX + cabW - 8, gy + Math.sin(gy * 0.05) * 1.5);
+        c.stroke();
+      }
+
+      // Carved brass molding border
+      c.strokeStyle = finish.brassMid;
+      c.lineWidth = 2;
+      drawRoundedRect(c, cabX + 6, cabY + 6, cabW - 12, cabH - 12, 9);
+      c.stroke();
+
+      // --- 1. Upper Crown: Candle Sconces, Manometer, Cutout Brass Reed Pan, Expression Meter ---
+      const upperY = cabY + 22;
+      const upperH = cabH * 0.23;
+
+      // Recessed upper panel
+      c.fillStyle = finish.panelBg;
+      drawRoundedRect(c, cabX + 24, upperY, cabW - 48, upperH, 7);
+      c.fill();
+      c.strokeStyle = 'rgba(229, 184, 105, 0.35)';
+      c.lineWidth = 1.2;
+      c.stroke();
+
+      // Candles on left & right wings
+      drawCandle(c, cabX + 62, upperY + upperH - 18, state.time, state.effectivePressure);
+      drawCandle(c, cabX + cabW - 62, upperY + upperH - 18, state.time + 1.7, state.effectivePressure);
+
+      // Wind Pressure Manometer (left of reed pan)
+      const manoR = Math.min(38, upperH * 0.36);
+      const manoCx = cabX + 146;
+      const manoCy = upperY + upperH * 0.5;
+      drawManometer(c, manoCx, manoCy, manoR, state.effectivePressure, finish);
+
+      // Cutout Brass Free-Reed Pan (center)
+      const panX = cabX + 206;
+      const panW = cabW - 412;
+      const panY = upperY + 14;
+      const panH = upperH - 28;
+      c.fillStyle = '#0d0907';
+      drawRoundedRect(c, panX, panY, panW, panH, 5);
+      c.fill();
+      c.strokeStyle = finish.brassMid;
+      c.lineWidth = 1.5;
+      c.stroke();
+
+      // Nameplate plaque at top of reed pan
+      c.fillStyle = 'rgba(229, 184, 105, 0.85)';
+      c.font = '600 10px Georgia, serif';
+      c.textAlign = 'center';
+      c.fillText('ALEXANDRE · CAPE KIRI · FREE-REED CHAMBER', panX + panW * 0.5, panY + 13);
+
+      // Draw 25 vibrating brass free reeds inside the chamber
+      const reedAreaX = panX + 14;
+      const reedAreaW = panW - 28;
+      const reedStep = reedAreaW / 25;
+      for (let i = 0; i < 25; i++) {
+        const midi = MIN_MIDI + i;
+        const rx = reedAreaX + i * reedStep + reedStep * 0.16;
+        const rw = Math.max(4, reedStep * 0.68);
+        // Longer bass reeds on left, shorter treble reeds on right
+        const frac = i / 24;
+        const rh = (panH - 26) * (0.94 - frac * 0.42);
+        const ry = panY + panH - 7 - rh;
+        const isOn = activeSet.has(midi) && reedGain > 0.02;
+
+        // Brass reed frame slot
+        c.fillStyle = '#1b140d';
+        c.fillRect(rx, ry, rw, rh);
+
+        // Vibrating brass tongue
+        const vib = isOn ? Math.sin(state.time * (55 + i * 3)) * 1.4 * reedGain : 0;
+        const rGrad = c.createLinearGradient(rx, ry, rx + rw, ry + rh);
+        if (isOn) {
+          rGrad.addColorStop(0, '#fff2bf');
+          rGrad.addColorStop(0.5, '#f0ba54');
+          rGrad.addColorStop(1, '#c97f28');
+        } else {
+          rGrad.addColorStop(0, '#8d703b');
+          rGrad.addColorStop(1, '#4c3919');
+        }
+        c.fillStyle = rGrad;
+        c.fillRect(rx + 1 + vib * 0.35, ry + 2, rw - 2, rh - 4);
+
+        if (isOn) {
+          c.fillStyle = `rgba(255, 224, 130, ${0.28 * reedGain})`;
+          c.fillRect(rx - 1, ry - 1, rw + 2, rh + 2);
+        }
+      }
+
+      // Right medallion: Swell & Tremulant Indicator
+      const expCx = cabX + cabW - 146;
+      const expCy = manoCy;
+      c.save();
+      c.fillStyle = '#160f0b';
+      c.beginPath();
+      c.arc(expCx, expCy, manoR + 2, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = finish.brassMid;
+      c.lineWidth = 2.5;
+      c.stroke();
+
+      // Animated mahogany shutter louvers
+      const louverCount = 5;
+      const openFrac = state.swell;
+      c.strokeStyle = finish.brassLight;
+      for (let i = 0; i < louverCount; i++) {
+        const ly = expCy - manoR * 0.56 + (i / (louverCount - 1)) * manoR * 1.12;
+        const halfW = Math.sqrt(Math.max(0, manoR * manoR - (ly - expCy) * (ly - expCy))) * 0.78;
+        c.fillStyle = `rgba(229, 184, 105, ${0.18 + openFrac * 0.45})`;
+        const thick = Math.max(1.5, (1 - openFrac * 0.72) * 5.2);
+        c.fillRect(expCx - halfW, ly - thick * 0.5, halfW * 2, thick);
+      }
+      c.fillStyle = '#f3e5cb';
+      c.font = '600 9px system-ui, sans-serif';
+      c.textAlign = 'center';
+      c.fillText(`SWELL ${Math.round(state.swell * 100)}%`, expCx, expCy + manoR + 14);
+      c.restore();
+
+      // --- 2. Porcelain-Face Brass Drawknob Stop Rail ---
+      const railY = upperY + upperH + 12;
+      const railH = cabH * 0.145;
+      c.fillStyle = finish.woodDark;
+      drawRoundedRect(c, cabX + 24, railY, cabW - 48, railH, 6);
+      c.fill();
+      c.strokeStyle = 'rgba(229, 184, 105, 0.3)';
+      c.lineWidth = 1;
+      c.stroke();
+
+      const knobSpecs = [
+        { id: 'bourdon16', kind: 'stop', label: "BOURDON", sub: "16'", on: state.activeStops.has('bourdon16') },
+        { id: 'diapason8', kind: 'stop', label: "DIAPASON", sub: "8'", on: state.activeStops.has('diapason8') },
+        { id: 'flute4', kind: 'stop', label: "FLUTE", sub: "4'", on: state.activeStops.has('flute4') },
+        { id: 'celeste8', kind: 'stop', label: "CÉLESTE", sub: "8'~", on: state.activeStops.has('celeste8') },
+        { id: 'tremulant', kind: 'tremulant', label: "TREMULANT", sub: "5.4Hz", on: state.tremulant },
+        { id: 'autoPump', kind: 'autoPump', label: "GOVERNOR", sub: state.autoPump ? "AUTO" : "HAND", on: state.autoPump },
+      ];
+
+      const knobSpacing = (cabW - 96) / knobSpecs.length;
+      const knobR = Math.min(24, railH * 0.33);
+      knobSpecs.forEach((ks, i) => {
+        const cx = cabX + 48 + knobSpacing * (i + 0.5);
+        const cy = railY + railH * 0.5;
+        const pull = state.stopPullAnim[ks.id] ?? (ks.on ? 1 : 0);
+
+        if (recordHitboxes) {
+          state.hitStops.push({ id: ks.id, kind: ks.kind, cx, cy, r: knobR + 4 });
+        }
+
+        // Brass collar socket
+        c.fillStyle = '#100a07';
+        c.beginPath();
+        c.arc(cx, cy, knobR + 5, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = finish.brassDark;
+        c.lineWidth = 2;
+        c.stroke();
+
+        // Cast shadow when pulled out
+        if (pull > 0.05) {
+          c.fillStyle = `rgba(0, 0, 0, ${0.48 * pull})`;
+          c.beginPath();
+          c.arc(cx + 3 * pull, cy + 5 * pull, knobR + 2, 0, Math.PI * 2);
+          c.fill();
+        }
+
+        // Knob shifts slightly forward/up-left when pulled
+        const kx = cx - 2 * pull;
+        const ky = cy - 3 * pull;
+        const kScale = 1 + 0.08 * pull;
+        const rDraw = knobR * kScale;
+
+        // Turned ebony/brass outer rim
+        const rim = c.createLinearGradient(kx - rDraw, ky - rDraw, kx + rDraw, ky + rDraw);
+        rim.addColorStop(0, ks.on ? finish.brassLight : '#6a5332');
+        rim.addColorStop(1, ks.on ? finish.brassDark : '#281d13');
+        c.fillStyle = rim;
+        c.beginPath();
+        c.arc(kx, ky, rDraw, 0, Math.PI * 2);
+        c.fill();
+
+        // Engraved porcelain medallion face
+        c.fillStyle = ks.on ? finish.porcelain : '#cfc3ac';
+        c.beginPath();
+        c.arc(kx, ky, rDraw - 3.5, 0, Math.PI * 2);
+        c.fill();
+
+        c.fillStyle = ks.on ? '#2b190d' : '#574a3a';
+        c.font = `700 ${Math.max(6.5, rDraw * 0.24)}px Georgia, serif`;
+        c.textAlign = 'center';
+        c.fillText(ks.label, kx, ky - 1);
+        c.font = `600 ${Math.max(6.5, rDraw * 0.27)}px system-ui, sans-serif`;
+        c.fillStyle = ks.on ? '#8b321d' : '#6c5f4e';
+        c.fillText(ks.sub, kx, ky + rDraw * 0.42);
+      });
+
+      // --- 3. Chorale Music Roll Ribbon (just above keyboard) ---
+      const kbX = cabX + 34;
+      const kbW = cabW - 68;
+      const ribbonY = railY + railH + 10;
+      const ribbonH = cabH * 0.145;
+
+      c.save();
+      c.fillStyle = '#120d09';
+      drawRoundedRect(c, kbX, ribbonY, kbW, ribbonH, 5);
+      c.fill();
+      c.strokeStyle = 'rgba(229, 184, 105, 0.25)';
+      c.lineWidth = 1;
+      c.stroke();
+
+      c.beginPath();
+      c.roundRect(kbX + 1, ribbonY + 1, kbW - 2, ribbonH - 2, 4);
+      c.clip();
+
+      const whiteW = kbW / WHITE_COUNT;
+      // Helper to map MIDI note to X center on keyboard
+      function midiToKeyX(midi) {
+        const k = KEY_LAYOUT.find(item => item.midi === midi);
+        if (!k) return kbX;
+        return k.isBlack
+          ? kbX + (k.whiteIndex + 1) * whiteW
+          : kbX + (k.whiteIndex + 0.5) * whiteW;
+      }
+
+      // Draw descending perforated roll notes (next 8 beats visible)
+      const roll = ROLLS[state.rollIndex];
+      const lookaheadBeats = 8;
+      for (const ev of roll.events) {
+        for (let wrap = -1; wrap <= 1; wrap++) {
+          const evStart = ev.beat + wrap * roll.totalBeats;
+          const evEnd = evStart + ev.dur;
+          if (evEnd < state.rollBeat - 0.5 || evStart > state.rollBeat + lookaheadBeats) continue;
+          const yBottom = ribbonY + ribbonH - ((evStart - state.rollBeat) / lookaheadBeats) * ribbonH;
+          const yTop = ribbonY + ribbonH - ((evEnd - state.rollBeat) / lookaheadBeats) * ribbonH;
+          const barH = Math.max(4, yBottom - yTop - 2);
+          const isNow = state.rollBeat >= evStart && state.rollBeat < evEnd;
+
+          for (const midi of ev.notes) {
+            const cx = midiToKeyX(midi);
+            const bw = isBlackKeyVisual(midi) ? whiteW * 0.42 : whiteW * 0.62;
+            c.fillStyle = isNow ? 'rgba(244, 198, 108, 0.92)' : 'rgba(214, 162, 84, 0.34)';
+            drawRoundedRect(c, cx - bw * 0.5, yTop + 1, bw, barH, 3);
+            c.fill();
+          }
+        }
+      }
+
+      // Roll title watermark
+      c.fillStyle = 'rgba(243, 234, 219, 0.52)';
+      c.font = 'italic 11px Georgia, serif';
+      c.textAlign = 'left';
+      c.fillText(`Roll: ${roll.name} (${roll.keySig})`, kbX + 10, ribbonY + 15);
+      c.restore();
+
+      // --- 4. 2-Octave Playable Ivory & Ebony Keyboard (C3..C5) ---
+      const kbY = ribbonY + ribbonH + 8;
+      const kbH = cabH * 0.275;
+
+      // Crimson / emerald felt rail above keys
+      c.fillStyle = finish.felt;
+      c.fillRect(kbX - 2, kbY - 5, kbW + 4, 6);
+
+      // White keys
+      for (const k of KEY_LAYOUT) {
+        if (k.isBlack) continue;
+        const kx = kbX + k.whiteIndex * whiteW;
+        const kw = whiteW - 1.5;
+        const isDown = activeSet.has(k.midi);
+
+        if (recordHitboxes) {
+          state.hitKeys.push({ midi: k.midi, isBlack: false, x: kx, y: kbY, w: kw, h: kbH });
+        }
+
+        const grad = c.createLinearGradient(kx, kbY, kx, kbY + kbH);
+        if (isDown) {
+          grad.addColorStop(0, '#e8d7b2');
+          grad.addColorStop(1, '#f4e0a8');
+        } else {
+          grad.addColorStop(0, '#f4efe2');
+          grad.addColorStop(0.82, '#fcf8ee');
+          grad.addColorStop(1, '#dfd4be');
+        }
+        c.fillStyle = grad;
+        drawRoundedRect(c, kx, kbY, kw, isDown ? kbH - 1 : kbH, 3);
+        c.fill();
+
+        c.strokeStyle = isDown ? '#b88635' : '#8b7b63';
+        c.lineWidth = 1;
+        c.stroke();
+
+        // Warm glow on depressed key
+        if (isDown) {
+          c.fillStyle = `rgba(229, 184, 105, ${0.22 + 0.18 * reedGain})`;
+          c.fillRect(kx + 1, kbY + 1, kw - 2, kbH - 3);
+        }
+
+        // Note name on C keys
+        if (k.midi % 12 === 0) {
+          c.fillStyle = '#6c5a44';
+          c.font = '600 9px system-ui, sans-serif';
+          c.textAlign = 'center';
+          c.fillText(k.name, kx + kw * 0.5, kbY + kbH - 8);
+        }
+      }
+
+      // Black keys
+      const blackW = whiteW * 0.62;
+      const blackH = kbH * 0.60;
+      for (const k of KEY_LAYOUT) {
+        if (!k.isBlack) continue;
+        const kx = kbX + (k.whiteIndex + 1) * whiteW - blackW * 0.5;
+        const isDown = activeSet.has(k.midi);
+
+        if (recordHitboxes) {
+          state.hitKeys.push({ midi: k.midi, isBlack: true, x: kx, y: kbY, w: blackW, h: blackH });
+        }
+
+        const grad = c.createLinearGradient(kx, kbY, kx, kbY + blackH);
+        if (isDown) {
+          grad.addColorStop(0, '#3a2d1e');
+          grad.addColorStop(1, '#634925');
+        } else {
+          grad.addColorStop(0, '#272320');
+          grad.addColorStop(0.75, '#12100f');
+          grad.addColorStop(1, '#312c28');
+        }
+        c.fillStyle = grad;
+        drawRoundedRect(c, kx, kbY, blackW, isDown ? blackH - 2 : blackH, 2.5);
+        c.fill();
+        c.strokeStyle = isDown ? '#e5b869' : '#090807';
+        c.lineWidth = 1;
+        c.stroke();
+      }
+
+      // --- 5. Twin Foot-Treadle Bellows Pedals at Cabinet Base ---
+      const trY = kbY + kbH + 14;
+      const trH = Math.max(32, cabY + cabH - trY - 14);
+      const trW = Math.min(136, cabW * 0.18);
+      const leftX = w * 0.5 - trW - 18;
+      const rightX = w * 0.5 + 18;
+
+      const treadles = [
+        { side: 'left', x: leftX, press: state.leftTreadle, label: 'LEFT TREADLE' },
+        { side: 'right', x: rightX, press: state.rightTreadle, label: 'RIGHT TREADLE' },
+      ];
+      for (const tr of treadles) {
+        if (recordHitboxes) {
+          state.hitTreadles.push({ side: tr.side, x: tr.x, y: trY, w: trW, h: trH });
+        }
+        const dip = tr.press * 4;
+        c.fillStyle = '#0d0907';
+        drawRoundedRect(c, tr.x - 3, trY - 2, trW + 6, trH + 4, 6);
+        c.fill();
+
+        const carpet = c.createLinearGradient(tr.x, trY + dip, tr.x, trY + trH);
+        carpet.addColorStop(0, tr.press > 0.15 ? '#6d3524' : '#4a2219');
+        carpet.addColorStop(1, '#26100b');
+        c.fillStyle = carpet;
+        drawRoundedRect(c, tr.x, trY + dip, trW, trH - dip, 4);
+        c.fill();
+        c.strokeStyle = finish.brassMid;
+        c.lineWidth = 1.3;
+        c.stroke();
+
+        // Woven treadle ribs
+        c.strokeStyle = 'rgba(229, 184, 105, 0.25)';
+        for (let rx = tr.x + 12; rx < tr.x + trW - 10; rx += 10) {
+          c.beginPath();
+          c.moveTo(rx, trY + dip + 5);
+          c.lineTo(rx, trY + trH - 5);
+          c.stroke();
+        }
+        c.fillStyle = '#f1dec0';
+        c.font = '600 9px system-ui, sans-serif';
+        c.textAlign = 'center';
+        c.fillText(tr.label, tr.x + trW * 0.5, trY + trH * 0.5 + dip * 0.5 + 3);
+      }
+
+      // Wind reservoir level bar flanking the treadles
+      const barW = 140;
+      const barY = trY + trH * 0.5 - 4;
+      const drawBar = (bx, label, frac) => {
+        c.fillStyle = 'rgba(243,234,219,0.58)';
+        c.font = '600 9px system-ui, sans-serif';
+        c.textAlign = 'left';
+        c.fillText(label, bx, barY - 5);
+        c.fillStyle = '#0d0907';
+        drawRoundedRect(c, bx, barY, barW, 8, 4);
+        c.fill();
+        c.fillStyle = frac < 0.25 ? '#d46b4b' : finish.accent;
+        drawRoundedRect(c, bx + 1, barY + 1, Math.max(2, (barW - 2) * frac), 6, 3);
+        c.fill();
+      };
+      drawBar(cabX + 34, 'WIND RESERVOIR', state.effectivePressure);
+      drawBar(cabX + cabW - 34 - barW, 'REED SPEAKING', reedGain);
+    }
+
+    function isBlackKeyVisual(midi) {
+      const pc = ((midi % 12) + 12) % 12;
+      return pc === 1 || pc === 3 || pc === 6 || pc === 8 || pc === 10;
+    }
+
+    // --- 1600x1000 Archival Harmonium Folio PNG Export ---
+    btnExport.onclick = () => {
+      const exp = document.createElement('canvas');
+      exp.width = 1600;
+      exp.height = 1000;
+      const ec = exp.getContext('2d');
+
+      // Archival dark walnut folio mat
+      ec.fillStyle = '#120c09';
+      ec.fillRect(0, 0, 1600, 1000);
+      ec.strokeStyle = 'rgba(229, 184, 105, 0.52)';
+      ec.lineWidth = 2;
+      ec.strokeRect(26, 26, 1548, 948);
+      ec.strokeStyle = 'rgba(229, 184, 105, 0.22)';
+      ec.lineWidth = 1;
+      ec.strokeRect(34, 34, 1532, 932);
+
+      // Header typography
+      ec.fillStyle = '#e5b869';
+      ec.font = '600 16px Georgia, serif';
+      ec.textAlign = 'left';
+      ec.fillText('MOTH’S NIGHT DESK · EXHIBIT NO. 48 · HARMONIUM FOLIO PLATE', 58, 72);
+      ec.fillStyle = '#b8a68e';
+      ec.font = '14px Georgia, serif';
+      ec.textAlign = 'right';
+      const roll = ROLLS[state.rollIndex];
+      ec.fillText(`${FINISHES[state.finishId].name} · ${state.temperament === 'meantone' ? 'Quarter-Comma Meantone' : '12-TET'} · ${roll.name}`, 1542, 72);
+
+      // Render instrument into centered 1480x760 frame
+      ec.save();
+      ec.translate(60, 96);
+      const activeNotes = getCurrentActiveNotes();
+      drawOrganScene(ec, 1480, 760, activeNotes, false);
+      ec.restore();
+
+      // Footer telemetry strip
+      const cmH2O = pressureToCmH2O(state.effectivePressure).toFixed(1);
+      const stopsStr = STOPS.filter(s => state.activeStops.has(s.id)).map(s => s.name).join(' + ');
+      ec.fillStyle = '#e5b869';
+      ec.font = '600 14px Georgia, serif';
+      ec.textAlign = 'left';
+      ec.fillText(`Registration: ${stopsStr}${state.tremulant ? ' + Tremulant' : ''}`, 58, 916);
+      ec.fillStyle = '#cbbba2';
+      ec.font = '13px Consolas, monospace';
+      ec.fillText(`Wind Pressure: ${cmH2O} cm H₂O  |  Knee Swell: ${Math.round(state.swell * 100)}%  |  Active Notes: ${activeNotes.map(midiToNoteName).join(' ') || '—'}`, 58, 942);
+
+      ec.textAlign = 'right';
+      ec.fillStyle = '#a8967c';
+      ec.font = 'italic 13px Georgia, serif';
+      ec.fillText('Cape Kiri Parlor Organ Works · mothnightdesk.github.io/harmonium/', 1542, 942);
+
+      const link = document.createElement('a');
+      link.download = `harmonium-folio-${roll.id}.png`;
+      link.href = exp.toDataURL('image/png');
+      link.click();
+    };
+
+    // --- Main Animation Loop ---
+    function getCurrentActiveNotes() {
+      const set = new Set(state.manualKeys);
+      if (state.pointerKey !== null) set.add(state.pointerKey);
+      if (state.rollPlaying) {
+        const roll = ROLLS[state.rollIndex];
+        for (const n of getRollActiveNotes(roll, state.rollBeat)) set.add(n);
+      }
+      return Array.from(set).sort((a, b) => a - b);
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    buildUI();
+
+    let lastTs = performance.now();
+    function frame(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      state.time += dt;
+
+      const roll = ROLLS[state.rollIndex];
+      if (state.rollPlaying) {
+        state.rollBeat = (state.rollBeat + dt * (roll.bpm / 60)) % roll.totalBeats;
+      }
+
+      const activeNotes = getCurrentActiveNotes();
+
+      // Auto-pump subtle treadle animation when governor is on
+      if (state.autoPump && activeNotes.length > 0) {
+        const cyc = (state.time * 1.1) % 2;
+        state.leftTreadle = cyc < 1 ? Math.sin(cyc * Math.PI) * 0.55 : state.leftTreadle * Math.exp(-dt * 8);
+        state.rightTreadle = cyc >= 1 ? Math.sin((cyc - 1) * Math.PI) * 0.55 : state.rightTreadle * Math.exp(-dt * 8);
+      } else {
+        state.leftTreadle *= Math.exp(-dt * 7);
+        state.rightTreadle *= Math.exp(-dt * 7);
+      }
+
+      const bellows = stepBellows(
+        { pressure: state.pressure, tremPhase: state.tremPhase },
+        {
+          dt,
+          pumpFlow: state.pumpImpulse * 1.4,
+          activeNoteCount: activeNotes.length,
+          activeStopIds: Array.from(state.activeStops),
+          autoPump: state.autoPump,
+          tremulant: state.tremulant,
+        }
+      );
+      state.pressure = bellows.pressure;
+      state.effectivePressure = bellows.effectivePressure;
+      state.airDrawRate = bellows.airDrawRate;
+      state.tremPhase = bellows.tremPhase;
+      state.pumpImpulse *= Math.exp(-dt * 4.5);
+
+      // Animate stop pull positions smoothly
+      for (const s of STOPS) {
+        const tgt = state.activeStops.has(s.id) ? 1 : 0;
+        state.stopPullAnim[s.id] += (tgt - state.stopPullAnim[s.id]) * Math.min(1, dt * 14);
+      }
+      state.stopPullAnim.tremulant += ((state.tremulant ? 1 : 0) - state.stopPullAnim.tremulant) * Math.min(1, dt * 14);
+      state.stopPullAnim.autoPump += ((state.autoPump ? 1 : 0) - state.stopPullAnim.autoPump) * Math.min(1, dt * 14);
+
+      syncAudio(activeNotes);
+
+      // Update live telemetry
+      const cm = pressureToCmH2O(state.effectivePressure);
+      const sag = computeReedPitchSagCents(state.effectivePressure);
+      document.getElementById('pressureBadge').textContent = `${cm.toFixed(1)} cm H₂O`;
+      document.getElementById('statPressure').textContent = `${cm.toFixed(1)} cm H₂O`;
+      document.getElementById('statSag').textContent = `${sag >= 0 ? '+' : ''}${sag.toFixed(1)} ¢`;
+      document.getElementById('statNotes').textContent = activeNotes.length
+        ? activeNotes.slice(0, 5).map(midiToNoteName).join(' ')
+        : '—';
+      document.getElementById('statAir').textContent = `${(state.airDrawRate * state.effectivePressure * 1.4).toFixed(2)} L/s`;
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawOrganScene(ctx, rect.width, rect.height, activeNotes, true);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
