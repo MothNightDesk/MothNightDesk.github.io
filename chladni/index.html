@@ -1,0 +1,1125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Chladni — Bowed Brass Acoustic Plate · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23181512' stroke='%23c5a264' stroke-width='3'/%3E%3Cpath d='M12 12 L52 52 M52 12 L12 52' stroke='%23f2e3bd' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23d4b06a' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23c5a264'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #100e0c;
+      --panel: #171411;
+      --panel-2: #1f1b16;
+      --border: #332a1e;
+      --brass: #cfa968;
+      --brass-soft: #9c7d47;
+      --ink: #efe6d4;
+      --muted: #9e937f;
+      --accent: #e5c481;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 1fr 312px;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .stage-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 48% 45%, #1d1813 0%, #100e0c 72%, #0a0908 100%);
+      overflow: hidden;
+    }
+    canvas#plateCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+    .hud-top {
+      position: absolute;
+      top: 14px;
+      left: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .badge {
+      background: rgba(20, 17, 13, 0.82);
+      border: 1px solid rgba(207, 169, 104, 0.32);
+      color: var(--brass);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      backdrop-filter: blur(4px);
+    }
+    .badge.math {
+      text-transform: none;
+      letter-spacing: 0.02em;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11.5px;
+    }
+    .hud-hint {
+      position: absolute;
+      bottom: 14px;
+      left: 18px;
+      background: rgba(16, 14, 12, 0.78);
+      border: 1px solid rgba(207, 169, 104, 0.22);
+      color: var(--muted);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      pointer-events: none;
+    }
+    .hud-hint strong { color: var(--ink); font-weight: 600; }
+
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow-y: auto;
+    }
+    .header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 7px;
+    }
+    .header h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+    .header .no {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .readout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+    }
+    .readout-item .lbl {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+    }
+    .readout-item .val {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 13px;
+      color: var(--ink);
+      margin-top: 1px;
+    }
+    .section-lbl {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--brass-soft);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .seg-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s, color 0.12s;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn:hover {
+      border-color: var(--brass-soft);
+      background: #27211a;
+    }
+    .btn.active {
+      background: rgba(207, 169, 104, 0.18);
+      border-color: var(--brass);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .sliders {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .slider-row {
+      display: grid;
+      grid-template-columns: 78px 1fr 38px;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+    }
+    .slider-row label { color: var(--muted); }
+    .slider-row .num {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      text-align: right;
+      color: var(--ink);
+      font-size: 11.5px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--brass);
+      cursor: pointer;
+      height: 4px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    .study-note {
+      font-size: 11px;
+      color: var(--muted);
+      font-style: italic;
+      line-height: 1.3;
+      min-height: 15px;
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+    .btn.primary {
+      background: rgba(207, 169, 104, 0.22);
+      border-color: var(--brass);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .back-link {
+      font-size: 11px;
+      color: var(--muted);
+      text-decoration: none;
+      text-align: center;
+      padding-top: 2px;
+    }
+    .back-link:hover { color: var(--brass); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-wrap">
+      <canvas id="plateCanvas"></canvas>
+      <div class="hud-top">
+        <span class="badge math" id="hudEq">Z = cos(3πu)cos(πv) − cos(πu)cos(3πv)</span>
+        <span class="badge" id="hudMode">Square Brass · (3, 1)</span>
+      </div>
+      <div class="hud-hint" id="hudHint">
+        <strong>Drag rim</strong> to bow brass plate · <strong>Click plate</strong> in Touch Node mode to pin a nodal line · <strong>R</strong> sprinkle · <strong>Space</strong> strike
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="header">
+        <h1>Chladni</h1>
+        <span class="no">Exhibit No. 41</span>
+      </div>
+
+      <div class="readout">
+        <div class="readout-item">
+          <div class="lbl">Resonance</div>
+          <div class="val" id="freqReadout">260.0 Hz · C4</div>
+        </div>
+        <div class="readout-item">
+          <div class="lbl">Symmetry <span style="text-transform:none;">α</span></div>
+          <div class="val" id="alphaReadout">-45°</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-lbl"><span>Plate Geometry</span><span>Interaction</span></div>
+        <div class="seg-row" style="margin-bottom:5px;">
+          <button class="btn active" id="btnSquare">Square Brass</button>
+          <button class="btn" id="btnCircle">Circular Brass</button>
+        </div>
+        <div class="seg-row">
+          <button class="btn active" id="btnBow">Violin Bow</button>
+          <button class="btn" id="btnNode">Touch Node</button>
+        </div>
+      </div>
+
+      <div class="sliders">
+        <div class="slider-row">
+          <label id="lblN">Mode n</label>
+          <input type="range" id="slN" min="1" max="9" step="1" value="3" />
+          <span class="num" id="valN">3</span>
+        </div>
+        <div class="slider-row">
+          <label id="lblM">Mode m</label>
+          <input type="range" id="slM" min="1" max="9" step="1" value="1" />
+          <span class="num" id="valM">1</span>
+        </div>
+        <div class="slider-row">
+          <label id="lblAlpha">Phase α</label>
+          <input type="range" id="slAlpha" min="-180" max="180" step="1" value="-45" />
+          <span class="num" id="valAlpha">-45°</span>
+        </div>
+        <div class="slider-row">
+          <label>Bow Drive</label>
+          <input type="range" id="slDrive" min="0" max="100" step="1" value="72" />
+          <span class="num" id="valDrive">72%</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-lbl"><span>Master Studies</span><span>1787 Plate Archive</span></div>
+        <div class="grid-2" id="studiesGrid"></div>
+        <div class="study-note" id="studyNote">Classic 1787 antisymmetric diagonal cross</div>
+      </div>
+
+      <div>
+        <div class="section-lbl"><span>Plate &amp; Grain Finish</span></div>
+        <div class="grid-2" id="palettesGrid"></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="btnSprinkle">Sprinkle (R)</button>
+        <button class="btn" id="btnAudio">Sound: Off (M)</button>
+        <button class="btn" id="btnNodal">Nodal Lines (N)</button>
+        <button class="btn primary" id="btnExport">Folio PNG (P)</button>
+      </div>
+      <a class="back-link" href="../index.html">← Moth's Night Desk</a>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      PALETTES,
+      STUDIES,
+      evalMode,
+      solveDampingAlpha,
+      modeFrequencyHz,
+      hzToPitchLabel,
+      ChladniField,
+    } from './chladni.js';
+
+    const canvas = document.getElementById('plateCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      shape: 'square',
+      n: 3,
+      m: 1,
+      alphaDeg: -45,
+      drive: 0.72,
+      tool: 'bow', // 'bow' | 'node'
+      paletteIdx: 0,
+      studyId: 'chladni-cross',
+      showNodal: false,
+      audioOn: false,
+      excitePulse: 1.0,
+      bowActive: false,
+      bowX: 0,
+      bowY: 0,
+      bowAngle: 0,
+      bowSpeed: 0,
+      dampPoint: null, // {x, y} in plate [-1,1] coords
+    };
+
+    const field = new ChladniField(22000, 4101);
+
+    // Offscreen grain buffer & nodal contour buffer (600x600 crisp plate resolution)
+    const BUF_SIZE = 560;
+    const grainCanvas = document.createElement('canvas');
+    grainCanvas.width = BUF_SIZE;
+    grainCanvas.height = BUF_SIZE;
+    const grainCtx = grainCanvas.getContext('2d');
+    const grainImg = grainCtx.createImageData(BUF_SIZE, BUF_SIZE);
+
+    const nodalCanvas = document.createElement('canvas');
+    nodalCanvas.width = 280;
+    nodalCanvas.height = 280;
+    const nodalCtx = nodalCanvas.getContext('2d');
+    let nodalDirty = true;
+
+    // WebAudio bowed brass resonant engine
+    let audioCtx = null;
+    let osc1 = null, osc2 = null, osc3 = null;
+    let masterGain = null, bowNoiseGain = null, bowFilter = null;
+
+    function initAudio() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0001;
+      masterGain.connect(audioCtx.destination);
+
+      // Plate partials: fundamental + 2.756 (real brass plate partial) + 5.404 shimmer
+      const g1 = audioCtx.createGain(); g1.gain.value = 0.45; g1.connect(masterGain);
+      const g2 = audioCtx.createGain(); g2.gain.value = 0.16; g2.connect(masterGain);
+      const g3 = audioCtx.createGain(); g3.gain.value = 0.05; g3.connect(masterGain);
+
+      osc1 = audioCtx.createOscillator(); osc1.type = 'sine'; osc1.connect(g1); osc1.start();
+      osc2 = audioCtx.createOscillator(); osc2.type = 'triangle'; osc2.connect(g2); osc2.start();
+      osc3 = audioCtx.createOscillator(); osc3.type = 'sine'; osc3.connect(g3); osc3.start();
+
+      // Subtle rosin bow friction noise
+      const noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+      const ch = noiseBuf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * 0.5;
+      const noiseSrc = audioCtx.createBufferSource();
+      noiseSrc.buffer = noiseBuf;
+      noiseSrc.loop = true;
+      bowFilter = audioCtx.createBiquadFilter();
+      bowFilter.type = 'bandpass';
+      bowFilter.Q.value = 6.0;
+      bowNoiseGain = audioCtx.createGain();
+      bowNoiseGain.gain.value = 0.0;
+      noiseSrc.connect(bowFilter);
+      bowFilter.connect(bowNoiseGain);
+      bowNoiseGain.connect(masterGain);
+      noiseSrc.start();
+
+      updateAudioFreq();
+    }
+
+    function updateAudioFreq() {
+      if (!audioCtx) return;
+      const hz = Math.min(1800, Math.max(110, modeFrequencyHz(state.shape, state.n, state.m)));
+      const now = audioCtx.currentTime;
+      osc1.frequency.setTargetAtTime(hz, now, 0.06);
+      osc2.frequency.setTargetAtTime(hz * 2.756, now, 0.06);
+      osc3.frequency.setTargetAtTime(Math.min(7200, hz * 5.404), now, 0.06);
+      bowFilter.frequency.setTargetAtTime(hz * 2.0, now, 0.08);
+    }
+
+    function updateAudioGain() {
+      if (!audioCtx || !masterGain) return;
+      const now = audioCtx.currentTime;
+      if (!state.audioOn) {
+        masterGain.gain.setTargetAtTime(0.0001, now, 0.08);
+        return;
+      }
+      const level = state.bowActive
+        ? 0.14 + Math.min(0.10, state.bowSpeed * 0.12)
+        : 0.045 * state.drive + 0.06 * state.excitePulse;
+      masterGain.gain.setTargetAtTime(Math.max(0.0001, level), now, 0.07);
+      bowNoiseGain.gain.setTargetAtTime(state.bowActive ? 0.06 + Math.min(0.08, state.bowSpeed * 0.1) : 0.005, now, 0.06);
+    }
+
+    // Current mode object
+    function currentMode() {
+      return {
+        shape: state.shape,
+        n: state.n,
+        m: state.m,
+        alphaRad: (state.alphaDeg * Math.PI) / 180,
+      };
+    }
+
+    // Plate screen geometry
+    let plateRect = { cx: 400, cy: 360, half: 260 };
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const half = Math.floor(Math.min(w, h) * 0.405);
+      plateRect = { cx: w * 0.5, cy: h * 0.5, half };
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Render analytical zero-contour overlay to nodalCanvas
+    function rebuildNodalOverlay() {
+      const mode = currentMode();
+      const pal = PALETTES[state.paletteIdx];
+      const w = nodalCanvas.width;
+      const h = nodalCanvas.height;
+      nodalCtx.clearRect(0, 0, w, h);
+      const img = nodalCtx.createImageData(w, h);
+      const data = img.data;
+      const isCircle = mode.shape === 'circle';
+      for (let py = 0; py < h; py++) {
+        const y = (py / (h - 1)) * 2 - 1;
+        for (let px = 0; px < w; px++) {
+          const x = (px / (w - 1)) * 2 - 1;
+          if (isCircle && x * x + y * y > 0.995) continue;
+          const { z, dx, dy } = evalMode(x, y, mode);
+          const grad = Math.hypot(dx, dy) + 1e-4;
+          const dist = Math.abs(z) / grad;
+          if (dist < 0.018) {
+            const a = Math.round((1 - dist / 0.018) * 105);
+            const idx = (py * w + px) * 4;
+            data[idx] = pal.sandCore[0];
+            data[idx + 1] = pal.sandCore[1];
+            data[idx + 2] = pal.sandCore[2];
+            data[idx + 3] = a;
+          }
+        }
+      }
+      nodalCtx.putImageData(img, 0, 0);
+      nodalDirty = false;
+    }
+
+    // Rasterize all 22,000 sand grains into grainCanvas ImageData
+    function rasterizeGrains() {
+      const pal = PALETTES[state.paletteIdx];
+      const data = grainImg.data;
+      data.fill(0);
+      const { count, px, py, shade } = field;
+      const sCore = pal.sandCore;
+      const sShad = pal.sandShadow;
+      const half = BUF_SIZE * 0.5;
+
+      for (let i = 0; i < count; i++) {
+        const gx = Math.round((px[i] * 0.5 + 0.5) * (BUF_SIZE - 1));
+        const gy = Math.round((py[i] * 0.5 + 0.5) * (BUF_SIZE - 1));
+        if (gx < 1 || gx >= BUF_SIZE - 1 || gy < 1 || gy >= BUF_SIZE - 1) continue;
+        const t = shade[i];
+        const r = Math.round(sShad[0] + (sCore[0] - sShad[0]) * t);
+        const g = Math.round(sShad[1] + (sCore[1] - sShad[1]) * t);
+        const b = Math.round(sShad[2] + (sCore[2] - sShad[2]) * t);
+
+        const idx = (gy * BUF_SIZE + gx) * 4;
+        // Additive-blended sand pile luminescence so dense nodal ridges glow crisply
+        const prevA = data[idx + 3];
+        if (prevA === 0) {
+          data[idx] = r;
+          data[idx + 1] = g;
+          data[idx + 2] = b;
+          data[idx + 3] = 210;
+        } else {
+          data[idx] = Math.min(255, data[idx] + 22);
+          data[idx + 1] = Math.min(255, data[idx + 1] + 20);
+          data[idx + 2] = Math.min(255, data[idx + 2] + 16);
+          data[idx + 3] = 255;
+        }
+      }
+      grainCtx.putImageData(grainImg, 0, 0);
+    }
+
+    function drawBrassPlate() {
+      const { cx, cy, half } = plateRect;
+      const pal = PALETTES[state.paletteIdx];
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Workbench drop shadow
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.72)';
+      ctx.shadowBlur = 34;
+      ctx.shadowOffsetY = 14;
+
+      if (state.shape === 'circle') {
+        // Outer turned-brass bevel
+        const rimGrad = ctx.createLinearGradient(cx - half, cy - half, cx + half, cy + half);
+        rimGrad.addColorStop(0, pal.rimLight);
+        rimGrad.addColorStop(0.5, pal.rimDark);
+        rimGrad.addColorStop(1, pal.rimLight);
+        ctx.fillStyle = rimGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, half + 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Inner satin plate surface
+        const surfGrad = ctx.createRadialGradient(cx - half * 0.25, cy - half * 0.25, half * 0.08, cx, cy, half);
+        surfGrad.addColorStop(0, pal.plateCenter);
+        surfGrad.addColorStop(1, pal.plateEdge);
+        ctx.fillStyle = surfGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, half, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle spun-metal concentric lathe rings
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,245,220,0.03)';
+        ctx.lineWidth = 1;
+        for (let r = half * 0.2; r < half; r += half * 0.16) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else {
+        // Square chamfered brass bevel
+        const rimGrad = ctx.createLinearGradient(cx - half, cy - half, cx + half, cy + half);
+        rimGrad.addColorStop(0, pal.rimLight);
+        rimGrad.addColorStop(0.48, pal.rimDark);
+        rimGrad.addColorStop(1, pal.rimLight);
+        ctx.fillStyle = rimGrad;
+        ctx.beginPath();
+        ctx.roundRect(cx - half - 7, cy - half - 7, (half + 7) * 2, (half + 7) * 2, 10);
+        ctx.fill();
+        ctx.restore();
+
+        // Inner square brass surface
+        const surfGrad = ctx.createRadialGradient(cx - half * 0.25, cy - half * 0.25, half * 0.1, cx, cy, half * 1.38);
+        surfGrad.addColorStop(0, pal.plateCenter);
+        surfGrad.addColorStop(1, pal.plateEdge);
+        ctx.fillStyle = surfGrad;
+        ctx.beginPath();
+        ctx.roundRect(cx - half, cy - half, half * 2, half * 2, 5);
+        ctx.fill();
+
+        // Delicate brushed grain lines
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,245,220,0.025)';
+        ctx.lineWidth = 1;
+        for (let i = -half + 18; i < half; i += 22) {
+          ctx.beginPath();
+          ctx.moveTo(cx - half + 4, cy + i);
+          ctx.lineTo(cx + half - 4, cy + i);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Optional analytical nodal contour overlay
+      if (state.showNodal) {
+        if (nodalDirty) rebuildNodalOverlay();
+        ctx.drawImage(nodalCanvas, cx - half, cy - half, half * 2, half * 2);
+      }
+
+      // Composite sand grains
+      ctx.drawImage(grainCanvas, cx - half, cy - half, half * 2, half * 2);
+
+      // Center knurled-brass mounting pedestal nut
+      const nutR = 9;
+      const nutGrad = ctx.createRadialGradient(cx - 2.5, cy - 2.5, 1, cx, cy, nutR);
+      nutGrad.addColorStop(0, '#f3dfae');
+      nutGrad.addColorStop(0.55, '#b88f4c');
+      nutGrad.addColorStop(1, '#4c381a');
+      ctx.beginPath();
+      ctx.arc(cx, cy, nutR, 0, Math.PI * 2);
+      ctx.fillStyle = nutGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#382913';
+      ctx.fill();
+
+      // Finger damping ring indicator
+      if (state.dampPoint) {
+        const dx = cx + state.dampPoint.x * half;
+        const dy = cy + state.dampPoint.y * half;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(235, 198, 120, 0.85)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(dx, dy, 10, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(235, 198, 120, 0.22)';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Rosin violin bow visual when bowing
+      if (state.bowActive) {
+        const bx = state.bowX;
+        const by = state.bowY;
+        const ang = state.bowAngle;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(ang);
+        // Rosin contact spark glow
+        const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, 18);
+        glow.addColorStop(0, 'rgba(255, 232, 165, 0.85)');
+        glow.addColorStop(1, 'rgba(255, 232, 165, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Horsehair ribbon
+        ctx.strokeStyle = 'rgba(248, 242, 226, 0.88)';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-110, 0);
+        ctx.lineTo(110, 0);
+        ctx.stroke();
+
+        // Pernambuco wood stick
+        ctx.strokeStyle = '#6c341d';
+        ctx.lineWidth = 4.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-118, -9);
+        ctx.quadraticCurveTo(0, -5, 118, -8);
+        ctx.stroke();
+
+        // Ebony frog with mother-of-pearl eye
+        ctx.fillStyle = '#1b1714';
+        ctx.fillRect(-114, -9, 18, 11);
+        ctx.fillStyle = '#e8d9b8';
+        ctx.beginPath();
+        ctx.arc(-105, -3.5, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // UI Sync
+    const elFreq = document.getElementById('freqReadout');
+    const elAlpha = document.getElementById('alphaReadout');
+    const elHudEq = document.getElementById('hudEq');
+    const elHudMode = document.getElementById('hudMode');
+    const elStudyNote = document.getElementById('studyNote');
+    const slN = document.getElementById('slN');
+    const slM = document.getElementById('slM');
+    const slAlpha = document.getElementById('slAlpha');
+    const slDrive = document.getElementById('slDrive');
+    const valN = document.getElementById('valN');
+    const valM = document.getElementById('valM');
+    const valAlpha = document.getElementById('valAlpha');
+    const valDrive = document.getElementById('valDrive');
+    const lblN = document.getElementById('lblN');
+    const lblM = document.getElementById('lblM');
+
+    function syncUI() {
+      const hz = modeFrequencyHz(state.shape, state.n, state.m);
+      elFreq.textContent = `${hz.toFixed(1)} Hz · ${hzToPitchLabel(hz)}`;
+      elAlpha.textContent = `${state.alphaDeg}°`;
+      slN.value = state.n;
+      slM.value = state.m;
+      slAlpha.value = state.alphaDeg;
+      slDrive.value = Math.round(state.drive * 100);
+      valN.textContent = state.n;
+      valM.textContent = state.m;
+      valAlpha.textContent = `${state.alphaDeg}°`;
+      valDrive.textContent = `${Math.round(state.drive * 100)}%`;
+
+      lblN.textContent = state.shape === 'circle' ? 'Spokes n' : 'Mode n';
+      lblM.textContent = state.shape === 'circle' ? 'Rings m' : 'Mode m';
+
+      document.getElementById('btnSquare').classList.toggle('active', state.shape === 'square');
+      document.getElementById('btnCircle').classList.toggle('active', state.shape === 'circle');
+      document.getElementById('btnBow').classList.toggle('active', state.tool === 'bow');
+      document.getElementById('btnNode').classList.toggle('active', state.tool === 'node');
+      document.getElementById('btnNodal').classList.toggle('active', state.showNodal);
+      document.getElementById('btnAudio').classList.toggle('active', state.audioOn);
+      document.getElementById('btnAudio').textContent = state.audioOn ? 'Sound: On (M)' : 'Sound: Off (M)';
+
+      if (state.shape === 'circle') {
+        elHudEq.textContent = `Z(r,θ) = J${state.n}(α·r) cos(${state.n}θ + ${state.alphaDeg}°)`;
+        elHudMode.textContent = `Circular Brass · (${state.n}, ${state.m})`;
+      } else {
+        const sign = state.alphaDeg < 0 ? '−' : '+';
+        elHudEq.textContent = `Z = cos(${state.n}πu)cos(${state.m}πv) ${sign} cos(${state.m}πu)cos(${state.n}πv)`;
+        elHudMode.textContent = `Square Brass · (${state.n}, ${state.m})`;
+      }
+
+      document.querySelectorAll('[data-study]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.study === state.studyId);
+      });
+      document.querySelectorAll('[data-palette]').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.palette) === state.paletteIdx);
+      });
+
+      nodalDirty = true;
+      updateAudioFreq();
+    }
+
+    function applyStudy(study) {
+      state.studyId = study.id;
+      const shapeChanged = state.shape !== study.shape;
+      state.shape = study.shape;
+      state.n = study.n;
+      state.m = study.m;
+      state.alphaDeg = study.alphaDeg;
+      state.dampPoint = null;
+      state.excitePulse = 1.0;
+      elStudyNote.textContent = study.note;
+      if (shapeChanged) field.sprinkle(state.shape);
+      else field.fitToShape(state.shape);
+      syncUI();
+    }
+
+    // Build Studies & Palettes buttons
+    const studiesGrid = document.getElementById('studiesGrid');
+    STUDIES.forEach((st) => {
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.dataset.study = st.id;
+      b.textContent = st.name;
+      b.addEventListener('click', () => applyStudy(st));
+      studiesGrid.appendChild(b);
+    });
+
+    const palettesGrid = document.getElementById('palettesGrid');
+    PALETTES.forEach((pal, idx) => {
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.dataset.palette = idx;
+      b.textContent = pal.name;
+      b.addEventListener('click', () => {
+        state.paletteIdx = idx;
+        syncUI();
+      });
+      palettesGrid.appendChild(b);
+    });
+
+    // Controls
+    document.getElementById('btnSquare').addEventListener('click', () => {
+      if (state.shape !== 'square') {
+        state.shape = 'square';
+        state.studyId = '';
+        state.dampPoint = null;
+        state.excitePulse = 1.0;
+        field.sprinkle('square');
+        syncUI();
+      }
+    });
+    document.getElementById('btnCircle').addEventListener('click', () => {
+      if (state.shape !== 'circle') {
+        state.shape = 'circle';
+        state.studyId = '';
+        state.dampPoint = null;
+        state.excitePulse = 1.0;
+        field.sprinkle('circle');
+        syncUI();
+      }
+    });
+    document.getElementById('btnBow').addEventListener('click', () => {
+      state.tool = 'bow';
+      syncUI();
+    });
+    document.getElementById('btnNode').addEventListener('click', () => {
+      state.tool = 'node';
+      syncUI();
+    });
+
+    slN.addEventListener('input', () => {
+      state.n = Number(slN.value);
+      state.studyId = '';
+      state.excitePulse = 0.9;
+      syncUI();
+    });
+    slM.addEventListener('input', () => {
+      state.m = Number(slM.value);
+      state.studyId = '';
+      state.excitePulse = 0.9;
+      syncUI();
+    });
+    slAlpha.addEventListener('input', () => {
+      state.alphaDeg = Number(slAlpha.value);
+      state.studyId = '';
+      state.dampPoint = null;
+      state.excitePulse = 0.7;
+      syncUI();
+    });
+    slDrive.addEventListener('input', () => {
+      state.drive = Number(slDrive.value) / 100;
+      syncUI();
+    });
+
+    document.getElementById('btnSprinkle').addEventListener('click', () => {
+      field.sprinkle(state.shape);
+      state.excitePulse = 1.0;
+    });
+    document.getElementById('btnNodal').addEventListener('click', () => {
+      state.showNodal = !state.showNodal;
+      syncUI();
+    });
+    document.getElementById('btnAudio').addEventListener('click', () => {
+      state.audioOn = !state.audioOn;
+      if (state.audioOn) {
+        initAudio();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      }
+      syncUI();
+    });
+
+    // Pointer interaction on plate (Bow Rim or Touch Node)
+    let pointerDown = false;
+    let lastPx = 0, lastPy = 0;
+
+    function screenToPlate(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+      const px = (sx - plateRect.cx) / plateRect.half;
+      const py = (sy - plateRect.cy) / plateRect.half;
+      return { sx, sy, px, py };
+    }
+
+    function handleNodeTouch(px, py) {
+      if (state.shape === 'circle' && Math.hypot(px, py) > 1.02) return;
+      if (state.shape === 'square' && (Math.abs(px) > 1.02 || Math.abs(py) > 1.02)) return;
+      const cx = Math.max(-0.96, Math.min(0.96, px));
+      const cy = Math.max(-0.96, Math.min(0.96, py));
+      state.dampPoint = { x: cx, y: cy };
+      const alphaRad = solveDampingAlpha(cx, cy, state.shape, state.n, state.m);
+      state.alphaDeg = Math.round((alphaRad * 180) / Math.PI);
+      state.studyId = '';
+      state.excitePulse = 0.85;
+      syncUI();
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      pointerDown = true;
+      canvas.setPointerCapture(e.pointerId);
+      const { sx, sy, px, py } = screenToPlate(e.clientX, e.clientY);
+      lastPx = sx;
+      lastPy = sy;
+
+      if (state.tool === 'node' || e.shiftKey) {
+        handleNodeTouch(px, py);
+      } else {
+        state.bowActive = true;
+        state.bowX = sx;
+        state.bowY = sy;
+        state.bowAngle = Math.atan2(sy - plateRect.cy, sx - plateRect.cx) + Math.PI / 2;
+        state.bowSpeed = 0.5;
+        state.excitePulse = 1.0;
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!pointerDown) return;
+      const { sx, sy, px, py } = screenToPlate(e.clientX, e.clientY);
+      if (state.tool === 'node' || e.shiftKey) {
+        handleNodeTouch(px, py);
+      } else {
+        const dx = sx - lastPx;
+        const dy = sy - lastPy;
+        const dist = Math.hypot(dx, dy);
+        state.bowX = sx;
+        state.bowY = sy;
+        state.bowAngle = Math.atan2(sy - plateRect.cy, sx - plateRect.cx) + Math.PI / 2;
+        state.bowSpeed = Math.min(1.5, dist * 0.08);
+        state.excitePulse = Math.max(state.excitePulse, 0.85);
+      }
+      lastPx = sx;
+      lastPy = sy;
+    });
+
+    function endPointer() {
+      pointerDown = false;
+      state.bowActive = false;
+      state.bowSpeed = 0;
+    }
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
+
+    // 1600x1000 Chladni Acoustic Folio PNG Export
+    function exportFolio() {
+      const exp = document.createElement('canvas');
+      exp.width = 1600;
+      exp.height = 1000;
+      const g = exp.getContext('2d');
+      const pal = PALETTES[state.paletteIdx];
+
+      // Dark museum archival backdrop
+      const bg = g.createRadialGradient(800, 470, 80, 800, 500, 920);
+      bg.addColorStop(0, '#1e1913');
+      bg.addColorStop(1, '#0c0a08');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, 1600, 1000);
+
+      // Double brass folio border
+      g.strokeStyle = 'rgba(207, 169, 104, 0.45)';
+      g.lineWidth = 2;
+      g.strokeRect(34, 34, 1532, 932);
+      g.strokeStyle = 'rgba(207, 169, 104, 0.18)';
+      g.lineWidth = 1;
+      g.strokeRect(46, 46, 1508, 908);
+
+      // Plate centered left-of-center for museum folio balance
+      const cx = 620, cy = 500, half = 360;
+      g.save();
+      g.shadowColor = 'rgba(0,0,0,0.75)';
+      g.shadowBlur = 42;
+      g.shadowOffsetY = 18;
+      if (state.shape === 'circle') {
+        const rg = g.createLinearGradient(cx - half, cy - half, cx + half, cy + half);
+        rg.addColorStop(0, pal.rimLight);
+        rg.addColorStop(0.5, pal.rimDark);
+        rg.addColorStop(1, pal.rimLight);
+        g.fillStyle = rg;
+        g.beginPath();
+        g.arc(cx, cy, half + 9, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+
+        const sg = g.createRadialGradient(cx - half * 0.25, cy - half * 0.25, 30, cx, cy, half);
+        sg.addColorStop(0, pal.plateCenter);
+        sg.addColorStop(1, pal.plateEdge);
+        g.fillStyle = sg;
+        g.beginPath();
+        g.arc(cx, cy, half, 0, Math.PI * 2);
+        g.fill();
+      } else {
+        const rg = g.createLinearGradient(cx - half, cy - half, cx + half, cy + half);
+        rg.addColorStop(0, pal.rimLight);
+        rg.addColorStop(0.5, pal.rimDark);
+        rg.addColorStop(1, pal.rimLight);
+        g.fillStyle = rg;
+        g.beginPath();
+        g.roundRect(cx - half - 9, cy - half - 9, (half + 9) * 2, (half + 9) * 2, 12);
+        g.fill();
+        g.restore();
+
+        const sg = g.createRadialGradient(cx - half * 0.25, cy - half * 0.25, 30, cx, cy, half * 1.4);
+        sg.addColorStop(0, pal.plateCenter);
+        sg.addColorStop(1, pal.plateEdge);
+        g.fillStyle = sg;
+        g.beginPath();
+        g.roundRect(cx - half, cy - half, half * 2, half * 2, 6);
+        g.fill();
+      }
+
+      g.drawImage(grainCanvas, cx - half, cy - half, half * 2, half * 2);
+
+      // Center brass screw
+      const ng = g.createRadialGradient(cx - 3, cy - 3, 1, cx, cy, 12);
+      ng.addColorStop(0, '#f3dfae');
+      ng.addColorStop(0.6, '#b88f4c');
+      ng.addColorStop(1, '#4c381a');
+      g.beginPath();
+      g.arc(cx, cy, 12, 0, Math.PI * 2);
+      g.fillStyle = ng;
+      g.fill();
+
+      // Right-hand archival colophon
+      const tx = 1060;
+      g.fillStyle = '#cfa968';
+      g.font = '600 16px "Segoe UI", sans-serif';
+      g.fillText('MOTH\'S NIGHT DESK · EXHIBIT NO. 41', tx, 270);
+
+      g.fillStyle = '#efe6d4';
+      g.font = '600 54px Georgia, serif';
+      g.fillText('Chladni', tx, 336);
+
+      g.fillStyle = '#a89c86';
+      g.font = 'italic 22px Georgia, serif';
+      g.fillText('Bowed Brass Acoustic Nodal Plate', tx, 374);
+
+      g.strokeStyle = 'rgba(207, 169, 104, 0.35)';
+      g.beginPath();
+      g.moveTo(tx, 408);
+      g.lineTo(1480, 408);
+      g.stroke();
+
+      const hz = modeFrequencyHz(state.shape, state.n, state.m);
+      const rows = [
+        ['PLATE GEOMETRY', state.shape === 'circle' ? 'Circular Free-Edge Brass' : 'Square Free-Edge Brass'],
+        ['EIGENMODE (n, m)', `(${state.n}, ${state.m})  ·  Phase α = ${state.alphaDeg}°`],
+        ['RESONANT PITCH', `${hz.toFixed(1)} Hz  (${hzToPitchLabel(hz)})`],
+        ['PLATE FINISH', pal.name],
+        ['EQUATION', elHudEq.textContent],
+      ];
+      let ry = 468;
+      for (const [k, v] of rows) {
+        g.fillStyle = '#9c7d47';
+        g.font = '600 13px "Segoe UI", sans-serif';
+        g.fillText(k, tx, ry);
+        g.fillStyle = '#efe6d4';
+        g.font = '18px ui-monospace, Consolas, monospace';
+        g.fillText(v, tx, ry + 26);
+        ry += 74;
+      }
+
+      const a = document.createElement('a');
+      a.download = `chladni-${state.shape}-${state.n}x${state.m}.png`;
+      a.href = exp.toDataURL('image/png');
+      a.click();
+    }
+    document.getElementById('btnExport').addEventListener('click', exportFolio);
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      const k = e.key.toLowerCase();
+      if (k === 'r') {
+        field.sprinkle(state.shape);
+        state.excitePulse = 1.0;
+      } else if (k === ' ') {
+        e.preventDefault();
+        state.excitePulse = 1.0;
+      } else if (k === 'n') {
+        state.showNodal = !state.showNodal;
+        syncUI();
+      } else if (k === 'm') {
+        document.getElementById('btnAudio').click();
+      } else if (k === 'p') {
+        exportFolio();
+      }
+    });
+
+    // Pre-settle initial study slightly so first render already shows a sculptural Chladni cross crystallizing
+    syncUI();
+    const initMode = currentMode();
+    for (let i = 0; i < 45; i++) field.step(initMode, 0.85);
+
+    // Animation loop
+    function tick() {
+      const mode = currentMode();
+      const effectiveDrive = state.bowActive
+        ? Math.max(0.95, state.drive + state.bowSpeed * 0.5)
+        : Math.max(state.drive * 0.55, state.excitePulse);
+
+      if (effectiveDrive > 0.02) {
+        field.step(mode, effectiveDrive);
+      }
+      state.excitePulse *= 0.965;
+      if (state.excitePulse < 0.01) state.excitePulse = 0;
+      if (!state.bowActive) state.bowSpeed *= 0.85;
+
+      updateAudioGain();
+      rasterizeGrains();
+      drawBrassPlate();
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
