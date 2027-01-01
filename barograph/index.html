@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Barograph — Cape Kiri Night Desk · Exhibit No. 43</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23191410'/><path d='M5 20 Q12 8 18 16 T27 12' fill='none' stroke='%23d4ae6c' stroke-width='2.5' stroke-linecap='round'/></svg>">
+<style>
+  :root {
+    --bg: #110e0b;
+    --panel: #191410;
+    --panel-border: rgba(212, 174, 108, 0.22);
+    --brass: #d4ae6c;
+    --brass-dim: #9a7c49;
+    --text: #ece3d2;
+    --muted: #a69882;
+    --accent: #c89d54;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Georgia, "Times New Roman", serif;
+    user-select: none;
+  }
+  .app {
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .stage-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    background: radial-gradient(ellipse at 45% 42%, #241c15 0%, #14100c 62%, #0c0907 100%);
+    overflow: hidden;
+  }
+  canvas#stage {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  canvas#stage:active { cursor: grabbing; }
+
+  .hud-top {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    gap: 12px;
+  }
+  .title-badge {
+    background: rgba(18, 14, 10, 0.78);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 8px 13px;
+    backdrop-filter: blur(6px);
+  }
+  .title-badge h1 {
+    font-size: 15px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brass);
+    font-weight: 600;
+  }
+  .title-badge .sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-style: italic;
+  }
+  .readout-strip {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .metric-pill {
+    background: rgba(18, 14, 10, 0.82);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 6px 11px;
+    text-align: right;
+    min-width: 96px;
+  }
+  .metric-pill .lbl {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .metric-pill .val {
+    font-size: 15px;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    margin-top: 1px;
+  }
+  .metric-pill .val.brass { color: var(--brass); }
+
+  .hud-bottom {
+    position: absolute;
+    bottom: 12px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .forecast-pill {
+    background: rgba(18, 14, 10, 0.82);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 5px 12px;
+    color: var(--text);
+    font-style: italic;
+  }
+  .forecast-pill strong {
+    color: var(--brass);
+    font-style: normal;
+    margin-right: 6px;
+    letter-spacing: 0.06em;
+    font-size: 10px;
+    text-transform: uppercase;
+  }
+  .hint-pill {
+    background: rgba(18, 14, 10, 0.72);
+    border: 1px solid rgba(212, 174, 108, 0.14);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+
+  .sidebar {
+    width: 288px;
+    flex: 0 0 288px;
+    height: 100%;
+    background: var(--panel);
+    border-left: 1px solid var(--panel-border);
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+  }
+  .sec-title {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brass);
+    margin-bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sec-title span.val-sm {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.03em;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+  button.btn {
+    background: rgba(255, 245, 225, 0.04);
+    border: 1px solid rgba(212, 174, 108, 0.22);
+    color: var(--text);
+    border-radius: 5px;
+    padding: 6px 7px;
+    font-family: Georgia, serif;
+    font-size: 11px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    text-align: center;
+    line-height: 1.2;
+  }
+  button.btn:hover {
+    background: rgba(212, 174, 108, 0.14);
+    border-color: rgba(212, 174, 108, 0.5);
+  }
+  button.btn.active {
+    background: rgba(212, 174, 108, 0.22);
+    border-color: var(--brass);
+    color: #fff6e5;
+  }
+  button.btn.primary {
+    background: linear-gradient(180deg, rgba(212, 174, 108, 0.28), rgba(154, 124, 73, 0.22));
+    border-color: var(--brass);
+    color: #fff7e8;
+    font-weight: 600;
+  }
+  button.btn.primary:hover {
+    background: linear-gradient(180deg, rgba(212, 174, 108, 0.4), rgba(154, 124, 73, 0.3));
+  }
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--brass);
+    cursor: pointer;
+    height: 16px;
+  }
+  .divider {
+    height: 1px;
+    background: rgba(212, 174, 108, 0.14);
+    margin: 1px 0;
+  }
+  .study-note {
+    font-size: 11px;
+    line-height: 1.38;
+    color: var(--muted);
+    font-style: italic;
+    background: rgba(0, 0, 0, 0.24);
+    border: 1px solid rgba(212, 174, 108, 0.12);
+    border-radius: 5px;
+    padding: 7px 9px;
+  }
+  .footer-links {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--muted);
+    padding-top: 4px;
+    border-top: 1px solid rgba(212, 174, 108, 0.12);
+  }
+  .footer-links a {
+    color: var(--brass);
+    text-decoration: none;
+  }
+  .footer-links a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="hud-top">
+      <div class="title-badge">
+        <h1>Barograph</h1>
+        <div class="sub">Cape Kiri Lighthouse · Richard Frères Aneroid Recorder</div>
+      </div>
+      <div class="readout-strip">
+        <div class="metric-pill">
+          <div class="lbl" id="lblPressure">Pressure (hPa)</div>
+          <div class="val brass" id="valPressure">1013.2</div>
+        </div>
+        <div class="metric-pill">
+          <div class="lbl">3h Tendency</div>
+          <div class="val" id="valTendency">→ 0.0</div>
+        </div>
+        <div class="metric-pill">
+          <div class="lbl">Watch Time</div>
+          <div class="val" id="valWatch">THU 22:00</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="forecast-pill" id="forecastPill">
+        <strong>BFT 3</strong><span id="forecastText">Fair &amp; Moderate</span>
+      </div>
+      <div class="hint-pill">Drag drum to scrub · Click glass or [T] to tap · [P] Export Folio</div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div>
+      <div class="sec-title">Weather Study</div>
+      <div class="grid-2" id="studyButtons"></div>
+    </div>
+
+    <div class="study-note" id="studyNote"></div>
+
+    <div class="divider"></div>
+
+    <div>
+      <div class="sec-title">Chart &amp; Ink Finish</div>
+      <div class="grid-2" id="finishButtons"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="slider-row">
+      <div class="sec-title">
+        <span>Pressure Sculpt</span>
+        <span class="val-sm" id="lblOffset">0.0 hPa</span>
+      </div>
+      <input type="range" id="offsetSlider" min="-25" max="25" step="0.5" value="0">
+    </div>
+
+    <div class="slider-row">
+      <div class="sec-title">
+        <span>7-Day Drum Watch</span>
+        <span class="val-sm" id="lblHour">94.0 h</span>
+      </div>
+      <input type="range" id="hourSlider" min="3" max="168" step="0.25" value="94">
+    </div>
+
+    <div>
+      <div class="sec-title">Clockwork Drum Speed</div>
+      <div class="grid-4" id="speedButtons">
+        <button class="btn" data-speed="0">Pause</button>
+        <button class="btn" data-speed="0.35">1×</button>
+        <button class="btn active" data-speed="2.2">12×</button>
+        <button class="btn" data-speed="9.0">60×</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <button class="btn active" id="btnUnitHpa">Scale: hPa</button>
+      <button class="btn" id="btnUnitInhg">Scale: inHg</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="grid-2">
+      <button class="btn primary" id="btnTap">Tap Glass [T]</button>
+      <button class="btn" id="btnSound">Sound: Off [M]</button>
+    </div>
+
+    <button class="btn primary" id="btnExport">Export 7-Day Barogram PNG [P]</button>
+
+    <div class="footer-links">
+      <span>Exhibit No. 43</span>
+      <a href="../index.html">← Night Desk Gallery</a>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import {
+  CHART_MIN_HPA,
+  CHART_MAX_HPA,
+  CHART_HOURS,
+  DAYS,
+  WEATHER_STUDIES,
+  hpaToInHg,
+  pressureToNormY,
+  leverNibPosition,
+  evaluatePressure,
+  classifyTendency,
+  AneroidMechanism,
+  sampleBarogram,
+  formatDayHour,
+} from './barograph.js';
+
+const FINISHES = [
+  {
+    id: 'cream-violet',
+    name: 'Cream & Violet',
+    paper: '#f3ebd8',
+    paperShade: '#d5c7a7',
+    gridMajor: 'rgba(136, 98, 56, 0.44)',
+    gridMinor: 'rgba(155, 118, 74, 0.22)',
+    text: '#5c4328',
+    ink: '#54267a',
+    inkGlow: 'rgba(104, 46, 152, 0.28)',
+    nibBead: '#7b3fb0',
+  },
+  {
+    id: 'buff-sepia',
+    name: 'Admiralty Sepia',
+    paper: '#e7d7b8',
+    paperShade: '#c4ae86',
+    gridMajor: 'rgba(104, 72, 38, 0.46)',
+    gridMinor: 'rgba(124, 90, 52, 0.22)',
+    text: '#4a331b',
+    ink: '#5b2416',
+    inkGlow: 'rgba(122, 46, 26, 0.26)',
+    nibBead: '#8c3520',
+  },
+  {
+    id: 'amber-indigo',
+    name: 'Night-Lamp',
+    paper: '#d8be8f',
+    paperShade: '#a68857',
+    gridMajor: 'rgba(72, 48, 22, 0.48)',
+    gridMinor: 'rgba(84, 58, 28, 0.24)',
+    text: '#3b2611',
+    ink: '#1d2d66',
+    inkGlow: 'rgba(34, 58, 128, 0.30)',
+    nibBead: '#2d4699',
+  },
+  {
+    id: 'cyanotype',
+    name: 'Cyanotype Silver',
+    paper: '#1c3b57',
+    paperShade: '#112538',
+    gridMajor: 'rgba(182, 218, 244, 0.36)',
+    gridMinor: 'rgba(152, 198, 232, 0.16)',
+    text: '#cde4f5',
+    ink: '#f4f8fc',
+    inkGlow: 'rgba(215, 238, 255, 0.35)',
+    nibBead: '#ffffff',
+  },
+];
+
+// State
+let currentStudy = WEATHER_STUDIES[0];
+let currentFinish = FINISHES[0];
+let currentHour = currentStudy.startHour;
+let manualOffset = 0;
+let drumSpeed = 2.2; // hours per real second (2.2 = 12x feel)
+let unit = 'hpa';
+let glassTapFlash = 0;
+let draggingDrum = false;
+let dragLastX = 0;
+let soundOn = false;
+
+// Live history buffer for sculpted pressure trace
+let tracePoints = [];
+function rebuildTrace() {
+  tracePoints = sampleBarogram(currentStudy, currentHour, 0.25, manualOffset);
+}
+rebuildTrace();
+
+const mech = new AneroidMechanism(evaluatePressure(currentStudy, currentHour, manualOffset));
+
+// WebAudio subtle clockwork tick, glass tap chime, and storm wind hum
+let audioCtx = null;
+let windGain = null;
+let tickAccum = 0;
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    // Soft lowpass noise for coastal storm wind
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.5;
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 180;
+    filter.Q.value = 1.8;
+    windGain = audioCtx.createGain();
+    windGain.gain.value = 0;
+    src.connect(filter);
+    filter.connect(windGain);
+    windGain.connect(audioCtx.destination);
+    src.start();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playClockTick() {
+  if (!soundOn || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(1650 + Math.random() * 140, now);
+  osc.frequency.exponentialRampToValueAtTime(420, now + 0.018);
+  gain.gain.setValueAtTime(0.018, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.025);
+}
+
+function playGlassTap() {
+  if (!soundOn) return;
+  ensureAudio();
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  [1180, 1790, 2640].forEach((freq, idx) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.045 / (idx + 1), now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14 - idx * 0.03);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.16);
+  });
+}
+
+// DOM Elements
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+const studyButtonsEl = document.getElementById('studyButtons');
+const finishButtonsEl = document.getElementById('finishButtons');
+const studyNoteEl = document.getElementById('studyNote');
+const offsetSlider = document.getElementById('offsetSlider');
+const hourSlider = document.getElementById('hourSlider');
+const lblOffset = document.getElementById('lblOffset');
+const lblHour = document.getElementById('lblHour');
+const lblPressure = document.getElementById('lblPressure');
+const valPressure = document.getElementById('valPressure');
+const valTendency = document.getElementById('valTendency');
+const valWatch = document.getElementById('valWatch');
+const forecastPill = document.getElementById('forecastPill');
+const btnUnitHpa = document.getElementById('btnUnitHpa');
+const btnUnitInhg = document.getElementById('btnUnitInhg');
+const btnTap = document.getElementById('btnTap');
+const btnSound = document.getElementById('btnSound');
+const btnExport = document.getElementById('btnExport');
+
+// Build Study buttons
+WEATHER_STUDIES.forEach((s) => {
+  const b = document.createElement('button');
+  b.className = 'btn' + (s.id === currentStudy.id ? ' active' : '');
+  b.textContent = s.name;
+  b.dataset.id = s.id;
+  b.addEventListener('click', () => {
+    currentStudy = s;
+    currentHour = s.startHour;
+    manualOffset = 0;
+    offsetSlider.value = '0';
+    lblOffset.textContent = '0.0 hPa';
+    hourSlider.value = String(currentHour);
+    rebuildTrace();
+    mech.indicatedHpa = evaluatePressure(currentStudy, currentHour, 0);
+    mech.velocity = 0;
+    updateStudyUI();
+  });
+  studyButtonsEl.appendChild(b);
+});
+
+// Build Finish buttons
+FINISHES.forEach((f) => {
+  const b = document.createElement('button');
+  b.className = 'btn' + (f.id === currentFinish.id ? ' active' : '');
+  b.textContent = f.name;
+  b.dataset.id = f.id;
+  b.addEventListener('click', () => {
+    currentFinish = f;
+    finishButtonsEl.querySelectorAll('button').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.id === f.id);
+    });
+  });
+  finishButtonsEl.appendChild(b);
+});
+
+function updateStudyUI() {
+  studyButtonsEl.querySelectorAll('button').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.id === currentStudy.id);
+  });
+  studyNoteEl.textContent = currentStudy.subtitle;
+}
+updateStudyUI();
+
+offsetSlider.addEventListener('input', () => {
+  manualOffset = parseFloat(offsetSlider.value);
+  lblOffset.textContent = (manualOffset >= 0 ? '+' : '') + manualOffset.toFixed(1) + ' hPa';
+  rebuildTrace();
+});
+
+hourSlider.addEventListener('input', () => {
+  currentHour = parseFloat(hourSlider.value);
+  rebuildTrace();
+});
+
+document.getElementById('speedButtons').querySelectorAll('button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    drumSpeed = parseFloat(btn.dataset.speed);
+    document.getElementById('speedButtons').querySelectorAll('button').forEach((b) => {
+      b.classList.toggle('active', b === btn);
+    });
+  });
+});
+
+btnUnitHpa.addEventListener('click', () => {
+  unit = 'hpa';
+  btnUnitHpa.classList.add('active');
+  btnUnitInhg.classList.remove('active');
+});
+btnUnitInhg.addEventListener('click', () => {
+  unit = 'inhg';
+  btnUnitInhg.classList.add('active');
+  btnUnitHpa.classList.remove('active');
+});
+
+function doTapGlass() {
+  mech.tap(0.85);
+  glassTapFlash = 1.0;
+  playGlassTap();
+}
+btnTap.addEventListener('click', doTapGlass);
+
+btnSound.addEventListener('click', () => {
+  soundOn = !soundOn;
+  if (soundOn) ensureAudio();
+  btnSound.textContent = soundOn ? 'Sound: On [M]' : 'Sound: Off [M]';
+  btnSound.classList.toggle('active', soundOn);
+  if (!soundOn && windGain && audioCtx) {
+    windGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.15);
+  }
+});
+
+// Canvas pointer interactions: drag drum to scrub time, click left/glass to tap
+canvas.addEventListener('pointerdown', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  if (x > rect.width * 0.42) {
+    draggingDrum = true;
+    dragLastX = x;
+    canvas.setPointerCapture(e.pointerId);
+  } else {
+    doTapGlass();
+  }
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!draggingDrum) return;
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const dx = x - dragLastX;
+  dragLastX = x;
+  currentHour = Math.max(3, Math.min(CHART_HOURS, currentHour - dx * 0.18));
+  hourSlider.value = String(currentHour);
+  rebuildTrace();
+});
+canvas.addEventListener('pointerup', () => {
+  draggingDrum = false;
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 't' || e.key === 'T' || e.key === ' ') {
+    e.preventDefault();
+    doTapGlass();
+  } else if (e.key === 'm' || e.key === 'M') {
+    btnSound.click();
+  } else if (e.key === 'p' || e.key === 'P') {
+    exportBarogramFolio();
+  }
+});
+
+// Resize handler
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Helper: draw beveled brass rectangle
+function drawBrassPlate(c, x, y, w, h, vertical = true) {
+  const g = vertical ? c.createLinearGradient(x, y, x, y + h) : c.createLinearGradient(x, y, x + w, y);
+  g.addColorStop(0, '#e5c687');
+  g.addColorStop(0.28, '#c79e54');
+  g.addColorStop(0.62, '#8d6a32');
+  g.addColorStop(0.88, '#b99049');
+  g.addColorStop(1, '#61461d');
+  c.fillStyle = g;
+  c.fillRect(x, y, w, h);
+  c.strokeStyle = 'rgba(255, 240, 200, 0.25)';
+  c.lineWidth = 1;
+  c.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+}
+
+// Draw 7-cell Vidie vacuum aneroid bellows stack
+function drawAneroidStack(c, cx, baseY, compression) {
+  const cells = 7;
+  const cellW = 104;
+  // Total stack height compresses as atmospheric pressure rises
+  const maxH = 166;
+  const minH = 114;
+  const stackH = maxH - compression * (maxH - minH);
+  const cellH = stackH / cells;
+
+  // Heavy brass base pedestal
+  drawBrassPlate(c, cx - 64, baseY - 14, 128, 14, false);
+  drawBrassPlate(c, cx - 44, baseY - 22, 88, 8, false);
+
+  const stackBottom = baseY - 22;
+  const stackTop = stackBottom - stackH;
+
+  // Individual corrugated vacuum capsules
+  for (let i = 0; i < cells; i++) {
+    const cy = stackBottom - (i + 0.5) * cellH;
+    const ry = cellH * 0.46;
+
+    // Metallic horizontal gradient for spun-brass drum
+    const g = c.createLinearGradient(cx - cellW * 0.5, cy, cx + cellW * 0.5, cy);
+    g.addColorStop(0, '#5a4320');
+    g.addColorStop(0.18, '#c49d56');
+    g.addColorStop(0.36, '#f2dba4');
+    g.addColorStop(0.55, '#b68c44');
+    g.addColorStop(0.82, '#7d5c28');
+    g.addColorStop(1, '#443014');
+
+    c.save();
+    c.beginPath();
+    c.ellipse(cx, cy, cellW * 0.5, ry, 0, 0, Math.PI * 2);
+    c.fillStyle = g;
+    c.fill();
+    c.strokeStyle = 'rgba(42, 28, 10, 0.72)';
+    c.lineWidth = 1.2;
+    c.stroke();
+
+    // Inner concentric corrugation ring
+    c.beginPath();
+    c.ellipse(cx, cy - ry * 0.15, cellW * 0.36, ry * 0.45, 0, 0, Math.PI * 2);
+    c.strokeStyle = 'rgba(255, 245, 215, 0.35)';
+    c.lineWidth = 1;
+    c.stroke();
+    c.restore();
+  }
+
+  // Top cap & knurled calibration thumbscrew
+  drawBrassPlate(c, cx - 22, stackTop - 10, 44, 10, false);
+  // Central brass threaded spindle
+  drawBrassPlate(c, cx - 5, stackTop - 36, 10, 26, false);
+  // Knurled zero-adjustment wheel
+  drawBrassPlate(c, cx - 18, stackTop - 44, 36, 9, false);
+
+  return { topX: cx, topY: stackTop - 10 };
+}
+
+// Render the full Barograph instrument scene
+function drawScene(w, h) {
+  ctx.clearRect(0, 0, w, h);
+
+  // Subtle warm studio vignette
+  const bg = ctx.createRadialGradient(w * 0.5, h * 0.48, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+  bg.addColorStop(0, '#271f18');
+  bg.addColorStop(0.58, '#16110d');
+  bg.addColorStop(1, '#0b0806');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Instrument bounding box inside stage (respecting HUD top/bottom)
+  const padX = Math.max(36, w * 0.055);
+  const topY = Math.max(82, h * 0.14);
+  const botY = h - Math.max(58, h * 0.105);
+  const caseX = padX;
+  const caseW = w - padX * 2;
+  const caseH = botY - topY;
+
+  // Mahogany plinth base
+  const plinthH = 44;
+  const plinthY = botY - plinthH;
+  const mahog = ctx.createLinearGradient(caseX, plinthY, caseX, botY);
+  mahog.addColorStop(0, '#5a2b1a');
+  mahog.addColorStop(0.22, '#431d11');
+  mahog.addColorStop(0.75, '#2b1109');
+  mahog.addColorStop(1, '#1c0a05');
+  ctx.fillStyle = mahog;
+  ctx.beginPath();
+  ctx.roundRect(caseX - 14, plinthY, caseW + 28, plinthH, [4, 4, 8, 8]);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(212, 174, 108, 0.25)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Brass bedplate resting on mahogany plinth
+  const bedY = plinthY - 12;
+  drawBrassPlate(ctx, caseX + 10, bedY, caseW - 20, 12, true);
+
+  // Engraved brass station plaque on mahogany front
+  const plaqueW = Math.min(340, caseW * 0.42);
+  const plaqueX = caseX + (caseW - plaqueW) * 0.5;
+  const plaqueY = plinthY + 11;
+  drawBrassPlate(ctx, plaqueX, plaqueY, plaqueW, 22, false);
+  ctx.fillStyle = '#231608';
+  ctx.font = '600 10px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('CAPE KIRI OBSERVATORY · NO. 43 · ANEROID BAROGRAPH', plaqueX + plaqueW * 0.5, plaqueY + 11.5);
+
+  // Glass hood back interior shadow
+  ctx.fillStyle = 'rgba(8, 6, 5, 0.45)';
+  ctx.fillRect(caseX + 8, topY + 6, caseW - 16, bedY - topY - 6);
+
+  // Geometry: Left aneroid bellows + pivot, Right rotating clockwork drum
+  const aneroidX = caseX + Math.max(94, caseW * 0.145);
+  const pivotX = caseX + Math.max(198, caseW * 0.295);
+  const drumLeft = caseX + Math.max(255, caseW * 0.37);
+  const drumRight = caseX + caseW - Math.max(38, caseW * 0.055);
+  const drumW = drumRight - drumLeft;
+  const drumTop = topY + Math.max(46, caseH * 0.11);
+  const drumBottom = bedY - 22;
+  const drumH = drumBottom - drumTop;
+  const chartTop = drumTop + 26;
+  const chartBottom = drumBottom - 26;
+  const chartH = chartBottom - chartTop;
+  const pivotY = (chartTop + chartBottom) * 0.5;
+
+  // 1. Draw the 7-cell Vidie aneroid stack
+  const comp = mech.bellowsCompression();
+  const bellowsTop = drawAneroidStack(ctx, aneroidX, bedY, comp);
+
+  // 2. Draw brass pivot bridge & vertical stanchions
+  drawBrassPlate(ctx, pivotX - 8, pivotY - 88, 16, bedY - (pivotY - 88), false);
+  // Horizontal top bridge connecting aneroid to pivot
+  drawBrassPlate(ctx, aneroidX - 10, pivotY - 94, pivotX - aneroidX + 24, 10, true);
+
+  // Bell-crank linkage from bellows top to pivot
+  ctx.save();
+  ctx.strokeStyle = '#d8b46d';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(bellowsTop.topX, bellowsTop.topY);
+  ctx.lineTo(bellowsTop.topX, bellowsTop.topY - 24);
+  ctx.lineTo(pivotX, pivotY - 24 + (comp - 0.5) * 18);
+  ctx.lineTo(pivotX, pivotY);
+  ctx.stroke();
+
+  // Brass clevis pins
+  [
+    [bellowsTop.topX, bellowsTop.topY - 24],
+    [pivotX, pivotY - 24 + (comp - 0.5) * 18],
+  ].forEach(([px, py]) => {
+    ctx.beginPath();
+    ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#f2d99e';
+    ctx.fill();
+    ctx.strokeStyle = '#4a3312';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  });
+  ctx.restore();
+
+  // 3. Draw the Rotating Clockwork Brass Drum & Wrapped 7-Day Paper Chart
+  // Top & bottom brass cylinder caps
+  drawBrassPlate(ctx, drumLeft - 3, drumTop - 10, drumW + 6, 12, false);
+  drawBrassPlate(ctx, drumLeft - 3, drumBottom - 2, drumW + 6, 14, false);
+  // Brass winding key on top center of drum
+  const drumMidX = drumLeft + drumW * 0.5;
+  drawBrassPlate(ctx, drumMidX - 6, drumTop - 26, 12, 16, false);
+  ctx.save();
+  ctx.strokeStyle = '#d4ae6c';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.ellipse(drumMidX - 14, drumTop - 28, 12, 6, 0, 0, Math.PI * 2);
+  ctx.ellipse(drumMidX + 14, drumTop - 28, 12, 6, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Drum paper cylinder body
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(drumLeft, drumTop, drumW, drumH);
+  ctx.clip();
+
+  // Base paper color with horizontal cylindrical shading
+  const cylGrad = ctx.createLinearGradient(drumLeft, drumTop, drumRight, drumTop);
+  cylGrad.addColorStop(0, currentFinish.paperShade);
+  cylGrad.addColorStop(0.12, currentFinish.paper);
+  cylGrad.addColorStop(0.55, currentFinish.paper);
+  cylGrad.addColorStop(0.88, currentFinish.paper);
+  cylGrad.addColorStop(1, currentFinish.paperShade);
+  ctx.fillStyle = cylGrad;
+  ctx.fillRect(drumLeft, drumTop, drumW, drumH);
+
+  // Visible time window on drum: nib sits at 76% across drum width; shows ~96 hours (4 days) cleanly
+  const nibBaseX = drumLeft + drumW * 0.76;
+  const armLength = nibBaseX - pivotX;
+  const visibleHours = 96;
+  const pxPerHour = (drumW * 0.92) / visibleHours;
+
+  // Helper: map (hour, hpa) -> exact (x, y) on drum incorporating Richard Freres circular arc curvature!
+  function chartPoint(hr, hpa) {
+    const nibPos = leverNibPosition(hpa, pivotX, pivotY, armLength, chartTop, chartBottom);
+    const arcDx = nibPos.x - (pivotX + armLength); // slight leftward curve near top/bottom
+    const x = nibBaseX - (currentHour - hr) * pxPerHour + arcDx;
+    return { x, y: nibPos.y };
+  }
+
+  // Horizontal isobar gridlines (every 5 hPa, bold every 10 hPa)
+  ctx.textBaseline = 'middle';
+  for (let p = CHART_MIN_HPA; p <= CHART_MAX_HPA; p += 5) {
+    const y = chartTop + pressureToNormY(p) * chartH;
+    const isMajor = p % 10 === 0;
+    ctx.beginPath();
+    ctx.moveTo(drumLeft, y);
+    ctx.lineTo(drumRight, y);
+    ctx.strokeStyle = isMajor ? currentFinish.gridMajor : currentFinish.gridMinor;
+    ctx.lineWidth = isMajor ? 1.15 : 0.7;
+    ctx.stroke();
+
+    if (isMajor) {
+      ctx.fillStyle = currentFinish.text;
+      ctx.font = '600 9.5px Georgia, serif';
+      ctx.textAlign = 'left';
+      const label = unit === 'hpa' ? `${p}` : `${hpaToInHg(p).toFixed(2)}`;
+      ctx.fillText(label, drumLeft + 21, y - 5);
+    }
+  }
+
+  // Vertical curved Richard Freres time arcs (every 6 hours; bold at midnight 24h)
+  const minVisHr = Math.floor((currentHour - visibleHours * 0.95) / 6) * 6;
+  const maxVisHr = Math.ceil((currentHour + visibleHours * 0.35) / 6) * 6;
+  for (let hr = minVisHr; hr <= maxVisHr; hr += 6) {
+    if (hr < 0 || hr > CHART_HOURS) continue;
+    const isDay = hr % 24 === 0;
+    const isNoon = hr % 24 === 12;
+    ctx.beginPath();
+    for (let s = 0; s <= 18; s++) {
+      const p = CHART_MIN_HPA + (s / 18) * (CHART_MAX_HPA - CHART_MIN_HPA);
+      const pt = chartPoint(hr, p);
+      if (s === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    }
+    ctx.strokeStyle = isDay ? currentFinish.gridMajor : currentFinish.gridMinor;
+    ctx.lineWidth = isDay ? 1.25 : isNoon ? 0.85 : 0.55;
+    ctx.stroke();
+
+    // Day & noon header labels at top of chart strip
+    if (isDay && hr < CHART_HOURS) {
+      const topPt = chartPoint(hr + 12, CHART_MAX_HPA);
+      const dayIdx = Math.floor(hr / 24) % 7;
+      ctx.fillStyle = currentFinish.text;
+      ctx.font = '600 10px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(DAYS[dayIdx], topPt.x, drumTop + 13);
+    }
+    if (isNoon) {
+      const botPt = chartPoint(hr, CHART_MIN_HPA);
+      ctx.fillStyle = currentFinish.text;
+      ctx.font = '9px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('12h', botPt.x, drumBottom - 11);
+    }
+  }
+
+  // Subtle Admiralty weather words along right edge
+  const words = [
+    [1035, 'VERY DRY'],
+    [1020, 'FAIR'],
+    [1005, 'CHANGE'],
+    [988, 'RAIN'],
+    [965, 'STORMY'],
+  ];
+  ctx.fillStyle = currentFinish.text;
+  ctx.globalAlpha = 0.48;
+  ctx.font = 'italic 9px Georgia, serif';
+  ctx.textAlign = 'right';
+  for (const [p, wTxt] of words) {
+    const y = chartTop + pressureToNormY(p) * chartH;
+    ctx.fillText(wTxt, drumRight - 8, y);
+  }
+  ctx.globalAlpha = 1;
+
+  // Draw the inked capillary barogram trace!
+  if (tracePoints.length > 1) {
+    // Soft ink-bleed underglow
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < tracePoints.length; i++) {
+      const pt = tracePoints[i];
+      if (pt.h < currentHour - visibleHours * 1.05 || pt.h > currentHour) continue;
+      const pxy = chartPoint(pt.h, pt.hpa);
+      if (!started) {
+        ctx.moveTo(pxy.x, pxy.y);
+        started = true;
+      } else {
+        ctx.lineTo(pxy.x, pxy.y);
+      }
+    }
+    ctx.strokeStyle = currentFinish.inkGlow;
+    ctx.lineWidth = 4.2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Crisp capillary ink line
+    ctx.strokeStyle = currentFinish.ink;
+    ctx.lineWidth = 2.0;
+    ctx.stroke();
+  }
+
+  // Cylindrical specular sheen & edge darkening overlay
+  const shadeOver = ctx.createLinearGradient(drumLeft, drumTop, drumRight, drumTop);
+  shadeOver.addColorStop(0, 'rgba(0, 0, 0, 0.34)');
+  shadeOver.addColorStop(0.14, 'rgba(0, 0, 0, 0.04)');
+  shadeOver.addColorStop(0.32, 'rgba(255, 250, 235, 0.14)');
+  shadeOver.addColorStop(0.65, 'rgba(0, 0, 0, 0)');
+  shadeOver.addColorStop(0.9, 'rgba(0, 0, 0, 0.08)');
+  shadeOver.addColorStop(1, 'rgba(0, 0, 0, 0.38)');
+  ctx.fillStyle = shadeOver;
+  ctx.fillRect(drumLeft, drumTop, drumW, drumH);
+
+  ctx.restore(); // end drum clip
+
+  // Brass paper-clip retaining bar on left edge of drum
+  drawBrassPlate(ctx, drumLeft + 10, drumTop + 4, 5, drumH - 8, false);
+
+  // 4. Draw the Tapered Brass Lever Arm & Capillary Ink Nib
+  const liveNib = leverNibPosition(mech.indicatedHpa, pivotX, pivotY, armLength, chartTop, chartBottom);
+
+  ctx.save();
+  // Drop shadow of lever arm onto paper drum
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(pivotX, pivotY + 6);
+  ctx.lineTo(liveNib.x, liveNib.y + 6);
+  ctx.stroke();
+
+  // Tapered brushed-brass arm
+  const dx = liveNib.x - pivotX;
+  const dy = liveNib.y - pivotY;
+  const len = Math.hypot(dx, dy);
+  const nx = -dy / len;
+  const ny = dx / len;
+
+  const armGrad = ctx.createLinearGradient(pivotX, pivotY, liveNib.x, liveNib.y);
+  armGrad.addColorStop(0, '#c8a056');
+  armGrad.addColorStop(0.4, '#f0d79a');
+  armGrad.addColorStop(1, '#9d7635');
+  ctx.fillStyle = armGrad;
+  ctx.beginPath();
+  ctx.moveTo(pivotX + nx * 4.5, pivotY + ny * 4.5);
+  ctx.lineTo(liveNib.x + nx * 1.4, liveNib.y + ny * 1.4);
+  ctx.lineTo(liveNib.x - nx * 1.4, liveNib.y - ny * 1.4);
+  ctx.lineTo(pivotX - nx * 4.5, pivotY - ny * 4.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(65, 42, 14, 0.65)';
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+
+  // Jeweled brass pivot hub
+  ctx.beginPath();
+  ctx.arc(pivotX, pivotY, 10, 0, Math.PI * 2);
+  ctx.fillStyle = '#d4ae6c';
+  ctx.fill();
+  ctx.strokeStyle = '#533915';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(pivotX, pivotY, 3.6, 0, Math.PI * 2);
+  ctx.fillStyle = '#9a2736'; // ruby jewel bearing
+  ctx.fill();
+
+  // Capillary ink reservoir nib & glistening ink drop
+  ctx.save();
+  ctx.translate(liveNib.x, liveNib.y);
+  ctx.rotate(liveNib.angle);
+  ctx.fillStyle = '#c8a056';
+  ctx.beginPath();
+  ctx.moveTo(-10, -4);
+  ctx.lineTo(6, -1.5);
+  ctx.lineTo(6, 1.5);
+  ctx.lineTo(-10, 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Fresh ink bead at nib contact point
+  ctx.beginPath();
+  ctx.arc(liveNib.x, liveNib.y, 3.6, 0, Math.PI * 2);
+  ctx.fillStyle = currentFinish.nibBead;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(liveNib.x - 1, liveNib.y - 1, 1.1, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.fill();
+  ctx.restore();
+
+  // 5. Beveled Glass Hood Frame & Corner Brass Stanchions
+  ctx.save();
+  // Mahogany & brass top cornice
+  ctx.fillStyle = '#38180e';
+  ctx.fillRect(caseX - 4, topY - 8, caseW + 8, 12);
+  drawBrassPlate(ctx, caseX, topY + 2, caseW, 4, false);
+
+  // Brass corner stanchions
+  drawBrassPlate(ctx, caseX + 2, topY + 4, 7, bedY - topY - 4, false);
+  drawBrassPlate(ctx, caseX + caseW - 9, topY + 4, 7, bedY - topY - 4, false);
+
+  // Subtle diagonal beveled glass reflection
+  const glassGrad = ctx.createLinearGradient(caseX, topY, caseX + caseW * 0.6, bedY);
+  glassGrad.addColorStop(0, 'rgba(255, 248, 232, 0.06)');
+  glassGrad.addColorStop(0.28, 'rgba(255, 248, 232, 0.015)');
+  glassGrad.addColorStop(0.55, 'rgba(255, 248, 232, 0.0)');
+  glassGrad.addColorStop(1, 'rgba(255, 248, 232, 0.03)');
+  ctx.fillStyle = glassGrad;
+  ctx.fillRect(caseX + 9, topY + 6, caseW - 18, bedY - topY - 6);
+
+  // Glass-tap acoustic shimmer ripple
+  if (glassTapFlash > 0.01) {
+    ctx.strokeStyle = `rgba(248, 232, 192, ${glassTapFlash * 0.45})`;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(caseX + 9, topY + 6, caseW - 18, bedY - topY - 6);
+  }
+  ctx.restore();
+}
+
+// Export 1600x1000 Unrolled Archival 7-Day Barogram Folio PNG
+function exportBarogramFolio() {
+  const exp = document.createElement('canvas');
+  exp.width = 1600;
+  exp.height = 1000;
+  const c = exp.getContext('2d');
+
+  // Museum paper background
+  c.fillStyle = currentFinish.paper;
+  c.fillRect(0, 0, 1600, 1000);
+
+  // Subtle double archival border
+  c.strokeStyle = currentFinish.gridMajor;
+  c.lineWidth = 3;
+  c.strokeRect(36, 36, 1528, 928);
+  c.lineWidth = 1;
+  c.strokeRect(46, 46, 1508, 908);
+
+  // Header
+  c.fillStyle = currentFinish.text;
+  c.font = '600 26px Georgia, serif';
+  c.textAlign = 'left';
+  c.fillText('CAPE KIRI METEOROLOGICAL OBSERVATORY — 7-DAY BAROGRAM', 76, 98);
+  c.font = 'italic 16px Georgia, serif';
+  c.fillText(`Study: ${currentStudy.name} · ${currentStudy.subtitle}`, 76, 126);
+
+  c.textAlign = 'right';
+  c.font = '600 16px Georgia, serif';
+  c.fillText(`43°18'N · ELEV 42M · RICHARD SYSTEM NO. 43`, 1524, 98);
+  c.font = '14px Georgia, serif';
+  c.fillText(`Watch: ${formatDayHour(currentHour)} · Offset: ${(manualOffset >= 0 ? '+' : '') + manualOffset.toFixed(1)} hPa`, 1524, 124);
+
+  // Unrolled 7-day chart box
+  const gx = 120;
+  const gy = 175;
+  const gw = 1360;
+  const gh = 635;
+
+  // Horizontal isobars
+  for (let p = CHART_MIN_HPA; p <= CHART_MAX_HPA; p += 5) {
+    const y = gy + pressureToNormY(p) * gh;
+    const isMajor = p % 10 === 0;
+    c.beginPath();
+    c.moveTo(gx, y);
+    c.lineTo(gx + gw, y);
+    c.strokeStyle = isMajor ? currentFinish.gridMajor : currentFinish.gridMinor;
+    c.lineWidth = isMajor ? 1.5 : 0.8;
+    c.stroke();
+    if (isMajor) {
+      c.fillStyle = currentFinish.text;
+      c.font = '600 14px Georgia, serif';
+      c.textAlign = 'right';
+      c.textBaseline = 'middle';
+      c.fillText(`${p} hPa`, gx - 12, y);
+      c.textAlign = 'left';
+      c.fillText(`${hpaToInHg(p).toFixed(2)}"`, gx + gw + 12, y);
+    }
+  }
+
+  // Curved vertical time arcs across full 168 hours
+  const arcR = 1150;
+  const midY = gy + gh * 0.5;
+  function folioPt(hr, hpa) {
+    const y = gy + pressureToNormY(hpa) * gh;
+    const dy = y - midY;
+    const arcOffset = Math.sqrt(Math.max(1, arcR * arcR - dy * dy)) - arcR;
+    const x = gx + (hr / CHART_HOURS) * gw + arcOffset;
+    return { x, y };
+  }
+
+  for (let hr = 0; hr <= CHART_HOURS; hr += 6) {
+    const isDay = hr % 24 === 0;
+    c.beginPath();
+    for (let s = 0; s <= 24; s++) {
+      const p = CHART_MIN_HPA + (s / 24) * (CHART_MAX_HPA - CHART_MIN_HPA);
+      const pt = folioPt(hr, p);
+      if (s === 0) c.moveTo(pt.x, pt.y);
+      else c.lineTo(pt.x, pt.y);
+    }
+    c.strokeStyle = isDay ? currentFinish.gridMajor : currentFinish.gridMinor;
+    c.lineWidth = isDay ? 1.6 : 0.7;
+    c.stroke();
+
+    if (isDay && hr < CHART_HOURS) {
+      const dayIdx = Math.floor(hr / 24);
+      const lblX = gx + ((hr + 12) / CHART_HOURS) * gw;
+      c.fillStyle = currentFinish.text;
+      c.font = '600 16px Georgia, serif';
+      c.textAlign = 'center';
+      c.fillText(DAYS[dayIdx], lblX, gy - 16);
+    }
+  }
+
+  // Full inked barogram trace up to currentHour
+  const pts = sampleBarogram(currentStudy, currentHour, 0.2, manualOffset);
+  let minP = Infinity;
+  let maxP = -Infinity;
+  c.beginPath();
+  pts.forEach((pt, i) => {
+    if (pt.hpa < minP) minP = pt.hpa;
+    if (pt.hpa > maxP) maxP = pt.hpa;
+    const pxy = folioPt(pt.h, pt.hpa);
+    if (i === 0) c.moveTo(pxy.x, pxy.y);
+    else c.lineTo(pxy.x, pxy.y);
+  });
+  c.strokeStyle = currentFinish.inkGlow;
+  c.lineWidth = 6.5;
+  c.lineJoin = 'round';
+  c.stroke();
+  c.strokeStyle = currentFinish.ink;
+  c.lineWidth = 2.8;
+  c.stroke();
+
+  // Footer summary
+  const pNow = evaluatePressure(currentStudy, currentHour, manualOffset);
+  const p3h = evaluatePressure(currentStudy, Math.max(0, currentHour - 3), manualOffset);
+  const tend = classifyTendency(pNow, p3h);
+
+  c.fillStyle = currentFinish.text;
+  c.font = '600 16px Georgia, serif';
+  c.textAlign = 'left';
+  c.fillText(
+    `CURRENT: ${pNow.toFixed(1)} hPa (${hpaToInHg(pNow).toFixed(2)} inHg)   ·   3H TENDENCY: ${tend.arrow} ${tend.delta3h >= 0 ? '+' : ''}${tend.delta3h.toFixed(1)} hPa (${tend.rateLabel})   ·   WEEK RANGE: ${minP.toFixed(1)} – ${maxP.toFixed(1)} hPa`,
+    76,
+    876
+  );
+  c.font = 'italic 16px Georgia, serif';
+  c.fillText(`Admiralty Forecast (Beaufort ${tend.beaufort}): ${tend.forecast}`, 76, 910);
+  c.textAlign = 'right';
+  c.font = '14px Georgia, serif';
+  c.fillText('Moth’s Night Desk · mothnightdesk.github.io/barograph/', 1524, 910);
+
+  const link = document.createElement('a');
+  link.download = `cape-kiri-barogram-${currentStudy.id}.png`;
+  link.href = exp.toDataURL('image/png');
+  link.click();
+}
+btnExport.addEventListener('click', exportBarogramFolio);
+
+// Main animation loop
+let lastTs = performance.now();
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  if (!draggingDrum && drumSpeed > 0) {
+    currentHour += drumSpeed * dt;
+    if (currentHour > CHART_HOURS) {
+      currentHour = 3;
+      rebuildTrace();
+    } else {
+      const lastH = tracePoints.length ? tracePoints[tracePoints.length - 1].h : 0;
+      if (currentHour - lastH >= 0.2) {
+        tracePoints.push({
+          h: currentHour,
+          hpa: evaluatePressure(currentStudy, currentHour, manualOffset),
+        });
+      }
+    }
+    hourSlider.value = String(currentHour);
+
+    tickAccum += dt * (drumSpeed > 5 ? 6 : drumSpeed > 1 ? 3 : 1.2);
+    if (tickAccum >= 1) {
+      tickAccum = 0;
+      playClockTick();
+    }
+  }
+
+  const trueP = evaluatePressure(currentStudy, currentHour, manualOffset);
+  mech.step(trueP, dt);
+  glassTapFlash = Math.max(0, glassTapFlash - dt * 2.8);
+
+  // Update HUD
+  const p3h = evaluatePressure(currentStudy, Math.max(0, currentHour - 3), manualOffset);
+  const tend = classifyTendency(mech.indicatedHpa, p3h);
+
+  if (unit === 'hpa') {
+    lblPressure.textContent = 'Pressure (hPa)';
+    valPressure.textContent = mech.indicatedHpa.toFixed(1);
+    valTendency.textContent = `${tend.arrow} ${tend.delta3h >= 0 ? '+' : ''}${tend.delta3h.toFixed(1)}`;
+  } else {
+    lblPressure.textContent = 'Pressure (inHg)';
+    valPressure.textContent = hpaToInHg(mech.indicatedHpa).toFixed(2);
+    const dIn = hpaToInHg(tend.delta3h);
+    valTendency.textContent = `${tend.arrow} ${dIn >= 0 ? '+' : ''}${dIn.toFixed(2)}`;
+  }
+  valWatch.textContent = formatDayHour(currentHour);
+  lblHour.textContent = `${currentHour.toFixed(1)} h`;
+  forecastPill.innerHTML = `<strong>BFT ${tend.beaufort}</strong>${tend.forecast} · ${tend.rateLabel}`;
+
+  // Modulate subtle coastal wind hum when pressure drops
+  if (soundOn && windGain && audioCtx) {
+    const stormFactor = Math.max(0, Math.min(1, (1006 - mech.indicatedHpa) / 40));
+    windGain.gain.setTargetAtTime(stormFactor * 0.06, audioCtx.currentTime, 0.25);
+  }
+
+  drawScene(canvas.clientWidth, canvas.clientHeight);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
