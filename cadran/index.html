@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cadran — Brass Sundial &amp; Analemma Observatory</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23c9a252' stroke='%234a3614' stroke-width='2'/><polygon points='16,22 16,6 22,19' fill='%233d2b0d'/></svg>">
+<style>
+  :root {
+    --bg: #161411;
+    --panel: #1f1b16;
+    --panel-hi: #29231c;
+    --border: #3d3428;
+    --brass: #d4ad5c;
+    --brass-dim: #8c6e34;
+    --ink: #f2eadc;
+    --muted: #a69984;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 38% 44%, #27221b 0%, #12100d 100%);
+    color: var(--ink);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    user-select: none;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 316px;
+    width: 100vw;
+    height: 100vh;
+  }
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 20px;
+    overflow: hidden;
+  }
+  .stage-bar {
+    position: absolute;
+    top: 12px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .stage-bar .crumb {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  .stage-bar a {
+    color: var(--brass);
+    text-decoration: none;
+    font-weight: 600;
+    border: 1px solid rgba(212,173,92,0.32);
+    padding: 3px 9px;
+    border-radius: 4px;
+    background: rgba(22,20,17,0.72);
+  }
+  .stage-bar a:hover { background: rgba(212,173,92,0.16); border-color: var(--brass); }
+  .canvas-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    max-width: 780px;
+    max-height: 660px;
+    margin-top: 12px;
+  }
+  canvas#dial {
+    display: block;
+    border-radius: 8px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65), inset 0 0 0 1px rgba(212,173,92,0.22);
+    cursor: grab;
+    touch-action: none;
+  }
+  canvas#dial:active { cursor: grabbing; }
+  .stage-foot {
+    position: absolute;
+    bottom: 10px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .sidebar {
+    background: linear-gradient(180deg, #211d17 0%, #171410 100%);
+    border-left: 1px solid var(--border);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: hidden;
+  }
+  .brand {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+  }
+  .brand h1 {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--ink);
+  }
+  .brand .no {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brass);
+  }
+  .readout-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .readout {
+    background: rgba(14, 12, 9, 0.58);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 5px 8px;
+  }
+  .readout .k {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+  .readout .v {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #f6e7c8;
+    margin-top: 1px;
+  }
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--brass);
+    font-weight: 600;
+  }
+  .sec-head span.val {
+    color: var(--ink);
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    text-transform: none;
+    font-size: 11px;
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .slider-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--brass);
+    height: 4px;
+    cursor: pointer;
+  }
+  .btn-row {
+    display: grid;
+    gap: 4px;
+  }
+  .btn-row.cols-5 { grid-template-columns: repeat(5, 1fr); }
+  .btn-row.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .btn-row.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .btn-row.cols-2 { grid-template-columns: repeat(2, 1fr); }
+  button.ctrl {
+    background: var(--panel-hi);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 5px 5px;
+    font-size: 10.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+    white-space: nowrap;
+  }
+  button.ctrl:hover { background: #342c22; border-color: var(--brass-dim); }
+  button.ctrl.active {
+    background: rgba(212, 173, 92, 0.22);
+    border-color: var(--brass);
+    color: #fff6e0;
+  }
+  button.ctrl.primary {
+    background: linear-gradient(180deg, #caa052 0%, #98712e 100%);
+    border-color: #e2be76;
+    color: #151009;
+    font-weight: 700;
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+  button.ctrl.primary:hover { background: linear-gradient(180deg, #d9b060 0%, #a98038 100%); }
+  .toast {
+    position: absolute;
+    bottom: 34px;
+    left: 50%;
+    transform: translateX(-50%) translateY(8px);
+    background: rgba(22, 18, 13, 0.92);
+    border: 1px solid var(--brass);
+    color: var(--ink);
+    padding: 6px 14px;
+    border-radius: 99px;
+    font-size: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+    .sidebar { border-left: none; border-top: 1px solid var(--border); overflow-y: auto; max-height: 46vh; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="stage">
+    <div class="stage-bar">
+      <div class="crumb">
+        <a href="../index.html">← Night Desk</a>
+        <span id="locSubtitle">Cape Kiri · 38.4° N · Northern Coast</span>
+      </div>
+      <div id="daylightMeta">Daylight: 9h 26m · Declination -23.0°</div>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="dial" width="660" height="660"></canvas>
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <div class="stage-foot">
+      <span>Drag across the sundial to sweep the Sun · Watch hour lines fan with latitude</span>
+      <span>[Space] Play Day · [A] Analemma · [M] Sound · [P] Export Plate</span>
+    </div>
+  </main>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>CADRAN</h1>
+      <span class="no">Exhibit No. 37</span>
+    </div>
+
+    <div class="readout-grid">
+      <div class="readout"><div class="k">Apparent Solar</div><div class="v" id="rdSolar">11:57</div></div>
+      <div class="readout"><div class="k">Mean Clock</div><div class="v" id="rdClock">12:00</div></div>
+      <div class="readout"><div class="k">Eq. of Time</div><div class="v" id="rdEot">-3.2 min</div></div>
+      <div class="readout"><div class="k">Alt · Azimuth</div><div class="v" id="rdAltAz">28.6° · 179°</div></div>
+    </div>
+
+    <div class="section">
+      <div class="sec-head"><span>Time of Day</span><span class="val" id="timeVal">11:45</span></div>
+      <div class="slider-row">
+        <input type="range" id="timeSlider" min="4" max="20" step="0.02" value="11.75" aria-label="Time of day">
+        <button class="ctrl" id="btnPlay" style="padding:4px 9px;">Play</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-head"><span>Day of Year</span><span class="val" id="dateVal">Jan 1 (Day 1)</span></div>
+      <div class="slider-row">
+        <input type="range" id="daySlider" min="1" max="365" step="1" value="1" aria-label="Day of year">
+      </div>
+      <div class="btn-row cols-4" id="seasonRow">
+        <button class="ctrl active" data-doy="1">Jan 1</button>
+        <button class="ctrl" data-doy="80">Equinox</button>
+        <button class="ctrl" data-doy="172">Jun 21</button>
+        <button class="ctrl" data-doy="355">Dec 21</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-head"><span>Observatory Latitude</span><span class="val" id="latVal">38.4° N</span></div>
+      <div class="slider-row">
+        <input type="range" id="latSlider" min="15" max="65" step="0.1" value="38.4" aria-label="Observer latitude">
+      </div>
+      <div class="btn-row cols-5" id="locRow">
+        <button class="ctrl active" data-loc="capekiri">Kiri</button>
+        <button class="ctrl" data-loc="kyoto">Kyoto</button>
+        <button class="ctrl" data-loc="paris">Paris</button>
+        <button class="ctrl" data-loc="greenwich">London</button>
+        <button class="ctrl" data-loc="reykjavik">64° N</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-head"><span>Dial Material</span></div>
+      <div class="btn-row cols-3" id="matRow">
+        <button class="ctrl active" data-mat="brass">Brass</button>
+        <button class="ctrl" data-mat="verdigris">Verdigris</button>
+        <button class="ctrl" data-mat="marble">Marble</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-head"><span>Engraved Curves &amp; Motto</span></div>
+      <div class="btn-row cols-3">
+        <button class="ctrl active" id="btnAnalemma">Analemma</button>
+        <button class="ctrl active" id="btnSolstices">Solstices</button>
+        <button class="ctrl" id="btnMotto">Motto ↻</button>
+      </div>
+    </div>
+
+    <div class="section" style="margin-top:auto;">
+      <div class="btn-row cols-2">
+        <button class="ctrl active" id="btnSound">Chimes: On</button>
+        <button class="ctrl" id="btnNoon">Jump to Noon</button>
+      </div>
+      <button class="ctrl primary" id="btnExport">Export Engraving Plate PNG (P)</button>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import {
+  DEG,
+  RAD,
+  LOCATIONS,
+  MOTTOS,
+  ROMAN_HOURS,
+  dayOfYearToDateString,
+  dialHourLineAngle,
+  solarPosition,
+  projectNodusShadow,
+  computeDeclinationCurve,
+  computeNoonAnalemma,
+  formatClockTime,
+} from './cadran.js';
+
+// ---------- Material Palettes ----------
+const PALETTES = {
+  brass: {
+    rimOuter: '#735726',
+    rimMid: '#d8b466',
+    rimInner: '#594017',
+    face0: '#e2c47c',
+    face1: '#be9547',
+    face2: '#9a742e',
+    engrave: '#30210b',
+    engraveSoft: 'rgba(48, 33, 11, 0.50)',
+    analemma: '#6b3016',
+    solstice: 'rgba(58, 39, 14, 0.42)',
+    gnomonLit: '#f2d994',
+    gnomonDark: '#7a5920',
+    shadow: 'rgba(20, 14, 7, 0.56)',
+    plinth0: '#d7cfc0',
+    plinth1: '#b4a995',
+  },
+  verdigris: {
+    rimOuter: '#2d4c45',
+    rimMid: '#68998c',
+    rimInner: '#1e332e',
+    face0: '#5d8e81',
+    face1: '#3d695e',
+    face2: '#274840',
+    engrave: '#e4c47d',
+    engraveSoft: 'rgba(228, 196, 125, 0.56)',
+    analemma: '#f3d488',
+    solstice: 'rgba(228, 196, 125, 0.36)',
+    gnomonLit: '#d8b263',
+    gnomonDark: '#4d3a19',
+    shadow: 'rgba(8, 16, 14, 0.62)',
+    plinth0: '#cbc6ba',
+    plinth1: '#9f998c',
+  },
+  marble: {
+    rimOuter: '#8d7440',
+    rimMid: '#d9bc7a',
+    rimInner: '#6e572c',
+    face0: '#f5f1e8',
+    face1: '#e6dfd2',
+    face2: '#d5cbb9',
+    engrave: '#2b2620',
+    engraveSoft: 'rgba(43, 38, 32, 0.46)',
+    analemma: '#9e4422',
+    solstice: 'rgba(94, 78, 52, 0.38)',
+    gnomonLit: '#e3c072',
+    gnomonDark: '#826328',
+    shadow: 'rgba(30, 26, 22, 0.45)',
+    plinth0: '#35312c',
+    plinth1: '#23201c',
+  },
+};
+
+// ---------- State ----------
+const state = {
+  lat: 38.4,
+  locationId: 'capekiri',
+  doy: 1,         // Jan 1, 2027
+  meanHour: 10.6, // Crisp mid-morning winter shadow!
+  material: 'brass',
+  showAnalemma: true,
+  showSolstices: true,
+  mottoIdx: 0,
+  playing: false,
+  sound: true,
+};
+
+const FOOT_Y = 0.28;
+const GNOMON_LEN = 0.42;
+
+// Cached curves (recomputed only when latitude changes)
+let cachedLat = null;
+let curveSummer = [];
+let curveEquinox = [];
+let curveWinter = [];
+let curveAnalemma = [];
+
+function ensureCurves() {
+  if (cachedLat === state.lat) return;
+  cachedLat = state.lat;
+  curveSummer = computeDeclinationCurve(state.lat, 172, FOOT_Y, GNOMON_LEN, 0.86);
+  curveEquinox = computeDeclinationCurve(state.lat, 81, FOOT_Y, GNOMON_LEN, 0.86);
+  curveWinter = computeDeclinationCurve(state.lat, 355, FOOT_Y, GNOMON_LEN, 0.86);
+  curveAnalemma = computeNoonAnalemma(state.lat, FOOT_Y, GNOMON_LEN, 0.86);
+}
+
+// ---------- Procedural WebAudio Brass Sun-Chime ----------
+let audioCtx = null;
+let lastChimedHour = -1;
+
+function playHourChime(hourInt) {
+  if (!state.sound) return;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const now = audioCtx.currentTime;
+  const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+  const baseF = scale[((hourInt % scale.length) + scale.length) % scale.length];
+
+  [1, 2.0, 2.756].forEach((ratio, idx) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = idx === 0 ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(baseF * ratio, now);
+    const amp = idx === 0 ? 0.08 : (idx === 1 ? 0.03 : 0.015);
+    gain.gain.setValueAtTime(0.0005, now);
+    gain.gain.linearRampToValueAtTime(amp, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0004, now + (idx === 0 ? 1.4 : 0.65));
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 1.5);
+  });
+}
+
+// ---------- DOM ----------
+const canvas = document.getElementById('dial');
+const ctx = canvas.getContext('2d');
+const canvasWrap = document.getElementById('canvasWrap');
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+
+// ---------- Core Renderer (Live + 1600x1000 Plate Export) ----------
+function drawCurvedText(c, text, cx, cy, radius, startAngle, endAngle) {
+  c.save();
+  const chars = [...text];
+  const span = endAngle - startAngle;
+  const step = span / Math.max(1, chars.length - 1);
+  for (let i = 0; i < chars.length; i++) {
+    const a = startAngle + i * step;
+    c.save();
+    c.translate(cx + Math.cos(a) * radius, cy + Math.sin(a) * radius);
+    c.rotate(a - Math.PI * 0.5);
+    c.fillText(chars[i], 0, 0);
+    c.restore();
+  }
+  c.restore();
+}
+
+function renderDialToContext(c, bx, by, bw, bh) {
+  ensureCurves();
+  const pal = PALETTES[state.material];
+  const pos = solarPosition(state.lat, state.doy, state.meanHour);
+  const cx = bx + bw * 0.5;
+  const cy = by + bh * 0.5;
+  const R = Math.min(bw, bh) * 0.42;
+
+  c.save();
+
+  // Courtyard travertine plinth backdrop modulated by solar altitude
+  const sunLift = Math.max(0, Math.min(1, pos.altDeg / 45));
+  const bg = c.createRadialGradient(cx - R * 0.25, cy - R * 0.25, R * 0.2, cx, cy, R * 1.65);
+  bg.addColorStop(0, pal.plinth0);
+  bg.addColorStop(1, pal.plinth1);
+  c.fillStyle = bg;
+  c.fillRect(bx, by, bw, bh);
+
+  // Subtle sunlight / twilight veil across plinth
+  if (pos.altDeg < 8) {
+    const dusk = Math.max(0, Math.min(0.68, (8 - pos.altDeg) / 14));
+    c.fillStyle = `rgba(14, 20, 38, ${dusk.toFixed(3)})`;
+    c.fillRect(bx, by, bw, bh);
+  } else {
+    const warm = Math.max(0, 1 - sunLift) * 0.14;
+    c.fillStyle = `rgba(255, 198, 118, ${warm.toFixed(3)})`;
+    c.fillRect(bx, by, bw, bh);
+  }
+
+  // Subtle travertine paver seams
+  c.strokeStyle = 'rgba(0,0,0,0.08)';
+  c.lineWidth = 1;
+  c.strokeRect(bx + 18, by + 18, bw - 36, bh - 36);
+
+  // Drop shadow of circular sundial plinth
+  c.save();
+  c.beginPath();
+  c.arc(cx + 8, cy + 12, R * 1.07, 0, Math.PI * 2);
+  c.fillStyle = 'rgba(0, 0, 0, 0.34)';
+  c.fill();
+  c.restore();
+
+  // Outer beveled brass/bronze rim
+  const rimGrad = c.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+  rimGrad.addColorStop(0, pal.rimMid);
+  rimGrad.addColorStop(0.5, pal.rimOuter);
+  rimGrad.addColorStop(1, pal.rimInner);
+  c.beginPath();
+  c.arc(cx, cy, R * 1.06, 0, Math.PI * 2);
+  c.fillStyle = rimGrad;
+  c.fill();
+
+  // Main dial plate
+  const faceGrad = c.createRadialGradient(cx - R * 0.28, cy - R * 0.28, R * 0.08, cx, cy, R * 1.05);
+  faceGrad.addColorStop(0, pal.face0);
+  faceGrad.addColorStop(0.62, pal.face1);
+  faceGrad.addColorStop(1, pal.face2);
+  c.beginPath();
+  c.arc(cx, cy, R, 0, Math.PI * 2);
+  c.fillStyle = faceGrad;
+  c.fill();
+
+  // Fine lathe-turned brushed metal rings
+  c.strokeStyle = 'rgba(255,255,255,0.06)';
+  c.lineWidth = 1;
+  for (let rr = 0.16; rr <= 0.96; rr += 0.08) {
+    c.beginPath();
+    c.arc(cx, cy, R * rr, 0, Math.PI * 2);
+    c.stroke();
+  }
+
+  // Concentric engraved chapter rings
+  c.strokeStyle = pal.engrave;
+  c.lineWidth = 2.0;
+  c.beginPath(); c.arc(cx, cy, R * 0.97, 0, Math.PI * 2); c.stroke();
+  c.lineWidth = 1.2;
+  c.beginPath(); c.arc(cx, cy, R * 0.88, 0, Math.PI * 2); c.stroke();
+  c.beginPath(); c.arc(cx, cy, R * 0.72, 0, Math.PI * 2); c.stroke();
+
+  // Gnomon foot coordinates
+  const fx = cx;
+  const fy = cy + FOOT_Y * R;
+
+  // Clip interior for hour lines, declination curves, and analemma
+  c.save();
+  c.beginPath();
+  c.arc(cx, cy, R * 0.97, 0, Math.PI * 2);
+  c.clip();
+
+  // 1. Engraved Solstice & Equinox Declination Curves
+  if (state.showSolstices) {
+    const drawCurve = (pts, label, dash) => {
+      if (pts.length < 2) return;
+      c.save();
+      c.strokeStyle = pal.solstice;
+      c.lineWidth = 1.25;
+      c.setLineDash(dash);
+      c.beginPath();
+      pts.forEach(([x, y], i) => {
+        const px = cx + x * R;
+        const py = cy + y * R;
+        if (i === 0) c.moveTo(px, py);
+        else c.lineTo(px, py);
+      });
+      c.stroke();
+      c.setLineDash([]);
+      const mid = pts[Math.floor(pts.length * 0.5)];
+      if (mid) {
+        c.fillStyle = pal.engraveSoft;
+        c.font = `italic ${Math.round(R * 0.036)}px Georgia, serif`;
+        c.textAlign = 'center';
+        c.fillText(label, cx + mid[0] * R, cy + mid[1] * R - 5);
+      }
+      c.restore();
+    };
+    drawCurve(curveSummer, 'Cancer · Jun 21', [4, 4]);
+    drawCurve(curveEquinox, 'Equinox · Mar / Sep', []);
+    drawCurve(curveWinter, 'Capricorn · Dec 21', [4, 4]);
+  }
+
+  // 2. Engraved Noon Analemma (Figure-8)
+  if (state.showAnalemma && curveAnalemma.length > 4) {
+    c.save();
+    c.strokeStyle = pal.analemma;
+    c.lineWidth = 1.65;
+    c.beginPath();
+    curveAnalemma.forEach((p, i) => {
+      const px = cx + p.x * R;
+      const py = cy + p.y * R;
+      if (i === 0) c.moveTo(px, py);
+      else c.lineTo(px, py);
+    });
+    c.closePath();
+    c.stroke();
+
+    // Mark current day on the Noon Analemma
+    const noonToday = solarPosition(state.lat, state.doy, 12.0);
+    const noonSh = projectNodusShadow(state.lat, noonToday.alt, noonToday.az, FOOT_Y, GNOMON_LEN);
+    if (noonSh && Math.hypot(noonSh.sx, noonSh.sy) < 0.90) {
+      c.fillStyle = pal.analemma;
+      c.beginPath();
+      c.arc(cx + noonSh.sx * R, cy + noonSh.sy * R, 3.8, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.restore();
+  }
+
+  // 3. Engraved Hour Lines & Half-Hour Ticks from Gnomon Foot
+  for (let h = 5; h <= 19; h += 0.5) {
+    const isWhole = Math.abs(h - Math.round(h)) < 0.01;
+    const hOff = h - 12;
+    const ang = dialHourLineAngle(state.lat, hOff);
+    // Direction from foot: ang=0 is North (-Y), +ang is East (+X)
+    const dx = Math.sin(ang);
+    const dy = -Math.cos(ang);
+
+    // Intersect ray (fx + t*dx, fy + t*dy) with circle centered at (cx, cy) of radius rTarget
+    const rayToRadius = (rNorm) => {
+      // Solve (0 + t*dx)^2 + (FOOT_Y + t*dy)^2 = rNorm^2
+      const b = 2 * FOOT_Y * dy;
+      const cTerm = FOOT_Y * FOOT_Y - rNorm * rNorm;
+      const disc = b * b - 4 * cTerm;
+      if (disc < 0) return null;
+      const t = (-b + Math.sqrt(disc)) * 0.5;
+      return [cx + t * dx * R, cy + (FOOT_Y + t * dy) * R];
+    };
+
+    const pOut = rayToRadius(0.97);
+    const pRing = rayToRadius(0.88);
+    const pIn = rayToRadius(isWhole ? 0.14 : 0.88);
+
+    if (pOut && pRing) {
+      c.strokeStyle = isWhole ? pal.engrave : pal.engraveSoft;
+      c.lineWidth = isWhole ? (h === 12 ? 2.1 : 1.35) : 0.9;
+      c.beginPath();
+      if (isWhole) {
+        // Start slightly away from gnomon foot
+        c.moveTo(fx + dx * R * 0.14, fy + dy * R * 0.14);
+        c.lineTo(pRing[0], pRing[1]);
+        c.moveTo(pRing[0], pRing[1]);
+        c.lineTo(pOut[0], pOut[1]);
+      } else {
+        c.moveTo(pRing[0], pRing[1]);
+        c.lineTo(pOut[0], pOut[1]);
+      }
+      c.stroke();
+    }
+
+    // Roman numeral in chapter ring (between 0.72 and 0.88)
+    if (isWhole && ROMAN_HOURS[h]) {
+      const pNum = rayToRadius(0.80);
+      if (pNum) {
+        c.save();
+        c.translate(pNum[0], pNum[1]);
+        c.rotate(ang);
+        c.fillStyle = pal.engrave;
+        c.font = `700 ${Math.round(R * 0.068)}px Georgia, "Times New Roman", serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(ROMAN_HOURS[h], 0, 0);
+        c.restore();
+      }
+    }
+  }
+
+  // 4. Compass Rose centered at Gnomon Foot
+  c.save();
+  c.translate(fx, fy);
+  const roseR = R * 0.16;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    const len = i % 2 === 0 ? roseR : roseR * 0.65;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(Math.sin(a - 0.18) * roseR * 0.28, -Math.cos(a - 0.18) * roseR * 0.28);
+    c.lineTo(Math.sin(a) * len, -Math.cos(a) * len);
+    c.closePath();
+    c.fillStyle = pal.engrave;
+    c.fill();
+
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(Math.sin(a) * len, -Math.cos(a) * len);
+    c.lineTo(Math.sin(a + 0.18) * roseR * 0.28, -Math.cos(a + 0.18) * roseR * 0.28);
+    c.closePath();
+    c.fillStyle = pal.engraveSoft;
+    c.fill();
+  }
+  c.fillStyle = pal.engrave;
+  c.font = `700 ${Math.round(R * 0.044)}px Georgia, serif`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText('N', 0, -roseR * 1.28);
+  c.fillText('E', roseR * 1.28, 0);
+  c.fillText('S', 0, roseR * 1.28);
+  c.fillText('W', -roseR * 1.28, 0);
+  c.restore();
+
+  // 5. Curved Engraved Motto along southern arc
+  c.fillStyle = pal.engraveSoft;
+  c.font = `600 ${Math.round(R * 0.038)}px Georgia, serif`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  drawCurvedText(c, MOTTOS[state.mottoIdx], cx, cy, R * 0.925, Math.PI * 0.78, Math.PI * 0.22);
+
+  // 6. Cast Shadow of the Brass Gnomon & Nodus
+  if (pos.isDaylight) {
+    const sh = projectNodusShadow(state.lat, pos.alt, pos.az, FOOT_Y, GNOMON_LEN);
+    if (sh) {
+      const tipX = cx + sh.sx * R;
+      const tipY = cy + sh.sy * R;
+      const baseNorthX = fx;
+      const baseNorthY = cy + (FOOT_Y - GNOMON_LEN * Math.cos(state.lat * DEG)) * R;
+
+      // Triangular shadow of gnomon blade
+      c.save();
+      c.beginPath();
+      c.moveTo(fx, fy);
+      c.lineTo(baseNorthX, baseNorthY);
+      c.lineTo(tipX, tipY);
+      c.closePath();
+      c.fillStyle = pal.shadow;
+      c.fill();
+
+      // Extended shadow edge ray to chapter ring so user reads Solar Time effortlessly
+      const sdx = tipX - fx;
+      const sdy = tipY - fy;
+      const sLen = Math.hypot(sdx, sdy) || 1;
+      c.strokeStyle = pal.shadow;
+      c.lineWidth = 2.4;
+      c.beginPath();
+      c.moveTo(fx, fy);
+      c.lineTo(fx + (sdx / sLen) * R * 1.15, fy + (sdy / sLen) * R * 1.15);
+      c.stroke();
+
+      // Bright nodus pinhole glint inside shadow tip
+      if (Math.hypot(sh.sx, sh.sy) <= 0.96) {
+        c.beginPath();
+        c.arc(tipX, tipY, 4.5, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(255, 240, 185, 0.92)';
+        c.fill();
+        c.strokeStyle = 'rgba(30, 20, 8, 0.85)';
+        c.lineWidth = 1.5;
+        c.stroke();
+      }
+      c.restore();
+    }
+  }
+
+  c.restore(); // End interior dial clip
+
+  // 7. Physical 3D-Shaded Brass Gnomon Blade (drawn above shadow!)
+  const gBaseLen = GNOMON_LEN * Math.cos(state.lat * DEG) * R;
+  const gHeight = GNOMON_LEN * Math.sin(state.lat * DEG) * R;
+  // Subtle perspective lean so user perceives the latitude angle of the blade
+  const leanX = Math.sin(pos.az) < 0 ? 10 : -10;
+  const bladeTopX = fx + leanX * 0.45;
+  const bladeTopY = fy - gBaseLen - gHeight * 0.42;
+
+  c.save();
+  // Gnomon side face
+  c.beginPath();
+  c.moveTo(fx, fy);
+  c.lineTo(fx, fy - gBaseLen);
+  c.lineTo(bladeTopX, bladeTopY);
+  c.closePath();
+  const gGrad = c.createLinearGradient(fx, fy, bladeTopX, bladeTopY);
+  gGrad.addColorStop(0, pal.gnomonDark);
+  gGrad.addColorStop(0.6, pal.gnomonLit);
+  gGrad.addColorStop(1, '#fff3c9');
+  c.fillStyle = gGrad;
+  c.fill();
+  c.strokeStyle = 'rgba(36, 24, 8, 0.78)';
+  c.lineWidth = 1.5;
+  c.stroke();
+
+  // Style hypotenuse highlight & brass nodus ring at top
+  c.strokeStyle = '#fff5d4';
+  c.lineWidth = 1.8;
+  c.beginPath();
+  c.moveTo(fx, fy);
+  c.lineTo(bladeTopX, bladeTopY);
+  c.stroke();
+
+  c.beginPath();
+  c.arc(bladeTopX, bladeTopY, 4.6, 0, Math.PI * 2);
+  c.fillStyle = '#f5da8e';
+  c.fill();
+  c.strokeStyle = '#47310f';
+  c.lineWidth = 1.3;
+  c.stroke();
+  c.restore();
+
+  // 8. Live Sun Indicator orbiting outer bezel
+  const sunOrbitR = R * 1.13;
+  const sunPx = cx + Math.sin(pos.az) * sunOrbitR;
+  const sunPy = cy - Math.cos(pos.az) * sunOrbitR;
+  if (pos.isDaylight) {
+    const sg = c.createRadialGradient(sunPx, sunPy, 2, sunPx, sunPy, 18);
+    sg.addColorStop(0, '#fff9db');
+    sg.addColorStop(0.45, 'rgba(255, 206, 98, 0.85)');
+    sg.addColorStop(1, 'rgba(255, 190, 70, 0)');
+    c.fillStyle = sg;
+    c.beginPath();
+    c.arc(sunPx, sunPy, 18, 0, Math.PI * 2);
+    c.fill();
+  } else {
+    c.strokeStyle = 'rgba(180, 198, 232, 0.55)';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.arc(sunPx, sunPy, 7, 0, Math.PI * 2);
+    c.stroke();
+  }
+
+  c.restore();
+}
+
+// ---------- Export 1600x1000 Archival Engraving Plate PNG ----------
+function exportPlatePNG() {
+  const W = 1600, H = 1000;
+  const out = document.createElement('canvas');
+  out.width = W;
+  out.height = H;
+  const octx = out.getContext('2d');
+
+  octx.fillStyle = '#191612';
+  octx.fillRect(0, 0, W, H);
+  octx.strokeStyle = 'rgba(212, 173, 92, 0.45)';
+  octx.lineWidth = 2;
+  octx.strokeRect(24, 24, W - 48, H - 48);
+
+  const dialBox = 880;
+  renderDialToContext(octx, 64, (H - dialBox) * 0.5, dialBox, dialBox);
+
+  const rx = 64 + dialBox + 58;
+  const rw = W - rx - 58;
+  const pos = solarPosition(state.lat, state.doy, state.meanHour);
+
+  octx.fillStyle = '#d4ad5c';
+  octx.font = '600 15px "Segoe UI", sans-serif';
+  octx.fillText('MOTH NIGHT DESK · EXHIBIT NO. 37', rx, 126);
+
+  octx.fillStyle = '#f4ebd9';
+  octx.font = '600 48px Georgia, serif';
+  octx.fillText('CADRAN', rx, 186);
+
+  octx.fillStyle = '#b8ab96';
+  octx.font = 'italic 21px Georgia, serif';
+  octx.fillText(`Horizontal Sundial · Latitude ${state.lat.toFixed(1)}° N`, rx, 224);
+
+  octx.strokeStyle = 'rgba(212, 173, 92, 0.35)';
+  octx.beginPath();
+  octx.moveTo(rx, 250);
+  octx.lineTo(rx + rw, 250);
+  octx.stroke();
+
+  // Computed Hour-Line Trigonometry Table for this latitude
+  octx.fillStyle = '#d4ad5c';
+  octx.font = '600 14px "Segoe UI", sans-serif';
+  octx.fillText('ENGRAVED HOUR-LINE ANGLES (FROM MERIDIAN)', rx, 290);
+
+  let y = 324;
+  octx.font = '15px "Consolas", monospace';
+  for (let hOff = 1; hOff <= 6; hOff++) {
+    const deg = (dialHourLineAngle(state.lat, hOff) * RAD).toFixed(2);
+    const label = `${ROMAN_HOURS[12 - hOff].padEnd(4)} / ${ROMAN_HOURS[12 + hOff].padEnd(4)} (±${hOff}h)`;
+    octx.fillStyle = '#efe5d4';
+    octx.fillText(label, rx, y);
+    octx.fillStyle = '#d4ad5c';
+    octx.fillText(`±${deg}°`, rx + 240, y);
+    y += 32;
+  }
+
+  octx.strokeStyle = 'rgba(212, 173, 92, 0.25)';
+  octx.beginPath();
+  octx.moveTo(rx, y + 14);
+  octx.lineTo(rx + rw, y + 14);
+  octx.stroke();
+
+  y += 50;
+  octx.fillStyle = '#d4ad5c';
+  octx.font = '600 14px "Segoe UI", sans-serif';
+  octx.fillText('SOLAR EPHEMERIS SNAPSHOT', rx, y);
+
+  y += 34;
+  octx.fillStyle = '#efe5d4';
+  octx.font = '16px "Segoe UI", sans-serif';
+  const lines = [
+    `Date: ${dayOfYearToDateString(state.doy)} (Declination ${pos.declinationDeg >= 0 ? '+' : ''}${pos.declinationDeg.toFixed(1)}°)`,
+    `Apparent Solar Time: ${formatClockTime(pos.solarHour)}  ·  Clock: ${formatClockTime(state.meanHour)}`,
+    `Equation of Time: ${pos.eotMin >= 0 ? '+' : ''}${pos.eotMin.toFixed(1)} min`,
+    `Solar Altitude: ${pos.altDeg.toFixed(1)}°  ·  Azimuth: ${pos.azDeg.toFixed(0)}°`,
+    `Daylight Duration: ${Math.floor(pos.daylightHours)}h ${Math.round((pos.daylightHours % 1) * 60)}m`,
+  ];
+  for (const line of lines) {
+    octx.fillText(line, rx, y);
+    y += 30;
+  }
+
+  octx.fillStyle = '#b8ab96';
+  octx.font = 'italic 16px Georgia, serif';
+  octx.fillText(`“${MOTTOS[state.mottoIdx]}”`, rx, H - 96);
+
+  octx.fillStyle = '#d4ad5c';
+  octx.font = 'italic 15px Georgia, serif';
+  octx.fillText('mothnightdesk.github.io/cadran', rx, H - 56);
+
+  const link = document.createElement('a');
+  link.download = `cadran-sundial-${state.lat.toFixed(1)}N.png`;
+  link.href = out.toDataURL('image/png');
+  link.click();
+  showToast('Exported 1600×1000 Sundial Engraving Plate PNG');
+}
+
+// ---------- UI Sync & Interaction ----------
+const timeSlider = document.getElementById('timeSlider');
+const daySlider = document.getElementById('daySlider');
+const latSlider = document.getElementById('latSlider');
+
+function syncUI() {
+  const pos = solarPosition(state.lat, state.doy, state.meanHour);
+  document.getElementById('rdSolar').textContent = formatClockTime(pos.solarHour);
+  document.getElementById('rdClock').textContent = formatClockTime(state.meanHour);
+  document.getElementById('rdEot').textContent = `${pos.eotMin >= 0 ? '+' : ''}${pos.eotMin.toFixed(1)} min`;
+  document.getElementById('rdAltAz').textContent = pos.isDaylight
+    ? `${pos.altDeg.toFixed(1)}° · ${Math.round(pos.azDeg)}°`
+    : `Below Horizon`;
+
+  document.getElementById('timeVal').textContent = formatClockTime(state.meanHour);
+  document.getElementById('dateVal').textContent = `${dayOfYearToDateString(state.doy)} (Day ${state.doy})`;
+  document.getElementById('latVal').textContent = `${state.lat.toFixed(1)}° N`;
+
+  const loc = LOCATIONS.find(l => l.id === state.locationId);
+  document.getElementById('locSubtitle').textContent = loc
+    ? `${loc.name} · ${loc.region}`
+    : `Custom Observatory · ${state.lat.toFixed(1)}° N`;
+
+  const dlH = Math.floor(pos.daylightHours);
+  const dlM = Math.round((pos.daylightHours - dlH) * 60);
+  document.getElementById('daylightMeta').textContent =
+    `Daylight: ${dlH}h ${String(dlM).padStart(2, '0')}m · Declination ${pos.declinationDeg >= 0 ? '+' : ''}${pos.declinationDeg.toFixed(1)}°`;
+
+  timeSlider.value = String(state.meanHour);
+  daySlider.value = String(state.doy);
+  latSlider.value = String(state.lat);
+
+  document.getElementById('btnPlay').textContent = state.playing ? 'Pause' : 'Play';
+  document.getElementById('btnPlay').classList.toggle('active', state.playing);
+  document.getElementById('btnAnalemma').classList.toggle('active', state.showAnalemma);
+  document.getElementById('btnSolstices').classList.toggle('active', state.showSolstices);
+  document.getElementById('btnSound').classList.toggle('active', state.sound);
+  document.getElementById('btnSound').textContent = `Chimes: ${state.sound ? 'On' : 'Off'}`;
+
+  document.querySelectorAll('#matRow button').forEach(b => {
+    b.classList.toggle('active', b.dataset.mat === state.material);
+  });
+  document.querySelectorAll('#locRow button').forEach(b => {
+    b.classList.toggle('active', b.dataset.loc === state.locationId);
+  });
+  document.querySelectorAll('#seasonRow button').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.doy) === state.doy);
+  });
+}
+
+// Drag across dial to scrub Sun smoothly
+let draggingSun = false;
+function scrubSunFromPointer(e) {
+  const rect = canvas.getBoundingClientRect();
+  const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  // Map X from [-0.85, +0.85] -> [5:30, 18:30] (East on right = morning? Wait: in top-down North-up map, East (+X) is morning Sun, West (-X) is afternoon Sun; or intuitive left-to-right sweep!)
+  // Let's make left-to-right drag advance time naturally from 05:00 to 19:00 so it feels effortless:
+  const t = Math.max(0, Math.min(1, (nx + 0.85) / 1.7));
+  state.meanHour = 5.0 + t * 14.0;
+  state.playing = false;
+  syncUI();
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  draggingSun = true;
+  scrubSunFromPointer(e);
+});
+window.addEventListener('pointermove', (e) => {
+  if (draggingSun) scrubSunFromPointer(e);
+});
+window.addEventListener('pointerup', () => { draggingSun = false; });
+
+timeSlider.addEventListener('input', () => {
+  state.meanHour = Number(timeSlider.value);
+  state.playing = false;
+  syncUI();
+});
+
+daySlider.addEventListener('input', () => {
+  state.doy = Number(daySlider.value);
+  syncUI();
+});
+
+latSlider.addEventListener('input', () => {
+  state.lat = Number(latSlider.value);
+  state.locationId = '';
+  syncUI();
+});
+
+document.querySelectorAll('#seasonRow button').forEach(b => {
+  b.addEventListener('click', () => {
+    state.doy = Number(b.dataset.doy);
+    syncUI();
+  });
+});
+
+document.querySelectorAll('#locRow button').forEach(b => {
+  b.addEventListener('click', () => {
+    const loc = LOCATIONS.find(l => l.id === b.dataset.loc);
+    if (loc) {
+      state.locationId = loc.id;
+      state.lat = loc.lat;
+      syncUI();
+    }
+  });
+});
+
+document.querySelectorAll('#matRow button').forEach(b => {
+  b.addEventListener('click', () => {
+    state.material = b.dataset.mat;
+    syncUI();
+  });
+});
+
+document.getElementById('btnPlay').addEventListener('click', () => {
+  state.playing = !state.playing;
+  syncUI();
+});
+
+document.getElementById('btnAnalemma').addEventListener('click', () => {
+  state.showAnalemma = !state.showAnalemma;
+  syncUI();
+});
+
+document.getElementById('btnSolstices').addEventListener('click', () => {
+  state.showSolstices = !state.showSolstices;
+  syncUI();
+});
+
+document.getElementById('btnMotto').addEventListener('click', () => {
+  state.mottoIdx = (state.mottoIdx + 1) % MOTTOS.length;
+  showToast(MOTTOS[state.mottoIdx]);
+});
+
+document.getElementById('btnSound').addEventListener('click', () => {
+  state.sound = !state.sound;
+  syncUI();
+});
+
+document.getElementById('btnNoon').addEventListener('click', () => {
+  state.meanHour = 12.0;
+  state.playing = false;
+  playHourChime(12);
+  syncUI();
+});
+
+document.getElementById('btnExport').addEventListener('click', exportPlatePNG);
+
+window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (e.code === 'Space') { e.preventDefault(); state.playing = !state.playing; syncUI(); }
+  else if (k === 'a') { state.showAnalemma = !state.showAnalemma; syncUI(); }
+  else if (k === 'm') { state.sound = !state.sound; syncUI(); }
+  else if (k === 'p') { exportPlatePNG(); }
+});
+
+function resizeCanvas() {
+  const rect = canvasWrap.getBoundingClientRect();
+  const side = Math.max(320, Math.floor(Math.min(rect.width, rect.height)));
+  if (canvas.width !== side || canvas.height !== side) {
+    canvas.width = side;
+    canvas.height = side;
+  }
+}
+
+window.addEventListener('resize', resizeCanvas);
+
+let lastNow = performance.now();
+function frame(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastNow) / 1000));
+  lastNow = now;
+
+  if (state.playing) {
+    state.meanHour += dt * 1.15;
+    if (state.meanHour > 19.5) state.meanHour = 5.0;
+    const pos = solarPosition(state.lat, state.doy, state.meanHour);
+    const curHour = Math.floor(pos.solarHour);
+    if (pos.isDaylight && curHour !== lastChimedHour) {
+      lastChimedHour = curHour;
+      playHourChime(curHour);
+    }
+    syncUI();
+  }
+
+  renderDialToContext(ctx, 0, 0, canvas.width, canvas.height);
+  requestAnimationFrame(frame);
+}
+
+syncUI();
+resizeCanvas();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
