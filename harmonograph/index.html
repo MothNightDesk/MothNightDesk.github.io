@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Harmonograph — Exhibit No. 46 · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2314100d'/%3E%3Cellipse cx='16' cy='16' rx='10' ry='5' fill='none' stroke='%23e5b869' stroke-width='1.5' transform='rotate(30 16 16)'/%3E%3Cellipse cx='16' cy='16' rx='10' ry='5' fill='none' stroke='%23e5b869' stroke-width='1.5' transform='rotate(-30 16 16)'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #120e0b;
+      --panel: #1a1410;
+      --panel-edge: #35271b;
+      --brass: #e5b869;
+      --brass-dim: #9e7a3d;
+      --text: #f3e8d4;
+      --muted: #a69274;
+      --accent: #7dd2ce;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+    }
+    .app {
+      display: flex;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+    /* Main Stage */
+    .stage-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(ellipse at 45% 40%, #261c14 0%, #15100c 68%, #0c0907 100%);
+      overflow: hidden;
+    }
+    #stage {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #stage:active { cursor: grabbing; }
+
+    .stage-hud {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .back-link {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(18, 14, 11, 0.82);
+      border: 1px solid rgba(229, 184, 105, 0.35);
+      color: var(--brass);
+      font-size: 12px;
+      text-decoration: none;
+      backdrop-filter: blur(6px);
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .back-link:hover {
+      border-color: var(--brass);
+      background: rgba(34, 25, 18, 0.92);
+    }
+    .hud-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(18, 14, 11, 0.78);
+      border: 1px solid rgba(229, 184, 105, 0.24);
+      font-size: 11.5px;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      backdrop-filter: blur(6px);
+    }
+    .hud-pill strong { color: var(--brass); font-weight: 600; }
+
+    .stage-hint {
+      position: absolute;
+      bottom: 12px;
+      left: 16px;
+      font-size: 11px;
+      color: rgba(243, 232, 212, 0.56);
+      background: rgba(14, 11, 8, 0.65);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(229, 184, 105, 0.16);
+      pointer-events: none;
+    }
+
+    /* Right Console */
+    .console {
+      width: 326px;
+      flex-shrink: 0;
+      height: 100vh;
+      background: linear-gradient(180deg, #1d1611 0%, #140f0c 100%);
+      border-left: 1px solid var(--panel-edge);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow-y: auto;
+    }
+    .console::-webkit-scrollbar { width: 5px; }
+    .console::-webkit-scrollbar-thumb { background: #3b2c1e; border-radius: 4px; }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid rgba(229, 184, 105, 0.18);
+    }
+    .brand-kicker {
+      font-size: 9.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--brass);
+    }
+    .brand h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 20px;
+      font-weight: 600;
+      color: #fbf0d9;
+      letter-spacing: 0.02em;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .sec-label {
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.13em;
+      color: var(--brass-dim);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sec-label span.val {
+      color: var(--brass);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: 0.02em;
+      text-transform: none;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    .preset-btn {
+      background: rgba(255, 240, 210, 0.04);
+      border: 1px solid rgba(229, 184, 105, 0.2);
+      color: #dfd0b8;
+      padding: 5px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s;
+      line-height: 1.25;
+    }
+    .preset-btn:hover {
+      border-color: rgba(229, 184, 105, 0.55);
+      background: rgba(229, 184, 105, 0.09);
+    }
+    .preset-btn.active {
+      background: rgba(229, 184, 105, 0.18);
+      border-color: var(--brass);
+      color: #fff6e5;
+    }
+    .preset-btn small {
+      display: block;
+      font-size: 9.5px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .preset-btn.active small { color: var(--brass); }
+
+    .ratio-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .ratio-chip {
+      flex: 1 0 18%;
+      padding: 4px 0;
+      text-align: center;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: rgba(255, 240, 210, 0.04);
+      border: 1px solid rgba(229, 184, 105, 0.2);
+      color: #d7c7ad;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .ratio-chip:hover { border-color: rgba(229, 184, 105, 0.55); }
+    .ratio-chip.active {
+      background: rgba(229, 184, 105, 0.22);
+      border-color: var(--brass);
+      color: #fff6e5;
+      font-weight: 600;
+    }
+
+    .sliders {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #d5c5ab;
+    }
+    .slider-head span.num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--brass);
+      font-size: 10.5px;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 4px;
+      accent-color: var(--brass);
+      background: #2f2318;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .swatch-row {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+    .paper-chip {
+      flex: 1;
+      padding: 4px 5px;
+      font-size: 10.5px;
+      border-radius: 5px;
+      border: 1px solid rgba(229, 184, 105, 0.24);
+      background: rgba(255, 240, 210, 0.04);
+      color: #d7c7ad;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.14s;
+    }
+    .paper-chip.active {
+      border-color: var(--brass);
+      background: rgba(229, 184, 105, 0.2);
+      color: #fff6e5;
+    }
+
+    .ink-dot {
+      width: 24px;
+      height: 20px;
+      border-radius: 5px;
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      cursor: pointer;
+      flex: 1;
+      transition: transform 0.14s, border-color 0.14s;
+    }
+    .ink-dot:hover { transform: translateY(-1px); }
+    .ink-dot.active {
+      border-color: #fff6e5;
+      box-shadow: 0 0 0 1px var(--brass);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      margin-top: auto;
+      padding-top: 4px;
+      border-top: 1px solid rgba(229, 184, 105, 0.16);
+    }
+    .act-btn {
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(229, 184, 105, 0.28);
+      background: rgba(229, 184, 105, 0.08);
+      color: #f4e6cc;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .act-btn:hover {
+      background: rgba(229, 184, 105, 0.2);
+      border-color: var(--brass);
+    }
+    .act-btn.on {
+      background: rgba(125, 210, 206, 0.18);
+      border-color: var(--accent);
+      color: #def8f6;
+    }
+    .act-btn.primary {
+      grid-column: span 2;
+      background: linear-gradient(135deg, rgba(229, 184, 105, 0.28), rgba(182, 130, 56, 0.22));
+      border-color: rgba(229, 184, 105, 0.65);
+      color: #fff5e0;
+      font-weight: 600;
+    }
+    .act-btn.primary:hover {
+      background: linear-gradient(135deg, rgba(229, 184, 105, 0.42), rgba(182, 130, 56, 0.34));
+    }
+
+    .toast {
+      position: absolute;
+      top: 14px;
+      right: 342px;
+      background: rgba(20, 15, 11, 0.92);
+      border: 1px solid var(--brass);
+      color: #fbf0d9;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.25s, transform 0.25s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage-wrap">
+      <canvas id="stage"></canvas>
+      <div class="stage-hud">
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+        <div class="hud-pill" id="hud-ratio"><strong>3 : 2</strong> &middot; Perfect Fifth (+2.3&cent;)</div>
+        <div class="hud-pill" id="hud-time">t = <strong>0.0s</strong> &middot; E = <strong>100%</strong></div>
+      </div>
+      <div class="stage-hint">Drag paper to nudge phase &middot; Space pause &middot; I complete &middot; R release &middot; A arm &middot; M audio &middot; P export plate</div>
+      <div class="toast" id="toast">Exported 1600&times;1000 Harmonograph Plate</div>
+    </main>
+
+    <aside class="console" aria-label="Harmonograph Controls">
+      <div class="brand">
+        <span class="brand-kicker">Exhibit No. 46 &middot; Blackburn &amp; Tisley</span>
+        <h1>Harmonograph</h1>
+        <span class="brand-sub">Victorian twin-pendulum &amp; rotary-table acoustic drawing machine</span>
+      </div>
+
+      <div>
+        <div class="sec-label">Acoustic Presets <span class="val" id="preset-tag">Cape Kiri Fifth</span></div>
+        <div class="preset-grid" id="preset-grid"></div>
+      </div>
+
+      <div>
+        <div class="sec-label">Just Intonation Ratio <span class="val" id="interval-tag">702.0&cent;</span></div>
+        <div class="ratio-row" id="ratio-row"></div>
+      </div>
+
+      <div class="sliders">
+        <div class="slider-row">
+          <div class="slider-head"><span>Precession Detune</span><span class="num" id="val-detune">+0.004 Hz</span></div>
+          <input type="range" id="sl-detune" min="-0.015" max="0.015" step="0.001" value="0.004" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Phase Offset (&phi;)</span><span class="num" id="val-phase">90&deg;</span></div>
+          <input type="range" id="sl-phase" min="0" max="180" step="1" value="90" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Rotary Table Amplitude</span><span class="num" id="val-rotary">22%</span></div>
+          <input type="range" id="sl-rotary" min="0" max="0.50" step="0.02" value="0.22" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Air &amp; Pivot Damping</span><span class="num" id="val-damping">0.018</span></div>
+          <input type="range" id="sl-damping" min="0.006" max="0.036" step="0.001" value="0.018" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Pendulum Draw Speed</span><span class="num" id="val-speed">2.0&times;</span></div>
+          <input type="range" id="sl-speed" min="0.5" max="6.0" step="0.25" value="2.0" />
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">Archival Paper</div>
+        <div class="swatch-row" id="paper-row"></div>
+      </div>
+
+      <div>
+        <div class="sec-label">Dip-Pen Ink <span class="val" id="ink-tag">Prussian Indigo</span></div>
+        <div class="swatch-row" id="ink-row"></div>
+      </div>
+
+      <div class="actions">
+        <button class="act-btn" id="btn-play">Pause</button>
+        <button class="act-btn" id="btn-complete">Instant Complete</button>
+        <button class="act-btn" id="btn-reset">Re-Release</button>
+        <button class="act-btn on" id="btn-arm">Brass Arm</button>
+        <button class="act-btn" id="btn-audio">Harmonic Audio</button>
+        <button class="act-btn" id="btn-clear">Clear Sheet</button>
+        <button class="act-btn primary" id="btn-export">Export 1600&times;1000 Plate PNG</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      PRESETS,
+      JUST_INTERVALS,
+      PAPER_FINISHES,
+      INK_PALETTES,
+      createParams,
+      evaluatePoint,
+      evaluateVelocity,
+      describeInterval,
+      computeLinkageGeometry,
+      sampleInkColor,
+      buildParamsFromControls
+    } from './harmonograph.js';
+
+    const stage = document.getElementById('stage');
+    const ctx = stage.getContext('2d');
+
+    // Offscreen ink buffer (high-res square paper interior)
+    const INK_RES = 1200;
+    const inkCanvas = document.createElement('canvas');
+    inkCanvas.width = INK_RES;
+    inkCanvas.height = INK_RES;
+    const inkCtx = inkCanvas.getContext('2d');
+
+    // State
+    let activePreset = PRESETS[0];
+    let params = createParams(activePreset);
+    let activeRatio = JUST_INTERVALS.find(iv => iv.id === '3:2');
+    let simTime = 0;
+    let playing = true;
+    let showArm = true;
+    let speed = 2.0;
+    let lastPt = null;
+    let lastFrameMs = performance.now();
+
+    // Audio state
+    let audioOn = false;
+    let audioCtx = null;
+    let oscX = null, oscY = null, oscSub = null, masterGain = null, nibNoiseGain = null;
+
+    // UI Elements
+    const hudRatio = document.getElementById('hud-ratio');
+    const hudTime = document.getElementById('hud-time');
+    const presetTag = document.getElementById('preset-tag');
+    const intervalTag = document.getElementById('interval-tag');
+    const inkTag = document.getElementById('ink-tag');
+    const toastEl = document.getElementById('toast');
+
+    const slDetune = document.getElementById('sl-detune');
+    const slPhase = document.getElementById('sl-phase');
+    const slRotary = document.getElementById('sl-rotary');
+    const slDamping = document.getElementById('sl-damping');
+    const slSpeed = document.getElementById('sl-speed');
+
+    const valDetune = document.getElementById('val-detune');
+    const valPhase = document.getElementById('val-phase');
+    const valRotary = document.getElementById('val-rotary');
+    const valDamping = document.getElementById('val-damping');
+    const valSpeed = document.getElementById('val-speed');
+
+    const btnPlay = document.getElementById('btn-play');
+    const btnComplete = document.getElementById('btn-complete');
+    const btnReset = document.getElementById('btn-reset');
+    const btnArm = document.getElementById('btn-arm');
+    const btnAudio = document.getElementById('btn-audio');
+    const btnClear = document.getElementById('btn-clear');
+    const btnExport = document.getElementById('btn-export');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    // Build preset buttons
+    const presetGrid = document.getElementById('preset-grid');
+    PRESETS.forEach((p, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'preset-btn' + (idx === 0 ? ' active' : '');
+      btn.dataset.id = p.id;
+      btn.innerHTML = `${p.name.replace(/\s*\([^)]*\)/, '')}<small>${p.ratioLabel} &middot; ${PAPER_FINISHES[p.paper].name.replace('Prussian ', '')}</small>`;
+      btn.addEventListener('click', () => loadPreset(p));
+      presetGrid.appendChild(btn);
+    });
+
+    // Build ratio chips
+    const ratioRow = document.getElementById('ratio-row');
+    JUST_INTERVALS.forEach(iv => {
+      const btn = document.createElement('button');
+      btn.className = 'ratio-chip' + (iv.id === '3:2' ? ' active' : '');
+      btn.dataset.id = iv.id;
+      btn.textContent = iv.id;
+      btn.title = `${iv.name} (${iv.cents.toFixed(1)} cents)`;
+      btn.addEventListener('click', () => {
+        activeRatio = iv;
+        activePreset = null;
+        presetTag.textContent = 'Custom';
+        syncCustomParams(true);
+      });
+      ratioRow.appendChild(btn);
+    });
+
+    // Build paper buttons
+    const paperRow = document.getElementById('paper-row');
+    Object.values(PAPER_FINISHES).forEach(pf => {
+      const btn = document.createElement('button');
+      btn.className = 'paper-chip' + (pf.id === params.paper ? ' active' : '');
+      btn.dataset.id = pf.id;
+      btn.textContent = pf.name.split(' ')[0];
+      btn.title = pf.name;
+      btn.addEventListener('click', () => {
+        params.paper = pf.id;
+        updatePaperInkUI();
+        redrawUpToCurrent();
+      });
+      paperRow.appendChild(btn);
+    });
+
+    // Build ink dots
+    const inkRow = document.getElementById('ink-row');
+    Object.values(INK_PALETTES).forEach(pal => {
+      const btn = document.createElement('button');
+      btn.className = 'ink-dot' + (pal.id === params.ink ? ' active' : '');
+      btn.dataset.id = pal.id;
+      btn.title = pal.name;
+      btn.style.background = `linear-gradient(135deg, ${pal.stops[0]}, ${pal.stops[Math.min(2, pal.stops.length - 1)]})`;
+      btn.addEventListener('click', () => {
+        params.ink = pal.id;
+        updatePaperInkUI();
+        redrawUpToCurrent();
+      });
+      inkRow.appendChild(btn);
+    });
+
+    function updatePaperInkUI() {
+      paperRow.querySelectorAll('.paper-chip').forEach(b => b.classList.toggle('active', b.dataset.id === params.paper));
+      inkRow.querySelectorAll('.ink-dot').forEach(b => b.classList.toggle('active', b.dataset.id === params.ink));
+      inkTag.textContent = INK_PALETTES[params.ink].name;
+    }
+
+    function updateRatioUI() {
+      ratioRow.querySelectorAll('.ratio-chip').forEach(b => b.classList.toggle('active', activeRatio && b.dataset.id === activeRatio.id));
+      presetGrid.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', activePreset && b.dataset.id === activePreset.id));
+      const info = describeInterval(params.f1, params.f3);
+      const sign = info.detuneCents >= 0 ? '+' : '';
+      hudRatio.innerHTML = `<strong>${params.ratioLabel}</strong> &middot; ${info.nearestInterval.name} (${sign}${info.detuneCents.toFixed(1)}&cent;)`;
+      intervalTag.textContent = `${info.cents.toFixed(1)}¢`;
+    }
+
+    function syncSlidersFromParams() {
+      slDetune.value = params.detuneHz;
+      slPhase.value = Math.round((params.p3 * 180) / Math.PI) % 181;
+      slRotary.value = params.rotaryAmp;
+      slDamping.value = params.damping;
+      valDetune.textContent = `${params.detuneHz >= 0 ? '+' : ''}${Number(params.detuneHz).toFixed(3)} Hz`;
+      valPhase.textContent = `${slPhase.value}°`;
+      valRotary.textContent = `${Math.round(params.rotaryAmp * 100)}%`;
+      valDamping.textContent = Number(params.damping).toFixed(3);
+      valSpeed.textContent = `${Number(speed).toFixed(2).replace(/\.00$/, '.0')}×`;
+    }
+
+    function loadPreset(p, predrawSec = 28) {
+      activePreset = p;
+      params = createParams(p);
+      const match = JUST_INTERVALS.find(iv => `${iv.num} : ${iv.den}` === p.ratioLabel);
+      activeRatio = match || JUST_INTERVALS[2];
+      presetTag.textContent = p.name.replace(/\s*\([^)]*\)/, '');
+      syncSlidersFromParams();
+      updatePaperInkUI();
+      updateRatioUI();
+      resetInk(predrawSec);
+      updateAudioFreqs();
+    }
+
+    function syncCustomParams(predraw = true) {
+      const det = parseFloat(slDetune.value);
+      const phDeg = parseFloat(slPhase.value);
+      const rot = parseFloat(slRotary.value);
+      const damp = parseFloat(slDamping.value);
+      params = buildParamsFromControls({
+        num: activeRatio.num,
+        den: activeRatio.den,
+        detuneHz: det,
+        phaseRad: (phDeg * Math.PI) / 180,
+        damping: damp,
+        rotaryAmp: rot,
+        paper: params.paper,
+        ink: params.ink,
+        duration: 76
+      });
+      syncSlidersFromParams();
+      updateRatioUI();
+      resetInk(predraw ? 24 : 0);
+      updateAudioFreqs();
+    }
+
+    // Ink drawing helpers
+    function clearInkCanvas() {
+      inkCtx.clearRect(0, 0, INK_RES, INK_RES);
+      lastPt = null;
+    }
+
+    function drawInkSegment(t0, t1) {
+      const dt = 0.003;
+      const steps = Math.max(1, Math.ceil((t1 - t0) / dt));
+      const pad = INK_RES * 0.085;
+      const half = (INK_RES - pad * 2) * 0.5;
+      const cx = INK_RES * 0.5;
+      const cy = INK_RES * 0.5;
+      const isDark = params.paper === 'obsidian' || params.paper === 'cyanotype';
+
+      inkCtx.lineCap = 'round';
+      inkCtx.lineJoin = 'round';
+
+      let prev = lastPt;
+      if (!prev) {
+        const p0 = evaluatePoint(params, t0);
+        prev = { x: cx + p0.x * half, y: cy - p0.y * half, t: t0 };
+      }
+
+      // Batch segments in small chunks of color for speed & smooth gradients
+      const chunkSize = 18;
+      for (let i = 1; i <= steps; i += chunkSize) {
+        const end = Math.min(steps, i + chunkSize - 1);
+        const tMid = t0 + ((i + end) * 0.5 / steps) * (t1 - t0);
+        const u = Math.min(1, tMid / params.duration);
+        const env = evaluatePoint(params, tMid).envelope;
+
+        inkCtx.beginPath();
+        inkCtx.moveTo(prev.x, prev.y);
+        for (let j = i; j <= end; j++) {
+          const tj = t0 + (j / steps) * (t1 - t0);
+          const pt = evaluatePoint(params, tj);
+          const px = cx + pt.x * half;
+          const py = cy - pt.y * half;
+          inkCtx.lineTo(px, py);
+          prev = { x: px, y: py, t: tj };
+        }
+        inkCtx.strokeStyle = sampleInkColor(params.ink, u);
+        inkCtx.globalAlpha = isDark ? (0.48 + 0.34 * env) : (0.38 + 0.38 * env);
+        inkCtx.lineWidth = 0.95 + 0.65 * env;
+        inkCtx.stroke();
+      }
+      inkCtx.globalAlpha = 1;
+      lastPt = prev;
+    }
+
+    function resetInk(predrawSec = 0) {
+      clearInkCanvas();
+      simTime = 0;
+      if (predrawSec > 0) {
+        const target = Math.min(params.duration, predrawSec);
+        drawInkSegment(0, target);
+        simTime = target;
+      }
+    }
+
+    function redrawUpToCurrent() {
+      const target = simTime;
+      clearInkCanvas();
+      if (target > 0) {
+        drawInkSegment(0, target);
+      }
+    }
+
+    // Audio Engine (Just Intonation Glass Harmonica + Nib Whisper)
+    function initAudio() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0001;
+      masterGain.connect(audioCtx.destination);
+
+      oscX = audioCtx.createOscillator();
+      oscY = audioCtx.createOscillator();
+      oscSub = audioCtx.createOscillator();
+      oscX.type = 'sine';
+      oscY.type = 'triangle';
+      oscSub.type = 'sine';
+
+      const gX = audioCtx.createGain(); gX.gain.value = 0.075;
+      const gY = audioCtx.createGain(); gY.gain.value = 0.055;
+      const gSub = audioCtx.createGain(); gSub.gain.value = 0.035;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 1100;
+
+      oscX.connect(gX); gX.connect(filter);
+      oscY.connect(gY); gY.connect(filter);
+      oscSub.connect(gSub); gSub.connect(filter);
+      filter.connect(masterGain);
+
+      // Soft paper-nib whisper
+      const bufSize = audioCtx.sampleRate * 2;
+      const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * 0.25;
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buf;
+      noise.loop = true;
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 2600;
+      bp.Q.value = 2.4;
+      nibNoiseGain = audioCtx.createGain();
+      nibNoiseGain.gain.value = 0.0;
+      noise.connect(bp); bp.connect(nibNoiseGain); nibNoiseGain.connect(masterGain);
+
+      oscX.start(); oscY.start(); oscSub.start(); noise.start();
+      updateAudioFreqs();
+    }
+
+    function updateAudioFreqs() {
+      if (!audioCtx || !oscX) return;
+      const baseHz = 220; // A3
+      const ratio = params.f3 / Math.max(0.1, params.f1);
+      const now = audioCtx.currentTime;
+      oscX.frequency.setTargetAtTime(baseHz, now, 0.08);
+      oscY.frequency.setTargetAtTime(baseHz * ratio, now, 0.08);
+      oscSub.frequency.setTargetAtTime(baseHz * 0.5, now, 0.08);
+    }
+
+    function toggleAudio() {
+      if (!audioOn) {
+        initAudio();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        audioOn = true;
+        btnAudio.classList.add('on');
+        btnAudio.textContent = 'Audio On';
+      } else {
+        audioOn = false;
+        if (masterGain && audioCtx) {
+          masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
+        }
+        btnAudio.classList.remove('on');
+        btnAudio.textContent = 'Harmonic Audio';
+      }
+    }
+
+    // Event bindings
+    [slDetune, slPhase, slRotary, slDamping].forEach(sl => {
+      sl.addEventListener('input', () => {
+        activePreset = null;
+        presetTag.textContent = 'Custom';
+        syncCustomParams(true);
+      });
+    });
+    slSpeed.addEventListener('input', () => {
+      speed = parseFloat(slSpeed.value);
+      valSpeed.textContent = `${speed.toFixed(2).replace(/\.00$/, '.0')}×`;
+    });
+
+    btnPlay.addEventListener('click', () => {
+      playing = !playing;
+      btnPlay.textContent = playing ? 'Pause' : 'Resume';
+    });
+    btnComplete.addEventListener('click', () => {
+      if (simTime < params.duration) {
+        drawInkSegment(simTime, params.duration);
+        simTime = params.duration;
+      }
+      playing = false;
+      btnPlay.textContent = 'Resume';
+      showToast('Completed full damped rosette');
+    });
+    btnReset.addEventListener('click', () => {
+      resetInk(0);
+      playing = true;
+      btnPlay.textContent = 'Pause';
+    });
+    btnClear.addEventListener('click', () => {
+      resetInk(0);
+      playing = false;
+      btnPlay.textContent = 'Resume';
+    });
+    btnArm.addEventListener('click', () => {
+      showArm = !showArm;
+      btnArm.classList.toggle('on', showArm);
+    });
+    btnAudio.addEventListener('click', toggleAudio);
+    btnExport.addEventListener('click', exportPlatePNG);
+
+    // Interactive drag on paper to nudge phase
+    let dragging = false;
+    let dragStartX = 0;
+    let dragStartPhase = 0;
+    stage.addEventListener('pointerdown', e => {
+      dragging = true;
+      dragStartX = e.clientX;
+      dragStartPhase = parseFloat(slPhase.value);
+      stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dx = e.clientX - dragStartX;
+      let nextDeg = Math.round((dragStartPhase + dx * 0.45) % 181);
+      if (nextDeg < 0) nextDeg += 181;
+      slPhase.value = nextDeg;
+      activePreset = null;
+      presetTag.textContent = 'Custom';
+      syncCustomParams(true);
+    });
+    stage.addEventListener('pointerup', e => {
+      dragging = false;
+      stage.releasePointerCapture(e.pointerId);
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT') return;
+      const k = e.key.toLowerCase();
+      if (k === ' ') { e.preventDefault(); btnPlay.click(); }
+      else if (k === 'i') btnComplete.click();
+      else if (k === 'r') btnReset.click();
+      else if (k === 'a') btnArm.click();
+      else if (k === 'm') toggleAudio();
+      else if (k === 'p') exportPlatePNG();
+    });
+
+    // Resize canvas
+    function resize() {
+      const rect = stage.parentElement.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      stage.width = Math.round(rect.width * dpr);
+      stage.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+
+    // Draw brass screw / rivet helper
+    function drawBrassScrew(c, x, y, r) {
+      const g = c.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+      g.addColorStop(0, '#fff0c2');
+      g.addColorStop(0.55, '#d4a24e');
+      g.addColorStop(1, '#5e4015');
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(x, y, r, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = 'rgba(40, 25, 8, 0.7)';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(x - r * 0.65, y - r * 0.25);
+      c.lineTo(x + r * 0.65, y + r * 0.25);
+      c.stroke();
+    }
+
+    // Main render loop
+    function render(now) {
+      const dtReal = Math.min(0.05, (now - lastFrameMs) / 1000);
+      lastFrameMs = now;
+
+      if (playing && simTime < params.duration) {
+        const nextTime = Math.min(params.duration, simTime + dtReal * speed);
+        drawInkSegment(simTime, nextTime);
+        simTime = nextTime;
+      }
+
+      const pt = evaluatePoint(params, simTime);
+      const vel = evaluateVelocity(params, simTime);
+
+      // Update HUD
+      const pct = Math.round(pt.energy * 100);
+      hudTime.innerHTML = `t = <strong>${simTime.toFixed(1)}s</strong> &middot; E = <strong>${pct}%</strong>`;
+
+      // Update audio envelope
+      if (audioOn && audioCtx && masterGain) {
+        const activeGain = (playing && simTime < params.duration) ? (0.04 + 0.14 * pt.envelope) : 0.012;
+        masterGain.gain.setTargetAtTime(activeGain, audioCtx.currentTime, 0.06);
+        if (nibNoiseGain) {
+          const scratch = (playing && simTime < params.duration) ? Math.min(0.025, vel.speed * 0.0022) : 0;
+          nibNoiseGain.gain.setTargetAtTime(scratch, audioCtx.currentTime, 0.04);
+        }
+      }
+
+      // Draw scene
+      const w = stage.parentElement.clientWidth;
+      const h = stage.parentElement.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      // Paper bed dimensions (centered square with breathing room for brass gimbals & HUD)
+      const paperSize = Math.min(w - 160, h - 150);
+      const paperX = Math.round((w - paperSize) * 0.5 + 18);
+      const paperY = Math.round((h - paperSize) * 0.5 + 26);
+
+      // Mahogany drafting platen frame
+      const framePad = 24;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+      ctx.shadowBlur = 32;
+      ctx.shadowOffsetY = 12;
+      const mahog = ctx.createLinearGradient(paperX - framePad, paperY - framePad, paperX + paperSize + framePad, paperY + paperSize + framePad);
+      mahog.addColorStop(0, '#3a2315');
+      mahog.addColorStop(0.5, '#2a180e');
+      mahog.addColorStop(1, '#1c1009');
+      ctx.fillStyle = mahog;
+      ctx.beginPath();
+      ctx.roundRect(paperX - framePad, paperY - framePad, paperSize + framePad * 2, paperSize + framePad * 2, 12);
+      ctx.fill();
+      ctx.restore();
+
+      // Inlaid brass trim on mahogany bed
+      ctx.strokeStyle = 'rgba(229, 184, 105, 0.42)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(paperX - framePad + 6, paperY - framePad + 6, paperSize + (framePad - 6) * 2, paperSize + (framePad - 6) * 2, 8);
+      ctx.stroke();
+
+      // Paper sheet
+      const pf = PAPER_FINISHES[params.paper];
+      const pGrad = ctx.createRadialGradient(
+        paperX + paperSize * 0.5, paperY + paperSize * 0.45, paperSize * 0.08,
+        paperX + paperSize * 0.5, paperY + paperSize * 0.5, paperSize * 0.72
+      );
+      pGrad.addColorStop(0, pf.bg);
+      pGrad.addColorStop(1, pf.bgEdge);
+      ctx.fillStyle = pGrad;
+      ctx.fillRect(paperX, paperY, paperSize, paperSize);
+
+      // Subtle polar reticle & registration border on paper
+      ctx.save();
+      ctx.strokeStyle = pf.grid;
+      ctx.lineWidth = 1;
+      const pcx = paperX + paperSize * 0.5;
+      const pcy = paperY + paperSize * 0.5;
+      ctx.strokeRect(paperX + 14, paperY + 14, paperSize - 28, paperSize - 28);
+      for (const rFrac of [0.22, 0.415]) {
+        ctx.beginPath();
+        ctx.arc(pcx, pcy, paperSize * rFrac, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(paperX + 14, pcy); ctx.lineTo(paperX + paperSize - 14, pcy);
+      ctx.moveTo(pcx, paperY + 14); ctx.lineTo(pcx, paperY + paperSize - 14);
+      ctx.stroke();
+      ctx.restore();
+
+      // Draw offscreen ink buffer onto paper
+      ctx.drawImage(inkCanvas, paperX, paperY, paperSize, paperSize);
+
+      // Brass corner clamps holding the paper
+      const clampOffsets = [
+        [paperX - 4, paperY - 4],
+        [paperX + paperSize + 4, paperY - 4],
+        [paperX - 4, paperY + paperSize + 4],
+        [paperX + paperSize + 4, paperY + paperSize + 4]
+      ];
+      clampOffsets.forEach(([cx, cy]) => drawBrassScrew(ctx, cx, cy, 7));
+
+      // Pen position on canvas
+      const padNorm = 0.085;
+      const halfSpan = paperSize * (0.5 - padNorm);
+      const penX = pcx + pt.x * halfSpan;
+      const penY = pcy - pt.y * halfSpan;
+
+      // Brass 2-bar gimbal drawing arm
+      if (showArm) {
+        const pivotTopX = pcx + pt.x1 * 14;
+        const pivotTopY = Math.max(56, paperY - 32);
+        const pivotLeftX = Math.max(58, paperX - 36);
+        const pivotLeftY = pcy - pt.y1 * 14;
+        const link = computeLinkageGeometry(penX, penY, pivotTopX, pivotTopY, pivotLeftX, pivotLeftY);
+
+        // Soft cast shadow onto paper
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(link.pivotTopX + 8, link.pivotTopY + 12);
+        ctx.lineTo(link.penX + 8, link.penY + 12);
+        ctx.moveTo(link.pivotLeftX + 8, link.pivotLeftY + 12);
+        ctx.lineTo(link.penX + 8, link.penY + 12);
+        ctx.stroke();
+        ctx.restore();
+
+        // Draw brass rods
+        const drawRod = (x0, y0, x1, y1) => {
+          const rg = ctx.createLinearGradient(x0, y0, x1, y1);
+          rg.addColorStop(0, '#8f6525');
+          rg.addColorStop(0.5, '#f2cc80');
+          rg.addColorStop(1, '#9e7230');
+          ctx.strokeStyle = rg;
+          ctx.lineWidth = 4.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          ctx.stroke();
+        };
+        drawRod(link.cwTopX, link.cwTopY, link.penX, link.penY);
+        drawRod(link.cwLeftX, link.cwLeftY, link.penX, link.penY);
+
+        // Counterweight brass discs
+        drawBrassScrew(ctx, link.cwTopX, link.cwTopY, 9);
+        drawBrassScrew(ctx, link.cwLeftX, link.cwLeftY, 9);
+
+        // Gimbal pivot housings with ruby bearings
+        const drawGimbal = (gx, gy, label) => {
+          ctx.fillStyle = '#251a11';
+          ctx.beginPath(); ctx.arc(gx, gy, 15, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#e5b869';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          drawBrassScrew(ctx, gx, gy, 10);
+          ctx.fillStyle = '#b92632';
+          ctx.beginPath(); ctx.arc(gx, gy, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(229, 184, 105, 0.85)';
+          ctx.font = '600 9px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(label, gx, gy + 26);
+        };
+        drawGimbal(link.pivotTopX, link.pivotTopY, 'X-BOB');
+        drawGimbal(link.pivotLeftX, link.pivotLeftY, 'Y-BOB');
+
+        // Dip-pen nib carriage at (penX, penY)
+        ctx.fillStyle = '#22170e';
+        ctx.beginPath(); ctx.arc(penX, penY, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#f5d48a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = sampleInkColor(params.ink, Math.min(1, simTime / params.duration));
+        ctx.beginPath(); ctx.arc(penX, penY, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Compact pendulum phase medallion (bottom-right of stage)
+      const medX = w - 68;
+      const medY = h - 68;
+      const medR = 46;
+      ctx.save();
+      ctx.fillStyle = 'rgba(18, 13, 10, 0.84)';
+      ctx.strokeStyle = 'rgba(229, 184, 105, 0.42)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(medX, medY, medR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Crosshairs + live bob dot
+      ctx.strokeStyle = 'rgba(229, 184, 105, 0.2)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(medX - medR + 8, medY); ctx.lineTo(medX + medR - 8, medY);
+      ctx.moveTo(medX, medY - medR + 8); ctx.lineTo(medX, medY + medR - 8);
+      ctx.stroke();
+
+      // Energy decay ring
+      ctx.strokeStyle = '#e5b869';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(medX, medY, medR - 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pt.energy);
+      ctx.stroke();
+
+      // Bob trace dot
+      const bx = medX + pt.x * (medR - 13);
+      const by = medY - pt.y * (medR - 13);
+      ctx.fillStyle = '#7dd2ce';
+      ctx.beginPath(); ctx.arc(bx, by, 4, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = 'rgba(243, 232, 212, 0.72)';
+      ctx.font = '600 8.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('PHASE', medX, medY + medR - 12);
+      ctx.restore();
+
+      requestAnimationFrame(render);
+    }
+
+    // Export museum-grade 1600x1000 Victorian Harmonograph Plate PNG
+    function exportPlatePNG() {
+      const W = 1600, H = 1000;
+      const out = document.createElement('canvas');
+      out.width = W;
+      out.height = H;
+      const c = out.getContext('2d');
+      const pf = PAPER_FINISHES[params.paper];
+      const isDark = params.paper === 'obsidian' || params.paper === 'cyanotype';
+
+      // Paper ground
+      const bg = c.createRadialGradient(W * 0.45, H * 0.5, 80, W * 0.5, H * 0.5, W * 0.75);
+      bg.addColorStop(0, pf.bg);
+      bg.addColorStop(1, pf.bgEdge);
+      c.fillStyle = bg;
+      c.fillRect(0, 0, W, H);
+
+      // Double archival frame
+      c.strokeStyle = pf.border;
+      c.lineWidth = 2.5;
+      c.strokeRect(36, 36, W - 72, H - 72);
+      c.lineWidth = 1;
+      c.strokeRect(46, 46, W - 92, H - 92);
+
+      // Rosette center (left-center)
+      const cx = 610, cy = 500, span = 395;
+
+      // Subtle polar reticle
+      c.strokeStyle = pf.grid;
+      c.lineWidth = 1;
+      c.beginPath(); c.arc(cx, cy, span * 0.52, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.arc(cx, cy, span * 0.98, 0, Math.PI * 2); c.stroke();
+      c.beginPath();
+      c.moveTo(cx - span * 1.04, cy); c.lineTo(cx + span * 1.04, cy);
+      c.moveTo(cx, cy - span * 1.04); c.lineTo(cx, cy + span * 1.04);
+      c.stroke();
+
+      // Render complete ultra-crisp harmonograph curve
+      const dt = 0.0025;
+      const total = params.duration;
+      const steps = Math.ceil(total / dt);
+      let prev = evaluatePoint(params, 0);
+      let px0 = cx + prev.x * span;
+      let py0 = cy - prev.y * span;
+      const chunk = 24;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      for (let i = 1; i <= steps; i += chunk) {
+        const end = Math.min(steps, i + chunk - 1);
+        const tMid = ((i + end) * 0.5 / steps) * total;
+        const u = Math.min(1, tMid / total);
+        const env = evaluatePoint(params, tMid).envelope;
+        c.beginPath();
+        c.moveTo(px0, py0);
+        for (let j = i; j <= end; j++) {
+          const pt = evaluatePoint(params, (j / steps) * total);
+          px0 = cx + pt.x * span;
+          py0 = cy - pt.y * span;
+          c.lineTo(px0, py0);
+        }
+        c.strokeStyle = sampleInkColor(params.ink, u);
+        c.globalAlpha = isDark ? (0.5 + 0.36 * env) : (0.42 + 0.38 * env);
+        c.lineWidth = 1.05 + 0.7 * env;
+        c.stroke();
+      }
+      c.globalAlpha = 1;
+
+      // Right-hand engraved Victorian cartouche
+      const rx = 1120, rw = 390;
+      c.strokeStyle = pf.border;
+      c.lineWidth = 1.4;
+      c.strokeRect(rx, 130, rw, 740);
+      c.lineWidth = 0.7;
+      c.strokeRect(rx + 8, 138, rw - 16, 724);
+
+      const info = describeInterval(params.f1, params.f3);
+      const title = activePreset ? activePreset.name.replace(/\s*\([^)]*\)/, '') : `${info.nearestInterval.name} Study`;
+
+      c.fillStyle = pf.subtext;
+      c.font = '600 13px ui-monospace, monospace';
+      c.textAlign = 'center';
+      c.fillText('PLATE XLVI · HARMONOGRAPH', rx + rw / 2, 186);
+
+      c.fillStyle = pf.text;
+      c.font = '600 32px Georgia, serif';
+      c.fillText(title, rx + rw / 2, 236);
+
+      c.fillStyle = pf.subtext;
+      c.font = 'italic 16px Georgia, serif';
+      c.fillText('Blackburn & Tisley Coupled Pendulum', rx + rw / 2, 268);
+
+      // Divider
+      c.strokeStyle = pf.border;
+      c.beginPath(); c.moveTo(rx + 50, 298); c.lineTo(rx + rw - 50, 298); c.stroke();
+
+      // Big Ratio
+      c.fillStyle = pf.text;
+      c.font = '600 54px Georgia, serif';
+      c.fillText(params.ratioLabel, rx + rw / 2, 372);
+      c.fillStyle = pf.subtext;
+      c.font = '15px ui-monospace, monospace';
+      c.fillText(`${info.nearestInterval.name} · ${info.cents.toFixed(1)} cents`, rx + rw / 2, 404);
+
+      // Parameters table
+      const rows = [
+        ['X-Pendulum Freq', `${params.f1.toFixed(3)} Hz`],
+        ['Y-Pendulum Freq', `${params.f3.toFixed(3)} Hz`],
+        ['Precession Drift', `${params.detuneHz >= 0 ? '+' : ''}${Number(params.detuneHz).toFixed(3)} Hz`],
+        ['Phase Offset (φ)', `${Math.round((params.p3 * 180) / Math.PI)}°`],
+        ['Rotary Table', `${Math.round(params.rotaryAmp * 100)}%`],
+        ['Air Damping (d)', `${Number(params.damping).toFixed(3)} s⁻¹`],
+        ['Paper Finish', pf.name],
+        ['Dip-Pen Ink', INK_PALETTES[params.ink].name]
+      ];
+      c.textAlign = 'left';
+      let ry = 468;
+      rows.forEach(([k, v]) => {
+        c.fillStyle = pf.subtext;
+        c.font = '14px ui-monospace, monospace';
+        c.fillText(k, rx + 36, ry);
+        c.fillStyle = pf.text;
+        c.textAlign = 'right';
+        c.fillText(v, rx + rw - 36, ry);
+        c.textAlign = 'left';
+        ry += 36;
+      });
+
+      // Colophon
+      c.strokeStyle = pf.border;
+      c.beginPath(); c.moveTo(rx + 50, 774); c.lineTo(rx + rw - 50, 774); c.stroke();
+      c.textAlign = 'center';
+      c.fillStyle = pf.subtext;
+      c.font = '13px Georgia, serif';
+      c.fillText("Moth's Night Desk · Cape Kiri", rx + rw / 2, 810);
+      c.font = '12px ui-monospace, monospace';
+      c.fillText('mothnightdesk.github.io/harmonograph/', rx + rw / 2, 834);
+
+      const link = document.createElement('a');
+      link.download = `harmonograph-plate-${params.ratioLabel.replace(/\s*:\s*/g, '-')}.png`;
+      link.href = out.toDataURL('image/png');
+      link.click();
+      showToast('Exported 1600×1000 Harmonograph Plate PNG');
+    }
+
+    // Boot
+    resize();
+    loadPreset(PRESETS[0], 28);
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
