@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aqueduc — Limestone Aqueduct &amp; Garden Fountain Puzzle</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23257d9a'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23efe4cc' stroke-width='6'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%2378d8e8'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #221d17;
+    --panel: #29231c;
+    --border: #43382c;
+    --ink: #f2ead9;
+    --muted: #b8aa93;
+    --water: #48b2cc;
+    --water-bright: #7cd8ec;
+    --terracotta: #c86a4b;
+    --olive: #88a46c;
+    --btn-bg: #352d24;
+    --btn-hover: #453a2e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Georgia', 'Times New Roman', serif;
+    user-select: none;
+  }
+  .app {
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+  }
+  .stage-wrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(ellipse at 25% 18%, rgba(255, 232, 178, 0.16), transparent 55%),
+      linear-gradient(155deg, #3c4632 0%, #2a3123 60%, #1e2319 100%);
+    overflow: hidden;
+  }
+  #courtyardCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+  .hud-pill {
+    position: absolute;
+    left: 16px;
+    bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(28, 24, 19, 0.86);
+    border: 1px solid rgba(242, 234, 217, 0.16);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11.5px;
+    color: var(--muted);
+    backdrop-filter: blur(4px);
+    pointer-events: none;
+  }
+  .hud-pill strong { color: var(--ink); }
+  .hud-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--water);
+    box-shadow: 0 0 8px var(--water);
+  }
+  .hud-dot.solved { background: var(--olive); box-shadow: 0 0 10px var(--olive); }
+
+  .sidebar {
+    width: 312px;
+    flex-shrink: 0;
+    height: 100vh;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  .header h1 {
+    font-size: 20px;
+    letter-spacing: 0.14em;
+    font-weight: 600;
+    color: #f4ecd9;
+  }
+  .header .sub {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+
+  .card-box {
+    background: #1f1a14;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 11px;
+  }
+  .level-title {
+    font-size: 14.5px;
+    color: #f6eedb;
+    margin-bottom: 2px;
+  }
+  .level-sub {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    line-height: 1.35;
+  }
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .metric {
+    background: #29231b;
+    border: 1px solid #3c3227;
+    border-radius: 6px;
+    padding: 5px 6px;
+    text-align: center;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .metric .val {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--water-bright);
+  }
+  .metric .val.warn { color: #e29668; }
+  .metric .val.ok { color: #a4cc7e; }
+  .metric .lbl {
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  .section-label {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+  }
+
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+  }
+  .lvl-btn {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 7px 4px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--btn-bg);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.14s ease;
+    position: relative;
+  }
+  .lvl-btn:hover { background: var(--btn-hover); color: var(--ink); }
+  .lvl-btn.active {
+    background: #1d576e;
+    border-color: var(--water);
+    color: #eef9fc;
+  }
+  .lvl-btn.cleared::after {
+    content: '✓';
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    font-size: 9px;
+    color: #a4cc7e;
+  }
+
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .btn {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 7px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--btn-bg);
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.14s ease;
+    text-align: center;
+  }
+  .btn:hover { background: var(--btn-hover); border-color: #635342; }
+  .btn.primary {
+    background: #1f647d;
+    border-color: var(--water);
+    color: #effafc;
+  }
+  .btn.primary:hover { background: #267996; }
+  .btn.gold {
+    background: #6d4f24;
+    border-color: #d6a456;
+    color: #fff4da;
+  }
+  .btn.gold:hover { background: #84602b; }
+
+  .legend {
+    background: #1f1a14;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .legend strong { color: var(--ink); }
+
+  .solved-banner {
+    display: none;
+    background: linear-gradient(135deg, #214a35, #1b3b4b);
+    border: 1px solid #7fc28d;
+    border-radius: 8px;
+    padding: 9px 11px;
+    text-align: center;
+  }
+  .solved-banner.show { display: block; }
+  .solved-banner .stitle {
+    font-size: 13.5px;
+    color: #e9f9e8;
+    margin-bottom: 5px;
+  }
+
+  .footer {
+    margin-top: auto;
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+  .footer-hint {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10px;
+    color: #8f8270;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <canvas id="courtyardCanvas"></canvas>
+    <div class="hud-pill">
+      <span class="hud-dot" id="hudDot"></span>
+      <span id="hudText"><strong>Click any stone trough</strong> to rotate 90° · Right-click counter-clockwise</span>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="header">
+      <h1>AQUEDUC</h1>
+      <span class="sub">Courtyard Waterworks</span>
+    </div>
+
+    <div class="card-box">
+      <div class="level-title" id="lvlTitle">I. Olive Courtyard</div>
+      <div class="level-sub" id="lvlSub">Guide the springhead around the ancient olive tree</div>
+      <div class="metrics">
+        <div class="metric">
+          <div class="val" id="mFountains">0 / 1</div>
+          <div class="lbl">Fountains</div>
+        </div>
+        <div class="metric">
+          <div class="val" id="mLeaks">0</div>
+          <div class="lbl">Open Leaks</div>
+        </div>
+        <div class="metric">
+          <div class="val" id="mMoves">0</div>
+          <div class="lbl">Turns</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="solved-banner" id="solvedBanner">
+      <div class="stitle">Fountains Blooming · Zero Leaks!</div>
+      <button class="btn primary" id="btnNextCourtyard" style="width:100%;">Next Courtyard &rarr;</button>
+    </div>
+
+    <div>
+      <div class="section-label">
+        <span>Ten Courtyards</span>
+        <span id="clearedCount">0 / 10 Sealed</span>
+      </div>
+      <div class="level-grid" id="levelGrid"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn gold" id="btnHint">Hint Tile (H)</button>
+      <button class="btn" id="btnReset">Reset (R)</button>
+    </div>
+
+    <div class="legend">
+      <strong>Master Mason Rules:</strong><br>
+      &bull; Route turquoise water from the <strong>Springhead</strong> to every <strong>Garden Fountain</strong>.<br>
+      &bull; Close all <strong>Open Leaks</strong> so no water spills onto the limestone pavers.<br>
+      &bull; Fixed springheads, basins, and 4-way bridges stay anchored in mortar.
+    </div>
+
+    <div class="footer">
+      <button class="btn" id="btnAudio">Audio: On (M)</button>
+      <button class="btn primary" id="btnExport">Export Plan (P)</button>
+    </div>
+    <div class="footer-hint">Click: Rotate CW · Right-Click: CCW · H: Hint · P: Export</div>
+  </aside>
+</div>
+
+<script type="module">
+import {
+  N, E, S, W,
+  LEVELS,
+  buildLevel,
+  simulateFlow,
+  tilePorts,
+  findHintTile
+} from './aqueduct.js';
+
+const STORAGE_KEY = 'aqueduc_cleared_v1';
+let clearedSet = new Set();
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  if (Array.isArray(saved)) clearedSet = new Set(saved);
+} catch {}
+
+const state = {
+  levelIdx: 0,
+  width: 7,
+  height: 5,
+  tiles: [],
+  solvedTiles: [],
+  flow: null,
+  moves: 0,
+  hintCell: null,
+  hoverCell: null,
+  audioOn: true,
+  wasSolved: false,
+  time: 0
+};
+
+// --- Procedural WebAudio ---
+let audioCtx = null;
+function ensureAudio() {
+  if (!state.audioOn) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function playSound(type) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  if (type === 'stone') {
+    // Tactile limestone rotation click
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(190, now);
+    osc.frequency.exponentialRampToValueAtTime(88, now + 0.08);
+    g.gain.setValueAtTime(0.11, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.095);
+  } else if (type === 'water') {
+    // Sparkling water chime when new channels fill
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520 + Math.random() * 140, now);
+    osc.frequency.exponentialRampToValueAtTime(760, now + 0.14);
+    g.gain.setValueAtTime(0.06, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  } else if (type === 'bloom') {
+    // Warm sunlit fountain arpeggio (D Major 9)
+    const freqs = [293.66, 369.99, 440.0, 587.33, 659.25];
+    freqs.forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, now + i * 0.075);
+      g.gain.setValueAtTime(0.001, now + i * 0.075);
+      g.gain.linearRampToValueAtTime(0.08, now + i * 0.075 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.075 + 0.65);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(now + i * 0.075);
+      osc.stop(now + i * 0.075 + 0.68);
+    });
+  }
+}
+
+// --- Load Level ---
+function loadCourtyard(idx) {
+  const clamped = ((idx % LEVELS.length) + LEVELS.length) % LEVELS.length;
+  const lv = buildLevel(clamped, true);
+  state.levelIdx = clamped;
+  state.width = lv.width;
+  state.height = lv.height;
+  state.tiles = lv.tiles.map(t => ({ ...t, visualRot: t.rot * (Math.PI / 2) }));
+  state.solvedTiles = lv.solvedTiles;
+  state.moves = 0;
+  state.hintCell = null;
+  state.wasSolved = false;
+  recalcFlow(false);
+  syncUI();
+}
+
+function recalcFlow(playAudio = true) {
+  const prevWet = state.flow ? state.flow.wet.size : 0;
+  state.flow = simulateFlow(state.width, state.height, state.tiles);
+  if (playAudio && state.flow.wet.size > prevWet && !state.flow.isSolved) {
+    playSound('water');
+  }
+  if (state.flow.isSolved && !state.wasSolved) {
+    state.wasSolved = true;
+    clearedSet.add(LEVELS[state.levelIdx].id);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...clearedSet])); } catch {}
+    if (playAudio) playSound('bloom');
+  }
+}
+
+// --- UI Sync ---
+const ui = {
+  lvlTitle: document.getElementById('lvlTitle'),
+  lvlSub: document.getElementById('lvlSub'),
+  mFountains: document.getElementById('mFountains'),
+  mLeaks: document.getElementById('mLeaks'),
+  mMoves: document.getElementById('mMoves'),
+  solvedBanner: document.getElementById('solvedBanner'),
+  clearedCount: document.getElementById('clearedCount'),
+  hudDot: document.getElementById('hudDot'),
+  hudText: document.getElementById('hudText'),
+  btnAudio: document.getElementById('btnAudio')
+};
+
+const levelGrid = document.getElementById('levelGrid');
+LEVELS.forEach((lv, i) => {
+  const btn = document.createElement('button');
+  btn.className = 'lvl-btn';
+  btn.dataset.idx = i;
+  btn.textContent = String(lv.id);
+  btn.title = lv.name;
+  btn.addEventListener('click', () => {
+    playSound('stone');
+    loadCourtyard(i);
+  });
+  levelGrid.appendChild(btn);
+});
+
+function syncUI() {
+  const def = LEVELS[state.levelIdx];
+  const f = state.flow;
+  ui.lvlTitle.textContent = def.name;
+  ui.lvlSub.textContent = def.subtitle;
+  ui.mFountains.textContent = `${f.filledFountains} / ${f.totalFountains}`;
+  ui.mFountains.className = 'val' + (f.filledFountains === f.totalFountains ? ' ok' : '');
+  ui.mLeaks.textContent = String(f.leaks);
+  ui.mLeaks.className = 'val' + (f.leaks > 0 ? ' warn' : ' ok');
+  ui.mMoves.textContent = String(state.moves);
+
+  ui.solvedBanner.classList.toggle('show', f.isSolved);
+  ui.clearedCount.textContent = `${clearedSet.size} / ${LEVELS.length} Sealed`;
+
+  ui.hudDot.className = 'hud-dot' + (f.isSolved ? ' solved' : '');
+  if (f.isSolved) {
+    ui.hudText.innerHTML = `<strong>Courtyard Sealed!</strong> All fountains blooming in ${state.moves} turns`;
+  } else if (f.leaks > 0) {
+    ui.hudText.innerHTML = `<strong>${f.leaks} open leak${f.leaks > 1 ? 's' : ''}</strong> · Rotate limestone channels to seal the flow`;
+  } else {
+    ui.hudText.innerHTML = `<strong>Click any stone trough</strong> to rotate 90° · Right-click counter-clockwise`;
+  }
+
+  document.querySelectorAll('.lvl-btn').forEach(b => {
+    const idx = Number(b.dataset.idx);
+    b.classList.toggle('active', idx === state.levelIdx);
+    b.classList.toggle('cleared', clearedSet.has(LEVELS[idx].id));
+  });
+}
+
+// --- Canvas Rendering ---
+const canvas = document.getElementById('courtyardCanvas');
+const ctx = canvas.getContext('2d');
+let board = { x: 80, y: 60, tile: 108, w: 756, h: 540 };
+
+function resize() {
+  const wrap = canvas.parentElement;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(wrap.clientWidth * dpr);
+  canvas.height = Math.floor(wrap.clientHeight * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const padX = 56, padY = 54;
+  const tile = Math.floor(Math.min((wrap.clientWidth - padX * 2) / state.width, (wrap.clientHeight - padY * 2) / state.height));
+  const w = tile * state.width;
+  const h = tile * state.height;
+  board = {
+    x: Math.round((wrap.clientWidth - w) / 2),
+    y: Math.round((wrap.clientHeight - h) / 2) - 4,
+    tile,
+    w,
+    h
+  };
+}
+
+function drawCourtyard(targetCtx, bx, by, tileSize, cw, ch, isExport = false) {
+  const bw = tileSize * state.width;
+  const bh = tileSize * state.height;
+
+  // Sunlit stone garden frame border
+  const framePad = Math.round(tileSize * 0.24);
+  targetCtx.save();
+  targetCtx.shadowColor = 'rgba(10, 12, 8, 0.48)';
+  targetCtx.shadowBlur = 28;
+  targetCtx.shadowOffsetY = 12;
+  const borderGrad = targetCtx.createLinearGradient(bx - framePad, by - framePad, bx + bw + framePad, by + bh + framePad);
+  borderGrad.addColorStop(0, '#cfc1a3');
+  borderGrad.addColorStop(0.5, '#b8a888');
+  borderGrad.addColorStop(1, '#988869');
+  targetCtx.fillStyle = borderGrad;
+  targetCtx.beginPath();
+  targetCtx.roundRect(bx - framePad, by - framePad, bw + framePad * 2, bh + framePad * 2, 14);
+  targetCtx.fill();
+  targetCtx.restore();
+
+  // Four decorative terracotta corner urns
+  const urns = [
+    [bx - framePad * 0.45, by - framePad * 0.45],
+    [bx + bw + framePad * 0.45, by - framePad * 0.45],
+    [bx - framePad * 0.45, by + bh + framePad * 0.45],
+    [bx + bw + framePad * 0.45, by + bh + framePad * 0.45]
+  ];
+  for (const [ux, uy] of urns) {
+    targetCtx.beginPath();
+    targetCtx.arc(ux, uy, framePad * 0.36, 0, Math.PI * 2);
+    targetCtx.fillStyle = '#b95c3f';
+    targetCtx.fill();
+    targetCtx.strokeStyle = '#7c3722';
+    targetCtx.lineWidth = 2;
+    targetCtx.stroke();
+    targetCtx.beginPath();
+    targetCtx.arc(ux, uy, framePad * 0.2, 0, Math.PI * 2);
+    targetCtx.fillStyle = '#5e7a48';
+    targetCtx.fill();
+  }
+
+  // Draw each limestone courtyard tile
+  const wetMap = state.flow.wet;
+  for (const t of state.tiles) {
+    const tx = bx + t.x * tileSize;
+    const ty = by + t.y * tileSize;
+    const cx = tx + tileSize / 2;
+    const cy = ty + tileSize / 2;
+    const isWet = wetMap.has(`${t.x},${t.y}`);
+
+    // Warm limestone paver
+    const shade = ((t.x + t.y) % 2 === 0) ? '#e6dcc5' : '#dfd4ba';
+    targetCtx.fillStyle = shade;
+    targetCtx.fillRect(tx + 1, ty + 1, tileSize - 2, tileSize - 2);
+
+    // Subtle mortar bevel
+    targetCtx.strokeStyle = 'rgba(110, 96, 74, 0.28)';
+    targetCtx.lineWidth = 1.5;
+    targetCtx.strokeRect(tx + 1.5, ty + 1.5, tileSize - 3, tileSize - 3);
+
+    // Hover highlight on rotatable tile
+    if (!isExport && !t.fixed && state.hoverCell && state.hoverCell.x === t.x && state.hoverCell.y === t.y) {
+      targetCtx.fillStyle = 'rgba(255, 248, 224, 0.28)';
+      targetCtx.fillRect(tx + 2, ty + 2, tileSize - 4, tileSize - 4);
+    }
+
+    // Hint glow ring
+    if (!isExport && state.hintCell && state.hintCell.x === t.x && state.hintCell.y === t.y) {
+      const pulse = 0.55 + 0.35 * Math.sin(state.time * 5.5);
+      targetCtx.strokeStyle = `rgba(224, 168, 62, ${pulse})`;
+      targetCtx.lineWidth = 4;
+      targetCtx.strokeRect(tx + 5, ty + 5, tileSize - 10, tileSize - 10);
+    }
+
+    if (t.type === 'empty') continue;
+
+    if (t.type === 'tree') {
+      // Sunlit Mediterranean olive/cypress tree with diagonal shadow
+      targetCtx.save();
+      targetCtx.fillStyle = 'rgba(32, 38, 24, 0.26)';
+      targetCtx.beginPath();
+      targetCtx.ellipse(cx + tileSize * 0.12, cy + tileSize * 0.14, tileSize * 0.34, tileSize * 0.30, 0.3, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      // Stone tree planter curb
+      targetCtx.fillStyle = '#c4b698';
+      targetCtx.beginPath();
+      targetCtx.arc(cx, cy, tileSize * 0.32, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.strokeStyle = '#8b7d64';
+      targetCtx.lineWidth = 2;
+      targetCtx.stroke();
+
+      // Layered sage-olive foliage crown
+      const tufts = [
+        [-0.12, -0.10, 0.22, '#536e42'],
+        [0.14, -0.06, 0.21, '#617f4d'],
+        [-0.04, 0.12, 0.21, '#49633a'],
+        [0.08, 0.08, 0.19, '#6f8e58'],
+        [-0.02, -0.04, 0.18, '#7ea065']
+      ];
+      for (const [ox, oy, rad, col] of tufts) {
+        targetCtx.beginPath();
+        targetCtx.arc(cx + ox * tileSize, cy + oy * tileSize, rad * tileSize, 0, Math.PI * 2);
+        targetCtx.fillStyle = col;
+        targetCtx.fill();
+      }
+      targetCtx.restore();
+      continue;
+    }
+
+    // Channel / Source / Fountain tile rendered in rotated local coordinates
+    targetCtx.save();
+    targetCtx.translate(cx, cy);
+    targetCtx.rotate(isExport ? t.rot * (Math.PI / 2) : t.visualRot);
+
+    const half = tileSize / 2;
+    const stoneW = tileSize * 0.36;
+    const waterW = tileSize * 0.20;
+
+    // Draw carved stone trough curb first, then inner channel bed, then water if wet
+    const drawArm = (angle, width, color) => {
+      targetCtx.save();
+      targetCtx.rotate(angle);
+      targetCtx.fillStyle = color;
+      targetCtx.fillRect(-width / 2, -half, width, half + width * 0.35);
+      targetCtx.restore();
+    };
+
+    const drawTrough = (angles) => {
+      // Outer limestone curb shadow
+      for (const a of angles) drawArm(a, stoneW + 4, 'rgba(65, 54, 40, 0.25)');
+      // Carved stone rim
+      for (const a of angles) drawArm(a, stoneW, '#c2b497');
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, stoneW * 0.52, 0, Math.PI * 2);
+      targetCtx.fillStyle = '#c2b497';
+      targetCtx.fill();
+
+      // Dry recessed bed or flowing turquoise water
+      const bedColor = isWet ? '#268fb0' : '#968970';
+      for (const a of angles) drawArm(a, waterW, bedColor);
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, waterW * 0.52, 0, Math.PI * 2);
+      targetCtx.fillStyle = bedColor;
+      targetCtx.fill();
+
+      if (isWet) {
+        // Shimmering animated water highlight
+        const shimmer = 0.45 + 0.25 * Math.sin(state.time * 3.8 + t.x * 1.1 + t.y * 0.9);
+        for (const a of angles) drawArm(a, waterW * 0.44, `rgba(148, 228, 244, ${shimmer})`);
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, waterW * 0.26, 0, Math.PI * 2);
+        targetCtx.fillStyle = `rgba(218, 248, 255, ${shimmer + 0.15})`;
+        targetCtx.fill();
+      }
+    };
+
+    if (t.type === 'straight') {
+      drawTrough([0, Math.PI]);
+    } else if (t.type === 'elbow') {
+      drawTrough([0, Math.PI / 2]);
+    } else if (t.type === 'tee') {
+      drawTrough([0, Math.PI / 2, -Math.PI / 2]);
+    } else if (t.type === 'cross') {
+      drawTrough([0, Math.PI / 2, Math.PI, -Math.PI / 2]);
+      // Anchored stone keystone medallion at center
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, tileSize * 0.12, 0, Math.PI * 2);
+      targetCtx.strokeStyle = '#7e7058';
+      targetCtx.lineWidth = 2;
+      targetCtx.stroke();
+    } else if (t.type === 'source') {
+      // Mountain Springhead pouring East (angle = +PI/2)
+      drawTrough([Math.PI / 2]);
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, tileSize * 0.34, 0, Math.PI * 2);
+      targetCtx.fillStyle = '#aba089';
+      targetCtx.fill();
+      targetCtx.strokeStyle = '#6f6450';
+      targetCtx.lineWidth = 3;
+      targetCtx.stroke();
+
+      const grad = targetCtx.createRadialGradient(0, 0, 2, 0, 0, tileSize * 0.24);
+      grad.addColorStop(0, '#c8f6ff');
+      grad.addColorStop(0.5, '#3cb5d4');
+      grad.addColorStop(1, '#1b6d8c');
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, tileSize * 0.24, 0, Math.PI * 2);
+      targetCtx.fillStyle = grad;
+      targetCtx.fill();
+
+      // Animated spring ripple
+      const rPulse = Math.max(1, ((Math.abs(state.time) * 0.7) % 1) * tileSize * 0.22);
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, rPulse, 0, Math.PI * 2);
+      targetCtx.strokeStyle = `rgba(255,255,255,${1 - rPulse / (tileSize * 0.22)})`;
+      targetCtx.lineWidth = 1.6;
+      targetCtx.stroke();
+    } else if (t.type === 'fountain') {
+      // Garden Fountain Basin receiving from West (angle = -PI/2)
+      drawTrough([-Math.PI / 2]);
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, tileSize * 0.36, 0, Math.PI * 2);
+      targetCtx.fillStyle = '#d3c7ad';
+      targetCtx.fill();
+      targetCtx.strokeStyle = '#7e7058';
+      targetCtx.lineWidth = 3;
+      targetCtx.stroke();
+
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, tileSize * 0.27, 0, Math.PI * 2);
+      targetCtx.fillStyle = isWet ? '#2694b6' : '#a89c85';
+      targetCtx.fill();
+
+      if (isWet) {
+        // Blooming water lilies & sparkling center jet!
+        const rWave = Math.max(1, ((Math.abs(state.time) * 0.85) % 1) * tileSize * 0.24);
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, rWave, 0, Math.PI * 2);
+        targetCtx.strokeStyle = `rgba(220, 250, 255, ${0.85 * (1 - rWave / (tileSize * 0.24))})`;
+        targetCtx.lineWidth = 1.8;
+        targetCtx.stroke();
+
+        // Lily pad & pink blossom
+        targetCtx.beginPath();
+        targetCtx.arc(tileSize * 0.12, -tileSize * 0.08, tileSize * 0.085, 0.3, Math.PI * 2 - 0.3);
+        targetCtx.lineTo(tileSize * 0.12, -tileSize * 0.08);
+        targetCtx.fillStyle = '#5e9658';
+        targetCtx.fill();
+
+        targetCtx.beginPath();
+        targetCtx.arc(tileSize * 0.13, -tileSize * 0.08, tileSize * 0.045, 0, Math.PI * 2);
+        targetCtx.fillStyle = '#f6ccd4';
+        targetCtx.fill();
+
+        // Sparkling center water spout
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, tileSize * 0.07, 0, Math.PI * 2);
+        targetCtx.fillStyle = '#e4fbff';
+        targetCtx.fill();
+      } else {
+        // Dry carved stone finial
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, tileSize * 0.08, 0, Math.PI * 2);
+        targetCtx.fillStyle = '#c4b69c';
+        targetCtx.fill();
+      }
+    }
+
+    targetCtx.restore();
+
+    // Subtle brass pin indicator on rotatable stone corners vs mortar dots on fixed tiles
+    if (!t.fixed) {
+      targetCtx.fillStyle = 'rgba(130, 110, 82, 0.35)';
+      targetCtx.beginPath();
+      targetCtx.arc(tx + 9, ty + 9, 2.2, 0, Math.PI * 2);
+      targetCtx.fill();
+    }
+  }
+
+  // Soft sunlit courtyard diagonal light sheen
+  targetCtx.save();
+  const sun = targetCtx.createLinearGradient(bx, by, bx + bw, by + bh);
+  sun.addColorStop(0, 'rgba(255, 242, 200, 0.14)');
+  sun.addColorStop(0.45, 'rgba(255, 248, 224, 0.03)');
+  sun.addColorStop(1, 'rgba(30, 38, 22, 0.10)');
+  targetCtx.fillStyle = sun;
+  targetCtx.fillRect(bx, by, bw, bh);
+  targetCtx.restore();
+}
+
+function render() {
+  const wrap = canvas.parentElement;
+  ctx.clearRect(0, 0, wrap.clientWidth, wrap.clientHeight);
+  drawCourtyard(ctx, board.x, board.y, board.tile, wrap.clientWidth, wrap.clientHeight, false);
+}
+
+// --- Pointer Interaction ---
+function cellAtEvent(e) {
+  const rect = canvas.getBoundingClientRect();
+  const x = Math.floor((e.clientX - rect.left - board.x) / board.tile);
+  const y = Math.floor((e.clientY - rect.top - board.y) / board.tile);
+  if (x < 0 || x >= state.width || y < 0 || y >= state.height) return null;
+  return { x, y };
+}
+
+function rotateCell(x, y, delta) {
+  const t = state.tiles[y * state.width + x];
+  if (!t || t.fixed) return;
+  t.rot = (t.rot + delta + 4) % 4;
+  state.moves++;
+  if (state.hintCell && state.hintCell.x === x && state.hintCell.y === y) {
+    state.hintCell = null;
+  }
+  playSound('stone');
+  recalcFlow(true);
+  syncUI();
+}
+
+canvas.addEventListener('pointermove', (e) => {
+  state.hoverCell = cellAtEvent(e);
+});
+canvas.addEventListener('pointerleave', () => { state.hoverCell = null; });
+canvas.addEventListener('click', (e) => {
+  const cell = cellAtEvent(e);
+  if (cell) rotateCell(cell.x, cell.y, 1);
+});
+canvas.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  const cell = cellAtEvent(e);
+  if (cell) rotateCell(cell.x, cell.y, -1);
+});
+
+// --- Buttons & Shortcuts ---
+document.getElementById('btnNextCourtyard').addEventListener('click', () => {
+  playSound('stone');
+  loadCourtyard(state.levelIdx + 1);
+});
+document.getElementById('btnReset').addEventListener('click', () => {
+  playSound('stone');
+  loadCourtyard(state.levelIdx);
+});
+document.getElementById('btnHint').addEventListener('click', () => {
+  const h = findHintTile(state.tiles, state.solvedTiles);
+  state.hintCell = h;
+  playSound('water');
+});
+ui.btnAudio.addEventListener('click', () => {
+  state.audioOn = !state.audioOn;
+  ui.btnAudio.textContent = `Audio: ${state.audioOn ? 'On' : 'Off'} (M)`;
+});
+
+// --- 1600×1000 Architectural Courtyard Plan PNG Export ---
+function exportPlanPNG() {
+  const out = document.createElement('canvas');
+  out.width = 1600;
+  out.height = 1000;
+  const octx = out.getContext('2d');
+
+  // Sunlit architectural parchment background
+  octx.fillStyle = '#efe7d6';
+  octx.fillRect(0, 0, 1600, 1000);
+  octx.strokeStyle = 'rgba(72, 62, 46, 0.28)';
+  octx.lineWidth = 2;
+  octx.strokeRect(42, 42, 1516, 916);
+
+  const tile = 136;
+  const bw = tile * state.width;
+  const bh = tile * state.height;
+  const bx = Math.round((1600 - bw) / 2);
+  const by = 110;
+  drawCourtyard(octx, bx, by, tile, 1600, 1000, true);
+
+  const def = LEVELS[state.levelIdx];
+  octx.fillStyle = '#2c251c';
+  octx.font = '600 28px Georgia, serif';
+  octx.textAlign = 'left';
+  octx.fillText(`AQUEDUC — ${def.name.toUpperCase()}`, bx, by + bh + 66);
+
+  octx.font = 'italic 18px Georgia, serif';
+  octx.fillStyle = '#5a4f3f';
+  octx.fillText(
+    `${def.subtitle} · Fountains ${state.flow.filledFountains}/${state.flow.totalFountains} · Leaks ${state.flow.leaks} · ${state.moves} turns`,
+    bx,
+    by + bh + 98
+  );
+
+  octx.textAlign = 'right';
+  octx.font = '16px Georgia, serif';
+  octx.fillStyle = '#6c5f4c';
+  octx.fillText('NIGHT DESK STUDIO · EXHIBIT NO. 35', bx + bw, by + bh + 66);
+
+  const a = document.createElement('a');
+  a.download = `aqueduc-courtyard-${def.id}.png`;
+  a.href = out.toDataURL('image/png');
+  a.click();
+  playSound('stone');
+}
+document.getElementById('btnExport').addEventListener('click', exportPlanPNG);
+
+window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (k === 'r') document.getElementById('btnReset').click();
+  else if (k === 'h') document.getElementById('btnHint').click();
+  else if (k === 'p') exportPlanPNG();
+  else if (k === 'm') ui.btnAudio.click();
+  else if (e.key === 'ArrowRight') loadCourtyard(state.levelIdx + 1);
+  else if (e.key === 'ArrowLeft') loadCourtyard(state.levelIdx - 1);
+});
+
+// --- Animation Loop (smooth angle interpolation for rotating stone tiles) ---
+let lastTime = performance.now();
+function tick(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
+  lastTime = now;
+  state.time += dt;
+
+  for (const t of state.tiles) {
+    const target = t.rot * (Math.PI / 2);
+    let diff = target - t.visualRot;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    t.visualRot += diff * Math.min(1, dt * 16);
+  }
+
+  render();
+  requestAnimationFrame(tick);
+}
+
+window.addEventListener('resize', resize);
+loadCourtyard(0);
+resize();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
