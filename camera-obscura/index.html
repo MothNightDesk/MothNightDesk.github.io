@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%2316110e' stroke='%23d9ae5e' stroke-width='2.5'/><circle cx='16' cy='16' r='6' fill='%23f2be6b'/></svg>" />
+<title>Camera Obscura — Exhibit No. 50 · Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0b0908;
+    --panel: #14100d;
+    --panel-2: #1c1612;
+    --border: rgba(214, 173, 98, 0.24);
+    --border-hi: rgba(235, 196, 118, 0.52);
+    --ink: #efe6d5;
+    --muted: #a99b84;
+    --gold: #d9ae5e;
+    --amber: #f2be6b;
+    --accent: #c96e43;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Georgia, "Times New Roman", serif;
+    user-select: none;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 338px;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle at 50% 48%, #1d1510 0%, #0d0a08 68%, #070504 100%);
+    overflow: hidden;
+  }
+  #stageCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  #stageCanvas.dragging { cursor: grabbing; }
+  #stageCanvas.drawing { cursor: crosshair; }
+
+  .stage-badge {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .stage-badge .eyebrow {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .stage-badge h1 {
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+    text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+  }
+  .stage-badge .sub {
+    font-size: 11.5px;
+    font-style: italic;
+    color: var(--muted);
+  }
+
+  .stage-hud {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .hud-pill {
+    background: rgba(15, 11, 8, 0.84);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: var(--ink);
+    backdrop-filter: blur(4px);
+    white-space: nowrap;
+  }
+  .hud-pill span { color: var(--gold); }
+
+  .panel {
+    background: linear-gradient(180deg, #16110e 0%, #100c0a 100%);
+    border-left: 1px solid var(--border);
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    height: 100vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .panel::-webkit-scrollbar { width: 5px; }
+  .panel::-webkit-scrollbar-thumb { background: rgba(217, 174, 94, 0.25); border-radius: 3px; }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 7px;
+  }
+  .panel-head .jubilee {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--amber);
+    text-transform: uppercase;
+  }
+  .home-link {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    text-decoration: none;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 7px;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .home-link:hover { color: var(--amber); border-color: var(--border-hi); }
+
+  .sec {
+    background: rgba(255, 245, 224, 0.025);
+    border: 1px solid rgba(214, 173, 98, 0.16);
+    border-radius: 7px;
+    padding: 8px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .sec-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .sec-title .val { color: var(--ink); letter-spacing: 0.04em; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 5px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 5px;
+  }
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  button.btn {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: #1d1712;
+    color: var(--ink);
+    border: 1px solid rgba(214, 173, 98, 0.24);
+    border-radius: 5px;
+    padding: 5px 6px;
+    font-family: Georgia, serif;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: background 0.14s, border-color 0.14s, color 0.14s;
+    text-align: center;
+  }
+  button.btn:hover {
+    background: #292018;
+    border-color: var(--border-hi);
+  }
+  button.btn.active {
+    background: linear-gradient(180deg, #4b3519 0%, #31210f 100%);
+    border-color: var(--amber);
+    color: #fff3d6;
+  }
+  button.btn-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px;
+  }
+  button.btn-primary {
+    background: linear-gradient(180deg, #6b491f 0%, #462e11 100%);
+    border-color: var(--amber);
+    color: #fff6df;
+    font-weight: 600;
+    padding: 6px 8px;
+  }
+  button.btn-primary:hover {
+    background: linear-gradient(180deg, #7f5826 0%, #563815 100%);
+  }
+
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .slider-meta {
+    display: flex;
+    justify-content: space-between;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .slider-meta b { color: var(--ink); font-weight: 500; }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--gold);
+    height: 4px;
+    cursor: pointer;
+  }
+
+  .fstop-bar {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .fstop-bar button.btn {
+    padding: 4px 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px;
+  }
+
+  .footer-note {
+    margin-top: auto;
+    font-size: 10.5px;
+    line-height: 1.38;
+    color: var(--muted);
+    font-style: italic;
+    border-top: 1px solid rgba(214, 173, 98, 0.14);
+    padding-top: 6px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <canvas id="stageCanvas"></canvas>
+    <div class="stage-badge">
+      <div class="eyebrow">Exhibit No. 50 · Jubilee Finale</div>
+      <h1>Camera Obscura</h1>
+      <div class="sub">Cape Kiri Rooftop Optical Pavilion · 360° Periscope &amp; Vellum Table</div>
+    </div>
+    <div class="stage-hud">
+      <div class="hud-pill" id="hudBearing">BEARING <span>310° NW</span> · Fifty-Lantern Cove</div>
+      <div class="hud-pill" id="hudOptics">50mm · <span>f/5.6</span> · u=300m · v=50.008mm · 180° INV</div>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <div class="panel-head">
+      <div class="jubilee">No. 50 · Optical Pavilion</div>
+      <a class="home-link" href="../">← Studio</a>
+    </div>
+
+    <section class="sec">
+      <div class="sec-title">
+        <span>Cape Kiri Landmarks</span>
+        <span class="val" id="bearingReadout">310° NW</span>
+      </div>
+      <div class="grid-2" id="landmarkGrid"></div>
+      <div class="slider-row">
+        <div class="slider-meta">
+          <span>Turret Azimuth</span>
+          <b id="sweepStatus">Manual Drag</b>
+        </div>
+        <input id="azimuthSlider" type="range" min="0" max="359.5" step="0.5" value="310" />
+      </div>
+      <div class="grid-3">
+        <button class="btn btn-mono" id="btnSweepLeft">↺ Sweep</button>
+        <button class="btn btn-mono active" id="btnSweepStop">■ Hold</button>
+        <button class="btn btn-mono" id="btnSweepRight">Sweep ↻</button>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-title">
+        <span>Brass Objective Lens</span>
+        <span class="val" id="lensReadout">50mm · 48° FOV</span>
+      </div>
+      <div class="grid-2" id="lensGrid"></div>
+      <div class="slider-row">
+        <div class="slider-meta">
+          <span>Focus Rack (u)</span>
+          <b id="focusReadout">300 m</b>
+        </div>
+        <input id="focusSlider" type="range" min="0" max="100" step="0.5" value="66" />
+      </div>
+      <div class="slider-meta">
+        <span>Iris Diaphragm (Depth of Field &amp; Light)</span>
+        <b id="irisReadout">f/5.6</b>
+      </div>
+      <div class="fstop-bar" id="fstopBar"></div>
+      <div class="grid-2">
+        <button class="btn btn-mono active" id="btnInvert">180° Inverted</button>
+        <button class="btn btn-mono" id="btnAutoFocus">Focus Landmark</button>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-title">
+        <span>Vellum Tracing Table</span>
+        <span class="val" id="modeReadout">Pan Turret</span>
+      </div>
+      <div class="grid-4">
+        <button class="btn btn-mono active" data-tool="pan">Pan</button>
+        <button class="btn btn-mono" data-tool="charcoal">Charcoal</button>
+        <button class="btn btn-mono" data-tool="sepia">Sepia</button>
+        <button class="btn btn-mono" data-tool="chalk">Chalk</button>
+      </div>
+      <div class="grid-2">
+        <button class="btn btn-mono" id="btnUndo">↶ Undo Stroke</button>
+        <button class="btn btn-mono" id="btnClear">✕ Clear Vellum</button>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-title">
+        <span>Cabinet &amp; Archive</span>
+        <span class="val" id="audioReadout">Sound Off</span>
+      </div>
+      <div class="grid-4" id="finishGrid"></div>
+      <div class="grid-2">
+        <button class="btn btn-mono" id="btnSound">♪ Pavilion Audio</button>
+        <button class="btn btn-primary" id="btnExport">Export 1600×1000</button>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      Drag the circular table to rotate the roof periscope 360°, stop down the brass iris to sharpen near pines &amp; distant sea-stacks, or trace Cape Kiri onto vellum.
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import {
+  LENS_PRESETS,
+  F_STOPS,
+  LANDMARKS,
+  CABINET_FINISHES,
+  wrapDeg,
+  signedAngleDiffDeg,
+  thinLensImageDistanceMm,
+  blurPixelsForDepth,
+  tableBrightnessGain,
+  nearestLandmark,
+  compassLabel,
+  createPavilionState,
+  stepPavilion
+} from './camera_obscura.js';
+
+const canvas = document.getElementById('stageCanvas');
+const ctx = canvas.getContext('2d');
+
+// Offscreen layer for sharp/blurred optical projection onto the circular vellum table
+const projCanvas = document.createElement('canvas');
+projCanvas.width = 640;
+projCanvas.height = 640;
+const pctx = projCanvas.getContext('2d');
+
+const layerCanvas = document.createElement('canvas');
+layerCanvas.width = 640;
+layerCanvas.height = 640;
+const lctx = layerCanvas.getContext('2d');
+
+// Subtle vellum paper fiber texture
+const vellumTex = document.createElement('canvas');
+vellumTex.width = 256;
+vellumTex.height = 256;
+{
+  const vctx = vellumTex.getContext('2d');
+  vctx.fillStyle = '#efe5cf';
+  vctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2400; i++) {
+    const x = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+    const y = (Math.sin(i * 78.233) * 43758.5453) % 1;
+    const px = Math.abs(x) * 256;
+    const py = Math.abs(y) * 256;
+    vctx.fillStyle = i % 2 === 0 ? 'rgba(120,95,62,0.06)' : 'rgba(255,250,238,0.07)';
+    vctx.fillRect(px, py, 2, 1);
+  }
+}
+
+const state = createPavilionState();
+let activeTool = 'pan'; // 'pan' | 'charcoal' | 'sepia' | 'chalk'
+let strokes = [];       // [{ tool, pts: [{nx, ny}] }] in normalized table coords [-1, 1]
+let activeStroke = null;
+let isDragging = false;
+let dragLastX = 0;
+let simTime = 0;
+let lastTs = performance.now();
+
+// Deterministic stars and 50 Jubilee lanterns
+const STARS = Array.from({ length: 140 }, (_, i) => ({
+  az: ((i * 37.618) % 360),
+  el: 10 + ((i * 19.37) % 44),
+  r: 0.7 + (i % 4) * 0.42,
+  phase: i * 1.13
+}));
+
+const JUBILEE_LANTERNS = Array.from({ length: 50 }, (_, i) => ({
+  azOffset: ((i * 13.7) % 42) - 21,
+  baseEl: 3 + (i % 10) * 2.6,
+  speed: 0.35 + (i % 7) * 0.09,
+  swayPhase: i * 0.91,
+  size: 1.0 + (i % 3) * 0.32,
+  hue: i % 5 === 0 ? '#ffd784' : '#ffab57'
+}));
+
+const FOREGROUND_PINES = [
+  { az: 24, h: 0.56, w: 0.17 },
+  { az: 94, h: 0.48, w: 0.15 },
+  { az: 168, h: 0.66, w: 0.21 },
+  { az: 199, h: 0.62, w: 0.19 },
+  { az: 276, h: 0.52, w: 0.16 },
+  { az: 338, h: 0.58, w: 0.18 }
+];
+
+// Logarithmic focus slider mapping: [0..100] <-> [15m .. 1200m]
+function sliderToFocusM(val) {
+  const t = Number(val) / 100;
+  if (t >= 0.995) return Infinity;
+  return Math.round(15 * Math.pow(1200 / 15, t));
+}
+function focusMToSlider(u) {
+  if (!Number.isFinite(u) || u >= 1200) return 100;
+  const clamped = Math.max(15, Math.min(1200, u));
+  return (Math.log(clamped / 15) / Math.log(1200 / 15)) * 100;
+}
+
+// WebAudio: gentle pavilion surf & brass ratchet clicks
+let audioCtx = null;
+let surfGain = null;
+let soundOn = false;
+
+function toggleAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 3, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < data.length; i++) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.025 * white) / 1.025;
+      data[i] = last * 2.2;
+    }
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+
+    const filt = audioCtx.createBiquadFilter();
+    filt.type = 'lowpass';
+    filt.frequency.value = 260;
+
+    surfGain = audioCtx.createGain();
+    surfGain.gain.value = 0.0001;
+    src.connect(filt).connect(surfGain).connect(audioCtx.destination);
+    src.start();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  soundOn = !soundOn;
+  surfGain.gain.setTargetAtTime(soundOn ? 0.08 : 0.0001, audioCtx.currentTime, 0.25);
+  document.getElementById('audioReadout').textContent = soundOn ? 'Surf & Brass On' : 'Sound Off';
+  document.getElementById('btnSound').classList.toggle('active', soundOn);
+  if (soundOn) playBrassClick(680, 0.04);
+}
+
+function playBrassClick(freq = 540, dur = 0.025) {
+  if (!soundOn || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(freq, now);
+  osc.frequency.exponentialRampToValueAtTime(freq * 0.45, now + dur);
+  g.gain.setValueAtTime(0.055, now);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  osc.connect(g).connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + dur + 0.01);
+}
+
+// UI wiring
+const landmarkGrid = document.getElementById('landmarkGrid');
+LANDMARKS.forEach(lm => {
+  const b = document.createElement('button');
+  b.className = 'btn';
+  b.textContent = lm.name;
+  b.title = `${lm.azimuthDeg}° · ${lm.distanceM} m — ${lm.summary}`;
+  b.dataset.lm = lm.id;
+  b.addEventListener('click', () => {
+    state.sweepSpeedDegPerSec = 0;
+    state.azimuthDeg = lm.azimuthDeg;
+    state.focusDistanceM = lm.distanceM;
+    playBrassClick(620, 0.03);
+    syncUI();
+  });
+  landmarkGrid.appendChild(b);
+});
+
+const lensGrid = document.getElementById('lensGrid');
+LENS_PRESETS.forEach(lp => {
+  const b = document.createElement('button');
+  b.className = 'btn';
+  b.textContent = lp.name;
+  b.title = lp.note;
+  b.dataset.focal = lp.focalMm;
+  b.addEventListener('click', () => {
+    state.focalMm = lp.focalMm;
+    playBrassClick(480, 0.03);
+    syncUI();
+  });
+  lensGrid.appendChild(b);
+});
+
+const fstopBar = document.getElementById('fstopBar');
+F_STOPS.forEach(fs => {
+  const b = document.createElement('button');
+  b.className = 'btn';
+  b.textContent = `/${fs}`;
+  b.title = `Aperture f/${fs}`;
+  b.dataset.fstop = fs;
+  b.addEventListener('click', () => {
+    state.fNumber = fs;
+    playBrassClick(760 + fs * 12, 0.02);
+    syncUI();
+  });
+  fstopBar.appendChild(b);
+});
+
+const finishGrid = document.getElementById('finishGrid');
+CABINET_FINISHES.forEach(cf => {
+  const b = document.createElement('button');
+  b.className = 'btn btn-mono';
+  b.textContent = cf.name;
+  b.dataset.finish = cf.id;
+  b.addEventListener('click', () => {
+    state.finishId = cf.id;
+    playBrassClick(420, 0.02);
+    syncUI();
+  });
+  finishGrid.appendChild(b);
+});
+
+const azimuthSlider = document.getElementById('azimuthSlider');
+azimuthSlider.addEventListener('input', () => {
+  state.sweepSpeedDegPerSec = 0;
+  state.azimuthDeg = wrapDeg(Number(azimuthSlider.value));
+  syncUI();
+});
+
+const focusSlider = document.getElementById('focusSlider');
+focusSlider.addEventListener('input', () => {
+  state.focusDistanceM = sliderToFocusM(focusSlider.value);
+  syncUI();
+});
+
+document.getElementById('btnSweepLeft').addEventListener('click', () => {
+  state.sweepSpeedDegPerSec = -7.5;
+  playBrassClick(500, 0.025);
+  syncUI();
+});
+document.getElementById('btnSweepStop').addEventListener('click', () => {
+  state.sweepSpeedDegPerSec = 0;
+  playBrassClick(440, 0.025);
+  syncUI();
+});
+document.getElementById('btnSweepRight').addEventListener('click', () => {
+  state.sweepSpeedDegPerSec = 7.5;
+  playBrassClick(540, 0.025);
+  syncUI();
+});
+
+document.getElementById('btnInvert').addEventListener('click', () => {
+  state.inverted = !state.inverted;
+  playBrassClick(640, 0.03);
+  syncUI();
+});
+
+document.getElementById('btnAutoFocus').addEventListener('click', () => {
+  const hit = nearestLandmark(state.azimuthDeg);
+  state.focusDistanceM = hit.landmark.distanceM;
+  playBrassClick(700, 0.03);
+  syncUI();
+});
+
+document.querySelectorAll('[data-tool]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeTool = btn.dataset.tool;
+    canvas.classList.toggle('drawing', activeTool !== 'pan');
+    playBrassClick(560, 0.02);
+    syncUI();
+  });
+});
+
+document.getElementById('btnUndo').addEventListener('click', () => {
+  strokes.pop();
+  playBrassClick(380, 0.02);
+});
+document.getElementById('btnClear').addEventListener('click', () => {
+  strokes = [];
+  playBrassClick(320, 0.03);
+});
+document.getElementById('btnSound').addEventListener('click', toggleAudio);
+document.getElementById('btnExport').addEventListener('click', exportFolioPlate);
+
+function currentLens() {
+  return LENS_PRESETS.find(l => l.focalMm === state.focalMm) || LENS_PRESETS[1];
+}
+function currentFinish() {
+  return CABINET_FINISHES.find(c => c.id === state.finishId) || CABINET_FINISHES[0];
+}
+
+function syncUI() {
+  const az = Math.round(wrapDeg(state.azimuthDeg));
+  const dir = compassLabel(az);
+  const hit = nearestLandmark(state.azimuthDeg);
+  const lens = currentLens();
+  const vMm = thinLensImageDistanceMm(state.focalMm, state.focusDistanceM);
+  const uTxt = Number.isFinite(state.focusDistanceM) ? `${state.focusDistanceM} m` : '∞ (Horizon)';
+
+  document.getElementById('bearingReadout').textContent = `${az}° ${dir}`;
+  document.getElementById('lensReadout').textContent = `${lens.focalMm}mm · ${lens.fovDeg}° FOV`;
+  document.getElementById('focusReadout').textContent = uTxt;
+  document.getElementById('irisReadout').textContent = `f/${state.fNumber}`;
+  document.getElementById('modeReadout').textContent =
+    activeTool === 'pan' ? 'Pan Turret' : `Trace · ${activeTool[0].toUpperCase() + activeTool.slice(1)}`;
+  document.getElementById('sweepStatus').textContent =
+    state.sweepSpeedDegPerSec === 0 ? 'Manual Drag' :
+    (state.sweepSpeedDegPerSec > 0 ? 'Clockwork +7.5°/s' : 'Clockwork -7.5°/s');
+
+  document.getElementById('hudBearing').innerHTML =
+    `BEARING <span>${az}° ${dir}</span> · ${hit.landmark.name}`;
+  document.getElementById('hudOptics').innerHTML =
+    `${lens.focalMm}mm · <span>f/${state.fNumber}</span> · u=${Number.isFinite(state.focusDistanceM) ? state.focusDistanceM + 'm' : '∞'} · v=${vMm.toFixed(3)}mm · ${state.inverted ? '180° INV' : 'PRISM ERECT'}`;
+
+  azimuthSlider.value = wrapDeg(state.azimuthDeg);
+  focusSlider.value = focusMToSlider(state.focusDistanceM);
+
+  document.querySelectorAll('[data-lm]').forEach(b => {
+    b.classList.toggle('active', b.dataset.lm === hit.landmark.id && hit.deltaDeg < 22);
+  });
+  document.querySelectorAll('[data-focal]').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.focal) === state.focalMm);
+  });
+  document.querySelectorAll('[data-fstop]').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.fstop) === state.fNumber);
+  });
+  document.querySelectorAll('[data-finish]').forEach(b => {
+    b.classList.toggle('active', b.dataset.finish === state.finishId);
+  });
+  document.querySelectorAll('[data-tool]').forEach(b => {
+    b.classList.toggle('active', b.dataset.tool === activeTool);
+  });
+
+  document.getElementById('btnSweepLeft').classList.toggle('active', state.sweepSpeedDegPerSec < 0);
+  document.getElementById('btnSweepStop').classList.toggle('active', state.sweepSpeedDegPerSec === 0);
+  document.getElementById('btnSweepRight').classList.toggle('active', state.sweepSpeedDegPerSec > 0);
+
+  const invBtn = document.getElementById('btnInvert');
+  invBtn.textContent = state.inverted ? '180° Inverted' : 'Roof-Prism Erect';
+  invBtn.classList.toggle('active', state.inverted);
+}
+
+// Stage geometry helper
+function getTableMetrics(w, h) {
+  const cx = w * 0.5;
+  const cy = h * 0.505;
+  const maxR = Math.min(w * 0.43, h * 0.42);
+  const tableR = Math.max(140, maxR);
+  return { cx, cy, tableR };
+}
+
+// Pointer interactions on circular table
+canvas.addEventListener('pointerdown', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  const { cx, cy, tableR } = getTableMetrics(rect.width, rect.height);
+  const dx = x - cx;
+  const dy = y - cy;
+  const inside = Math.hypot(dx, dy) <= tableR * 0.96;
+
+  if (activeTool === 'pan') {
+    isDragging = true;
+    dragLastX = x;
+    state.sweepSpeedDegPerSec = 0;
+    canvas.classList.add('dragging');
+    canvas.setPointerCapture(e.pointerId);
+  } else if (inside) {
+    activeStroke = {
+      tool: activeTool,
+      pts: [{ nx: dx / tableR, ny: dy / tableR }]
+    };
+    strokes.push(activeStroke);
+    canvas.setPointerCapture(e.pointerId);
+  }
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  if (isDragging && activeTool === 'pan') {
+    const dx = x - dragLastX;
+    dragLastX = x;
+    const fov = currentLens().fovDeg;
+    const dirSign = state.inverted ? 1 : -1;
+    state.azimuthDeg = wrapDeg(state.azimuthDeg + dirSign * (dx / rect.width) * fov * 1.45);
+    syncUI();
+  } else if (activeStroke) {
+    const { cx, cy, tableR } = getTableMetrics(rect.width, rect.height);
+    const nx = (x - cx) / tableR;
+    const ny = (y - cy) / tableR;
+    if (Math.hypot(nx, ny) <= 0.97) {
+      activeStroke.pts.push({ nx, ny });
+    }
+  }
+});
+
+function endPointer() {
+  isDragging = false;
+  activeStroke = null;
+  canvas.classList.remove('dragging');
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') {
+    state.sweepSpeedDegPerSec = 0;
+    state.azimuthDeg = wrapDeg(state.azimuthDeg - 4);
+    syncUI();
+  } else if (e.key === 'ArrowRight') {
+    state.sweepSpeedDegPerSec = 0;
+    state.azimuthDeg = wrapDeg(state.azimuthDeg + 4);
+    syncUI();
+  }
+});
+
+// Project azimuth & elevation onto offscreen 640x640 circular projection canvas
+function azToX(azDeg, centerAz, fovDeg, size) {
+  const diff = signedAngleDiffDeg(centerAz, azDeg);
+  return size * 0.5 + (diff / fovDeg) * size;
+}
+function elToY(elDeg, fovDeg, size) {
+  const horizonY = size * 0.56;
+  return horizonY - (elDeg / (fovDeg * 0.85)) * size;
+}
+
+function drawBlurredLayer(distanceM, drawFn) {
+  const size = projCanvas.width;
+  const blurPx = blurPixelsForDepth(
+    state.focalMm,
+    state.fNumber,
+    state.focusDistanceM,
+    distanceM,
+    size * 0.5
+  );
+  lctx.clearRect(0, 0, size, size);
+  drawFn(lctx, size);
+
+  pctx.save();
+  if (blurPx > 0.35) {
+    pctx.filter = `blur(${blurPx.toFixed(2)}px)`;
+  } else {
+    pctx.filter = 'none';
+  }
+  pctx.drawImage(layerCanvas, 0, 0);
+  pctx.restore();
+}
+
+function renderProjectedPanorama(t) {
+  const size = projCanvas.width;
+  const az = state.azimuthDeg;
+  const fov = currentLens().fovDeg;
+  const horizonY = size * 0.56;
+
+  pctx.clearRect(0, 0, size, size);
+
+  // Layer 1 (Infinity): Night sky, crescent moon, Cape Kiri stars & distant ocean glow
+  drawBlurredLayer(Infinity, (g, s) => {
+    const sky = g.createLinearGradient(0, 0, 0, horizonY);
+    sky.addColorStop(0, '#09111f');
+    sky.addColorStop(0.55, '#13243b');
+    sky.addColorStop(1, '#26384d');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, s, horizonY + 2);
+
+    // Subtle sea-strait water
+    const sea = g.createLinearGradient(0, horizonY, 0, s);
+    sea.addColorStop(0, '#17273b');
+    sea.addColorStop(0.4, '#0f1b2b');
+    sea.addColorStop(1, '#080e18');
+    g.fillStyle = sea;
+    g.fillRect(0, horizonY, s, s - horizonY);
+
+    // Stars
+    for (const st of STARS) {
+      const sx = azToX(st.az, az, fov, s);
+      if (sx < -20 || sx > s + 20) continue;
+      const sy = elToY(st.el, fov, s);
+      if (sy < -10 || sy > horizonY - 8) continue;
+      const tw = 0.55 + 0.45 * Math.sin(t * 1.9 + st.phase);
+      g.fillStyle = `rgba(246, 236, 212, ${(0.45 + 0.5 * tw).toFixed(2)})`;
+      g.beginPath();
+      g.arc(sx, sy, st.r, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // Full-crescent Moon at 128° SE above Sea-Stack Torii
+    const mx = azToX(128, az, fov, s);
+    const my = elToY(17, fov, s);
+    if (mx > -90 && mx < s + 90) {
+      const halo = g.createRadialGradient(mx, my, 4, mx, my, 76);
+      halo.addColorStop(0, 'rgba(255, 243, 210, 0.72)');
+      halo.addColorStop(0.35, 'rgba(220, 208, 178, 0.22)');
+      halo.addColorStop(1, 'rgba(220, 208, 178, 0)');
+      g.fillStyle = halo;
+      g.beginPath();
+      g.arc(mx, my, 76, 0, Math.PI * 2);
+      g.fill();
+
+      g.fillStyle = '#fff5dc';
+      g.beginPath();
+      g.arc(mx, my, 15, 0, Math.PI * 2);
+      g.fill();
+
+      // Moonpath shimmer on strait
+      for (let i = 0; i < 22; i++) {
+        const wy = horizonY + 8 + i * 11;
+        const ww = 16 + i * 2.3 + Math.sin(t * 2.1 + i * 0.8) * 7;
+        g.fillStyle = `rgba(245, 232, 198, ${(0.26 - i * 0.009).toFixed(3)})`;
+        g.fillRect(mx - ww * 0.5, wy, ww, 2.2);
+      }
+    }
+  });
+
+  // Layer 2 (900 m): Distant mountain ridge & Sea-Stack Torii at 125°
+  drawBlurredLayer(900, (g, s) => {
+    // Continuous distant headland ridge
+    g.fillStyle = '#121c29';
+    g.beginPath();
+    g.moveTo(0, horizonY + 2);
+    for (let px = 0; px <= s; px += 8) {
+      const sampleAz = wrapDeg(az + ((px / s) - 0.5) * fov);
+      const rad = sampleAz * Math.PI / 180;
+      const ridgeH =
+        16 +
+        Math.sin(rad * 2.0) * 14 +
+        Math.cos(rad * 5.0 + 0.6) * 9 +
+        Math.max(0, Math.cos((sampleAz - 185) * Math.PI / 180)) * 28;
+      g.lineTo(px, horizonY - ridgeH);
+    }
+    g.lineTo(s, horizonY + 4);
+    g.closePath();
+    g.fill();
+
+    // Sea-Stack Torii (125° SE)
+    const tx = azToX(125, az, fov, s);
+    if (tx > -120 && tx < s + 120) {
+      const scale = 50 / fov;
+      const baseY = horizonY + 26;
+      // Basalt sea-stack
+      g.fillStyle = '#11161f';
+      g.beginPath();
+      g.moveTo(tx - 48 * scale, baseY + 12);
+      g.lineTo(tx - 24 * scale, baseY - 26 * scale);
+      g.lineTo(tx + 18 * scale, baseY - 30 * scale);
+      g.lineTo(tx + 46 * scale, baseY + 12);
+      g.closePath();
+      g.fill();
+
+      // Vermilion Torii gate
+      g.strokeStyle = '#c84b36';
+      g.lineWidth = Math.max(2.5, 4.5 * scale);
+      g.beginPath();
+      g.moveTo(tx - 13 * scale, baseY - 22 * scale);
+      g.lineTo(tx - 11 * scale, baseY - 56 * scale);
+      g.moveTo(tx + 13 * scale, baseY - 22 * scale);
+      g.lineTo(tx + 11 * scale, baseY - 56 * scale);
+      g.stroke();
+
+      g.fillStyle = '#d4523b';
+      g.fillRect(tx - 22 * scale, baseY - 59 * scale, 44 * scale, 5.5 * scale);
+      g.fillRect(tx - 17 * scale, baseY - 47 * scale, 34 * scale, 3.8 * scale);
+
+      // Gentle red reflection in water
+      g.fillStyle = 'rgba(212, 82, 59, 0.24)';
+      g.fillRect(tx - 14 * scale, baseY + 14, 28 * scale, 22 * scale);
+    }
+  });
+
+  // Layer 3 (450 m): Cape Kiri Lighthouse (0° N) & Kiri Line Night Mail Train (62° ENE)
+  drawBlurredLayer(440, (g, s) => {
+    const scale = 50 / fov;
+
+    // 0° Cape Kiri Lighthouse
+    const lx = azToX(0, az, fov, s);
+    if (lx > -180 && lx < s + 180) {
+      const baseY = horizonY + 14;
+      // Headland cliff
+      g.fillStyle = '#151b24';
+      g.beginPath();
+      g.moveTo(lx - 90 * scale, baseY + 26);
+      g.lineTo(lx - 32 * scale, baseY - 18 * scale);
+      g.lineTo(lx + 36 * scale, baseY - 18 * scale);
+      g.lineTo(lx + 96 * scale, baseY + 26);
+      g.closePath();
+      g.fill();
+
+      // White masonry tower
+      g.fillStyle = '#dfd8c7';
+      g.beginPath();
+      g.moveTo(lx - 13 * scale, baseY - 16 * scale);
+      g.lineTo(lx - 8 * scale, baseY - 94 * scale);
+      g.lineTo(lx + 8 * scale, baseY - 94 * scale);
+      g.lineTo(lx + 13 * scale, baseY - 16 * scale);
+      g.closePath();
+      g.fill();
+
+      // Lantern room + cupola
+      g.fillStyle = '#242a33';
+      g.fillRect(lx - 10 * scale, baseY - 107 * scale, 20 * scale, 13 * scale);
+      g.fillStyle = '#ffdf88';
+      g.fillRect(lx - 7 * scale, baseY - 104 * scale, 14 * scale, 9 * scale);
+
+      // Rotating Fresnel beam
+      const beamSin = Math.sin(t * 0.95);
+      const beamReach = (140 + 60 * Math.abs(beamSin)) * scale;
+      const beamDir = beamSin >= 0 ? 1 : -1;
+      const lanternY = baseY - 100 * scale;
+      const grad = g.createLinearGradient(lx, lanternY, lx + beamDir * beamReach, lanternY - 20 * scale);
+      grad.addColorStop(0, 'rgba(255, 234, 165, 0.72)');
+      grad.addColorStop(1, 'rgba(255, 234, 165, 0)');
+      g.fillStyle = grad;
+      g.beginPath();
+      g.moveTo(lx, lanternY);
+      g.lineTo(lx + beamDir * beamReach, lanternY - 34 * scale);
+      g.lineTo(lx + beamDir * beamReach, lanternY + 18 * scale);
+      g.closePath();
+      g.fill();
+
+      // Bright core flash when beam faces pavilion
+      const flash = Math.pow(Math.max(0, Math.cos(t * 0.95)), 8);
+      if (flash > 0.05) {
+        const fg = g.createRadialGradient(lx, lanternY, 2, lx, lanternY, 36 * scale);
+        fg.addColorStop(0, `rgba(255, 250, 224, ${(0.95 * flash).toFixed(2)})`);
+        fg.addColorStop(1, 'rgba(255, 230, 150, 0)');
+        g.fillStyle = fg;
+        g.beginPath();
+        g.arc(lx, lanternY, 36 * scale, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+
+    // 62° Kiri Line Night Mail Train on Trestle Viaduct
+    const rx = azToX(62, az, fov, s);
+    if (rx > -220 && rx < s + 220) {
+      const bridgeY = horizonY + 8;
+      // Stone viaduct arches
+      g.fillStyle = '#181e28';
+      g.fillRect(rx - 140 * scale, bridgeY, 280 * scale, 8 * scale);
+      for (let i = -3; i <= 3; i++) {
+        const px = rx + i * 38 * scale;
+        g.fillRect(px - 4 * scale, bridgeY + 6 * scale, 8 * scale, 36 * scale);
+      }
+
+      // Animated mail train crossing back and forth smoothly
+      const trainOffset = (((t * 18) % 240) - 120) * scale;
+      const headX = rx + trainOffset;
+      for (let c = 0; c < 4; c++) {
+        const cx = headX - c * 28 * scale;
+        g.fillStyle = '#1f232c';
+        g.fillRect(cx - 12 * scale, bridgeY - 12 * scale, 24 * scale, 11 * scale);
+        // Warm carriage windows
+        g.fillStyle = '#f8c86a';
+        for (let w = 0; w < 3; w++) {
+          g.fillRect(cx - 9 * scale + w * 7 * scale, bridgeY - 9 * scale, 4.5 * scale, 4.5 * scale);
+        }
+      }
+      // Locomotive headlamp + steam puff
+      const hl = g.createRadialGradient(headX + 14 * scale, bridgeY - 7 * scale, 1, headX + 14 * scale, bridgeY - 7 * scale, 24 * scale);
+      hl.addColorStop(0, 'rgba(255, 242, 195, 0.85)');
+      hl.addColorStop(1, 'rgba(255, 220, 140, 0)');
+      g.fillStyle = hl;
+      g.beginPath();
+      g.arc(headX + 14 * scale, bridgeY - 7 * scale, 24 * scale, 0, Math.PI * 2);
+      g.fill();
+
+      for (let p = 0; p < 5; p++) {
+        const px = headX + 6 * scale - p * 12 * scale;
+        const py = bridgeY - 18 * scale - p * 7 * scale + Math.sin(t * 2 + p) * 2;
+        g.fillStyle = `rgba(205, 214, 228, ${(0.22 - p * 0.035).toFixed(2)})`;
+        g.beginPath();
+        g.arc(px, py, (5 + p * 2.5) * scale, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+  });
+
+  // Layer 4 (300 m): Fifty-Lantern Jubilee Cove (310° NW — Exhibit No. 50!)
+  drawBlurredLayer(300, (g, s) => {
+    const scale = 50 / fov;
+    const jx = azToX(310, az, fov, s);
+    if (jx > -260 && jx < s + 260) {
+      // Studio headland cliffside silhouette with pitched cottage & warm golden window
+      const baseY = horizonY + 12;
+      g.fillStyle = '#11161f';
+      g.beginPath();
+      g.moveTo(jx - 160 * scale, baseY + 12);
+      g.lineTo(jx - 92 * scale, baseY - 14 * scale);
+      g.lineTo(jx - 44 * scale, baseY - 26 * scale);
+      g.lineTo(jx + 36 * scale, baseY - 24 * scale);
+      g.lineTo(jx + 98 * scale, baseY - 10 * scale);
+      g.lineTo(jx + 160 * scale, baseY + 12);
+      g.closePath();
+      g.fill();
+
+      // Pitched-roof studio cottage on the headland
+      g.fillStyle = '#181d27';
+      g.fillRect(jx - 18 * scale, baseY - 40 * scale, 36 * scale, 18 * scale);
+      g.beginPath();
+      g.moveTo(jx - 23 * scale, baseY - 39 * scale);
+      g.lineTo(jx, baseY - 53 * scale);
+      g.lineTo(jx + 23 * scale, baseY - 39 * scale);
+      g.closePath();
+      g.fill();
+
+      // Warm Moth Night Desk studio window + glow
+      const wg = g.createRadialGradient(jx, baseY - 31 * scale, 1, jx, baseY - 31 * scale, 22 * scale);
+      wg.addColorStop(0, 'rgba(255, 214, 128, 0.85)');
+      wg.addColorStop(1, 'rgba(255, 175, 76, 0)');
+      g.fillStyle = wg;
+      g.beginPath();
+      g.arc(jx, baseY - 31 * scale, 22 * scale, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#ffda8a';
+      g.fillRect(jx - 6 * scale, baseY - 36 * scale, 12 * scale, 9 * scale);
+
+      // 50 rising paper lanterns celebrating Exhibit No. 50
+      for (const lan of JUBILEE_LANTERNS) {
+        const lanAz = wrapDeg(310 + lan.azOffset + Math.sin(t * 0.45 + lan.swayPhase) * 1.4);
+        const lx = azToX(lanAz, az, fov, s);
+        if (lx < -30 || lx > s + 30) continue;
+        const cycleEl = ((lan.baseEl + t * lan.speed) % 29) + 1.5;
+        const ly = elToY(cycleEl, fov, s);
+        const r = 3.8 * lan.size * Math.min(1.8, scale);
+
+        const glow = g.createRadialGradient(lx, ly, 1, lx, ly, r * 4.5);
+        glow.addColorStop(0, 'rgba(255, 212, 124, 0.78)');
+        glow.addColorStop(0.45, 'rgba(240, 148, 66, 0.25)');
+        glow.addColorStop(1, 'rgba(240, 148, 66, 0)');
+        g.fillStyle = glow;
+        g.beginPath();
+        g.arc(lx, ly, r * 4.5, 0, Math.PI * 2);
+        g.fill();
+
+        g.fillStyle = lan.hue;
+        g.beginPath();
+        g.ellipse(lx, ly, r * 0.75, r * 1.05, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+
+      // Soft lantern reflections on cove water
+      for (let i = 0; i < 14; i++) {
+        const rx = jx + (Math.sin(i * 4.3) * 85) * scale;
+        const ry = horizonY + 42 + (i % 5) * 14;
+        g.fillStyle = 'rgba(248, 184, 92, 0.22)';
+        g.fillRect(rx - 8 * scale, ry, 16 * scale, 2.2);
+      }
+    }
+  });
+
+  // Layer 5 (180 m): Cedar Belfry & Observatory Dome (185° S)
+  drawBlurredLayer(180, (g, s) => {
+    const scale = 50 / fov;
+    const bx = azToX(185, az, fov, s);
+    if (bx > -200 && bx < s + 200) {
+      const baseY = horizonY + 24;
+      // Cedar Belfry tower
+      g.fillStyle = '#151921';
+      g.fillRect(bx - 16 * scale, baseY - 76 * scale, 32 * scale, 80 * scale);
+      // Curved temple eaves
+      g.beginPath();
+      g.moveTo(bx - 30 * scale, baseY - 72 * scale);
+      g.quadraticCurveTo(bx, baseY - 94 * scale, bx + 30 * scale, baseY - 72 * scale);
+      g.closePath();
+      g.fill();
+
+      // Warm belfry hanging lantern
+      const sway = Math.sin(t * 1.5) * 2.5 * scale;
+      const ly = baseY - 56 * scale;
+      const lg = g.createRadialGradient(bx + sway, ly, 1, bx + sway, ly, 26 * scale);
+      lg.addColorStop(0, 'rgba(255, 224, 145, 0.92)');
+      lg.addColorStop(1, 'rgba(255, 175, 80, 0)');
+      g.fillStyle = lg;
+      g.beginPath();
+      g.arc(bx + sway, ly, 26 * scale, 0, Math.PI * 2);
+      g.fill();
+
+      // Copper observatory dome beside belfry
+      const ox = bx + 54 * scale;
+      g.fillStyle = '#203134';
+      g.beginPath();
+      g.arc(ox, baseY - 20 * scale, 22 * scale, Math.PI, 0);
+      g.lineTo(ox + 22 * scale, baseY + 6 * scale);
+      g.lineTo(ox - 22 * scale, baseY + 6 * scale);
+      g.closePath();
+      g.fill();
+    }
+  });
+
+  // Layer 6 (120 m): Harbor Pier & Moored Steam Ferry (248° WSW)
+  drawBlurredLayer(120, (g, s) => {
+    const scale = 50 / fov;
+    const hx = azToX(248, az, fov, s);
+    if (hx > -240 && hx < s + 240) {
+      const pierY = horizonY + 58;
+      // Timber pier deck & pilings
+      g.fillStyle = '#181412';
+      g.fillRect(hx - 125 * scale, pierY, 210 * scale, 7 * scale);
+      for (let i = -3; i <= 2; i++) {
+        const px = hx + i * 36 * scale;
+        g.fillRect(px - 3 * scale, pierY + 6 * scale, 6 * scale, 48 * scale);
+        // Amber pier lamps
+        const lampY = pierY - 22 * scale;
+        g.fillStyle = '#2c2520';
+        g.fillRect(px - 1.5 * scale, lampY, 3 * scale, 22 * scale);
+        const lg = g.createRadialGradient(px, lampY, 1, px, lampY, 24 * scale);
+        lg.addColorStop(0, 'rgba(255, 208, 122, 0.92)');
+        lg.addColorStop(1, 'rgba(255, 165, 70, 0)');
+        g.fillStyle = lg;
+        g.beginPath();
+        g.arc(px, lampY, 24 * scale, 0, Math.PI * 2);
+        g.fill();
+        // Water reflection
+        g.fillStyle = 'rgba(255, 196, 108, 0.25)';
+        g.fillRect(px - 3 * scale, pierY + 18 * scale, 6 * scale, 42 * scale);
+        g.fillStyle = '#181412';
+      }
+
+      // Moored night trawler bobbing gently
+      const bob = Math.sin(t * 1.4) * 3.5;
+      const bx = hx + 76 * scale;
+      const by = pierY + 18 + bob;
+      g.fillStyle = '#151820';
+      g.beginPath();
+      g.moveTo(bx - 34 * scale, by);
+      g.lineTo(bx + 38 * scale, by);
+      g.lineTo(bx + 26 * scale, by + 16 * scale);
+      g.lineTo(bx - 24 * scale, by + 16 * scale);
+      g.closePath();
+      g.fill();
+      // Cabin & portholes
+      g.fillRect(bx - 12 * scale, by - 14 * scale, 24 * scale, 14 * scale);
+      g.fillStyle = '#ffd584';
+      g.fillRect(bx - 8 * scale, by - 10 * scale, 5 * scale, 5 * scale);
+      g.fillRect(bx + 2 * scale, by - 10 * scale, 5 * scale, 5 * scale);
+    }
+  });
+
+  // Layer 7 (18 m — Close Foreground): Coastal pine silhouettes framing the headland
+  drawBlurredLayer(18, (g, s) => {
+    const scale = 50 / fov;
+    g.fillStyle = '#090d11';
+    for (const pine of FOREGROUND_PINES) {
+      const px = azToX(pine.az, az, fov, s);
+      if (px < -180 || px > s + 180) continue;
+      const topY = s * (1 - pine.h);
+      const halfW = s * pine.w * 0.5 * Math.min(1.5, scale);
+      // Trunk
+      g.fillRect(px - 6 * scale, topY + 26, 12 * scale, s - topY);
+      // Layered pine boughs
+      for (let tier = 0; tier < 4; tier++) {
+        const ty = topY + tier * 38;
+        const tw = halfW * (0.48 + tier * 0.24);
+        g.beginPath();
+        g.moveTo(px, ty - 18);
+        g.lineTo(px + tw, ty + 34);
+        g.lineTo(px - tw, ty + 34);
+        g.closePath();
+        g.fill();
+      }
+    }
+  });
+}
+
+function drawBrassIrisWidget(g, x, y, r, fNumber) {
+  g.save();
+  g.translate(x, y);
+
+  // Outer brass housing
+  const ringGrad = g.createLinearGradient(-r, -r, r, r);
+  ringGrad.addColorStop(0, '#e3be72');
+  ringGrad.addColorStop(0.5, '#9d7635');
+  ringGrad.addColorStop(1, '#5d4219');
+  g.fillStyle = ringGrad;
+  g.beginPath();
+  g.arc(0, 0, r, 0, Math.PI * 2);
+  g.fill();
+
+  g.fillStyle = '#120e0b';
+  g.beginPath();
+  g.arc(0, 0, r * 0.84, 0, Math.PI * 2);
+  g.fill();
+
+  // Normalized opening radius from f/2.8 (wide) to f/22 (pinhole)
+  const openFrac = Math.max(0.14, Math.min(0.76, (2.8 / fNumber) * 0.74));
+  const holeR = r * openFrac;
+
+  // 6 overlapping blued-brass iris blades
+  g.save();
+  g.beginPath();
+  g.arc(0, 0, r * 0.83, 0, Math.PI * 2);
+  g.clip();
+
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + (1 - openFrac) * 0.5;
+    g.save();
+    g.rotate(a);
+    g.fillStyle = i % 2 === 0 ? '#2a2219' : '#352b1f';
+    g.strokeStyle = 'rgba(217, 174, 94, 0.45)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(holeR, -2);
+    g.lineTo(r * 0.92, -r * 0.52);
+    g.lineTo(r * 0.92, r * 0.58);
+    g.lineTo(holeR * 0.95, r * 0.35);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+
+  // Luminous lens glass center
+  const lg = g.createRadialGradient(-holeR * 0.25, -holeR * 0.25, 1, 0, 0, holeR);
+  lg.addColorStop(0, 'rgba(180, 215, 245, 0.42)');
+  lg.addColorStop(0.65, 'rgba(42, 68, 96, 0.28)');
+  lg.addColorStop(1, 'rgba(10, 14, 22, 0.85)');
+  g.fillStyle = lg;
+  g.beginPath();
+  g.arc(0, 0, holeR, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+
+  g.font = '600 10px ui-monospace, Menlo, monospace';
+  g.fillStyle = '#e5c178';
+  g.textAlign = 'center';
+  g.fillText(`f/${fNumber}`, 0, r + 14);
+  g.restore();
+}
+
+function drawVellumStrokes(g, cx, cy, tableR) {
+  for (const st of strokes) {
+    if (st.pts.length < 2) continue;
+    g.save();
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    if (st.tool === 'charcoal') {
+      g.strokeStyle = 'rgba(26, 22, 20, 0.78)';
+      g.lineWidth = 2.6;
+    } else if (st.tool === 'sepia') {
+      g.strokeStyle = 'rgba(112, 58, 28, 0.84)';
+      g.lineWidth = 2.0;
+    } else {
+      g.strokeStyle = 'rgba(255, 247, 224, 0.86)';
+      g.lineWidth = 2.2;
+    }
+    g.beginPath();
+    st.pts.forEach((p, idx) => {
+      const px = cx + p.nx * tableR;
+      const py = cy + p.ny * tableR;
+      if (idx === 0) g.moveTo(px, py);
+      else g.lineTo(px, py);
+    });
+    g.stroke();
+    g.restore();
+  }
+}
+
+function renderStage(targetCtx, w, h, t, isExport = false) {
+  const finish = currentFinish();
+  const { cx, cy, tableR } = isExport
+    ? { cx: w * 0.44, cy: h * 0.50, tableR: h * 0.39 }
+    : getTableMetrics(w, h);
+
+  // Darkened pavilion room background
+  const roomBg = targetCtx.createRadialGradient(cx, cy, tableR * 0.4, cx, cy, Math.max(w, h) * 0.85);
+  roomBg.addColorStop(0, '#221812');
+  roomBg.addColorStop(0.55, '#120d0a');
+  roomBg.addColorStop(1, '#070504');
+  targetCtx.fillStyle = roomBg;
+  targetCtx.fillRect(0, 0, w, h);
+
+  // Subtle carved wooden circular table pedestal & rim
+  const outerWoodR = tableR + 28;
+  const woodGrad = targetCtx.createRadialGradient(cx - tableR * 0.25, cy - tableR * 0.25, tableR * 0.6, cx, cy, outerWoodR);
+  woodGrad.addColorStop(0, finish.woodLight);
+  woodGrad.addColorStop(0.7, finish.woodMid);
+  woodGrad.addColorStop(1, finish.woodDark);
+  targetCtx.save();
+  targetCtx.shadowColor = 'rgba(0,0,0,0.82)';
+  targetCtx.shadowBlur = 34;
+  targetCtx.fillStyle = woodGrad;
+  targetCtx.beginPath();
+  targetCtx.arc(cx, cy, outerWoodR, 0, Math.PI * 2);
+  targetCtx.fill();
+  targetCtx.restore();
+
+  // Brass compass bezel ring
+  targetCtx.strokeStyle = finish.brass;
+  targetCtx.lineWidth = 2.2;
+  targetCtx.beginPath();
+  targetCtx.arc(cx, cy, tableR + 12, 0, Math.PI * 2);
+  targetCtx.stroke();
+
+  // Degree ticks around bezel (rotates subtly relative to turret azimuth)
+  targetCtx.save();
+  targetCtx.translate(cx, cy);
+  for (let deg = 0; deg < 360; deg += 5) {
+    const a = (deg - state.azimuthDeg - 90) * Math.PI / 180;
+    const major = deg % 30 === 0;
+    const r0 = tableR + 4;
+    const r1 = tableR + (major ? 12 : 8);
+    targetCtx.strokeStyle = major ? 'rgba(236, 198, 122, 0.85)' : 'rgba(214, 173, 98, 0.35)';
+    targetCtx.lineWidth = major ? 1.5 : 0.9;
+    targetCtx.beginPath();
+    targetCtx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+    targetCtx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+    targetCtx.stroke();
+
+    if (deg % 90 === 0) {
+      const label = deg === 0 ? 'N' : deg === 90 ? 'E' : deg === 180 ? 'S' : 'W';
+      const rl = tableR + 20;
+      targetCtx.fillStyle = deg === 0 ? '#f6c46d' : 'rgba(232, 212, 174, 0.78)';
+      targetCtx.font = '600 10.5px ui-monospace, Menlo, monospace';
+      targetCtx.textAlign = 'center';
+      targetCtx.textBaseline = 'middle';
+      targetCtx.fillText(label, Math.cos(a) * rl, Math.sin(a) * rl);
+    }
+  }
+  // Fixed brass index triangle at top (12 o'clock)
+  targetCtx.fillStyle = '#f5c770';
+  targetCtx.beginPath();
+  targetCtx.moveTo(0, -(tableR + 2));
+  targetCtx.lineTo(-5, -(tableR + 11));
+  targetCtx.lineTo(5, -(tableR + 11));
+  targetCtx.closePath();
+  targetCtx.fill();
+  targetCtx.restore();
+
+  // Render live projected Cape Kiri panorama onto circular concave vellum table
+  renderProjectedPanorama(t);
+
+  targetCtx.save();
+  targetCtx.beginPath();
+  targetCtx.arc(cx, cy, tableR, 0, Math.PI * 2);
+  targetCtx.clip();
+
+  // Matte vellum base
+  targetCtx.fillStyle = finish.vellum;
+  targetCtx.fillRect(cx - tableR, cy - tableR, tableR * 2, tableR * 2);
+
+  // Projected optical image with authentic 180° inversion & f-stop illuminance
+  const gain = tableBrightnessGain(state.fNumber);
+  targetCtx.save();
+  targetCtx.translate(cx, cy);
+  if (state.inverted) {
+    targetCtx.rotate(Math.PI);
+  }
+  targetCtx.filter = `brightness(${gain.toFixed(2)}) contrast(1.06)`;
+  targetCtx.drawImage(projCanvas, -tableR, -tableR, tableR * 2, tableR * 2);
+  targetCtx.restore();
+
+  // Warm vellum paper grain overlay
+  targetCtx.save();
+  targetCtx.globalAlpha = 0.14;
+  targetCtx.globalCompositeOperation = 'soft-light';
+  const pat = targetCtx.createPattern(vellumTex, 'repeat');
+  if (pat) {
+    targetCtx.fillStyle = pat;
+    targetCtx.fillRect(cx - tableR, cy - tableR, tableR * 2, tableR * 2);
+  }
+  targetCtx.restore();
+
+  // Authentic circular optical vignette (cosine-fourth falloff)
+  const vig = targetCtx.createRadialGradient(cx, cy, tableR * 0.52, cx, cy, tableR);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(0.76, 'rgba(12, 8, 5, 0.22)');
+  vig.addColorStop(1, 'rgba(6, 4, 2, 0.72)');
+  targetCtx.fillStyle = vig;
+  targetCtx.fillRect(cx - tableR, cy - tableR, tableR * 2, tableR * 2);
+
+  // Subtle brass drafting crosshair & concentric range rings
+  targetCtx.strokeStyle = 'rgba(232, 200, 134, 0.16)';
+  targetCtx.lineWidth = 1;
+  targetCtx.beginPath();
+  targetCtx.arc(cx, cy, tableR * 0.45, 0, Math.PI * 2);
+  targetCtx.moveTo(cx - 12, cy);
+  targetCtx.lineTo(cx + 12, cy);
+  targetCtx.moveTo(cx, cy - 12);
+  targetCtx.lineTo(cx, cy + 12);
+  targetCtx.stroke();
+
+  // Visitor's vellum tracings
+  drawVellumStrokes(targetCtx, cx, cy, tableR);
+
+  targetCtx.restore();
+
+  // Inner brass lip highlight
+  targetCtx.strokeStyle = 'rgba(246, 212, 138, 0.55)';
+  targetCtx.lineWidth = 1.5;
+  targetCtx.beginPath();
+  targetCtx.arc(cx, cy, tableR, 0, Math.PI * 2);
+  targetCtx.stroke();
+
+  // Live brass iris cutaway widget (bottom-left above HUD or top-right of stage)
+  if (!isExport) {
+    drawBrassIrisWidget(targetCtx, w - 58, 62, 34, state.fNumber);
+  }
+}
+
+function exportFolioPlate() {
+  const out = document.createElement('canvas');
+  out.width = 1600;
+  out.height = 1000;
+  const octx = out.getContext('2d');
+
+  renderStage(octx, 1600, 1000, simTime, true);
+
+  // Right-side archival Jubilee cartouche
+  const x0 = 1130;
+  octx.save();
+  octx.strokeStyle = 'rgba(217, 174, 94, 0.45)';
+  octx.lineWidth = 1.5;
+  octx.strokeRect(28, 28, 1544, 944);
+  octx.strokeStyle = 'rgba(217, 174, 94, 0.22)';
+  octx.strokeRect(36, 36, 1528, 928);
+
+  octx.fillStyle = '#d9ae5e';
+  octx.font = '600 15px ui-monospace, Menlo, monospace';
+  octx.fillText('MOTH NIGHT DESK · EXHIBIT NO. 50 JUBILEE', x0, 145);
+
+  octx.fillStyle = '#f4ebd8';
+  octx.font = '500 44px Georgia, serif';
+  octx.fillText('Camera Obscura', x0, 200);
+
+  octx.fillStyle = '#b4a38a';
+  octx.font = 'italic 18px Georgia, serif';
+  octx.fillText('Cape Kiri Headland Optical Pavilion', x0, 232);
+
+  octx.strokeStyle = 'rgba(217, 174, 94, 0.35)';
+  octx.beginPath();
+  octx.moveTo(x0, 256);
+  octx.lineTo(1520, 256);
+  octx.stroke();
+
+  const az = Math.round(wrapDeg(state.azimuthDeg));
+  const hit = nearestLandmark(state.azimuthDeg);
+  const vMm = thinLensImageDistanceMm(state.focalMm, state.focusDistanceM);
+  const rows = [
+    ['BEARING', `${az}° ${compassLabel(az)} — ${hit.landmark.name}`],
+    ['OBJECTIVE', `${state.focalMm} mm (${currentLens().fovDeg}° FOV)`],
+    ['APERTURE', `f/${state.fNumber} · 6-Blade Brass Iris`],
+    ['FOCUS PLANE', Number.isFinite(state.focusDistanceM) ? `${state.focusDistanceM} m` : '∞ (Horizon)'],
+    ['IMAGE DIST', `v = ${vMm.toFixed(4)} mm (1/f = 1/u + 1/v)`],
+    ['PROJECTION', state.inverted ? '180° Authentic Optical Inversion' : 'Roof-Prism Erected View'],
+    ['CABINET', currentFinish().name]
+  ];
+  let ry = 305;
+  for (const [k, v] of rows) {
+    octx.fillStyle = '#d9ae5e';
+    octx.font = '600 13px ui-monospace, Menlo, monospace';
+    octx.fillText(k, x0, ry);
+    octx.fillStyle = '#efe6d5';
+    octx.font = '16px Georgia, serif';
+    octx.fillText(v, x0, ry + 22);
+    ry += 62;
+  }
+
+  drawBrassIrisWidget(octx, x0 + 54, 795, 42, state.fNumber);
+
+  octx.fillStyle = '#9d8f79';
+  octx.font = 'italic 15px Georgia, serif';
+  octx.fillText('“Fifty lanterns over Cape Kiri —', x0 + 124, 790);
+  octx.fillText(' gathered through brass and glass.”', x0 + 124, 814);
+
+  octx.restore();
+
+  const a = document.createElement('a');
+  a.download = `cape-kiri-camera-obscura-no50-${az}deg.png`;
+  a.href = out.toDataURL('image/png');
+  a.click();
+  playBrassClick(820, 0.04);
+}
+
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+syncUI();
+
+function frame(ts) {
+  const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+  lastTs = ts;
+  simTime += dt;
+  if (state.sweepSpeedDegPerSec !== 0) {
+    stepPavilion(state, dt);
+    syncUI();
+  }
+  const rect = canvas.getBoundingClientRect();
+  renderStage(ctx, rect.width, rect.height, simTime, false);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
