@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marquetry — Veneer & Parquetry Studio</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><polygon points='16,2 29,9.5 16,17 3,9.5' fill='%23f2e3c2'/><polygon points='16,17 29,9.5 29,24.5 16,31' fill='%23c48d46'/><polygon points='16,17 3,9.5 3,24.5 16,31' fill='%23684630'/></svg>">
+<style>
+  :root {
+    --bg: #17120e;
+    --panel: #211a14;
+    --panel-hi: #2b221a;
+    --border: #3d3024;
+    --brass: #c9a25e;
+    --brass-dim: #8a6c3b;
+    --ink: #efe5d5;
+    --muted: #a69580;
+    --accent: #dfb46b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 38% 42%, #261d16 0%, #140f0c 100%);
+    color: var(--ink);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    user-select: none;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 312px;
+    width: 100vw;
+    height: 100vh;
+  }
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 20px;
+    overflow: hidden;
+  }
+  .stage-bar {
+    position: absolute;
+    top: 12px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .stage-bar .crumb {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  .stage-bar a {
+    color: var(--brass);
+    text-decoration: none;
+    font-weight: 600;
+    border: 1px solid rgba(201,162,94,0.28);
+    padding: 3px 9px;
+    border-radius: 4px;
+    background: rgba(23,18,14,0.65);
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .stage-bar a:hover {
+    background: rgba(201,162,94,0.16);
+    border-color: var(--brass);
+  }
+  .canvas-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    max-width: 780px;
+    max-height: 660px;
+    margin-top: 14px;
+  }
+  canvas#board {
+    display: block;
+    border-radius: 6px;
+    box-shadow:
+      0 24px 60px rgba(0, 0, 0, 0.72),
+      0 2px 10px rgba(0, 0, 0, 0.5),
+      inset 0 0 0 1px rgba(201, 162, 94, 0.25);
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .stage-foot {
+    position: absolute;
+    bottom: 10px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .sidebar {
+    background: linear-gradient(180deg, #231b15 0%, #1a1410 100%);
+    border-left: 1px solid var(--border);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    overflow: hidden;
+  }
+  .brand {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 7px;
+  }
+  .brand h1 {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+  }
+  .brand .no {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brass);
+  }
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .sec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.13em;
+    color: var(--brass);
+    font-weight: 600;
+  }
+  .sec-head span.val {
+    color: var(--muted);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: none;
+  }
+  .wood-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .wood-btn {
+    position: relative;
+    height: 44px;
+    border-radius: 5px;
+    border: 1.5px solid rgba(255,255,255,0.12);
+    overflow: hidden;
+    cursor: pointer;
+    background: #2b2119;
+    padding: 0;
+    transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s;
+  }
+  .wood-btn:hover { transform: translateY(-1px); border-color: rgba(201,162,94,0.65); }
+  .wood-btn.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(223,180,107,0.35);
+  }
+  .wood-btn canvas {
+    width: 100%; height: 100%; display: block;
+  }
+  .wood-btn .lbl {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    background: linear-gradient(transparent, rgba(14,10,7,0.88));
+    color: #f5ebd9;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 4px 2px 2px;
+    text-align: center;
+    letter-spacing: 0.02em;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.9);
+  }
+  .btn-row {
+    display: grid;
+    gap: 5px;
+  }
+  .btn-row.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .btn-row.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .btn-row.cols-2 { grid-template-columns: repeat(2, 1fr); }
+  button.ctrl {
+    background: var(--panel-hi);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 5px 6px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+    white-space: nowrap;
+  }
+  button.ctrl:hover {
+    background: #352a20;
+    border-color: var(--brass-dim);
+  }
+  button.ctrl.active {
+    background: rgba(201, 162, 94, 0.22);
+    border-color: var(--brass);
+    color: #fff5e1;
+  }
+  button.ctrl.primary {
+    background: linear-gradient(180deg, #b88e4a 0%, #8f6b30 100%);
+    border-color: #d9b574;
+    color: #16100a;
+    font-weight: 700;
+  }
+  button.ctrl.primary:hover {
+    background: linear-gradient(180deg, #caa05a 0%, #9f7939 100%);
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .slider-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--brass);
+    height: 4px;
+    cursor: pointer;
+  }
+  .slider-row button.mini {
+    padding: 3px 8px;
+    font-size: 10px;
+  }
+  .toast {
+    position: absolute;
+    bottom: 34px;
+    left: 50%;
+    transform: translateX(-50%) translateY(8px);
+    background: rgba(22, 16, 12, 0.92);
+    border: 1px solid var(--brass);
+    color: var(--ink);
+    padding: 6px 14px;
+    border-radius: 99px;
+    font-size: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+    .sidebar { border-left: none; border-top: 1px solid var(--border); overflow-y: auto; max-height: 46vh; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="stage">
+    <div class="stage-bar">
+      <div class="crumb">
+        <a href="../index.html">← Night Desk</a>
+        <span id="patternTitle">Tumbling Blocks · Isometric Cube Parquetry</span>
+      </div>
+      <div id="facetMeta">57 Veneers · Radial Symmetry</div>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="board" width="640" height="640"></canvas>
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <div class="stage-foot">
+      <span>Click/drag to inlay · Right-click to rotate grain · Shift-click to fill motif</span>
+      <span>[1-4] Tools · [L] Lamp Sweep · [Z/Y] Undo/Redo · [P] Export Plate</span>
+    </div>
+  </main>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>MARQUETRY</h1>
+      <span class="no">Exhibit No. 36</span>
+    </div>
+
+    <div class="section">
+      <div class="sec-head">
+        <span>Veneer Cabinet</span>
+        <span class="val" id="selectedWoodLabel">Ceylon Satinwood · Kandy</span>
+      </div>
+      <div class="wood-grid" id="woodGrid"></div>
+    </div>
+
+    <div class="section">
+      <div class="sec-head"><span>Tools</span><span class="val" id="toolHint">Inlay veneer</span></div>
+      <div class="btn-row cols-4" id="toolRow">
+        <button class="ctrl active" data-tool="inlay">Inlay</button>
+        <button class="ctrl" data-tool="grain">Grain ↻</button>
+        <button class="ctrl" data-tool="fill">Motif</button>
+        <button class="ctrl" data-tool="eyedrop">Pick</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-head"><span>Symmetry</span><span class="val" id="symHint">6-Fold Radial</span></div>
+      <div class="btn-row cols-3" id="symRow">
+        <button class="ctrl active" data-sym="radial">Radial</button>
+        <button class="ctrl" data-sym="mirror">Mirror</button>
+        <button class="ctrl" data-sym="none">Single</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-head"><span>Workbench Finish</span><span class="val" id="lampDeg">-37°</span></div>
+      <div class="btn-row cols-2">
+        <button class="ctrl active" id="btnShellac">French Polish: On</button>
+        <button class="ctrl active" id="btnPurfling">Brass Seams: On</button>
+      </div>
+      <div class="slider-row">
+        <input type="range" id="lampSlider" min="-180" max="180" value="-37" aria-label="Workshop lamp angle">
+        <button class="ctrl mini" id="btnSweep">Sweep</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-head"><span>Templates</span></div>
+      <div class="btn-row cols-2" id="patternRow">
+        <button class="ctrl active" data-pat="tumbling">Tumbling Blocks</button>
+        <button class="ctrl" data-pat="yosegi">Hakone Star</button>
+        <button class="ctrl" data-pat="compass">Compass Rose</button>
+        <button class="ctrl" data-pat="chevron">Chevron Parquet</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-head"><span>Master Panels</span></div>
+      <div class="btn-row cols-2" id="presetRow">
+        <button class="ctrl active" data-preset="versailles-cube">Versailles Cube</button>
+        <button class="ctrl" data-preset="hakone-box">Hakone Box Lid</button>
+        <button class="ctrl" data-preset="mariners-compass">Mariner's Rose</button>
+        <button class="ctrl" data-preset="autumn-parquet">Autumn Parquet</button>
+      </div>
+    </div>
+
+    <div class="section" style="margin-top:auto;">
+      <div class="btn-row cols-3">
+        <button class="ctrl" id="btnUndo">Undo</button>
+        <button class="ctrl" id="btnRedo">Redo</button>
+        <button class="ctrl active" id="btnSound">Sound: On</button>
+      </div>
+      <button class="ctrl primary" id="btnExport">Export Veneer Plate PNG (P)</button>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import {
+  WOODS,
+  WOOD_MAP,
+  PATTERNS,
+  PRESETS,
+  MarquetryState,
+} from './marquetry.js';
+
+// ---------- Procedural Wood-Grain Texture Cache ----------
+function hash2(x, y) {
+  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+
+function createWoodTile(wood, size = 256) {
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(size, size);
+  const d = img.data;
+  const [br, bg, bb] = wood.base;
+  const [gr, gg, gb] = wood.grain;
+
+  for (let y = 0; y < size; y++) {
+    const ny = y / size;
+    for (let x = 0; x < size; x++) {
+      const nx = x / size;
+      // Primary grain runs horizontally (along X), rings modulate along Y
+      let warp = Math.sin(nx * Math.PI * 2 + Math.sin(ny * Math.PI * 4) * 0.45) * 0.08;
+      let band = 0;
+
+      if (wood.figure === 'curly') {
+        const rings = Math.sin((ny * 18 + warp * 9) * Math.PI) * 0.5 + 0.5;
+        const fiddle = Math.sin(nx * Math.PI * 14 + Math.sin(ny * Math.PI * 2) * 1.4) * 0.28;
+        band = rings * 0.65 + fiddle;
+      } else if (wood.figure === 'ribbon') {
+        const rings = Math.sin((ny * 22 + warp * 6) * Math.PI) * 0.5 + 0.5;
+        const ribbon = Math.sin((ny * 7 + nx * 1.0) * Math.PI * 2) * 0.22;
+        band = rings * 0.58 + ribbon;
+      } else if (wood.figure === 'cathedral') {
+        const arch = Math.sin((ny * 10 + Math.sin(nx * Math.PI * 2) * 0.85) * Math.PI * 2);
+        const fine = Math.sin((ny * 36 + warp * 12) * Math.PI) * 0.3;
+        band = (arch * 0.5 + 0.5) * 0.72 + fine * 0.28;
+      } else if (wood.figure === 'stripe') {
+        const stripe = Math.pow(Math.sin((ny * 11 + warp * 3.5) * Math.PI) * 0.5 + 0.5, 2.1);
+        band = stripe * 0.9;
+      } else if (wood.figure === 'fine') {
+        const rings = Math.sin((ny * 26 + warp * 4) * Math.PI) * 0.5 + 0.5;
+        band = rings * 0.45;
+      } else {
+        const rings = Math.sin((ny * 24 + warp * 5) * Math.PI) * 0.5 + 0.5;
+        band = rings * 0.72;
+      }
+
+      // Fine wood pores along the grain
+      const pore = (hash2(Math.floor(x * 0.5), y) - 0.5) * 0.14;
+      const t = Math.max(0, Math.min(1, band + pore));
+
+      const idx = (y * size + x) * 4;
+      d[idx]     = Math.max(0, Math.min(255, Math.round(br + (gr - br) * t)));
+      d[idx + 1] = Math.max(0, Math.min(255, Math.round(bg + (gg - bg) * t)));
+      d[idx + 2] = Math.max(0, Math.min(255, Math.round(bb + (gb - bb) * t)));
+      d[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+const woodTiles = {};
+for (const w of WOODS) {
+  woodTiles[w.id] = createWoodTile(w, 256);
+}
+
+// ---------- Procedural WebAudio (Rosewood Marimba & Plane Shaving) ----------
+let audioCtx = null;
+let soundEnabled = true;
+
+function ensureAudio() {
+  if (!soundEnabled) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function playWoodTap(woodId, count = 1) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const w = WOOD_MAP[woodId] || WOODS[0];
+  const now = ctx.currentTime;
+  const freq = w.noteFreq * (1 + (Math.random() - 0.5) * 0.015);
+
+  const osc = ctx.createOscillator();
+  const over = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const overGain = ctx.createGain();
+
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(freq, now);
+  osc.frequency.exponentialRampToValueAtTime(freq * 0.992, now + 0.16);
+
+  over.type = 'sine';
+  over.frequency.setValueAtTime(freq * 3.98, now); // marimba 4th harmonic
+  overGain.gain.setValueAtTime(0.06, now);
+  overGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.055);
+
+  const vol = Math.min(0.18, 0.09 + count * 0.012);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(vol, now + 0.006);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.22);
+
+  osc.connect(gain);
+  over.connect(overGain);
+  overGain.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(now);
+  over.start(now);
+  osc.stop(now + 0.24);
+  over.stop(now + 0.08);
+}
+
+function playGrainClick() {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(780, now);
+  osc.frequency.exponentialRampToValueAtTime(420, now + 0.045);
+  gain.gain.setValueAtTime(0.07, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.055);
+}
+
+function playPresetChime() {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const notes = [329.63, 440.0, 523.25, 659.25];
+  notes.forEach((f, i) => {
+    const now = ctx.currentTime + i * 0.045;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(f, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.065, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.28);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.30);
+  });
+}
+
+// ---------- State & DOM ----------
+const state = new MarquetryState('versailles-cube');
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+const canvasWrap = document.getElementById('canvasWrap');
+const toastEl = document.getElementById('toast');
+
+let hoveredIndex = -1;
+let isDragging = false;
+let lastDraggedIndex = -1;
+let sweepLamp = false;
+let lastFrame = performance.now();
+let toastTimer = null;
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
+}
+
+// ---------- Geometry Coordinate Mapping ----------
+function getBoardMetrics(w, h) {
+  const size = Math.min(w, h);
+  const pad = size * 0.095;
+  const radius = (size * 0.5) - pad;
+  return { cx: w * 0.5, cy: h * 0.5, radius, size, pad };
+}
+
+function screenToNorm(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const sx = (clientX - rect.left) * (canvas.width / rect.width);
+  const sy = (clientY - rect.top) * (canvas.height / rect.height);
+  const m = getBoardMetrics(canvas.width, canvas.height);
+  return [(sx - m.cx) / m.radius, (sy - m.cy) / m.radius];
+}
+
+// ---------- Core Renderer (Shared by Live Canvas & 1600x1000 Plate Export) ----------
+function renderPanelToContext(targetCtx, bx, by, bw, bh, showHover = true) {
+  const m = getBoardMetrics(bw, bh);
+  const cx = bx + m.cx;
+  const cy = by + m.cy;
+  const R = m.radius;
+
+  targetCtx.save();
+
+  // Outer mitered walnut cabinet frame
+  const frameGrad = targetCtx.createLinearGradient(bx, by, bx + bw, by + bh);
+  frameGrad.addColorStop(0, '#4d3320');
+  frameGrad.addColorStop(0.5, '#332014');
+  frameGrad.addColorStop(1, '#20130b');
+  targetCtx.fillStyle = frameGrad;
+  targetCtx.fillRect(bx, by, bw, bh);
+
+  // Subtle walnut grain overlay on frame
+  targetCtx.save();
+  targetCtx.globalAlpha = 0.25;
+  const framePat = targetCtx.createPattern(woodTiles.walnut, 'repeat');
+  targetCtx.fillStyle = framePat;
+  targetCtx.fillRect(bx, by, bw, bh);
+  targetCtx.restore();
+
+  // Miter corner lines & inner brass bezel
+  const inset = m.pad * 0.52;
+  targetCtx.strokeStyle = 'rgba(18, 10, 6, 0.72)';
+  targetCtx.lineWidth = 1.5;
+  targetCtx.beginPath();
+  targetCtx.moveTo(bx, by); targetCtx.lineTo(bx + inset, by + inset);
+  targetCtx.moveTo(bx + bw, by); targetCtx.lineTo(bx + bw - inset, by + inset);
+  targetCtx.moveTo(bx, by + bh); targetCtx.lineTo(bx + inset, by + bh - inset);
+  targetCtx.moveTo(bx + bw, by + bh); targetCtx.lineTo(bx + bw - inset, by + bh - inset);
+  targetCtx.stroke();
+
+  // 4 brass corner pins
+  const pinOff = inset * 0.5;
+  const pins = [
+    [bx + pinOff, by + pinOff],
+    [bx + bw - pinOff, by + pinOff],
+    [bx + pinOff, by + bh - pinOff],
+    [bx + bw - pinOff, by + bh - pinOff],
+  ];
+  for (const [px, py] of pins) {
+    const pg = targetCtx.createRadialGradient(px - 1.2, py - 1.2, 0.5, px, py, 4.2);
+    pg.addColorStop(0, '#f7df9d');
+    pg.addColorStop(0.6, '#b88c42');
+    pg.addColorStop(1, '#4c3515');
+    targetCtx.fillStyle = pg;
+    targetCtx.beginPath();
+    targetCtx.arc(px, py, 4.0, 0, Math.PI * 2);
+    targetCtx.fill();
+  }
+
+  // Recessed ebony bed
+  targetCtx.fillStyle = '#140f0c';
+  targetCtx.fillRect(bx + inset, by + inset, bw - inset * 2, bh - inset * 2);
+
+  // Brass inner inlay stringing around bed
+  targetCtx.strokeStyle = '#c9a25e';
+  targetCtx.lineWidth = 1.6;
+  targetCtx.strokeRect(bx + inset + 2, by + inset + 2, bw - inset * 2 - 4, bh - inset * 2 - 4);
+
+  // Draw recessed circle/hex halo for medallion patterns
+  if (state.pattern.frameShape === 'circle') {
+    targetCtx.save();
+    targetCtx.beginPath();
+    targetCtx.arc(cx, cy, R * 0.985, 0, Math.PI * 2);
+    targetCtx.fillStyle = '#1d1510';
+    targetCtx.fill();
+    targetCtx.strokeStyle = 'rgba(201,162,94,0.48)';
+    targetCtx.lineWidth = 2.0;
+    targetCtx.stroke();
+    targetCtx.restore();
+  }
+
+  // Draw each veneer facet
+  const facets = state.pattern.facets;
+  const lampAng = state.lampAngle;
+  const lx = Math.cos(lampAng);
+  const ly = Math.sin(lampAng);
+
+  for (let i = 0; i < facets.length; i++) {
+    const f = facets[i];
+    const cell = state.cells[i];
+    const wood = WOOD_MAP[cell.wood] || WOODS[0];
+    const tile = woodTiles[wood.id];
+
+    targetCtx.save();
+    targetCtx.beginPath();
+    for (let k = 0; k < f.pts.length; k++) {
+      const px = cx + f.pts[k][0] * R;
+      const py = cy + f.pts[k][1] * R;
+      if (k === 0) targetCtx.moveTo(px, py);
+      else targetCtx.lineTo(px, py);
+    }
+    targetCtx.closePath();
+    targetCtx.clip();
+
+    // Rotate and draw wood grain tile centered on facet
+    const fcx = cx + f.cx * R;
+    const fcy = cy + f.cy * R;
+    const grainRad = cell.grain * Math.PI / 180;
+    const tileSpan = R * 1.15;
+    const uvShiftX = ((i * 53) % 97) - 48;
+    const uvShiftY = ((i * 71) % 89) - 44;
+
+    targetCtx.save();
+    targetCtx.translate(fcx, fcy);
+    targetCtx.rotate(grainRad);
+    targetCtx.drawImage(
+      tile,
+      -tileSpan * 0.5 + uvShiftX * 0.35,
+      -tileSpan * 0.5 + uvShiftY * 0.35,
+      tileSpan,
+      tileSpan
+    );
+    targetCtx.restore();
+
+    // Anisotropic chatoyance (directional sheen perpendicular to wood grain)
+    const cross = Math.abs(Math.sin(grainRad - lampAng));
+    const chatoyance = Math.pow(cross, 2.0) * wood.sheen * (state.shellac ? 1.45 : 0.85);
+    const posDot = (f.cx * lx + f.cy * ly) * 0.5 + 0.5;
+
+    if (chatoyance > 0.02) {
+      targetCtx.fillStyle = `rgba(255, 240, 205, ${(chatoyance * (0.45 + 0.55 * posDot)).toFixed(3)})`;
+      targetCtx.fill();
+    }
+
+    // French Polish (Shellac) amber depth
+    if (state.shellac) {
+      targetCtx.fillStyle = 'rgba(148, 78, 18, 0.09)';
+      targetCtx.fill();
+    }
+
+    // Subtle beveled edge catchlight per facet
+    targetCtx.strokeStyle = 'rgba(255, 242, 215, 0.14)';
+    targetCtx.lineWidth = 1.4;
+    targetCtx.stroke();
+
+    targetCtx.restore();
+
+    // Seam / Purfling stroke
+    targetCtx.beginPath();
+    for (let k = 0; k < f.pts.length; k++) {
+      const px = cx + f.pts[k][0] * R;
+      const py = cy + f.pts[k][1] * R;
+      if (k === 0) targetCtx.moveTo(px, py);
+      else targetCtx.lineTo(px, py);
+    }
+    targetCtx.closePath();
+
+    if (state.purfling) {
+      targetCtx.strokeStyle = 'rgba(24, 16, 10, 0.86)';
+      targetCtx.lineWidth = 2.0;
+      targetCtx.stroke();
+      targetCtx.strokeStyle = 'rgba(208, 168, 96, 0.42)';
+      targetCtx.lineWidth = 0.75;
+      targetCtx.stroke();
+    } else {
+      targetCtx.strokeStyle = 'rgba(18, 12, 8, 0.42)';
+      targetCtx.lineWidth = 0.85;
+      targetCtx.stroke();
+    }
+  }
+
+  // Global raking lamp satin gloss if French Polish is enabled
+  if (state.shellac) {
+    const gx0 = cx + lx * R * 1.1;
+    const gy0 = cy + ly * R * 1.1;
+    const gx1 = cx - lx * R * 1.1;
+    const gy1 = cy - ly * R * 1.1;
+    const gloss = targetCtx.createLinearGradient(gx0, gy0, gx1, gy1);
+    gloss.addColorStop(0, 'rgba(255, 244, 218, 0.14)');
+    gloss.addColorStop(0.45, 'rgba(255, 244, 218, 0.02)');
+    gloss.addColorStop(1, 'rgba(12, 8, 5, 0.18)');
+    targetCtx.fillStyle = gloss;
+    targetCtx.fillRect(bx + inset + 3, by + inset + 3, bw - inset * 2 - 6, bh - inset * 2 - 6);
+  }
+
+  // Hover preview (shows full symmetry group)
+  if (showHover && hoveredIndex !== -1) {
+    const targets = state.tool === 'fill'
+      ? facets.map((f, idx) => f.group === facets[hoveredIndex].group ? idx : -1).filter(i => i !== -1)
+      : state.getSymmetryIndices(hoveredIndex);
+
+    targetCtx.save();
+    for (const idx of targets) {
+      const f = facets[idx];
+      targetCtx.beginPath();
+      for (let k = 0; k < f.pts.length; k++) {
+        const px = cx + f.pts[k][0] * R;
+        const py = cy + f.pts[k][1] * R;
+        if (k === 0) targetCtx.moveTo(px, py);
+        else targetCtx.lineTo(px, py);
+      }
+      targetCtx.closePath();
+      targetCtx.fillStyle = 'rgba(255, 232, 168, 0.16)';
+      targetCtx.fill();
+      targetCtx.strokeStyle = '#f2cf82';
+      targetCtx.lineWidth = idx === hoveredIndex ? 2.2 : 1.3;
+      targetCtx.stroke();
+    }
+    targetCtx.restore();
+  }
+
+  targetCtx.restore();
+}
+
+function resizeCanvas() {
+  const rect = canvasWrap.getBoundingClientRect();
+  const side = Math.max(320, Math.floor(Math.min(rect.width, rect.height)));
+  if (canvas.width !== side || canvas.height !== side) {
+    canvas.width = side;
+    canvas.height = side;
+  }
+}
+
+function render(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastFrame) / 1000));
+  lastFrame = now;
+
+  if (sweepLamp) {
+    state.lampAngle += dt * 0.55;
+    if (state.lampAngle > Math.PI) state.lampAngle -= Math.PI * 2;
+    const deg = Math.round(state.lampAngle * 180 / Math.PI);
+    lampSlider.value = String(deg);
+    document.getElementById('lampDeg').textContent = `${deg}°`;
+  }
+
+  renderPanelToContext(ctx, 0, 0, canvas.width, canvas.height, true);
+  requestAnimationFrame(render);
+}
+
+// ---------- Export 1600x1000 Archival Veneer Plate PNG ----------
+function exportPlatePNG() {
+  const W = 1600, H = 1000;
+  const out = document.createElement('canvas');
+  out.width = W;
+  out.height = H;
+  const octx = out.getContext('2d');
+
+  // Warm parchment & walnut cabinet background
+  const bg = octx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#1e1712');
+  bg.addColorStop(1, '#120d0a');
+  octx.fillStyle = bg;
+  octx.fillRect(0, 0, W, H);
+
+  // Subtle brass outer border
+  octx.strokeStyle = 'rgba(201, 162, 94, 0.45)';
+  octx.lineWidth = 2;
+  octx.strokeRect(26, 26, W - 52, H - 52);
+
+  // Render the marquetry panel cleanly on the left-center
+  const panelSize = 860;
+  const px = 70;
+  const py = (H - panelSize) * 0.5;
+  renderPanelToContext(octx, px, py, panelSize, panelSize, false);
+
+  // Right-side archival cabinetmaker's plate specification
+  const rx = px + panelSize + 64;
+  const rw = W - rx - 64;
+
+  octx.fillStyle = '#c9a25e';
+  octx.font = '600 15px "Segoe UI", sans-serif';
+  octx.fillText('MOTH NIGHT DESK · EXHIBIT NO. 36', rx, 130);
+
+  octx.fillStyle = '#f3e9d8';
+  octx.font = '600 46px Georgia, "Times New Roman", serif';
+  octx.fillText('MARQUETRY', rx, 190);
+
+  octx.fillStyle = '#b9a790';
+  octx.font = 'italic 22px Georgia, "Times New Roman", serif';
+  octx.fillText(`${state.pattern.name} — ${state.pattern.subtitle}`, rx, 228);
+
+  octx.strokeStyle = 'rgba(201, 162, 94, 0.35)';
+  octx.beginPath();
+  octx.moveTo(rx, 254);
+  octx.lineTo(rx + rw, 254);
+  octx.stroke();
+
+  // Species legend (only species used in this panel)
+  const counts = state.getSpeciesCounts();
+  const usedWoods = WOODS.filter(w => counts[w.id] > 0);
+
+  octx.fillStyle = '#c9a25e';
+  octx.font = '600 14px "Segoe UI", sans-serif';
+  octx.fillText('VENEER SPECIES SCHEDULE', rx, 296);
+
+  let ly = 326;
+  for (const w of usedWoods) {
+    // Swatch
+    octx.save();
+    octx.beginPath();
+    octx.rect(rx, ly, 46, 32);
+    octx.clip();
+    octx.drawImage(woodTiles[w.id], rx, ly, 46, 32);
+    octx.restore();
+    octx.strokeStyle = '#c9a25e';
+    octx.lineWidth = 1;
+    octx.strokeRect(rx, ly, 46, 32);
+
+    octx.fillStyle = '#efe5d5';
+    octx.font = '600 17px Georgia, serif';
+    octx.fillText(w.name, rx + 62, ly + 15);
+
+    octx.fillStyle = '#9c8b76';
+    octx.font = '13px "Segoe UI", sans-serif';
+    octx.fillText(`${w.origin} · ${counts[w.id]} veneers`, rx + 62, ly + 31);
+    ly += 52;
+  }
+
+  // Finish metadata at bottom right
+  octx.fillStyle = '#9c8b76';
+  octx.font = '14px "Segoe UI", sans-serif';
+  const finishStr = `Finish: ${state.shellac ? 'French Polish (Shellac)' : 'Raw Planed Veneer'} · ${state.purfling ? 'Brass & Ebony Purfling' : 'Butt-Joint Seams'}`;
+  octx.fillText(finishStr, rx, H - 108);
+  octx.fillText(`Total Facets: ${state.cells.length} · Lamp Raking Angle: ${Math.round(state.lampAngle * 180 / Math.PI)}°`, rx, H - 84);
+
+  octx.fillStyle = '#c9a25e';
+  octx.font = 'italic 15px Georgia, serif';
+  octx.fillText('mothnightdesk.github.io/marquetry', rx, H - 54);
+
+  const link = document.createElement('a');
+  link.download = `marquetry-${state.patternId}-plate.png`;
+  link.href = out.toDataURL('image/png');
+  link.click();
+  showToast('Exported 1600×1000 Veneer Plate PNG');
+}
+
+// ---------- UI Wiring ----------
+const woodGrid = document.getElementById('woodGrid');
+const selectedWoodLabel = document.getElementById('selectedWoodLabel');
+const patternTitle = document.getElementById('patternTitle');
+const facetMeta = document.getElementById('facetMeta');
+const toolHint = document.getElementById('toolHint');
+const symHint = document.getElementById('symHint');
+const lampSlider = document.getElementById('lampSlider');
+
+function buildWoodButtons() {
+  woodGrid.innerHTML = '';
+  for (const w of WOODS) {
+    const btn = document.createElement('button');
+    btn.className = 'wood-btn' + (w.id === state.selectedWood ? ' active' : '');
+    btn.dataset.wood = w.id;
+    btn.title = `${w.name} (${w.origin})`;
+
+    const sc = document.createElement('canvas');
+    sc.width = 72;
+    sc.height = 44;
+    sc.getContext('2d').drawImage(woodTiles[w.id], 0, 0, 72, 44);
+    btn.appendChild(sc);
+
+    const lbl = document.createElement('span');
+    lbl.className = 'lbl';
+    lbl.textContent = w.short;
+    btn.appendChild(lbl);
+
+    btn.addEventListener('click', () => {
+      state.selectedWood = w.id;
+      if (state.tool === 'eyedrop') state.tool = 'inlay';
+      playWoodTap(w.id, 1);
+      syncUI();
+    });
+    woodGrid.appendChild(btn);
+  }
+}
+
+function syncUI() {
+  const w = WOOD_MAP[state.selectedWood];
+  selectedWoodLabel.textContent = `${w.name} · ${w.origin}`;
+  patternTitle.textContent = `${state.pattern.name} · ${state.pattern.subtitle}`;
+  const symName = state.symmetry === 'radial'
+    ? `${state.pattern.symmetryFold}-Fold Radial`
+    : (state.symmetry === 'mirror' ? '4-Way Mirror' : 'Single Facet');
+  facetMeta.textContent = `${state.cells.length} Veneers · ${symName}`;
+  symHint.textContent = symName;
+
+  const toolHints = {
+    inlay: 'Click/drag to inlay',
+    grain: 'Click to rotate grain +30°',
+    fill: 'Click to fill matching motif',
+    eyedrop: 'Click to sample wood',
+  };
+  toolHint.textContent = toolHints[state.tool] || '';
+
+  woodGrid.querySelectorAll('.wood-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.wood === state.selectedWood);
+  });
+  document.querySelectorAll('#toolRow button').forEach(b => {
+    b.classList.toggle('active', b.dataset.tool === state.tool);
+  });
+  document.querySelectorAll('#symRow button').forEach(b => {
+    b.classList.toggle('active', b.dataset.sym === state.symmetry);
+  });
+  document.querySelectorAll('#patternRow button').forEach(b => {
+    b.classList.toggle('active', b.dataset.pat === state.patternId);
+  });
+
+  const btnShellac = document.getElementById('btnShellac');
+  btnShellac.classList.toggle('active', state.shellac);
+  btnShellac.textContent = `French Polish: ${state.shellac ? 'On' : 'Off'}`;
+
+  const btnPurfling = document.getElementById('btnPurfling');
+  btnPurfling.classList.toggle('active', state.purfling);
+  btnPurfling.textContent = `Brass Seams: ${state.purfling ? 'On' : 'Off'}`;
+
+  const btnSweep = document.getElementById('btnSweep');
+  btnSweep.classList.toggle('active', sweepLamp);
+
+  const btnSound = document.getElementById('btnSound');
+  btnSound.classList.toggle('active', soundEnabled);
+  btnSound.textContent = `Sound: ${soundEnabled ? 'On' : 'Off'}`;
+}
+
+function applyAtIndex(idx, e) {
+  if (idx === -1) return;
+  if (e && e.button === 2) {
+    state.rotateGrain(idx, 30, true);
+    playGrainClick();
+    return;
+  }
+  if (e && e.shiftKey) {
+    const ch = state.fillGroup(idx, state.selectedWood);
+    if (ch.length) playWoodTap(state.selectedWood, ch.length);
+    return;
+  }
+  if (state.tool === 'inlay') {
+    const ch = state.inlayFacet(idx, state.selectedWood, true);
+    if (ch.length) playWoodTap(state.selectedWood, ch.length);
+  } else if (state.tool === 'grain') {
+    state.rotateGrain(idx, 30, true);
+    playGrainClick();
+  } else if (state.tool === 'fill') {
+    const ch = state.fillGroup(idx, state.selectedWood);
+    if (ch.length) playWoodTap(state.selectedWood, ch.length);
+  } else if (state.tool === 'eyedrop') {
+    state.selectedWood = state.cells[idx].wood;
+    state.tool = 'inlay';
+    playWoodTap(state.selectedWood, 1);
+    syncUI();
+  }
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  const [nx, ny] = screenToNorm(e.clientX, e.clientY);
+  const idx = state.hitTest(nx, ny);
+  hoveredIndex = idx;
+  if (e.button === 2) {
+    applyAtIndex(idx, e);
+    return;
+  }
+  isDragging = true;
+  lastDraggedIndex = idx;
+  applyAtIndex(idx, e);
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  const [nx, ny] = screenToNorm(e.clientX, e.clientY);
+  const idx = state.hitTest(nx, ny);
+  hoveredIndex = idx;
+  if (isDragging && idx !== -1 && idx !== lastDraggedIndex && state.tool === 'inlay') {
+    lastDraggedIndex = idx;
+    const ch = state.inlayFacet(idx, state.selectedWood, true);
+    if (ch.length) playWoodTap(state.selectedWood, ch.length);
+  }
+});
+
+window.addEventListener('pointerup', () => {
+  isDragging = false;
+  lastDraggedIndex = -1;
+});
+
+canvas.addEventListener('pointerleave', () => {
+  hoveredIndex = -1;
+});
+
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+document.querySelectorAll('#toolRow button').forEach(b => {
+  b.addEventListener('click', () => {
+    state.tool = b.dataset.tool;
+    syncUI();
+  });
+});
+
+document.querySelectorAll('#symRow button').forEach(b => {
+  b.addEventListener('click', () => {
+    state.symmetry = b.dataset.sym;
+    syncUI();
+  });
+});
+
+document.querySelectorAll('#patternRow button').forEach(b => {
+  b.addEventListener('click', () => {
+    state.loadPattern(b.dataset.pat, true);
+    document.querySelectorAll('#presetRow button').forEach(pb => pb.classList.remove('active'));
+    playPresetChime();
+    syncUI();
+  });
+});
+
+document.querySelectorAll('#presetRow button').forEach(b => {
+  b.addEventListener('click', () => {
+    state.loadPreset(b.dataset.preset, true);
+    document.querySelectorAll('#presetRow button').forEach(pb => pb.classList.toggle('active', pb === b));
+    playPresetChime();
+    syncUI();
+  });
+});
+
+document.getElementById('btnShellac').addEventListener('click', () => {
+  state.shellac = !state.shellac;
+  playPresetChime();
+  syncUI();
+});
+
+document.getElementById('btnPurfling').addEventListener('click', () => {
+  state.purfling = !state.purfling;
+  playGrainClick();
+  syncUI();
+});
+
+lampSlider.addEventListener('input', () => {
+  sweepLamp = false;
+  const deg = Number(lampSlider.value);
+  state.lampAngle = deg * Math.PI / 180;
+  document.getElementById('lampDeg').textContent = `${deg}°`;
+  syncUI();
+});
+
+document.getElementById('btnSweep').addEventListener('click', () => {
+  sweepLamp = !sweepLamp;
+  syncUI();
+});
+
+document.getElementById('btnUndo').addEventListener('click', () => {
+  if (state.undo()) playGrainClick();
+});
+
+document.getElementById('btnRedo').addEventListener('click', () => {
+  if (state.redo()) playGrainClick();
+});
+
+document.getElementById('btnSound').addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  syncUI();
+});
+
+document.getElementById('btnExport').addEventListener('click', exportPlatePNG);
+
+window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (k === '1') { state.tool = 'inlay'; syncUI(); }
+  else if (k === '2') { state.tool = 'grain'; syncUI(); }
+  else if (k === '3') { state.tool = 'fill'; syncUI(); }
+  else if (k === '4') { state.tool = 'eyedrop'; syncUI(); }
+  else if (k === 'l') { sweepLamp = !sweepLamp; syncUI(); }
+  else if (k === 'p') { exportPlatePNG(); }
+  else if (k === 'm') { soundEnabled = !soundEnabled; syncUI(); }
+  else if (k === 'z' && !e.shiftKey) { if (state.undo()) playGrainClick(); }
+  else if (k === 'y' || (k === 'z' && e.shiftKey)) { if (state.redo()) playGrainClick(); }
+});
+
+window.addEventListener('resize', resizeCanvas);
+
+buildWoodButtons();
+syncUI();
+resizeCanvas();
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
