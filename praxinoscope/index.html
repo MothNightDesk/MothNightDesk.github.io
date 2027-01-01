@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Praxinoscope — Moth's Night Desk</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%2316110e' stroke='%23e6c278' stroke-width='2'/><circle cx='16' cy='16' r='6' fill='%23f3d48a'/></svg>" />
+  <style>
+    :root {
+      --bg: #110d0a;
+      --panel: #18130f;
+      --border: rgba(214, 174, 102, 0.24);
+      --gold: #e6c278;
+      --gold-dim: #a68649;
+      --text: #efe5d2;
+      --muted: #a69984;
+      --accent: #c96436;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Georgia, "Times New Roman", serif;
+      user-select: none;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 1fr 296px;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .stage-col {
+      display: grid;
+      grid-template-rows: 1fr 104px;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at 42% 46%, #241911 0%, #0d0907 78%);
+    }
+    #stage {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #stage:active { cursor: grabbing; }
+    .hud-top {
+      position: absolute;
+      top: 14px;
+      left: 18px;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .hud-eyebrow {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .hud-title {
+      font-size: 22px;
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      color: var(--text);
+      margin-top: 2px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+    }
+    .hud-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-style: italic;
+      margin-top: 1px;
+    }
+
+    /* Bottom 12-frame unwrapped paper strip */
+    .strip-bench {
+      background: #140f0c;
+      border-top: 1px solid var(--border);
+      padding: 8px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .strip-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--gold-dim);
+      text-transform: uppercase;
+    }
+    .strip-frames {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 6px;
+      flex: 1;
+      min-height: 0;
+    }
+    .thumb-wrap {
+      position: relative;
+      border: 1px solid rgba(214, 174, 102, 0.25);
+      border-radius: 3px;
+      overflow: hidden;
+      cursor: pointer;
+      background: #f3ead5;
+      transition: border-color 0.12s, transform 0.12s;
+    }
+    .thumb-wrap.active-mirror {
+      border-color: var(--gold);
+      box-shadow: 0 0 8px rgba(230, 194, 120, 0.55);
+    }
+    .thumb-wrap.selected-edit {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+    }
+    .thumb-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .thumb-num {
+      position: absolute;
+      bottom: 1px;
+      right: 3px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 9px;
+      color: rgba(20, 14, 10, 0.72);
+      background: rgba(255, 248, 232, 0.7);
+      padding: 0 2px;
+      border-radius: 2px;
+      pointer-events: none;
+    }
+
+    /* Right Panel */
+    .panel {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow: hidden;
+    }
+    .section {
+      border-bottom: 1px solid rgba(214, 174, 102, 0.14);
+      padding-bottom: 8px;
+    }
+    .section:last-child { border-bottom: none; padding-bottom: 0; }
+    .sec-label {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .strip-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+    .strip-grid button:last-child:nth-child(odd) {
+      grid-column: span 2;
+    }
+    button {
+      background: rgba(255, 240, 210, 0.04);
+      border: 1px solid rgba(214, 174, 102, 0.24);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 11px;
+      padding: 4px 6px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    button:hover {
+      background: rgba(230, 194, 120, 0.12);
+      border-color: var(--gold);
+    }
+    button.active {
+      background: rgba(230, 194, 120, 0.22);
+      border-color: var(--gold);
+      color: #fff6e0;
+    }
+    .row {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+    .row > button { flex: 1; }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+    .mono-val {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11px;
+      color: var(--gold);
+      min-width: 54px;
+      text-align: right;
+    }
+    .telemetry {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    .tel-box {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(214, 174, 102, 0.16);
+      border-radius: 3px;
+      padding: 4px 7px;
+    }
+    .tel-k {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 8.5px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .tel-v {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      color: var(--gold);
+      margin-top: 1px;
+    }
+
+    /* Compact Frame Painter */
+    .painter-wrap {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+    }
+    #paintPad {
+      width: 104px;
+      height: 104px;
+      border: 1px solid var(--gold);
+      border-radius: 3px;
+      cursor: crosshair;
+      background: #f3ead5;
+      flex-shrink: 0;
+    }
+    .painter-tools {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .swatch {
+      height: 20px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      cursor: pointer;
+      padding: 0;
+    }
+    .swatch.active {
+      outline: 2px solid var(--gold);
+      outline-offset: 1px;
+    }
+    .toggles {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 4px;
+      margin-top: 5px;
+    }
+    .toggles button {
+      font-size: 10px;
+      padding: 4px 3px;
+    }
+    .footer-actions {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .btn-primary {
+      background: linear-gradient(180deg, rgba(230, 194, 120, 0.26), rgba(166, 134, 73, 0.16));
+      border-color: var(--gold);
+      color: #fff6e0;
+      font-size: 11.5px;
+      padding: 6px 8px;
+    }
+    .back-link {
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-decoration: none;
+      padding-top: 2px;
+    }
+    .back-link:hover { color: var(--gold); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <div class="hud-top">
+        <div class="hud-eyebrow">Exhibit No. 53 · Optical Instrument</div>
+        <h1 class="hud-title">Praxinoscope</h1>
+        <div class="hud-sub">Émile Reynaud, 1877 · 12-Facet Silvered Mirror Prism (r = R / 2)</div>
+      </div>
+      <canvas id="stage"></canvas>
+
+      <div class="strip-bench">
+        <div class="strip-header">
+          <span id="stripLabel">Strip I · Night Moth in Flight (12 Frames)</span>
+          <span>Click any frame to paint · Drag drum to spin by hand</span>
+        </div>
+        <div class="strip-frames" id="stripFrames"></div>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <div class="section">
+        <div class="sec-label"><span>Paper Animation Strips</span><span>12f</span></div>
+        <div class="strip-grid" id="stripButtons"></div>
+      </div>
+
+      <div class="section">
+        <div class="sec-label"><span>Crank &amp; Flywheel</span><span id="rpmReadout">50 RPM</span></div>
+        <div class="slider-row">
+          <input id="rpmSlider" type="range" min="0" max="120" step="1" value="50" />
+        </div>
+        <div class="row">
+          <button id="btnPlay" class="active">Pause</button>
+          <button id="btnStep">Step +1</button>
+          <button id="btnReverse">Reverse</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="sec-label"><span>Optical Telemetry</span><span>r/R = 0.50</span></div>
+        <div class="telemetry">
+          <div class="tel-box">
+            <div class="tel-k">Frame Rate</div>
+            <div class="tel-v" id="telFps">10.0 fps</div>
+          </div>
+          <div class="tel-box">
+            <div class="tel-k">Active Facet</div>
+            <div class="tel-v" id="telFacet">#01 / 12</div>
+          </div>
+          <div class="tel-box">
+            <div class="tel-k">Facet Angle δ</div>
+            <div class="tel-v" id="telDelta">+0.0°</div>
+          </div>
+          <div class="tel-box">
+            <div class="tel-k">Fusion Index</div>
+            <div class="tel-v" id="telFusion">60%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="sec-label">
+          <span>Strip Painter</span>
+          <span id="paintFrameLabel">Frame #01</span>
+        </div>
+        <div class="painter-wrap">
+          <canvas id="paintPad" width="128" height="128"></canvas>
+          <div class="painter-tools">
+            <div class="swatches" id="swatches"></div>
+            <div class="row">
+              <button id="btnClearFrame">Clear #</button>
+              <button id="btnResetStrip">Reset</button>
+            </div>
+            <div style="font-size:10px;color:var(--muted);line-height:1.25;">
+              Paint directly on the pad — strokes reflect live in the spinning mirror.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="sec-label"><span>Finish &amp; Optics</span></div>
+        <div class="row" id="finishButtons"></div>
+        <div class="toggles">
+          <button id="btnLamp" class="active">Oil Lamp</button>
+          <button id="btnRays">Rays R/2</button>
+          <button id="btnAudio">Sound Off</button>
+        </div>
+      </div>
+
+      <div class="footer-actions">
+        <button id="btnExport" class="btn-primary">Export 1600×1000 Plate PNG</button>
+        <a class="back-link" href="../">← Moth's Night Desk</a>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      FRAME_COUNT,
+      TAU,
+      SECTOR_RAD,
+      FINISHES,
+      STRIPS,
+      computeOptics,
+      stepDrum,
+      computeReflectionRay,
+      drawStripFrame,
+    } from './praxinoscope.js';
+
+    const stage = document.getElementById('stage');
+    const ctx = stage.getContext('2d');
+    const paintPad = document.getElementById('paintPad');
+    const paintCtx = paintPad.getContext('2d');
+    const stripFramesEl = document.getElementById('stripFrames');
+
+    // Offscreen 128x128 canvases for the 12 frames
+    const frameCanvases = Array.from({ length: FRAME_COUNT }, () => {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      return c;
+    });
+    const thumbWraps = [];
+    const thumbCanvases = [];
+
+    const state = {
+      stripId: 'moth',
+      finishId: 'mahogany',
+      theta: 0,
+      currentRpm: 50,
+      targetRpm: 50,
+      savedRpm: 50,
+      playing: true,
+      direction: 1,
+      lampOn: true,
+      showRays: false,
+      audioOn: false,
+      selectedFrame: 0,
+      brushColor: '#1e1712',
+      brushSize: 4.5,
+      draggingDrum: false,
+      dragLastAngle: 0,
+      lastFacet: -1,
+      time: 0,
+    };
+
+    // WebAudio clockwork governor + escapement tick
+    let audioCtx = null;
+    let humGain = null;
+    let humOsc = null;
+
+    function ensureAudio() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      humOsc = audioCtx.createOscillator();
+      humOsc.type = 'triangle';
+      humOsc.frequency.value = 68;
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 180;
+      humGain = audioCtx.createGain();
+      humGain.gain.value = 0;
+      humOsc.connect(lp).connect(humGain).connect(audioCtx.destination);
+      humOsc.start();
+    }
+
+    function playFacetTick(rpm) {
+      if (!state.audioOn || !audioCtx || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(920 + Math.min(rpm, 120) * 3.5, now);
+      osc.frequency.exponentialRampToValueAtTime(320, now + 0.018);
+      gain.gain.setValueAtTime(0.032, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.025);
+    }
+
+    function palette() {
+      return FINISHES[state.finishId];
+    }
+
+    function regenerateStrip() {
+      const pal = palette();
+      for (let i = 0; i < FRAME_COUNT; i++) {
+        const fctx = frameCanvases[i].getContext('2d');
+        drawStripFrame(fctx, state.stripId, i, 128, 128, pal);
+      }
+      syncThumbnails();
+      syncPaintPad();
+    }
+
+    function syncThumbnails() {
+      for (let i = 0; i < FRAME_COUNT; i++) {
+        const tctx = thumbCanvases[i].getContext('2d');
+        tctx.clearRect(0, 0, 128, 128);
+        tctx.drawImage(frameCanvases[i], 0, 0);
+        thumbWraps[i].classList.toggle('selected-edit', i === state.selectedFrame);
+      }
+    }
+
+    function syncPaintPad() {
+      paintCtx.clearRect(0, 0, 128, 128);
+      paintCtx.drawImage(frameCanvases[state.selectedFrame], 0, 0);
+      document.getElementById('paintFrameLabel').textContent =
+        `Frame #${String(state.selectedFrame + 1).padStart(2, '0')}`;
+    }
+
+    // Build 12 bottom filmstrip thumbnails
+    for (let i = 0; i < FRAME_COUNT; i++) {
+      const wrap = document.createElement('div');
+      wrap.className = 'thumb-wrap';
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const num = document.createElement('span');
+      num.className = 'thumb-num';
+      num.textContent = String(i + 1).padStart(2, '0');
+      wrap.appendChild(c);
+      wrap.appendChild(num);
+      wrap.addEventListener('click', () => {
+        state.selectedFrame = i;
+        syncThumbnails();
+        syncPaintPad();
+      });
+      stripFramesEl.appendChild(wrap);
+      thumbWraps.push(wrap);
+      thumbCanvases.push(c);
+    }
+
+    // Build Strip buttons
+    const stripBtnBox = document.getElementById('stripButtons');
+    STRIPS.forEach((s) => {
+      const b = document.createElement('button');
+      b.textContent = s.name;
+      b.dataset.id = s.id;
+      if (s.id === state.stripId) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state.stripId = s.id;
+        state.targetRpm = state.playing ? s.defaultRpm : 0;
+        state.savedRpm = s.defaultRpm;
+        document.getElementById('rpmSlider').value = String(s.defaultRpm);
+        document.getElementById('rpmReadout').textContent = `${s.defaultRpm} RPM`;
+        document.getElementById('stripLabel').textContent = `${s.subtitle} · ${s.name} (12 Frames)`;
+        stripBtnBox.querySelectorAll('button').forEach((el) => el.classList.toggle('active', el.dataset.id === s.id));
+        regenerateStrip();
+      });
+      stripBtnBox.appendChild(b);
+    });
+
+    // Build Finish buttons
+    const finishBtnBox = document.getElementById('finishButtons');
+    Object.values(FINISHES).forEach((f) => {
+      const b = document.createElement('button');
+      b.textContent = f.id === 'mahogany' ? 'Mahogany' : f.id === 'atelier' ? 'Atelier' : 'Patent';
+      b.dataset.id = f.id;
+      if (f.id === state.finishId) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state.finishId = f.id;
+        finishBtnBox.querySelectorAll('button').forEach((el) => el.classList.toggle('active', el.dataset.id === f.id));
+        rebuildSwatches();
+        regenerateStrip();
+      });
+      finishBtnBox.appendChild(b);
+    });
+
+    // Build Gouache Swatches
+    const swatchBox = document.getElementById('swatches');
+    function rebuildSwatches() {
+      const pal = palette();
+      const colors = [pal.paperInk, pal.paperAccent, pal.paperTeal, pal.paperGold];
+      state.brushColor = colors[0];
+      swatchBox.innerHTML = '';
+      colors.forEach((col, idx) => {
+        const b = document.createElement('button');
+        b.className = 'swatch' + (idx === 0 ? ' active' : '');
+        b.style.background = col;
+        b.title = ['India Ink', 'Vermilion Amber', 'Verdigris', 'Gilt Gold'][idx];
+        b.addEventListener('click', () => {
+          state.brushColor = col;
+          swatchBox.querySelectorAll('.swatch').forEach((el) => el.classList.remove('active'));
+          b.classList.add('active');
+        });
+        swatchBox.appendChild(b);
+      });
+    }
+    rebuildSwatches();
+
+    // Paint Pad interaction
+    let painting = false;
+    let lastPt = null;
+    function getPadCoords(e) {
+      const rect = paintPad.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * 128,
+        y: ((e.clientY - rect.top) / rect.height) * 128,
+      };
+    }
+    function strokePad(pt) {
+      const fctx = frameCanvases[state.selectedFrame].getContext('2d');
+      fctx.strokeStyle = state.brushColor;
+      fctx.fillStyle = state.brushColor;
+      fctx.lineWidth = state.brushSize;
+      fctx.lineCap = 'round';
+      fctx.lineJoin = 'round';
+      if (lastPt) {
+        fctx.beginPath();
+        fctx.moveTo(lastPt.x, lastPt.y);
+        fctx.lineTo(pt.x, pt.y);
+        fctx.stroke();
+      } else {
+        fctx.beginPath();
+        fctx.arc(pt.x, pt.y, state.brushSize * 0.5, 0, TAU);
+        fctx.fill();
+      }
+      lastPt = pt;
+      syncPaintPad();
+      const tctx = thumbCanvases[state.selectedFrame].getContext('2d');
+      tctx.clearRect(0, 0, 128, 128);
+      tctx.drawImage(frameCanvases[state.selectedFrame], 0, 0);
+    }
+    paintPad.addEventListener('pointerdown', (e) => {
+      painting = true;
+      lastPt = null;
+      paintPad.setPointerCapture(e.pointerId);
+      strokePad(getPadCoords(e));
+    });
+    paintPad.addEventListener('pointermove', (e) => {
+      if (!painting) return;
+      strokePad(getPadCoords(e));
+    });
+    paintPad.addEventListener('pointerup', () => { painting = false; lastPt = null; });
+    paintPad.addEventListener('pointercancel', () => { painting = false; lastPt = null; });
+
+    document.getElementById('btnClearFrame').addEventListener('click', () => {
+      const fctx = frameCanvases[state.selectedFrame].getContext('2d');
+      fctx.fillStyle = palette().paperBg;
+      fctx.fillRect(0, 0, 128, 128);
+      syncThumbnails();
+      syncPaintPad();
+    });
+    document.getElementById('btnResetStrip').addEventListener('click', regenerateStrip);
+
+    // Controls
+    const rpmSlider = document.getElementById('rpmSlider');
+    rpmSlider.addEventListener('input', () => {
+      const v = Number(rpmSlider.value);
+      state.savedRpm = v;
+      if (state.playing) state.targetRpm = v;
+      document.getElementById('rpmReadout').textContent = `${v} RPM`;
+    });
+
+    const btnPlay = document.getElementById('btnPlay');
+    btnPlay.addEventListener('click', () => {
+      state.playing = !state.playing;
+      state.targetRpm = state.playing ? state.savedRpm : 0;
+      btnPlay.textContent = state.playing ? 'Pause' : 'Play';
+      btnPlay.classList.toggle('active', state.playing);
+    });
+
+    document.getElementById('btnStep').addEventListener('click', () => {
+      state.playing = false;
+      state.targetRpm = 0;
+      state.currentRpm = 0;
+      btnPlay.textContent = 'Play';
+      btnPlay.classList.remove('active');
+      state.theta = (Math.round(state.theta / SECTOR_RAD) + state.direction) * SECTOR_RAD;
+    });
+
+    const btnReverse = document.getElementById('btnReverse');
+    btnReverse.addEventListener('click', () => {
+      state.direction *= -1;
+      btnReverse.classList.toggle('active', state.direction < 0);
+    });
+
+    const btnLamp = document.getElementById('btnLamp');
+    btnLamp.addEventListener('click', () => {
+      state.lampOn = !state.lampOn;
+      btnLamp.classList.toggle('active', state.lampOn);
+    });
+
+    const btnRays = document.getElementById('btnRays');
+    btnRays.addEventListener('click', () => {
+      state.showRays = !state.showRays;
+      btnRays.classList.toggle('active', state.showRays);
+    });
+
+    const btnAudio = document.getElementById('btnAudio');
+    btnAudio.addEventListener('click', async () => {
+      ensureAudio();
+      if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
+      state.audioOn = !state.audioOn;
+      btnAudio.textContent = state.audioOn ? 'Sound On' : 'Sound Off';
+      btnAudio.classList.toggle('active', state.audioOn);
+    });
+
+    // Drag drum directly with mouse
+    function drumCenter() {
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      return { cx: w * 0.37, cy: h * 0.555 };
+    }
+    stage.addEventListener('pointerdown', (e) => {
+      const rect = stage.getBoundingClientRect();
+      const { cx, cy } = drumCenter();
+      state.draggingDrum = true;
+      state.dragLastAngle = Math.atan2(e.clientY - rect.top - cy, e.clientX - rect.left - cx);
+      stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (!state.draggingDrum) return;
+      const rect = stage.getBoundingClientRect();
+      const { cx, cy } = drumCenter();
+      const ang = Math.atan2(e.clientY - rect.top - cy, e.clientX - rect.left - cx);
+      let d = ang - state.dragLastAngle;
+      if (d > Math.PI) d -= TAU;
+      if (d < -Math.PI) d += TAU;
+      state.theta += d;
+      state.dragLastAngle = ang;
+    });
+    stage.addEventListener('pointerup', () => { state.draggingDrum = false; });
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      stage.width = Math.max(1, Math.floor(w * dpr));
+      stage.height = Math.max(1, Math.floor(h * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    /**
+     * Render the full Praxinoscope drum + Theatre Mirror Peephole onto `c` of size `w x h`.
+     */
+    function renderScene(c, w, h, opt, isExport = false) {
+      const pal = palette();
+      const bg = c.createRadialGradient(w * 0.42, h * 0.46, 20, w * 0.45, h * 0.5, Math.max(w, h) * 0.72);
+      bg.addColorStop(0, pal.bgTop);
+      bg.addColorStop(1, pal.bgBot);
+      c.fillStyle = bg;
+      c.fillRect(0, 0, w, h);
+
+      const cx = isExport ? w * 0.36 : w * 0.37;
+      const cy = isExport ? h * 0.44 : h * 0.555;
+      const R = isExport ? Math.min(w, h) * 0.31 : Math.min(w * 0.305, h * 0.385);
+      const rMirror = R * 0.5;
+      const flicker = state.lampOn ? 0.94 + 0.06 * Math.sin(state.time * 13.7) * Math.cos(state.time * 5.3) : 0;
+
+      // Table lamp warm ambient pool
+      if (state.lampOn) {
+        const pool = c.createRadialGradient(cx, cy, rMirror * 0.2, cx, cy, R * 1.48);
+        pool.addColorStop(0, pal.lampGlow);
+        pool.addColorStop(0.55, 'rgba(255, 180, 90, 0.06)');
+        pool.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = pool;
+        c.beginPath();
+        c.arc(cx, cy, R * 1.48, 0, TAU);
+        c.fill();
+      }
+
+      // Drop shadow under brass pedestal
+      c.save();
+      c.fillStyle = 'rgba(0, 0, 0, 0.52)';
+      c.beginPath();
+      c.ellipse(cx + 8, cy + 16, R * 1.07, R * 1.05, 0, 0, TAU);
+      c.fill();
+      c.restore();
+
+      // Outer mahogany & knurled brass drum rim
+      const rimGrad = c.createRadialGradient(cx - R * 0.22, cy - R * 0.25, R * 0.5, cx, cy, R * 1.09);
+      rimGrad.addColorStop(0, pal.brassHi);
+      rimGrad.addColorStop(0.84, pal.rimOuter);
+      rimGrad.addColorStop(0.95, pal.brassMid);
+      rimGrad.addColorStop(1, pal.brassDark);
+      c.fillStyle = rimGrad;
+      c.beginPath();
+      c.arc(cx, cy, R * 1.08, 0, TAU);
+      c.fill();
+
+      // Knurled rim tick marks
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(state.theta);
+      c.strokeStyle = 'rgba(255, 232, 180, 0.22)';
+      c.lineWidth = 1.1;
+      for (let i = 0; i < 72; i++) {
+        const a = (i / 72) * TAU;
+        c.beginPath();
+        c.moveTo(Math.cos(a) * R * 1.02, Math.sin(a) * R * 1.02);
+        c.lineTo(Math.cos(a) * R * 1.075, Math.sin(a) * R * 1.075);
+        c.stroke();
+      }
+      c.restore();
+
+      // Dark inner floor of the drum
+      c.fillStyle = pal.rimInner;
+      c.beginPath();
+      c.arc(cx, cy, R * 0.99, 0, TAU);
+      c.fill();
+
+      // Subtle concentric turned-brass rings on drum floor
+      c.strokeStyle = 'rgba(230, 194, 120, 0.14)';
+      c.lineWidth = 1;
+      for (const frac of [0.97, 0.78, 0.62]) {
+        c.beginPath();
+        c.arc(cx, cy, R * frac, 0, TAU);
+        c.stroke();
+      }
+
+      // 12 Illustrated Paper Frames arranged along the inner drum circumference
+      for (let i = 0; i < FRAME_COUNT; i++) {
+        const angle = i * SECTOR_RAD - state.theta;
+        const fx = cx + Math.cos(angle) * (R * 0.855);
+        const fy = cy + Math.sin(angle) * (R * 0.855);
+        const cardW = (TAU * R * 0.855) / FRAME_COUNT * 0.84;
+        const cardH = R * 0.22;
+
+        c.save();
+        c.translate(fx, fy);
+        c.rotate(angle + Math.PI * 0.5);
+        // Brass clip border
+        c.fillStyle = pal.brassMid;
+        c.fillRect(-cardW * 0.5 - 1.5, -cardH * 0.5 - 1.5, cardW + 3, cardH + 3);
+        c.drawImage(frameCanvases[i], -cardW * 0.5, -cardH * 0.5, cardW, cardH);
+
+        // Highlight active frame facing the viewer
+        if (i === opt.activeFrame) {
+          c.strokeStyle = pal.brassHi;
+          c.lineWidth = 2;
+          c.strokeRect(-cardW * 0.5 - 1.5, -cardH * 0.5 - 1.5, cardW + 3, cardH + 3);
+        }
+        c.restore();
+      }
+
+      // Central 12-faceted Silvered Mirror Prism (apothem = rMirror = R/2)
+      const prismOuterR = rMirror / Math.cos(SECTOR_RAD * 0.5);
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(-state.theta);
+
+      // Draw dodecagon mirror base
+      c.beginPath();
+      for (let i = 0; i < FRAME_COUNT; i++) {
+        const a = (i - 0.5) * SECTOR_RAD;
+        const px = Math.cos(a) * prismOuterR;
+        const py = Math.sin(a) * prismOuterR;
+        if (i === 0) c.moveTo(px, py);
+        else c.lineTo(px, py);
+      }
+      c.closePath();
+      const prismGrad = c.createRadialGradient(-rMirror * 0.2, -rMirror * 0.2, 6, 0, 0, prismOuterR);
+      prismGrad.addColorStop(0, '#3a3228');
+      prismGrad.addColorStop(0.6, '#231e19');
+      prismGrad.addColorStop(1, '#14110e');
+      c.fillStyle = prismGrad;
+      c.fill();
+      c.strokeStyle = pal.brassHi;
+      c.lineWidth = 2.4;
+      c.stroke();
+
+      // Mirror facet bevels + reflected miniature thumbnails inside each facet wedge
+      for (let i = 0; i < FRAME_COUNT; i++) {
+        const a0 = (i - 0.5) * SECTOR_RAD;
+        const a1 = (i + 0.5) * SECTOR_RAD;
+        const midA = i * SECTOR_RAD;
+
+        c.save();
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(Math.cos(a0) * prismOuterR, Math.sin(a0) * prismOuterR);
+        c.lineTo(Math.cos(a1) * prismOuterR, Math.sin(a1) * prismOuterR);
+        c.closePath();
+        c.clip();
+
+        // Silvered glass sheen
+        c.fillStyle = pal.mirrorTint;
+        c.fill();
+
+        // Reflected strip miniature on the mirror facet
+        c.save();
+        c.rotate(midA + Math.PI * 0.5);
+        c.globalAlpha = i === opt.activeFrame ? 0.92 : 0.42;
+        const rw = rMirror * 0.52;
+        const rh = rMirror * 0.44;
+        c.drawImage(frameCanvases[i], -rw * 0.5, -rMirror * 0.94, rw, rh);
+        c.restore();
+
+        c.restore();
+
+        // Facet seam line
+        c.strokeStyle = 'rgba(243, 212, 138, 0.48)';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(Math.cos(a0) * (rMirror * 0.4), Math.sin(a0) * (rMirror * 0.4));
+        c.lineTo(Math.cos(a0) * prismOuterR, Math.sin(a0) * prismOuterR);
+        c.stroke();
+      }
+      c.restore();
+
+      // Central Brass Finial & Oil Lamp Chimney
+      const finialR = rMirror * 0.36;
+      const finGrad = c.createRadialGradient(cx - 5, cy - 6, 2, cx, cy, finialR);
+      finGrad.addColorStop(0, '#fff4cf');
+      finGrad.addColorStop(0.42, pal.brassHi);
+      finGrad.addColorStop(0.85, pal.brassMid);
+      finGrad.addColorStop(1, pal.brassDark);
+      c.fillStyle = finGrad;
+      c.beginPath();
+      c.arc(cx, cy, finialR, 0, TAU);
+      c.fill();
+      c.strokeStyle = pal.brassDark;
+      c.lineWidth = 1.5;
+      c.stroke();
+
+      if (state.lampOn) {
+        // Warm glowing glass chimney & flame
+        const flameGrad = c.createRadialGradient(cx, cy, 1, cx, cy, finialR * 1.15);
+        flameGrad.addColorStop(0, `rgba(255, 252, 232, ${0.98 * flicker})`);
+        flameGrad.addColorStop(0.35, `rgba(255, 206, 108, ${0.75 * flicker})`);
+        flameGrad.addColorStop(1, 'rgba(255, 150, 48, 0)');
+        c.fillStyle = flameGrad;
+        c.beginPath();
+        c.arc(cx, cy, finialR * 1.15, 0, TAU);
+        c.fill();
+      }
+
+      // Optional Optical Ray Diagram overlay (r = R / 2 reflection law)
+      if (state.showRays) {
+        const ray = computeReflectionRay(opt.deltaRad, R * 0.855, rMirror);
+        c.save();
+        c.strokeStyle = pal.rayColor;
+        c.lineWidth = 1.8;
+        c.setLineDash([5, 4]);
+        // Strip -> Mirror -> Viewer Eye
+        c.beginPath();
+        c.moveTo(cx + ray.stripPoint.x, cy + ray.stripPoint.y);
+        c.lineTo(cx + ray.mirrorPoint.x, cy + ray.mirrorPoint.y);
+        c.lineTo(cx + ray.eyePoint.x, cy + ray.eyePoint.y);
+        c.stroke();
+
+        // Virtual ray extension to center axis (0,0)
+        c.globalAlpha = 0.7;
+        c.setLineDash([2, 3]);
+        c.beginPath();
+        c.moveTo(cx + ray.mirrorPoint.x, cy + ray.mirrorPoint.y);
+        c.lineTo(cx + ray.virtualPoint.x, cy + ray.virtualPoint.y);
+        c.stroke();
+        c.setLineDash([]);
+        c.globalAlpha = 1;
+
+        // Key optical points
+        for (const [pt, label] of [
+          [ray.stripPoint, 'Strip (R)'],
+          [ray.mirrorPoint, 'Mirror (R/2)'],
+          [ray.eyePoint, 'Eye'],
+        ]) {
+          c.fillStyle = pal.rayColor;
+          c.beginPath();
+          c.arc(cx + pt.x, cy + pt.y, 4, 0, TAU);
+          c.fill();
+          c.font = '10px ui-monospace, Consolas, monospace';
+          c.fillText(label, cx + pt.x + 7, cy + pt.y - 6);
+        }
+        c.restore();
+      }
+
+      // Praxinoscope-Théâtre Magnified Mirror Peephole (Right Side of Stage)
+      const boxW = isExport ? 390 : Math.min(248, w * 0.28);
+      const boxH = boxW;
+      const boxX = isExport ? w - boxW - 72 : w - boxW - 24;
+      const boxY = isExport ? h * 0.44 - boxH * 0.5 : cy - boxH * 0.52;
+
+      // Brass optical sightline connecting mirror facet to theatre peephole
+      c.save();
+      c.strokeStyle = 'rgba(230, 194, 120, 0.26)';
+      c.lineWidth = 1;
+      c.setLineDash([4, 4]);
+      c.beginPath();
+      c.moveTo(cx + rMirror, cy);
+      c.lineTo(boxX, boxY + boxH * 0.5);
+      c.stroke();
+      c.restore();
+
+      // Theatre proscenium outer mahogany & brass frame
+      c.save();
+      c.fillStyle = pal.rimOuter;
+      c.strokeStyle = pal.brassHi;
+      c.lineWidth = 2.5;
+      roundRect(c, boxX - 10, boxY - 26, boxW + 20, boxH + 54, 8);
+      c.fill();
+      c.stroke();
+
+      // Header label
+      c.fillStyle = pal.brassHi;
+      c.font = `${isExport ? 13 : 10}px ui-monospace, Consolas, monospace`;
+      c.textAlign = 'center';
+      c.fillText('MIRROR PRISM VIEWPORT · STABILIZED', boxX + boxW * 0.5, boxY - 9);
+
+      // Clip interior mirror glass
+      c.save();
+      roundRect(c, boxX, boxY, boxW, boxH, 4);
+      c.clip();
+
+      // Draw stabilized active frame with subtle authentic optical persistence cross-fade
+      const activeIdx = opt.activeFrame;
+      const nextIdx = (activeIdx + (opt.deltaRad >= 0 ? 1 : -1) + FRAME_COUNT) % FRAME_COUNT;
+      const shiftX = -opt.lateralShift * boxW * 0.14;
+
+      c.drawImage(frameCanvases[activeIdx], boxX + shiftX, boxY, boxW, boxH);
+      if (opt.edgeRatio > 0.65 && opt.fusion > 0.25) {
+        c.globalAlpha = ((opt.edgeRatio - 0.65) / 0.35) * 0.32 * opt.fusion;
+        c.drawImage(frameCanvases[nextIdx], boxX + shiftX, boxY, boxW, boxH);
+        c.globalAlpha = 1;
+      }
+
+      // Warm oil-lamp vignette + diagonal silvered mirror glass sheen
+      if (state.lampOn) {
+        const vg = c.createRadialGradient(
+          boxX + boxW * 0.5, boxY + boxH * 0.5, boxW * 0.28,
+          boxX + boxW * 0.5, boxY + boxH * 0.5, boxW * 0.72
+        );
+        vg.addColorStop(0, 'rgba(255, 224, 150, 0.04)');
+        vg.addColorStop(1, 'rgba(20, 12, 6, 0.28)');
+        c.fillStyle = vg;
+        c.fillRect(boxX, boxY, boxW, boxH);
+      }
+
+      const sheen = c.createLinearGradient(boxX, boxY, boxX + boxW, boxY + boxH);
+      sheen.addColorStop(0, 'rgba(255,255,255,0.14)');
+      sheen.addColorStop(0.28, 'rgba(255,255,255,0.0)');
+      sheen.addColorStop(0.72, 'rgba(255,255,255,0.0)');
+      sheen.addColorStop(1, 'rgba(255,255,255,0.09)');
+      c.fillStyle = sheen;
+      c.fillRect(boxX, boxY, boxW, boxH);
+      c.restore();
+
+      // Inner brass bezel
+      c.strokeStyle = pal.brassMid;
+      c.lineWidth = 1.5;
+      roundRect(c, boxX, boxY, boxW, boxH, 4);
+      c.stroke();
+
+      // Footer caption inside frame
+      const stripMeta = STRIPS.find((s) => s.id === state.stripId) || STRIPS[0];
+      c.fillStyle = pal.brassHi;
+      c.font = `${isExport ? 14 : 11}px Georgia, serif`;
+      c.textAlign = 'center';
+      c.fillText(
+        `${stripMeta.name} · Facet #${String(activeIdx + 1).padStart(2, '0')}`,
+        boxX + boxW * 0.5,
+        boxY + boxH + 19
+      );
+      c.restore();
+    }
+
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    // Export 1600x1000 Praxinoscope Strip & Mirror Plate PNG
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const exp = document.createElement('canvas');
+      exp.width = 1600;
+      exp.height = 1000;
+      const ectx = exp.getContext('2d');
+      const opt = computeOptics({ thetaRad: state.theta, rpm: state.currentRpm });
+      renderScene(ectx, 1600, 1000, opt, true);
+
+      // Draw title plate top-left
+      const pal = palette();
+      ectx.fillStyle = pal.brassHi;
+      ectx.font = '14px ui-monospace, Consolas, monospace';
+      ectx.fillText("MOTH'S NIGHT DESK · EXHIBIT NO. 53 · PRAXINOSCOPE (1877)", 56, 52);
+      ectx.fillStyle = '#efe5d2';
+      ectx.font = '28px Georgia, serif';
+      const stripMeta = STRIPS.find((s) => s.id === state.stripId) || STRIPS[0];
+      ectx.fillText(`${stripMeta.name} — 12-Facet Silvered Mirror Plate`, 56, 86);
+
+      // Draw full unwrapped 12-frame strip along bottom of the 1600x1000 plate
+      const stripY = 815;
+      const padX = 56;
+      const gap = 10;
+      const cellW = (1600 - padX * 2 - gap * 11) / 12;
+      for (let i = 0; i < FRAME_COUNT; i++) {
+        const x = padX + i * (cellW + gap);
+        ectx.strokeStyle = i === opt.activeFrame ? pal.brassHi : 'rgba(230,194,120,0.45)';
+        ectx.lineWidth = i === opt.activeFrame ? 2.5 : 1.2;
+        ectx.drawImage(frameCanvases[i], x, stripY, cellW, cellW);
+        ectx.strokeRect(x, stripY, cellW, cellW);
+        ectx.fillStyle = pal.brassHi;
+        ectx.font = '11px ui-monospace, Consolas, monospace';
+        ectx.textAlign = 'center';
+        ectx.fillText(`#${String(i + 1).padStart(2, '0')}`, x + cellW * 0.5, stripY + cellW + 18);
+      }
+
+      const link = document.createElement('a');
+      link.download = `praxinoscope-${state.stripId}-plate.png`;
+      link.href = exp.toDataURL('image/png');
+      link.click();
+    });
+
+    // Main animation loop
+    let lastTs = performance.now();
+    regenerateStrip();
+
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      state.time += dt;
+
+      if (!state.draggingDrum) {
+        const next = stepDrum(state, dt);
+        state.theta = next.theta;
+        state.currentRpm = next.currentRpm;
+      }
+
+      const opt = computeOptics({ thetaRad: state.theta, rpm: state.currentRpm });
+
+      // Audio feedback
+      if (state.audioOn && humGain && audioCtx) {
+        const speedNorm = Math.min(1, Math.abs(state.currentRpm) / 100);
+        humGain.gain.setTargetAtTime(speedNorm * 0.018, audioCtx.currentTime, 0.08);
+        humOsc.frequency.setTargetAtTime(52 + speedNorm * 68, audioCtx.currentTime, 0.08);
+      } else if (humGain && audioCtx) {
+        humGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+      }
+
+      if (opt.activeFrame !== state.lastFacet) {
+        if (Math.abs(state.currentRpm) > 2 || state.draggingDrum) {
+          playFacetTick(Math.abs(state.currentRpm));
+        }
+        if (state.lastFacet >= 0 && thumbWraps[state.lastFacet]) {
+          thumbWraps[state.lastFacet].classList.remove('active-mirror');
+        }
+        if (thumbWraps[opt.activeFrame]) {
+          thumbWraps[opt.activeFrame].classList.add('active-mirror');
+        }
+        state.lastFacet = opt.activeFrame;
+      }
+
+      // Telemetry DOM updates
+      document.getElementById('telFps').textContent = `${opt.fps.toFixed(1)} fps`;
+      document.getElementById('telFacet').textContent = `#${String(opt.activeFrame + 1).padStart(2, '0')} / 12`;
+      document.getElementById('telDelta').textContent =
+        `${opt.deltaDeg >= 0 ? '+' : ''}${opt.deltaDeg.toFixed(1)}°`;
+      document.getElementById('telFusion').textContent = `${Math.round(opt.fusion * 100)}%`;
+
+      renderScene(ctx, stage.clientWidth, stage.clientHeight, opt, false);
+      requestAnimationFrame(tick);
+    }
+
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
