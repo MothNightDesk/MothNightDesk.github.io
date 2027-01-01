@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kaleidoscope — Cape Kiri Night Desk · Exhibit No. 44</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%2312141a' stroke='%23d4ae6c' stroke-width='2.5'/><polygon points='16,5 19,13 27,16 19,19 16,27 13,19 5,16 13,13' fill='%234dc4c0'/></svg>">
+<style>
+  :root {
+    --bg: #0e0c0a;
+    --panel: #171310;
+    --panel-border: rgba(212, 174, 108, 0.22);
+    --brass: #d4ae6c;
+    --text: #ece3d2;
+    --muted: #a69882;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Georgia, "Times New Roman", serif;
+    user-select: none;
+  }
+  .app {
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .stage-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+  canvas#stage {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  canvas#stage:active { cursor: grabbing; }
+
+  .hud-top {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    gap: 12px;
+  }
+  .title-badge {
+    background: rgba(16, 13, 10, 0.78);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 8px 13px;
+    backdrop-filter: blur(6px);
+  }
+  .title-badge h1 {
+    font-size: 15px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brass);
+    font-weight: 600;
+  }
+  .title-badge .sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-style: italic;
+  }
+  .readout-strip {
+    display: flex;
+    gap: 8px;
+  }
+  .metric-pill {
+    background: rgba(16, 13, 10, 0.8);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 6px 11px;
+    text-align: right;
+    min-width: 86px;
+  }
+  .metric-pill .lbl {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .metric-pill .val {
+    font-size: 14px;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    margin-top: 1px;
+  }
+  .metric-pill .val.brass { color: var(--brass); }
+
+  .hud-bottom {
+    position: absolute;
+    bottom: 12px;
+    right: 16px;
+    pointer-events: none;
+  }
+  .hint-pill {
+    background: rgba(16, 13, 10, 0.76);
+    border: 1px solid rgba(212, 174, 108, 0.16);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+
+  .sidebar {
+    width: 288px;
+    flex: 0 0 288px;
+    height: 100%;
+    background: var(--panel);
+    border-left: 1px solid var(--panel-border);
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    overflow-y: auto;
+  }
+  .sec-title {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brass);
+    margin-bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sec-title span.val-sm {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.03em;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+  button.btn {
+    background: rgba(255, 245, 225, 0.04);
+    border: 1px solid rgba(212, 174, 108, 0.22);
+    color: var(--text);
+    border-radius: 5px;
+    padding: 6px 6px;
+    font-family: Georgia, serif;
+    font-size: 11px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    text-align: center;
+    line-height: 1.2;
+  }
+  button.btn:hover {
+    background: rgba(212, 174, 108, 0.14);
+    border-color: rgba(212, 174, 108, 0.5);
+  }
+  button.btn.active {
+    background: rgba(212, 174, 108, 0.22);
+    border-color: var(--brass);
+    color: #fff6e5;
+  }
+  button.btn.primary {
+    background: linear-gradient(180deg, rgba(212, 174, 108, 0.28), rgba(154, 124, 73, 0.22));
+    border-color: var(--brass);
+    color: #fff7e8;
+    font-weight: 600;
+  }
+  button.btn.primary:hover {
+    background: linear-gradient(180deg, rgba(212, 174, 108, 0.4), rgba(154, 124, 73, 0.3));
+  }
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--brass);
+    cursor: pointer;
+    height: 16px;
+  }
+  .divider {
+    height: 1px;
+    background: rgba(212, 174, 108, 0.14);
+    margin: 1px 0;
+  }
+  .study-note {
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--muted);
+    font-style: italic;
+    background: rgba(0, 0, 0, 0.24);
+    border: 1px solid rgba(212, 174, 108, 0.12);
+    border-radius: 5px;
+    padding: 7px 9px;
+  }
+  .footer-links {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--muted);
+    padding-top: 4px;
+    border-top: 1px solid rgba(212, 174, 108, 0.12);
+  }
+  .footer-links a {
+    color: var(--brass);
+    text-decoration: none;
+  }
+  .footer-links a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="hud-top">
+      <div class="title-badge">
+        <h1>Kaleidoscope</h1>
+        <div class="sub">Cape Kiri Optical Bench · Brewster Dihedral Mirror Tube</div>
+      </div>
+      <div class="readout-strip">
+        <div class="metric-pill">
+          <div class="lbl">Symmetry</div>
+          <div class="val brass" id="valSym">D₆ · 30°</div>
+        </div>
+        <div class="metric-pill">
+          <div class="lbl">Barrel</div>
+          <div class="val" id="valAngle">0°</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hint-pill">Drag barrel or scroll to turn · [Space] Shake Cell · [P] Export Optical Plate</div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div>
+      <div class="sec-title">Object Cell Collection</div>
+      <div class="grid-2" id="collectionButtons"></div>
+    </div>
+
+    <div class="study-note" id="collectionNote"></div>
+
+    <div class="divider"></div>
+
+    <div>
+      <div class="sec-title">Dihedral Mirror Angle</div>
+      <div class="grid-3" id="symButtons"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div>
+      <div class="sec-title">Optical Barrel Finish</div>
+      <div class="grid-2" id="tubeButtons"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="slider-row">
+      <div class="sec-title">
+        <span>Clockwork Turn</span>
+        <span class="val-sm" id="lblSpeed">0.35×</span>
+      </div>
+      <input type="range" id="speedSlider" min="0" max="1.6" step="0.05" value="0.35">
+    </div>
+
+    <div class="slider-row">
+      <div class="sec-title">
+        <span>Lamp Illumination</span>
+        <span class="val-sm" id="lblLamp">1.00×</span>
+      </div>
+      <input type="range" id="lampSlider" min="0.55" max="1.45" step="0.05" value="1.0">
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="grid-2">
+      <button class="btn primary" id="btnShake">Shake Cell [Space]</button>
+      <button class="btn" id="btnSound">Sound: Off [M]</button>
+    </div>
+
+    <button class="btn primary" id="btnExport">Export Optical Plate PNG [P]</button>
+
+    <div class="footer-links">
+      <span>Exhibit No. 44</span>
+      <a href="../index.html">← Night Desk Gallery</a>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import {
+  SYMMETRY_ORDERS,
+  COLLECTIONS,
+  mirrorAngleDegrees,
+  ObjectChamber,
+} from './kaleidoscope.js';
+
+const TUBE_FINISHES = [
+  {
+    id: 'burnished-brass',
+    name: 'Burnished Brass',
+    bg0: '#211912',
+    bg1: '#0d0a07',
+    ringOuter: '#e3c07c',
+    ringMid: '#a77e3b',
+    ringInner: '#5d4219',
+    tick: 'rgba(54, 34, 10, 0.72)',
+  },
+  {
+    id: 'blackened-tube',
+    name: 'Blackened Tube',
+    bg0: '#181a20',
+    bg1: '#090a0d',
+    ringOuter: '#5b616e',
+    ringMid: '#2b2f38',
+    ringInner: '#14161b',
+    tick: 'rgba(212, 174, 108, 0.6)',
+  },
+  {
+    id: 'mahogany-gilt',
+    name: 'Mahogany & Gilt',
+    bg0: '#241410',
+    bg1: '#0d0705',
+    ringOuter: '#d4ae6c',
+    ringMid: '#642c1a',
+    ringInner: '#34130a',
+    tick: 'rgba(240, 210, 148, 0.68)',
+  },
+  {
+    id: 'ivory-nickel',
+    name: 'Ivory & Nickel',
+    bg0: '#1d1c1a',
+    bg1: '#0d0c0b',
+    ringOuter: '#eae4d8',
+    ringMid: '#b5afa2',
+    ringInner: '#635e56',
+    tick: 'rgba(42, 38, 32, 0.65)',
+  },
+];
+
+// State
+let currentCol = COLLECTIONS[0];
+let currentTube = TUBE_FINISHES[0];
+let symOrder = 6; // D6 -> 12 mirror sectors, 30 deg mirror angle
+let turnSpeed = 0.35;
+let lampGain = 1.0;
+let soundOn = false;
+let dragging = false;
+let lastPointerAngle = 0;
+
+const chamber = new ObjectChamber(currentCol, 52, 4401);
+
+// Offscreen source buffer for the object cell (rendered once per frame, then reflected 2n times!)
+const SRC_SIZE = 512;
+const srcCanvas = document.createElement('canvas');
+srcCanvas.width = SRC_SIZE;
+srcCanvas.height = SRC_SIZE;
+const sctx = srcCanvas.getContext('2d');
+
+// WebAudio delicate sea-glass bead chime
+let audioCtx = null;
+let lastChimeTime = 0;
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function playGlassClink(intensity = 0.5) {
+  if (!soundOn || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  if (now - lastChimeTime < 0.065) return;
+  lastChimeTime = now;
+
+  // Pentatonic glass frequencies
+  const freqs = [1046.5, 1174.7, 1318.5, 1568.0, 1760.0, 2093.0, 2349.3];
+  const f = freqs[Math.floor(Math.random() * freqs.length)] * (0.98 + Math.random() * 0.04);
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(f, now);
+  const vol = Math.min(0.045, 0.008 + intensity * 0.025);
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.18);
+}
+
+// DOM
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+const collectionButtonsEl = document.getElementById('collectionButtons');
+const collectionNoteEl = document.getElementById('collectionNote');
+const symButtonsEl = document.getElementById('symButtons');
+const tubeButtonsEl = document.getElementById('tubeButtons');
+const speedSlider = document.getElementById('speedSlider');
+const lampSlider = document.getElementById('lampSlider');
+const lblSpeed = document.getElementById('lblSpeed');
+const lblLamp = document.getElementById('lblLamp');
+const valSym = document.getElementById('valSym');
+const valAngle = document.getElementById('valAngle');
+const btnShake = document.getElementById('btnShake');
+const btnSound = document.getElementById('btnSound');
+const btnExport = document.getElementById('btnExport');
+
+const SUBSCRIPTS = { 3: '₃', 4: '₄', 5: '₅', 6: '₆', 8: '₈', 12: '₁₂' };
+
+COLLECTIONS.forEach((col, idx) => {
+  const b = document.createElement('button');
+  b.className = 'btn' + (col.id === currentCol.id ? ' active' : '');
+  b.textContent = col.name;
+  b.dataset.id = col.id;
+  b.addEventListener('click', () => {
+    currentCol = col;
+    chamber.reset(col, 52, 4401 + idx * 17);
+    chamber.shake(0.65);
+    collectionButtonsEl.querySelectorAll('button').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.id === col.id);
+    });
+    collectionNoteEl.textContent = col.subtitle;
+    playGlassClink(0.8);
+  });
+  collectionButtonsEl.appendChild(b);
+});
+collectionNoteEl.textContent = currentCol.subtitle;
+
+SYMMETRY_ORDERS.forEach((n) => {
+  const b = document.createElement('button');
+  b.className = 'btn' + (n === symOrder ? ' active' : '');
+  const deg = mirrorAngleDegrees(n);
+  b.textContent = `D${SUBSCRIPTS[n]} · ${Number.isInteger(deg) ? deg : deg.toFixed(1)}°`;
+  b.dataset.n = String(n);
+  b.addEventListener('click', () => {
+    symOrder = n;
+    symButtonsEl.querySelectorAll('button').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.n === String(n));
+    });
+    valSym.textContent = `D${SUBSCRIPTS[n]} · ${Number.isInteger(deg) ? deg : deg.toFixed(1)}°`;
+  });
+  symButtonsEl.appendChild(b);
+});
+
+TUBE_FINISHES.forEach((t) => {
+  const b = document.createElement('button');
+  b.className = 'btn' + (t.id === currentTube.id ? ' active' : '');
+  b.textContent = t.name;
+  b.dataset.id = t.id;
+  b.addEventListener('click', () => {
+    currentTube = t;
+    tubeButtonsEl.querySelectorAll('button').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.id === t.id);
+    });
+  });
+  tubeButtonsEl.appendChild(b);
+});
+
+speedSlider.addEventListener('input', () => {
+  turnSpeed = parseFloat(speedSlider.value);
+  lblSpeed.textContent = turnSpeed === 0 ? 'Paused' : `${turnSpeed.toFixed(2)}×`;
+});
+lampSlider.addEventListener('input', () => {
+  lampGain = parseFloat(lampSlider.value);
+  lblLamp.textContent = `${lampGain.toFixed(2)}×`;
+});
+
+function doShake() {
+  chamber.shake(1.45);
+  playGlassClink(1.0);
+}
+btnShake.addEventListener('click', doShake);
+
+btnSound.addEventListener('click', () => {
+  soundOn = !soundOn;
+  if (soundOn) {
+    ensureAudio();
+    playGlassClink(0.7);
+  }
+  btnSound.textContent = soundOn ? 'Sound: On [M]' : 'Sound: Off [M]';
+  btnSound.classList.toggle('active', soundOn);
+});
+
+// Pointer drag to rotate barrel
+function pointerAngle(e) {
+  const rect = canvas.getBoundingClientRect();
+  const cx = rect.width * 0.5;
+  const cy = rect.height * 0.51;
+  return Math.atan2(e.clientY - rect.top - cy, e.clientX - rect.left - cx);
+}
+canvas.addEventListener('pointerdown', (e) => {
+  dragging = true;
+  lastPointerAngle = pointerAngle(e);
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  const a = pointerAngle(e);
+  let da = a - lastPointerAngle;
+  if (da > Math.PI) da -= Math.PI * 2;
+  if (da < -Math.PI) da += Math.PI * 2;
+  lastPointerAngle = a;
+  const energy = chamber.step(0.016, 0.95, da);
+  if (energy > 0.35) playGlassClink(Math.min(1, energy * 0.2));
+});
+canvas.addEventListener('pointerup', () => {
+  dragging = false;
+});
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const da = e.deltaY * 0.0014;
+  const energy = chamber.step(0.016, 0.95, da);
+  if (energy > 0.25) playGlassClink(Math.min(1, energy * 0.2));
+}, { passive: false });
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === ' ') {
+    e.preventDefault();
+    doShake();
+  } else if (e.key === 'm' || e.key === 'M') {
+    btnSound.click();
+  } else if (e.key === 'p' || e.key === 'P') {
+    exportOpticalPlate();
+  }
+});
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Draw individual translucent glass/botanical piece into the source object chamber
+function drawPiece(c, p, cx, cy, scaleR) {
+  const px = cx + p.x * scaleR;
+  const py = cy + p.y * scaleR;
+  const r = p.radius * scaleR;
+
+  c.save();
+  c.translate(px, py);
+  c.rotate(p.rot);
+  c.globalAlpha = Math.min(1, p.alpha * lampGain);
+
+  if (p.shape === 'gem') {
+    // Faceted stained-glass jewel
+    c.beginPath();
+    const sides = 6;
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * Math.PI * 2;
+      const rx = Math.cos(a) * r;
+      const ry = Math.sin(a) * r * p.aspect;
+      if (i === 0) c.moveTo(rx, ry);
+      else c.lineTo(rx, ry);
+    }
+    c.closePath();
+    c.fillStyle = p.color;
+    c.fill();
+    c.strokeStyle = 'rgba(255, 255, 255, 0.52)';
+    c.lineWidth = 1.4;
+    c.stroke();
+
+    // Inner specular table facet
+    c.beginPath();
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * Math.PI * 2;
+      const rx = Math.cos(a) * r * 0.48;
+      const ry = Math.sin(a) * r * p.aspect * 0.48;
+      if (i === 0) c.moveTo(rx, ry);
+      else c.lineTo(rx, ry);
+    }
+    c.closePath();
+    c.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    c.fill();
+  } else if (p.shape === 'shard') {
+    // Sea-glass beveled shard
+    c.beginPath();
+    c.moveTo(-r * 0.9, -r * 0.35);
+    c.lineTo(r * 0.4, -r * 0.78);
+    c.lineTo(r * 1.0, r * 0.22);
+    c.lineTo(r * 0.1, r * 0.85);
+    c.lineTo(-r * 0.85, r * 0.45);
+    c.closePath();
+    c.fillStyle = p.color;
+    c.fill();
+    c.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+    c.lineWidth = 1.2;
+    c.stroke();
+  } else if (p.shape === 'bead') {
+    // Luminous glass marble bead
+    const g = c.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r * 0.85);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.35, p.color);
+    g.addColorStop(1, 'rgba(0, 0, 0, 0.45)');
+    c.beginPath();
+    c.arc(0, 0, r * 0.8, 0, Math.PI * 2);
+    c.fillStyle = g;
+    c.fill();
+  } else if (p.shape === 'ring') {
+    // Delicate filigree / pearl ring
+    c.beginPath();
+    c.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+    c.strokeStyle = p.color;
+    c.lineWidth = Math.max(2.5, r * 0.24);
+    c.stroke();
+    c.beginPath();
+    c.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+    c.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    c.lineWidth = 1;
+    c.stroke();
+  } else if (p.shape === 'petal') {
+    // Curved translucent botanical petal / moth wing
+    c.beginPath();
+    c.moveTo(0, -r);
+    c.quadraticCurveTo(r * 0.95, -r * 0.1, 0, r);
+    c.quadraticCurveTo(-r * 0.95, -r * 0.1, 0, -r);
+    c.fillStyle = p.color;
+    c.fill();
+    c.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    c.lineWidth = 1.1;
+    c.stroke();
+    // Delicate midrib vein
+    c.beginPath();
+    c.moveTo(0, -r * 0.8);
+    c.lineTo(0, r * 0.8);
+    c.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    c.lineWidth = 0.9;
+    c.stroke();
+  } else if (p.shape === 'star') {
+    // 6-point brass/crystal filigree star
+    c.beginPath();
+    const spikes = 6;
+    for (let i = 0; i < spikes * 2; i++) {
+      const rad = i % 2 === 0 ? r * 0.95 : r * 0.36;
+      const a = (i / (spikes * 2)) * Math.PI * 2;
+      const sx = Math.cos(a) * rad;
+      const sy = Math.sin(a) * rad;
+      if (i === 0) c.moveTo(sx, sy);
+      else c.lineTo(sx, sy);
+    }
+    c.closePath();
+    c.fillStyle = p.color;
+    c.fill();
+    c.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    c.lineWidth = 1;
+    c.stroke();
+  }
+
+  c.restore();
+}
+
+// Render the source object chamber once into srcCanvas
+function renderSourceChamber() {
+  const cx = SRC_SIZE * 0.5;
+  const cy = SRC_SIZE * 0.5;
+  const scaleR = SRC_SIZE * 0.46;
+
+  sctx.clearRect(0, 0, SRC_SIZE, SRC_SIZE);
+  // Warm backlit frosted-glass chamber floor
+  const bg = sctx.createRadialGradient(cx, cy, 8, cx, cy, SRC_SIZE * 0.52);
+  bg.addColorStop(0, currentCol.backdrop);
+  bg.addColorStop(1, '#040508');
+  sctx.fillStyle = bg;
+  sctx.fillRect(0, 0, SRC_SIZE, SRC_SIZE);
+
+  // Subtle backlit glow
+  const glow = sctx.createRadialGradient(cx, cy, 10, cx, cy, scaleR);
+  glow.addColorStop(0, currentCol.rimGlow);
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  sctx.fillStyle = glow;
+  sctx.fillRect(0, 0, SRC_SIZE, SRC_SIZE);
+
+  // Draw tumbling pieces with luminous additive/screen-like layering
+  sctx.save();
+  for (const p of chamber.pieces) {
+    drawPiece(sctx, p, cx, cy, scaleR);
+  }
+  sctx.restore();
+}
+
+// Render the exact D_n Brewster mirror mandala centered at (cx, cy) with radius R
+function drawKaleidoscopeMandala(targetCtx, cx, cy, R, n) {
+  const wedgeAngle = Math.PI / n;
+  // Slightly overlap wedge by 0.004 rad to prevent sub-pixel antialiasing seams
+  const pad = 0.0045;
+
+  targetCtx.save();
+  targetCtx.beginPath();
+  targetCtx.arc(cx, cy, R, 0, Math.PI * 2);
+  targetCtx.clip();
+
+  targetCtx.fillStyle = currentCol.backdrop;
+  targetCtx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+  // Stamp 2n mirror sectors: alternating even (direct) and odd (reflected) wedges
+  for (let k = 0; k < 2 * n; k++) {
+    targetCtx.save();
+    targetCtx.translate(cx, cy);
+    targetCtx.rotate(k * wedgeAngle);
+
+    if (k % 2 === 1) {
+      // Exact mirror reflection across the radial mirror plane!
+      targetCtx.rotate(wedgeAngle);
+      targetCtx.scale(1, -1);
+    }
+
+    targetCtx.beginPath();
+    targetCtx.moveTo(0, 0);
+    targetCtx.arc(0, 0, R + 2, -pad, wedgeAngle + pad);
+    targetCtx.closePath();
+    targetCtx.clip();
+
+    // Sample directly through the richly populated tumbling object cell from center to rim
+    const sampleScale = (R * 1.18) / (SRC_SIZE * 0.44);
+    targetCtx.save();
+    targetCtx.scale(sampleScale, sampleScale);
+    // Align wedge apex right into the heart of the falling cascade as the barrel turns
+    targetCtx.rotate(-chamber.barrelAngle * 0.55);
+    targetCtx.drawImage(srcCanvas, -SRC_SIZE * 0.5, -SRC_SIZE * 0.54);
+    targetCtx.restore();
+
+    targetCtx.restore();
+  }
+
+  // Optical eyepiece internal depth vignette & glass sheen
+  const vig = targetCtx.createRadialGradient(cx, cy, R * 0.58, cx, cy, R);
+  vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  vig.addColorStop(0.84, 'rgba(0, 0, 0, 0.22)');
+  vig.addColorStop(1, 'rgba(0, 0, 0, 0.68)');
+  targetCtx.fillStyle = vig;
+  targetCtx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+  // Delicate curved eyepiece lens reflection
+  const sheen = targetCtx.createLinearGradient(cx - R, cy - R, cx + R * 0.5, cy + R * 0.5);
+  sheen.addColorStop(0, 'rgba(255, 252, 240, 0.08)');
+  sheen.addColorStop(0.35, 'rgba(255, 252, 240, 0.0)');
+  sheen.addColorStop(1, 'rgba(255, 252, 240, 0.0)');
+  targetCtx.fillStyle = sheen;
+  targetCtx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+  targetCtx.restore();
+}
+
+// Draw turned-brass barrel bezel with engraved degree ticks
+function drawBrassBezel(targetCtx, cx, cy, R, angleRad, tube) {
+  const bezelW = Math.max(24, R * 0.115);
+  const outerR = R + bezelW;
+
+  targetCtx.save();
+  // Soft drop shadow behind barrel
+  targetCtx.beginPath();
+  targetCtx.arc(cx, cy + 8, outerR + 6, 0, Math.PI * 2);
+  targetCtx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+  targetCtx.fill();
+
+  // Outer metallic turned ring
+  const g = targetCtx.createLinearGradient(cx - outerR, cy - outerR, cx + outerR, cy + outerR);
+  g.addColorStop(0, tube.ringOuter);
+  g.addColorStop(0.35, tube.ringMid);
+  g.addColorStop(0.68, tube.ringInner);
+  g.addColorStop(1, tube.ringOuter);
+
+  targetCtx.beginPath();
+  targetCtx.arc(cx, cy, outerR, 0, Math.PI * 2);
+  targetCtx.arc(cx, cy, R - 1, 0, Math.PI * 2, true);
+  targetCtx.fillStyle = g;
+  targetCtx.fill();
+
+  // Inner brass rim lip
+  targetCtx.beginPath();
+  targetCtx.arc(cx, cy, R + 1, 0, Math.PI * 2);
+  targetCtx.strokeStyle = 'rgba(255, 246, 218, 0.45)';
+  targetCtx.lineWidth = 2;
+  targetCtx.stroke();
+
+  // Rotating knurled degree ticks on the brass barrel
+  targetCtx.translate(cx, cy);
+  targetCtx.rotate(angleRad);
+  for (let i = 0; i < 72; i++) {
+    const a = (i / 72) * Math.PI * 2;
+    const isMajor = i % 6 === 0;
+    const r0 = R + (isMajor ? 5 : 9);
+    const r1 = outerR - 4;
+    targetCtx.beginPath();
+    targetCtx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+    targetCtx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+    targetCtx.strokeStyle = tube.tick;
+    targetCtx.lineWidth = isMajor ? 1.8 : 0.9;
+    targetCtx.stroke();
+  }
+  targetCtx.restore();
+}
+
+// Draw small circular Object Cell X-Ray Inset in bottom-left corner
+function drawCellInset(targetCtx, w, h) {
+  const r = Math.min(54, Math.max(42, Math.min(w, h) * 0.08));
+  const cx = 24 + r;
+  const cy = h - 22 - r;
+
+  targetCtx.save();
+  // Brass frame
+  targetCtx.beginPath();
+  targetCtx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+  targetCtx.fillStyle = '#8d6a32';
+  targetCtx.fill();
+  targetCtx.strokeStyle = 'rgba(245, 224, 174, 0.5)';
+  targetCtx.lineWidth = 1.2;
+  targetCtx.stroke();
+
+  // Clipped live object cell
+  targetCtx.beginPath();
+  targetCtx.arc(cx, cy, r, 0, Math.PI * 2);
+  targetCtx.clip();
+  targetCtx.drawImage(srcCanvas, cx - r, cy - r, r * 2, r * 2);
+  targetCtx.restore();
+
+  // Tiny label above inset
+  targetCtx.fillStyle = 'rgba(212, 174, 108, 0.8)';
+  targetCtx.font = '600 9px Georgia, serif';
+  targetCtx.textAlign = 'center';
+  targetCtx.fillText('OBJECT CELL', cx, cy - r - 9);
+}
+
+function drawScene(w, h) {
+  renderSourceChamber();
+
+  const bg = ctx.createRadialGradient(w * 0.5, h * 0.5, 30, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+  bg.addColorStop(0, currentTube.bg0);
+  bg.addColorStop(1, currentTube.bg1);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  const cx = w * 0.5;
+  const cy = h * 0.515;
+  const R = Math.min(w * 0.4, h * 0.39);
+
+  drawBrassBezel(ctx, cx, cy, R, chamber.barrelAngle, currentTube);
+  drawKaleidoscopeMandala(ctx, cx, cy, R, symOrder);
+  drawCellInset(ctx, w, h);
+}
+
+// Export 1600x1000 Framed Brewster Optical Plate PNG
+function exportOpticalPlate() {
+  renderSourceChamber();
+  const exp = document.createElement('canvas');
+  exp.width = 1600;
+  exp.height = 1000;
+  const c = exp.getContext('2d');
+
+  // Deep museum velvet & brass folio background
+  const bg = c.createRadialGradient(800, 480, 60, 800, 500, 920);
+  bg.addColorStop(0, '#1e1812');
+  bg.addColorStop(1, '#0b0907');
+  c.fillStyle = bg;
+  c.fillRect(0, 0, 1600, 1000);
+
+  // Double gilt border
+  c.strokeStyle = 'rgba(212, 174, 108, 0.55)';
+  c.lineWidth = 2.5;
+  c.strokeRect(36, 36, 1528, 928);
+  c.strokeStyle = 'rgba(212, 174, 108, 0.25)';
+  c.lineWidth = 1;
+  c.strokeRect(48, 48, 1504, 904);
+
+  // Centered optical eyepiece
+  const R = 355;
+  drawBrassBezel(c, 800, 485, R, chamber.barrelAngle, currentTube);
+  drawKaleidoscopeMandala(c, 800, 485, R, symOrder);
+
+  // Archival Typography
+  const deg = mirrorAngleDegrees(symOrder);
+  c.fillStyle = '#d4ae6c';
+  c.font = '600 22px Georgia, serif';
+  c.textAlign = 'left';
+  c.fillText('CAPE KIRI OPTICAL BENCH · EXHIBIT NO. 44', 78, 96);
+  c.fillStyle = '#ece3d2';
+  c.font = 'italic 16px Georgia, serif';
+  c.fillText(`Kaleidoscope · ${currentCol.name}`, 78, 124);
+
+  c.textAlign = 'right';
+  c.fillStyle = '#d4ae6c';
+  c.font = '600 18px Georgia, serif';
+  c.fillText(`DIHEDRAL GROUP D${SUBSCRIPTS[symOrder]} · θ = ${Number.isInteger(deg) ? deg : deg.toFixed(1)}°`, 1522, 96);
+  c.fillStyle = '#a69882';
+  c.font = '14px Georgia, serif';
+  c.fillText(`${2 * symOrder} Mirror Sectors · Barrel ${Math.round(((chamber.barrelAngle * 180) / Math.PI) % 360 + 360) % 360}°`, 1522, 122);
+
+  c.textAlign = 'center';
+  c.fillStyle = '#a69882';
+  c.font = 'italic 15px Georgia, serif';
+  c.fillText(`${currentCol.subtitle}  ·  Moth’s Night Desk (mothnightdesk.github.io/kaleidoscope/)`, 800, 932);
+
+  const link = document.createElement('a');
+  link.download = `cape-kiri-kaleidoscope-${currentCol.id}-D${symOrder}.png`;
+  link.href = exp.toDataURL('image/png');
+  link.click();
+}
+btnExport.addEventListener('click', exportOpticalPlate);
+
+// Main animation loop
+let lastTs = performance.now();
+function loop(ts) {
+  const dt = Math.min(0.04, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  // Gentle glycerin-oil buoyant tumble so jewels fill the full optical wedge from center to rim
+  const autoDa = dragging ? 0 : turnSpeed * 0.48 * dt;
+  const energy = chamber.step(dt, 0.16, autoDa);
+  if (energy > 0.65) playGlassClink(Math.min(0.8, energy * 0.18));
+
+  const degNorm = (Math.round((chamber.barrelAngle * 180) / Math.PI) % 360 + 360) % 360;
+  valAngle.textContent = `${degNorm}°`;
+
+  drawScene(canvas.clientWidth, canvas.clientHeight);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
