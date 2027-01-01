@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Séléné — Lunar Crater Atlas &amp; Terminator Observatory</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%230d1320' stroke='%23d8b86a' stroke-width='3'/%3E%3Cpath d='M36 10a22 22 0 1 0 0 44a16 22 0 1 1 0-44z' fill='%23ece6d4'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e15;
+      --panel: #141822;
+      --panel-2: #1c2230;
+      --border: #2c3447;
+      --ink: #ece8dd;
+      --muted: #939db2;
+      --gold: #dfc074;
+      --gold-soft: rgba(223, 192, 116, 0.16);
+      --cyan: #82c6f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 1fr 316px;
+      height: 100vh;
+      width: 100vw;
+    }
+    .stage-wrap {
+      position: relative;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    canvas#moonCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    canvas#moonCanvas:active { cursor: grabbing; }
+
+    .hud-top {
+      position: absolute;
+      top: 14px;
+      left: 18px;
+      display: flex;
+      align-items: baseline;
+      gap: 11px;
+      pointer-events: none;
+    }
+    .hud-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.28rem;
+      letter-spacing: 0.04em;
+    }
+    .hud-sub {
+      font-size: 0.7rem;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .hud-ephem {
+      position: absolute;
+      bottom: 14px;
+      left: 18px;
+      display: flex;
+      gap: 14px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: rgba(12, 16, 24, 0.78);
+      border: 1px solid rgba(223, 192, 116, 0.25);
+      border-radius: 6px;
+      padding: 6px 10px;
+      pointer-events: none;
+    }
+    .hud-ephem strong { color: var(--gold); font-weight: 600; }
+
+    .hud-hint {
+      position: absolute;
+      top: 16px;
+      right: 18px;
+      font-size: 0.69rem;
+      color: var(--muted);
+      background: rgba(12, 16, 24, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 9px;
+      pointer-events: none;
+    }
+
+    aside.sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 7px;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    .brand-row a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.72rem;
+    }
+    .brand-row a:hover { color: var(--gold); }
+    .badge {
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .sec {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .sec-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sec-label span.val {
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+      height: 4px;
+      cursor: pointer;
+    }
+
+    .pill-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .pill-row.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .pill-row.cols-2 { grid-template-columns: repeat(2, 1fr); }
+
+    .pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 4px 3px;
+      font-size: 0.67rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.13s, color 0.13s;
+    }
+    .pill:hover { border-color: var(--gold); color: var(--ink); }
+    .pill.active {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: #fff6e0;
+    }
+
+    .catalog {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+    }
+    .lm-btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      border-radius: 4px;
+      padding: 4px 6px;
+      font-size: 0.68rem;
+      text-align: left;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lm-btn:hover { border-color: var(--gold); }
+    .lm-btn.active {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: #fff6e0;
+    }
+
+    .card-info {
+      background: rgba(11, 14, 21, 0.56);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .card-info-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .card-info-title {
+      font-family: Georgia, serif;
+      font-size: 0.88rem;
+      color: #fff5dc;
+    }
+    .card-info-status {
+      font-size: 0.63rem;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .card-info-meta {
+      font-size: 0.67rem;
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+    }
+    .card-info-note {
+      font-size: 0.68rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .btn {
+      border-radius: 5px;
+      padding: 7px 8px;
+      font-size: 0.72rem;
+      cursor: pointer;
+      text-align: center;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--ink);
+    }
+    .btn:hover { border-color: var(--gold); }
+    .btn-primary {
+      background: linear-gradient(180deg, #e5c678, #ba923f);
+      color: #16130d;
+      border-color: #f3dba0;
+      font-weight: 600;
+    }
+    .btn-primary:hover { filter: brightness(1.07); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage-wrap" id="stageWrap">
+      <canvas id="moonCanvas"></canvas>
+      <div class="hud-top">
+        <div class="hud-title" id="hudTitle">Séléné</div>
+        <div class="hud-sub">Lunar Crater Atlas &middot; No. 39</div>
+      </div>
+      <div class="hud-hint" id="hudHint">Click landmark to slew &middot; Drag to pan &middot; Space: Play Lunation &middot; P: Export Plate</div>
+      <div class="hud-ephem" id="hudEphem">
+        <span>Phase: <strong id="epPhase">First Quarter</strong></span>
+        <span>Illum: <strong id="epIllum">50%</strong></span>
+        <span>Age: <strong id="epAge">7.4 d</strong></span>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="brand-row">
+        <a href="../index.html">&larr; Moth's Night Desk</a>
+        <span class="badge">Selenographia</span>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Lunar Phase &amp; Terminator</span><span class="val" id="valPhase">104&deg;</span></div>
+        <input id="slPhase" type="range" min="0" max="360" step="0.5" value="104" />
+        <div class="pill-row" id="phasePresets">
+          <button class="pill" data-p="48">Crescent</button>
+          <button class="pill active" data-p="104">1st Qtr</button>
+          <button class="pill" data-p="180">Full</button>
+          <button class="pill" data-p="262">Last Qtr</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label">Optical Plate Style</div>
+        <div class="pill-row cols-3" id="viewRow"></div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Eyepiece Magnification</span><span class="val" id="valZoom">1.0&times;</span></div>
+        <input id="slZoom" type="range" min="1.0" max="2.4" step="0.05" value="1.0" />
+        <div class="pill-row cols-3">
+          <button class="pill active" id="btnLabels">Labels</button>
+          <button class="pill active" id="btnGrid">Grid</button>
+          <button class="pill active" id="btnEarthshine">Earthshine</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label">Selenographic Catalog</div>
+        <div class="catalog" id="catalogGrid"></div>
+      </div>
+
+      <div class="card-info">
+        <div class="card-info-head">
+          <span class="card-info-title" id="infoName">Copernicus</span>
+          <span class="card-info-status" id="infoStatus">Terminator</span>
+        </div>
+        <div class="card-info-meta" id="infoMeta">9.6° N, 20.1° W · Ø 93 km · Sun +14.2°</div>
+        <div class="card-info-note" id="infoNote"></div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn-primary" id="btnPlay">Play Lunation</button>
+        <button class="btn" id="btnExport">Export Plate (P)</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      DEG,
+      LUNAR_MARIA,
+      LANDMARKS,
+      VIEWS,
+      selenographicToXYZ,
+      projectToDisc,
+      sunVectorForPhase,
+      getPhaseInfo,
+      landmarkLighting,
+      mulberry32,
+      generateMinorCraters,
+    } from './selene.js';
+
+    const canvas = document.getElementById('moonCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      phaseDeg: 104,
+      viewId: VIEWS[0].id,
+      selectedId: 'copernicus',
+      zoom: 1.0,
+      panX: 0,
+      panY: 0,
+      showLabels: true,
+      showGrid: true,
+      earthshine: true,
+      playing: false,
+      muted: false,
+      dragging: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      dragMoved: false,
+    };
+
+    // Procedural starfield for Brass Refractor & Cyanotype sky
+    const stars = (() => {
+      const rng = mulberry32(2027);
+      const arr = [];
+      for (let i = 0; i < 160; i++) {
+        arr.push({
+          x: rng(),
+          y: rng(),
+          r: 0.5 + rng() * 1.35,
+          a: 0.25 + rng() * 0.72,
+        });
+      }
+      return arr;
+    })();
+
+    // Precompute high-detail near-side lunar albedo & heightfield buffer (520x520)
+    const MAP_SIZE = 520;
+    const HALF = MAP_SIZE / 2;
+    const MAP_R = HALF - 4;
+    const albedoBuf = new Float32Array(MAP_SIZE * MAP_SIZE);
+    const heightBuf = new Float32Array(MAP_SIZE * MAP_SIZE);
+    const maskBuf = new Uint8Array(MAP_SIZE * MAP_SIZE);
+    const nxBuf = new Float32Array(MAP_SIZE * MAP_SIZE);
+    const nyBuf = new Float32Array(MAP_SIZE * MAP_SIZE);
+    const nzBuf = new Float32Array(MAP_SIZE * MAP_SIZE);
+
+    const minorCraters = generateMinorCraters(175, 1647);
+
+    function hash2(x, y) {
+      const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+      return s - Math.floor(s);
+    }
+    function valueNoise(x, y) {
+      const ix = Math.floor(x);
+      const iy = Math.floor(y);
+      const fx = x - ix;
+      const fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx);
+      const uy = fy * fy * (3 - 2 * fy);
+      const a = hash2(ix, iy);
+      const b = hash2(ix + 1, iy);
+      const c = hash2(ix, iy + 1);
+      const d = hash2(ix + 1, iy + 1);
+      return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+    }
+    function fbm(x, y) {
+      return (
+        0.52 * valueNoise(x, y) +
+        0.26 * valueNoise(x * 2.1 + 11.3, y * 2.1 - 7.1) +
+        0.14 * valueNoise(x * 4.3 - 5.7, y * 4.3 + 19.2) +
+        0.08 * valueNoise(x * 8.7 + 3.1, y * 8.7 + 2.4)
+      );
+    }
+
+    function bakeLunarSurface() {
+      // Pre-convert maria & craters to 3D vectors for fast angular distance
+      const mariaVecs = LUNAR_MARIA.map(m => ({
+        ...m,
+        cosR: Math.cos(m.rot),
+        sinR: Math.sin(m.rot),
+      }));
+      const allCraters = [
+        ...LANDMARKS.filter(l => l.type === 'crater').map(c => ({
+          ...c,
+          v: selenographicToXYZ(c.lat, c.lon),
+          rRad: c.radiusDeg * DEG,
+          major: true,
+        })),
+        ...minorCraters.map(c => ({
+          ...c,
+          v: selenographicToXYZ(c.lat, c.lon),
+          rRad: c.radiusDeg * DEG,
+          hasPeak: false,
+          rays: 0,
+          albedo: 1.0,
+          major: false,
+        })),
+      ];
+
+      for (let py = 0; py < MAP_SIZE; py++) {
+        const dy = (HALF - py) / MAP_R; // +1 north
+        for (let px = 0; px < MAP_SIZE; px++) {
+          const dx = (px - HALF) / MAP_R; // +1 east
+          const r2 = dx * dx + dy * dy;
+          const idx = py * MAP_SIZE + px;
+          if (r2 > 1.0) continue;
+
+          const dz = Math.sqrt(Math.max(0, 1 - r2));
+          maskBuf[idx] = 1;
+          nxBuf[idx] = dx;
+          nyBuf[idx] = dy;
+          nzBuf[idx] = dz;
+
+          const latDeg = Math.asin(dy) / DEG;
+          const lonDeg = Math.atan2(dx, dz) / DEG;
+
+          // Base highland regolith albedo + fractal relief
+          const n = fbm(dx * 5.2 + 4.0, dy * 5.2 + 4.0);
+          const fine = fbm(dx * 16.0 - 2.0, dy * 16.0 + 7.0);
+          let alb = 0.88 + (n - 0.5) * 0.22 + (fine - 0.5) * 0.08;
+          let h = (n - 0.5) * 0.45 + (fine - 0.5) * 0.18;
+
+          // Apply dark basaltic maria basins
+          for (let i = 0; i < mariaVecs.length; i++) {
+            const m = mariaVecs[i];
+            const dLat = latDeg - m.lat;
+            const dLon = (lonDeg - m.lon) * Math.cos(m.lat * DEG);
+            const rx = dLon * m.cosR - dLat * m.sinR;
+            const ry = dLon * m.sinR + dLat * m.cosR;
+            const dist = Math.hypot(rx / m.rx, ry / m.ry) + (n - 0.5) * 0.34;
+            if (dist < 1.15) {
+              const t = Math.max(0, Math.min(1, (1.15 - dist) / 0.45));
+              const smooth = t * t * (3 - 2 * t);
+              alb = alb * (1 - smooth) + (m.shade * (0.9 + fine * 0.18)) * smooth;
+              h -= smooth * 0.22;
+            }
+          }
+
+          // Apply craters (bowl depression, raised rim, central peak, bright rays)
+          for (let i = 0; i < allCraters.length; i++) {
+            const c = allCraters[i];
+            // Quick bounding reject using 3D chord distance
+            const cdx = dx - c.v.x;
+            const cdy = dy - c.v.y;
+            const cdz = dz - c.v.z;
+            const chord = Math.hypot(cdx, cdy, cdz);
+            const maxReach = c.rays > 0 ? c.rayLen * DEG : c.rRad * 1.65;
+            if (chord > maxReach) continue;
+
+            const u = chord / c.rRad;
+            if (u < 1.55) {
+              if (u < 0.85) {
+                // Concave bowl floor
+                const bowl = Math.cos((u / 0.85) * Math.PI * 0.5);
+                h -= (c.major ? 0.58 : 0.32) * bowl;
+                if (c.major && c.albedo < 0.8) {
+                  alb = alb * 0.35 + c.albedo * 0.65;
+                } else if (c.major && c.albedo > 1.1) {
+                  alb = Math.min(1.32, alb * 0.65 + c.albedo * 0.35);
+                }
+                if (c.hasPeak && u < 0.24) {
+                  h += 0.36 * (1 - u / 0.24);
+                }
+              } else {
+                // Raised crater rim sloping outward
+                const rimT = (u - 0.85) / 0.70;
+                const rim = Math.sin(rimT * Math.PI) * (1 - rimT * 0.45);
+                h += (c.major ? 0.38 : 0.20) * rim;
+                if (c.major) alb += 0.08 * rim;
+              }
+            }
+            // Radial ejecta rays for young craters (Tycho, Copernicus, Kepler, Aristarchus)
+            if (c.rays > 0 && chord > c.rRad * 0.9 && chord < c.rayLen * DEG) {
+              const ang = Math.atan2(dy - c.v.y, dx - c.v.x);
+              const rayWave = Math.pow(0.5 + 0.5 * Math.cos(ang * c.rays + i * 1.7), 6);
+              const fade = 1 - chord / (c.rayLen * DEG);
+              alb += 0.26 * rayWave * fade * fade;
+            }
+          }
+
+          albedoBuf[idx] = Math.max(0.35, Math.min(1.35, alb));
+          heightBuf[idx] = h;
+        }
+      }
+    }
+
+    bakeLunarSurface();
+
+    // Offscreen canvas for lit Moon disc
+    const moonOff = document.createElement('canvas');
+    moonOff.width = MAP_SIZE;
+    moonOff.height = MAP_SIZE;
+    const moonOffCtx = moonOff.getContext('2d');
+    const moonImg = moonOffCtx.createImageData(MAP_SIZE, MAP_SIZE);
+
+    let lastRenderedPhase = -999;
+    let lastRenderedView = '';
+    let lastRenderedEarthshine = null;
+
+    function getView() {
+      return VIEWS.find(v => v.id === state.viewId) || VIEWS[0];
+    }
+
+    function renderMoonDiscBuffer() {
+      if (
+        Math.abs(state.phaseDeg - lastRenderedPhase) < 0.05 &&
+        state.viewId === lastRenderedView &&
+        state.earthshine === lastRenderedEarthshine
+      ) {
+        return;
+      }
+      lastRenderedPhase = state.phaseDeg;
+      lastRenderedView = state.viewId;
+      lastRenderedEarthshine = state.earthshine;
+
+      const view = getView();
+      const s = sunVectorForPhase(state.phaseDeg);
+      const data = moonImg.data;
+      const hi = view.litHigh;
+      const lo = view.litLow;
+      const es = view.earthshine;
+      const bumpStrength = 2.6;
+
+      for (let py = 1; py < MAP_SIZE - 1; py++) {
+        const row = py * MAP_SIZE;
+        for (let px = 1; px < MAP_SIZE - 1; px++) {
+          const idx = row + px;
+          const p4 = idx * 4;
+          if (!maskBuf[idx]) {
+            data[p4 + 3] = 0;
+            continue;
+          }
+
+          // Perturb spherical normal by local heightfield gradient for crisp crater relief
+          const hx = (heightBuf[idx + 1] - heightBuf[idx - 1]) * bumpStrength;
+          const hy = (heightBuf[idx - MAP_SIZE] - heightBuf[idx + MAP_SIZE]) * bumpStrength;
+          let nx = nxBuf[idx] - hx;
+          let ny = nyBuf[idx] - hy;
+          let nz = nzBuf[idx];
+          const nLen = Math.hypot(nx, ny, nz) || 1;
+          nx /= nLen; ny /= nLen; nz /= nLen;
+
+          // Base sphere terminator (soft atmospheric-free razor transition)
+          const sphereDot = nxBuf[idx] * s.x + nyBuf[idx] * s.y + nzBuf[idx] * s.z;
+          const bumpDot = nx * s.x + ny * s.y + nz * s.z;
+
+          const termMask = Math.max(0, Math.min(1, (sphereDot + 0.03) / 0.06));
+          // Lommel-Seeliger-inspired lunar opposition flatness + strong raking relief near terminator
+          const direct = Math.max(0, bumpDot);
+          const lit = termMask * (0.22 + 0.78 * Math.pow(direct, 0.72));
+
+          const alb = albedoBuf[idx];
+          const tone = Math.max(0, Math.min(1, (alb - 0.50) / 0.65));
+
+          const baseR = lo[0] + (hi[0] - lo[0]) * tone;
+          const baseG = lo[1] + (hi[1] - lo[1]) * tone;
+          const baseB = lo[2] + (hi[2] - lo[2]) * tone;
+
+          const esFactor = state.earthshine ? (1 - termMask) * (0.72 + alb * 0.35) : 0;
+
+          let r, g, b;
+          if (view.id === 'hevelius') {
+            // Copperplate sepia engraving style
+            const shade = Math.max(0.16, lit * (0.62 + tone * 0.45) + esFactor * 0.28);
+            r = es[0] + (hi[0] - es[0]) * shade;
+            g = es[1] + (hi[1] - es[1]) * shade;
+            b = es[2] + (hi[2] - es[2]) * shade;
+          } else {
+            r = baseR * lit + es[0] * esFactor;
+            g = baseG * lit + es[1] * esFactor;
+            b = baseB * lit + es[2] * esFactor;
+          }
+
+          data[p4] = Math.max(0, Math.min(255, r));
+          data[p4 + 1] = Math.max(0, Math.min(255, g));
+          data[p4 + 2] = Math.max(0, Math.min(255, b));
+          data[p4 + 3] = 255;
+        }
+      }
+      moonOffCtx.putImageData(moonImg, 0, 0);
+    }
+
+    // WebAudio Observatory Chimes
+    let audioCtx = null;
+    function playObservatoryChime(freq = 660) {
+      if (state.muted) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.032, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.58);
+    }
+
+    function drawGraticule(tctx, cx, cy, R, color) {
+      tctx.save();
+      tctx.strokeStyle = color;
+      tctx.lineWidth = 1;
+      tctx.beginPath();
+      tctx.arc(cx, cy, R, 0, Math.PI * 2);
+      tctx.clip();
+
+      // Parallels of selenographic latitude
+      for (let lat = -60; lat <= 60; lat += 30) {
+        const y = cy - Math.sin(lat * DEG) * R;
+        tctx.beginPath();
+        tctx.moveTo(cx - R, y);
+        tctx.lineTo(cx + R, y);
+        tctx.stroke();
+      }
+      // Meridians of selenographic longitude
+      for (let lon = -60; lon <= 60; lon += 30) {
+        const rx = Math.abs(Math.sin(lon * DEG)) * R;
+        tctx.beginPath();
+        if (lon === 0) {
+          tctx.moveTo(cx, cy - R);
+          tctx.lineTo(cx, cy + R);
+        } else {
+          tctx.ellipse(cx, cy, rx, R, 0, -Math.PI / 2, Math.PI / 2, lon < 0);
+        }
+        tctx.stroke();
+      }
+      tctx.restore();
+    }
+
+    function drawScene(tctx, w, h, isExport = false) {
+      renderMoonDiscBuffer();
+      const view = getView();
+
+      // Sky background
+      tctx.fillStyle = view.sky;
+      tctx.fillRect(0, 0, w, h);
+
+      if (view.id !== 'hevelius') {
+        for (const st of stars) {
+          tctx.fillStyle = view.id === 'cyanotype'
+            ? `rgba(195, 232, 255, ${st.a * 0.7})`
+            : `rgba(244, 240, 224, ${st.a})`;
+          tctx.beginPath();
+          tctx.arc(st.x * w, st.y * h, st.r, 0, Math.PI * 2);
+          tctx.fill();
+        }
+      }
+
+      const baseR = isExport ? 360 : Math.min(w, h) * 0.39;
+      const R = isExport ? baseR : baseR * state.zoom;
+      const cx = isExport ? 535 : w * 0.5 + state.panX;
+      const cy = isExport ? 500 : h * 0.5 + state.panY;
+
+      // Subtle lunar halo
+      if (view.id !== 'hevelius') {
+        const pInfo = getPhaseInfo(state.phaseDeg);
+        const glow = tctx.createRadialGradient(cx, cy, R * 0.85, cx, cy, R * 1.42);
+        const gAlpha = 0.06 + pInfo.illumination * 0.14;
+        glow.addColorStop(0, view.id === 'cyanotype' ? `rgba(130, 200, 255, ${gAlpha})` : `rgba(235, 226, 202, ${gAlpha})`);
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        tctx.fillStyle = glow;
+        tctx.beginPath();
+        tctx.arc(cx, cy, R * 1.42, 0, Math.PI * 2);
+        tctx.fill();
+      }
+
+      // Draw lit lunar disc
+      tctx.drawImage(moonOff, cx - R * (HALF / MAP_R), cy - R * (HALF / MAP_R), R * (MAP_SIZE / MAP_R), R * (MAP_SIZE / MAP_R));
+
+      // Brass/ink limb ring
+      tctx.strokeStyle = view.borderColor;
+      tctx.globalAlpha = 0.5;
+      tctx.lineWidth = 1.5;
+      tctx.beginPath();
+      tctx.arc(cx, cy, R, 0, Math.PI * 2);
+      tctx.stroke();
+      tctx.globalAlpha = 1;
+
+      if (state.showGrid) {
+        drawGraticule(tctx, cx, cy, R, view.gridColor);
+      }
+
+      // Landmark pins & labels
+      if (state.showLabels) {
+        tctx.font = `500 ${isExport ? 13 : 11}px Georgia, "Times New Roman", serif`;
+        for (const lm of LANDMARKS) {
+          const p = projectToDisc(lm.lat, lm.lon, cx, cy, R);
+          if (!p.visible) continue;
+          const isSel = lm.id === state.selectedId;
+          const light = landmarkLighting(lm, state.phaseDeg);
+          const alpha = isSel ? 1 : light.elevationDeg < -4 ? 0.42 : 0.86;
+
+          tctx.save();
+          tctx.globalAlpha = alpha;
+          if (isSel) {
+            // Brass vernier eyepiece reticle
+            tctx.strokeStyle = view.reticleColor;
+            tctx.lineWidth = 1.5;
+            const rr = 14;
+            tctx.beginPath();
+            tctx.arc(p.x, p.y, rr, 0, Math.PI * 2);
+            tctx.stroke();
+            tctx.beginPath();
+            tctx.moveTo(p.x - rr - 7, p.y); tctx.lineTo(p.x - rr + 3, p.y);
+            tctx.moveTo(p.x + rr - 3, p.y); tctx.lineTo(p.x + rr + 7, p.y);
+            tctx.moveTo(p.x, p.y - rr - 7); tctx.lineTo(p.x, p.y - rr + 3);
+            tctx.moveTo(p.x, p.y + rr - 3); tctx.lineTo(p.x, p.y + rr + 7);
+            tctx.stroke();
+          } else {
+            tctx.fillStyle = lm.type === 'landing' ? '#f2c86b' : view.labelColor;
+            tctx.beginPath();
+            tctx.arc(p.x, p.y, lm.type === 'mare' ? 2.4 : 2.8, 0, Math.PI * 2);
+            tctx.fill();
+          }
+
+          tctx.fillStyle = view.labelColor;
+          tctx.textAlign = 'left';
+          tctx.textBaseline = 'middle';
+          if (view.id !== 'hevelius') {
+            tctx.shadowColor = 'rgba(0,0,0,0.85)';
+            tctx.shadowBlur = 4;
+          }
+          tctx.fillText(lm.name, p.x + (isSel ? 18 : 7), p.y - (isSel ? 10 : 0));
+          tctx.restore();
+        }
+      }
+
+      // Compass cardinal markers around limb
+      tctx.save();
+      tctx.fillStyle = view.labelColor;
+      tctx.globalAlpha = 0.65;
+      tctx.font = '600 11px Georgia, serif';
+      tctx.textAlign = 'center';
+      tctx.textBaseline = 'middle';
+      tctx.fillText('N', cx, cy - R - 14);
+      tctx.fillText('S', cx, cy + R + 14);
+      tctx.fillText('E', cx + R + 14, cy);
+      tctx.fillText('W', cx - R - 14, cy);
+      tctx.restore();
+
+      // Update HUD text color for Hevelius light-vellum mode
+      if (!isExport) {
+        const hudTitle = document.getElementById('hudTitle');
+        hudTitle.style.color = view.id === 'hevelius' ? '#2c1d10' : '#ece8dd';
+      }
+    }
+
+    function updateInfoPanel() {
+      const pInfo = getPhaseInfo(state.phaseDeg);
+      document.getElementById('valPhase').textContent = `${Math.round(pInfo.phaseDeg)}°`;
+      document.getElementById('epPhase').textContent = pInfo.name;
+      document.getElementById('epIllum').textContent = `${pInfo.illuminationPct}%`;
+      document.getElementById('epAge').textContent = `${pInfo.ageDays} d`;
+
+      const lm = LANDMARKS.find(l => l.id === state.selectedId) || LANDMARKS[0];
+      const light = landmarkLighting(lm, state.phaseDeg);
+      const latStr = `${Math.abs(lm.lat).toFixed(1)}° ${lm.lat >= 0 ? 'N' : 'S'}`;
+      const lonStr = `${Math.abs(lm.lon).toFixed(1)}° ${lm.lon >= 0 ? 'E' : 'W'}`;
+      const diamStr = lm.diamKm > 0 ? `Ø ${lm.diamKm} km` : 'Landing Site';
+      const elevStr = `Sun ${light.elevationDeg >= 0 ? '+' : ''}${light.elevationDeg}°`;
+
+      document.getElementById('infoName').textContent = lm.name;
+      document.getElementById('infoStatus').textContent = light.status;
+      document.getElementById('infoMeta').textContent = `${latStr}, ${lonStr} · ${diamStr} · ${elevStr}`;
+      document.getElementById('infoNote').textContent = lm.note;
+    }
+
+    function exportPlate() {
+      const out = document.createElement('canvas');
+      out.width = 1600;
+      out.height = 1000;
+      const octx = out.getContext('2d');
+      const view = getView();
+
+      drawScene(octx, 1600, 1000, true);
+
+      // Archival border
+      octx.strokeStyle = view.borderColor;
+      octx.globalAlpha = 0.6;
+      octx.lineWidth = 2;
+      octx.strokeRect(28, 28, 1544, 944);
+      octx.globalAlpha = 0.25;
+      octx.lineWidth = 1;
+      octx.strokeRect(38, 38, 1524, 924);
+      octx.globalAlpha = 1;
+
+      const px = 1000;
+      const inkMain = view.id === 'hevelius' ? '#2c1d10' : '#f2ede2';
+      const inkSub = view.id === 'hevelius' ? '#63482d' : '#a4aec2';
+
+      octx.fillStyle = view.borderColor;
+      octx.font = '600 15px -apple-system, sans-serif';
+      octx.fillText("MOTH'S NIGHT DESK · EXHIBIT NO. 39", px, 125);
+
+      octx.fillStyle = inkMain;
+      octx.font = '600 50px Georgia, "Times New Roman", serif';
+      octx.fillText('Séléné', px, 188);
+
+      const pInfo = getPhaseInfo(state.phaseDeg);
+      octx.fillStyle = inkSub;
+      octx.font = 'italic 22px Georgia, serif';
+      octx.fillText(`${pInfo.name} · ${view.name}`, px, 230);
+
+      octx.strokeStyle = view.borderColor;
+      octx.globalAlpha = 0.4;
+      octx.beginPath();
+      octx.moveTo(px, 260);
+      octx.lineTo(1520, 260);
+      octx.stroke();
+      octx.globalAlpha = 1;
+
+      const lm = LANDMARKS.find(l => l.id === state.selectedId) || LANDMARKS[0];
+      const light = landmarkLighting(lm, state.phaseDeg);
+
+      const rows = [
+        ['LUNAR PHASE', `${Math.round(pInfo.phaseDeg)}° (${pInfo.illuminationPct}% lit)`],
+        ['LUNATION AGE', `${pInfo.ageDays} days of 29.53 d`],
+        ['TARGET', lm.name],
+        ['COORDINATES', `${Math.abs(lm.lat).toFixed(1)}°${lm.lat >= 0 ? 'N' : 'S'}, ${Math.abs(lm.lon).toFixed(1)}°${lm.lon >= 0 ? 'E' : 'W'}`],
+        ['SOLAR ELEVATION', `${light.elevationDeg >= 0 ? '+' : ''}${light.elevationDeg}° (${light.status})`],
+      ];
+      let sy = 315;
+      for (const [k, v] of rows) {
+        octx.fillStyle = inkSub;
+        octx.font = '600 13px -apple-system, sans-serif';
+        octx.fillText(k, px, sy);
+        octx.fillStyle = inkMain;
+        octx.font = '20px Georgia, serif';
+        octx.fillText(v, px, sy + 28);
+        sy += 74;
+      }
+
+      // Wrap observer note
+      octx.fillStyle = inkSub;
+      octx.font = 'italic 17px Georgia, serif';
+      const words = lm.note.split(' ');
+      let line = '';
+      let ny = sy + 18;
+      for (const word of words) {
+        const test = line ? line + ' ' + word : word;
+        if (octx.measureText(test).width > 500) {
+          octx.fillText(line, px, ny);
+          line = word;
+          ny += 26;
+        } else {
+          line = test;
+        }
+      }
+      if (line) octx.fillText(line, px, ny);
+
+      octx.fillStyle = inkSub;
+      octx.font = '14px Georgia, serif';
+      octx.fillText('Cape Kiri Selenographic Observatory · 2027', px, 932);
+
+      const a = document.createElement('a');
+      a.download = `selene-${state.viewId}-${Math.round(pInfo.phaseDeg)}deg.png`;
+      a.href = out.toDataURL('image/png');
+      a.click();
+    }
+
+    // Build UI controls
+    const viewRow = document.getElementById('viewRow');
+    VIEWS.forEach(v => {
+      const b = document.createElement('button');
+      b.className = 'pill' + (v.id === state.viewId ? ' active' : '');
+      b.dataset.id = v.id;
+      b.textContent = v.name.split(' ')[0];
+      b.addEventListener('click', () => {
+        state.viewId = v.id;
+        viewRow.querySelectorAll('.pill').forEach(el =>
+          el.classList.toggle('active', el.dataset.id === v.id)
+        );
+        playObservatoryChime(587);
+      });
+      viewRow.appendChild(b);
+    });
+
+    const catalogGrid = document.getElementById('catalogGrid');
+    LANDMARKS.slice(0, 10).forEach((lm, idx) => {
+      const b = document.createElement('button');
+      b.className = 'lm-btn' + (lm.id === state.selectedId ? ' active' : '');
+      b.dataset.id = lm.id;
+      b.textContent = lm.name;
+      b.addEventListener('click', () => {
+        selectLandmark(lm.id, 520 + idx * 36);
+      });
+      catalogGrid.appendChild(b);
+    });
+
+    function selectLandmark(id, chimeFreq = 660) {
+      state.selectedId = id;
+      catalogGrid.querySelectorAll('.lm-btn').forEach(el =>
+        el.classList.toggle('active', el.dataset.id === id)
+      );
+      updateInfoPanel();
+      playObservatoryChime(chimeFreq);
+    }
+
+    const slPhase = document.getElementById('slPhase');
+    slPhase.addEventListener('input', e => {
+      state.phaseDeg = Number(e.target.value);
+      updateInfoPanel();
+    });
+
+    document.querySelectorAll('#phasePresets .pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.phaseDeg = Number(btn.dataset.p);
+        slPhase.value = state.phaseDeg;
+        document.querySelectorAll('#phasePresets .pill').forEach(el =>
+          el.classList.toggle('active', el === btn)
+        );
+        updateInfoPanel();
+        playObservatoryChime(740);
+      });
+    });
+
+    const slZoom = document.getElementById('slZoom');
+    slZoom.addEventListener('input', e => {
+      state.zoom = Number(e.target.value);
+      document.getElementById('valZoom').textContent = `${state.zoom.toFixed(1)}×`;
+      if (state.zoom <= 1.02) {
+        state.panX = 0;
+        state.panY = 0;
+      }
+    });
+
+    document.getElementById('btnLabels').addEventListener('click', e => {
+      state.showLabels = !state.showLabels;
+      e.target.classList.toggle('active', state.showLabels);
+    });
+    document.getElementById('btnGrid').addEventListener('click', e => {
+      state.showGrid = !state.showGrid;
+      e.target.classList.toggle('active', state.showGrid);
+    });
+    document.getElementById('btnEarthshine').addEventListener('click', e => {
+      state.earthshine = !state.earthshine;
+      e.target.classList.toggle('active', state.earthshine);
+    });
+
+    const btnPlay = document.getElementById('btnPlay');
+    function togglePlay() {
+      state.playing = !state.playing;
+      btnPlay.textContent = state.playing ? 'Pause Lunation' : 'Play Lunation';
+    }
+    btnPlay.addEventListener('click', togglePlay);
+    document.getElementById('btnExport').addEventListener('click', exportPlate);
+
+    // Canvas drag-to-pan & click-to-select landmark
+    canvas.addEventListener('pointerdown', e => {
+      state.dragging = true;
+      state.dragMoved = false;
+      state.dragStartX = e.clientX;
+      state.dragStartY = e.clientY;
+    });
+    window.addEventListener('pointermove', e => {
+      if (!state.dragging) return;
+      const dx = e.clientX - state.dragStartX;
+      const dy = e.clientY - state.dragStartY;
+      if (Math.hypot(dx, dy) > 4) state.dragMoved = true;
+      if (state.zoom > 1.01) {
+        state.panX = Math.max(-260, Math.min(260, state.panX + dx));
+        state.panY = Math.max(-260, Math.min(260, state.panY + dy));
+        state.dragStartX = e.clientX;
+        state.dragStartY = e.clientY;
+      }
+    });
+    window.addEventListener('pointerup', e => {
+      if (!state.dragging) return;
+      state.dragging = false;
+      if (!state.dragMoved) {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const R = Math.min(rect.width, rect.height) * 0.39 * state.zoom;
+        const cx = rect.width * 0.5 + state.panX;
+        const cy = rect.height * 0.5 + state.panY;
+        let best = null;
+        let bestD = 32;
+        for (const lm of LANDMARKS) {
+          const p = projectToDisc(lm.lat, lm.lon, cx, cy, R);
+          const d = Math.hypot(p.x - mx, p.y - my);
+          if (d < bestD) {
+            bestD = d;
+            best = lm;
+          }
+        }
+        if (best) selectLandmark(best.id, 680);
+      }
+    });
+
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key === 'p' || e.key === 'P') {
+        exportPlate();
+      } else if (e.key === 'm' || e.key === 'M') {
+        state.muted = !state.muted;
+      }
+    });
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    let lastTime = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (state.playing) {
+        state.phaseDeg = (state.phaseDeg + dt * 16) % 360;
+        slPhase.value = state.phaseDeg;
+        updateInfoPanel();
+      }
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawScene(ctx, rect.width, rect.height, false);
+      requestAnimationFrame(frame);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    updateInfoPanel();
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
