@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seismograph — Exhibit No. 51 · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230d1016' stroke='%23d8ad5c' stroke-width='1.5'/%3E%3Cpath d='M4 16 L9 16 L11 10 L14 23 L17 7 L20 21 L22 14 L24 16 L28 16' fill='none' stroke='%23f4ead2' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0d11;
+      --panel: #12151c;
+      --panel-2: #171b24;
+      --border: rgba(216, 173, 92, 0.22);
+      --border-strong: rgba(216, 173, 92, 0.52);
+      --text: #eee6d6;
+      --muted: #9b9588;
+      --brass: #d8ad5c;
+      --amber: #f2be6b;
+      --copper: #c87248;
+      --ice: #78d5ff;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Georgia", "Times New Roman", serif;
+      overflow: hidden;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 38% 45%, #171a22 0%, #0b0d11 72%, #07080b 100%);
+      overflow: hidden;
+      cursor: crosshair;
+    }
+
+    #seismo-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .stage-hud {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+    }
+
+    .station-badge {
+      background: rgba(11, 13, 17, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 11px;
+      backdrop-filter: blur(6px);
+    }
+
+    .station-badge .kicker {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--brass);
+    }
+
+    .station-badge .sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(11, 13, 17, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      color: var(--text);
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #f2be6b;
+      box-shadow: 0 0 8px #f2be6b;
+    }
+
+    .live-dot.paused {
+      background: #777;
+      box-shadow: none;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, #141820 0%, #0e1117 100%);
+      border-left: 1px solid var(--border);
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(216, 173, 92, 0.35) transparent;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .panel-head h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #f6ecd9;
+    }
+
+    .back-link {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--brass);
+      text-decoration: none;
+    }
+
+    .back-link:hover {
+      color: #fff2d4;
+    }
+
+    .sec-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--brass);
+      margin-bottom: 5px;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    button {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 7px 8px;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s, transform 0.08s;
+      text-align: center;
+    }
+
+    button:hover {
+      background: rgba(216, 173, 92, 0.14);
+      border-color: var(--border-strong);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.active {
+      background: rgba(216, 173, 92, 0.22);
+      border-color: var(--amber);
+      color: #fff7e6;
+    }
+
+    button.trigger-quake {
+      border-color: rgba(255, 138, 91, 0.45);
+      color: #ffd5c2;
+    }
+
+    button.trigger-quake:hover {
+      background: rgba(255, 138, 91, 0.18);
+      border-color: #ff8a5b;
+    }
+
+    button.primary {
+      background: rgba(216, 173, 92, 0.18);
+      border-color: var(--border-strong);
+      color: #fff4dd;
+    }
+
+    .sliders {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(216, 173, 92, 0.14);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+
+    .slider-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      row-gap: 3px;
+      align-items: center;
+    }
+
+    .slider-row label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .slider-row .val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      color: var(--amber);
+    }
+
+    .slider-row input[type="range"] {
+      grid-column: 1 / -1;
+      width: 100%;
+      accent-color: var(--brass);
+      height: 4px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .palette-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .readout-box {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(216, 173, 92, 0.16);
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10px;
+      line-height: 1.5;
+      color: #d6cbb5;
+    }
+
+    .readout-box strong {
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: auto;
+    }
+
+    .actions-row .full {
+      grid-column: 1 / -1;
+    }
+
+    @media (max-width: 860px) {
+      html, body { overflow: auto; }
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: 58vh auto;
+        height: auto;
+        min-height: 100vh;
+      }
+      .panel {
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage-wrap" id="stage-wrap" title="Click slate pier to send a calibration tap">
+      <canvas id="seismo-canvas"></canvas>
+      <div class="stage-hud">
+        <div class="station-badge">
+          <span class="kicker">CAPE KIRI OBSERVATORY · STATION CK-01 · MILNE-SHAW HORIZONTAL PENDULUM</span>
+          <div class="sub" id="station-sub">Calm Midnight Microseisms · Click slate pier or press Space to tap</div>
+        </div>
+        <div class="live-pill">
+          <span class="live-dot" id="live-dot"></span>
+          <span id="clock-readout">00:00:00 · TRACK 1/8</span>
+        </div>
+      </div>
+    </main>
+
+    <aside class="panel" aria-label="Seismograph Controls">
+      <div class="panel-head">
+        <div>
+          <div class="sec-label" style="margin-bottom:2px;">Exhibit No. 51</div>
+          <h1>Seismograph</h1>
+        </div>
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      </div>
+
+      <div>
+        <div class="sec-label">Seismic Sources</div>
+        <div class="btn-grid">
+          <button class="trigger-quake" id="btn-quake">M6.2 Distant Quake</button>
+          <button id="btn-train">01:15 Night Mail</button>
+          <button id="btn-surf">Pacific Breaker</button>
+          <button id="btn-tap">Tap Pier (Space)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">Observatory Presets</div>
+        <div class="btn-grid" id="preset-grid">
+          <button data-preset="midnight" class="active">Midnight Swell</button>
+          <button data-preset="train">Kiri Line Mail</button>
+          <button data-preset="gale">Pacific Gale</button>
+          <button data-preset="kuril">Kuril Teleseism</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">Pendulum &amp; Drum Calibration</div>
+        <div class="sliders">
+          <div class="slider-row">
+            <label for="sl-t0">Natural Period T&#x2080;</label>
+            <span class="val" id="val-t0">8.0 s</span>
+            <input type="range" id="sl-t0" min="4" max="16" step="0.5" value="8" />
+          </div>
+          <div class="slider-row">
+            <label for="sl-zeta">Magnetic Damping &zeta;</label>
+            <span class="val" id="val-zeta">0.55</span>
+            <input type="range" id="sl-zeta" min="0.12" max="1.0" step="0.02" value="0.55" />
+          </div>
+          <div class="slider-row">
+            <label for="sl-gain">Lever Magnification</label>
+            <span class="val" id="val-gain">45&times;</span>
+            <input type="range" id="sl-gain" min="15" max="100" step="5" value="45" />
+          </div>
+          <div class="slider-row">
+            <label for="sl-sea">Pacific Microseisms</label>
+            <span class="val" id="val-sea">32%</span>
+            <input type="range" id="sl-sea" min="0" max="100" step="2" value="32" />
+          </div>
+          <div class="slider-row">
+            <label for="sl-speed">Drum Speed</label>
+            <span class="val" id="val-speed">30 mm/m</span>
+            <input type="range" id="sl-speed" min="15" max="60" step="5" value="30" />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">Smoked Paper Stock</div>
+        <div class="palette-row" id="palette-row">
+          <button data-palette="lampblack" class="active">Lampblack</button>
+          <button data-palette="sepia">Sepia Wax</button>
+          <button data-palette="blueprint">Blueprint</button>
+        </div>
+      </div>
+
+      <div class="readout-box" id="omori-readout">
+        <div>Boom x: <strong id="rd-x">0.00 mm</strong> &middot; a<sub>g</sub>: <strong id="rd-ag">0.00 mm/s&sup2;</strong></div>
+        <div>Damped T<sub>d</sub>: <strong id="rd-td">9.58 s</strong> &middot; 1-cycle: <strong id="rd-dec">1.6%</strong></div>
+        <div id="rd-quake">Teleseism: <strong>Standing by (trigger M6.2)</strong></div>
+      </div>
+
+      <div class="actions-row">
+        <button id="btn-pause">Pause Drum</button>
+        <button id="btn-resmoke">Re-Smoke Drum</button>
+        <button id="btn-audio">Audio: Off</button>
+        <button id="btn-export" class="primary">Export Plate PNG</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      SEISMO_PALETTES,
+      SEISMO_PRESETS,
+      pendulumDiagnostics,
+      createSeismoState,
+      triggerQuake,
+      triggerTrain,
+      triggerSurfBreaker,
+      triggerPierTap,
+      stepSeismograph,
+      reSmokeDrum,
+      preRollDrum,
+    } from './seismograph.js';
+
+    const canvas = document.getElementById('seismo-canvas');
+    const ctx = canvas.getContext('2d');
+    const stageWrap = document.getElementById('stage-wrap');
+
+    const state = createSeismoState('midnight');
+    // Pre-roll with a gentle opening microseism + a small initial calibration tap so the drum looks alive immediately
+    preRollDrum(state, 36);
+    triggerPierTap(state, 0.72);
+    preRollDrum(state, 10);
+
+    // Subtle procedural soot grain texture
+    const sootCanvas = document.createElement('canvas');
+    sootCanvas.width = 180;
+    sootCanvas.height = 180;
+    const sctx = sootCanvas.getContext('2d');
+    const imgData = sctx.createImageData(180, 180);
+    for (let i = 0; i < imgData.data.length; i += 4) {
+      const v = 140 + Math.floor(Math.random() * 115);
+      imgData.data[i] = v;
+      imgData.data[i + 1] = v;
+      imgData.data[i + 2] = v;
+      imgData.data[i + 3] = Math.floor(Math.random() * 16);
+    }
+    sctx.putImageData(imgData, 0, 0);
+
+    // WebAudio engine (clockwork escapement tick, soot scratch, low pier rumble)
+    let audioCtx = null;
+    let audioEnabled = false;
+    let rumbleOsc = null;
+    let rumbleGain = null;
+    let scratchGain = null;
+    let lastTickSec = -1;
+
+    function initAudio() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+
+      // Subterranean pier rumble
+      rumbleOsc = audioCtx.createOscillator();
+      rumbleOsc.type = 'triangle';
+      rumbleOsc.frequency.value = 46;
+      const lpf = audioCtx.createBiquadFilter();
+      lpf.type = 'lowpass';
+      lpf.frequency.value = 95;
+      rumbleGain = audioCtx.createGain();
+      rumbleGain.gain.value = 0.0;
+      rumbleOsc.connect(lpf);
+      lpf.connect(rumbleGain);
+      rumbleGain.connect(audioCtx.destination);
+      rumbleOsc.start();
+
+      // Stylus-on-soot fine scratch noise
+      const noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+      const ch = noiseBuf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * 0.4;
+      const noiseSrc = audioCtx.createBufferSource();
+      noiseSrc.buffer = noiseBuf;
+      noiseSrc.loop = true;
+      const bpf = audioCtx.createBiquadFilter();
+      bpf.type = 'bandpass';
+      bpf.frequency.value = 2600;
+      bpf.Q.value = 3.2;
+      scratchGain = audioCtx.createGain();
+      scratchGain.gain.value = 0.0;
+      noiseSrc.connect(bpf);
+      bpf.connect(scratchGain);
+      scratchGain.connect(audioCtx.destination);
+      noiseSrc.start();
+    }
+
+    function playEscapementTick() {
+      if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1420, now);
+      osc.frequency.exponentialRampToValueAtTime(420, now + 0.018);
+      g.gain.setValueAtTime(0.018, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.025);
+    }
+
+    function playPierThud(intensity = 1.0) {
+      if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(92, now);
+      osc.frequency.exponentialRampToValueAtTime(34, now + 0.24);
+      g.gain.setValueAtTime(Math.min(0.24, 0.14 * intensity), now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    }
+
+    function updateAudio() {
+      if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+      const agLevel = Math.min(1, Math.abs(state.ag) / 6.0);
+      const velLevel = Math.min(1, Math.abs(state.v) / 2.2);
+      rumbleGain.gain.setTargetAtTime(state.paused ? 0 : agLevel * 0.11, now, 0.08);
+      scratchGain.gain.setTargetAtTime(state.paused ? 0 : 0.004 + velLevel * 0.026, now, 0.05);
+
+      const sec = Math.floor(state.t);
+      if (!state.paused && sec !== lastTickSec) {
+        lastTickSec = sec;
+        playEscapementTick();
+      }
+    }
+
+    // Resize canvas cleanly
+    let W = 960;
+    let H = 720;
+    function resize() {
+      const rect = stageWrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = Math.max(320, Math.floor(rect.width));
+      H = Math.max(320, Math.floor(rect.height));
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Render full observatory scene onto any target 2D context (live canvas or 1600x1000 export)
+    function renderObservatory(c, width, height, forExport = false) {
+      const pal = SEISMO_PALETTES[state.palette] || SEISMO_PALETTES.lampblack;
+      c.save();
+
+      // Background cellar stone & warm brass lamp vignette
+      const bgGrad = c.createRadialGradient(width * 0.42, height * 0.42, width * 0.05, width * 0.5, height * 0.5, width * 0.78);
+      bgGrad.addColorStop(0, pal.id === 'blueprint' ? '#10243a' : pal.id === 'sepia' ? '#241a12' : '#181c24');
+      bgGrad.addColorStop(1, pal.id === 'blueprint' ? '#06111e' : pal.id === 'sepia' ? '#100b08' : '#090b0f');
+      c.fillStyle = bgGrad;
+      c.fillRect(0, 0, width, height);
+
+      // Subtle architectural observatory framing lines
+      const padX = Math.max(22, width * 0.026);
+      const topY = forExport ? 84 : 74;
+      const botY = forExport ? height - 66 : height - 46;
+      const stageH = botY - topY;
+
+      // Layout: Left mechanical pendulum pier (~30% width), Right smoked-paper drum (~66% width)
+      const pierW = Math.max(195, Math.min(340, width * 0.30));
+      const drumX = padX + pierW + Math.max(22, width * 0.022);
+      const drumW = width - drumX - padX;
+      const drumY = topY + stageH * 0.05;
+      const drumH = stageH * 0.88;
+
+      // --- 1. LEFT: SLATE PIER & MILNE-SHAW HORIZONTAL PENDULUM ---
+      const pierX = padX;
+      const pierTop = topY + stageH * 0.08;
+      const pierH = stageH * 0.82;
+
+      // Slate masonry pier body
+      const pierGrad = c.createLinearGradient(pierX, pierTop, pierX + pierW, pierTop + pierH);
+      pierGrad.addColorStop(0, pal.pier);
+      pierGrad.addColorStop(1, '#0c0e13');
+      c.fillStyle = pierGrad;
+      c.strokeStyle = 'rgba(216, 173, 92, 0.25)';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.roundRect(pierX, pierTop, pierW, pierH, 8);
+      c.fill();
+      c.stroke();
+
+      // Pier header plate
+      c.fillStyle = 'rgba(216, 173, 92, 0.72)';
+      c.font = `600 ${Math.max(9, Math.round(width * 0.0095))}px ui-monospace, Menlo, monospace`;
+      c.fillText('HORIZONTAL PENDULUM PIER', pierX + 14, pierTop + 22);
+      c.fillStyle = 'rgba(238, 230, 214, 0.45)';
+      c.font = `${Math.max(8.5, Math.round(width * 0.0085))}px ui-monospace, Menlo, monospace`;
+      c.fillText(`T0=${state.T0.toFixed(1)}s · ζ=${state.zeta.toFixed(2)} · ${state.gain}×`, pierX + 14, pierTop + 37);
+
+      // Brass leveling baseplate & screws
+      const baseY = pierTop + pierH - 28;
+      c.fillStyle = pal.drumRimDark;
+      c.fillRect(pierX + 16, baseY, pierW - 32, 8);
+      c.fillStyle = pal.brass;
+      c.fillRect(pierX + 16, baseY, pierW - 32, 2.5);
+      for (const sx of [pierX + 26, pierX + pierW - 26]) {
+        c.fillStyle = pal.brass;
+        c.beginPath();
+        c.arc(sx, baseY + 10, 5, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // Vertical brass A-frame mast on left side of pier
+      const mastX = pierX + pierW * 0.23;
+      const mastTopY = pierTop + 62;
+      const mastBotY = baseY;
+      const mastGrad = c.createLinearGradient(mastX - 6, 0, mastX + 6, 0);
+      mastGrad.addColorStop(0, pal.drumRimDark);
+      mastGrad.addColorStop(0.5, pal.brass);
+      mastGrad.addColorStop(1, pal.drumRimDark);
+      c.fillStyle = mastGrad;
+      c.fillRect(mastX - 5, mastTopY, 10, mastBotY - mastTopY);
+
+      // Jeweled upper & lower pivot bearings
+      const pivotY = mastTopY + (mastBotY - mastTopY) * 0.56;
+      c.fillStyle = '#f8e6bd';
+      c.beginPath();
+      c.arc(mastX, pivotY, 6, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = pal.drumRimDark;
+      c.lineWidth = 2;
+      c.stroke();
+
+      // Pendulum boom deflection angle (visualized cleanly from state.x)
+      const stylusNorm = Math.max(-1.65, Math.min(1.65, (state.x * state.gain) / 14.5));
+      const boomAngle = Math.max(-0.24, Math.min(0.24, stylusNorm * 0.14));
+      const boomLen = pierW * 0.66;
+      const boomEndX = mastX + Math.cos(boomAngle) * boomLen;
+      const boomEndY = pivotY + Math.sin(boomAngle) * boomLen;
+
+      // Tension stay wire from top of mast to boom
+      c.strokeStyle = 'rgba(242, 190, 107, 0.55)';
+      c.lineWidth = 1.1;
+      c.beginPath();
+      c.moveTo(mastX, mastTopY + 12);
+      c.lineTo(mastX + Math.cos(boomAngle) * boomLen * 0.72, pivotY + Math.sin(boomAngle) * boomLen * 0.72);
+      c.stroke();
+
+      // Copper magnetic eddy-current damping horseshoe magnet & vane
+      const dampX = mastX + boomLen * 0.42;
+      const dampY = pivotY;
+      // Magnet poles (fixed to pier)
+      c.fillStyle = '#2c3340';
+      c.strokeStyle = 'rgba(216, 173, 92, 0.35)';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.roundRect(dampX - 18, dampY - 32, 36, 14, 3);
+      c.roundRect(dampX - 18, dampY + 18, 36, 14, 3);
+      c.fill();
+      c.stroke();
+
+      // Copper vane attached to boom (opacity/size reflects damping zeta)
+      const vaneX = mastX + Math.cos(boomAngle) * (boomLen * 0.42);
+      const vaneY = pivotY + Math.sin(boomAngle) * (boomLen * 0.42);
+      c.save();
+      c.translate(vaneX, vaneY);
+      c.rotate(boomAngle);
+      c.fillStyle = pal.copper;
+      c.globalAlpha = 0.55 + state.zeta * 0.45;
+      c.fillRect(-13, -15, 26, 30);
+      c.strokeStyle = '#f2b88a';
+      c.lineWidth = 1;
+      c.strokeRect(-13, -15, 26, 30);
+      c.restore();
+
+      // Main brass horizontal boom
+      c.strokeStyle = pal.brass;
+      c.lineWidth = 4.5;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(mastX, pivotY);
+      c.lineTo(boomEndX, boomEndY);
+      c.stroke();
+
+      // Heavy cylindrical lead inertia mass (12 kg)
+      const massX = mastX + Math.cos(boomAngle) * (boomLen * 0.78);
+      const massY = pivotY + Math.sin(boomAngle) * (boomLen * 0.78);
+      c.save();
+      c.translate(massX, massY);
+      c.rotate(boomAngle);
+      const massGrad = c.createLinearGradient(0, -22, 0, 22);
+      massGrad.addColorStop(0, '#5a6270');
+      massGrad.addColorStop(0.35, '#8f98a8');
+      massGrad.addColorStop(0.75, '#3b424d');
+      massGrad.addColorStop(1, '#232830');
+      c.fillStyle = massGrad;
+      c.beginPath();
+      c.roundRect(-16, -22, 32, 44, 6);
+      c.fill();
+      c.strokeStyle = pal.brass;
+      c.lineWidth = 1.4;
+      c.stroke();
+      c.fillStyle = 'rgba(255, 245, 220, 0.8)';
+      c.font = '600 9px ui-monospace, Menlo, monospace';
+      c.textAlign = 'center';
+      c.fillText('12kg', 0, 3);
+      c.restore();
+
+      // Live ground-motion seismometer gauge at bottom of pier
+      const gaugeY = baseY - 38;
+      const gaugeW = pierW - 36;
+      const gaugeX = pierX + 18;
+      c.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      c.fillRect(gaugeX, gaugeY, gaugeW, 18);
+      c.strokeStyle = 'rgba(216, 173, 92, 0.25)';
+      c.strokeRect(gaugeX, gaugeY, gaugeW, 18);
+      const midG = gaugeX + gaugeW * 0.5;
+      const agNorm = Math.max(-1, Math.min(1, state.ag / 5.5));
+      c.fillStyle = Math.abs(agNorm) > 0.55 ? pal.sMarker : pal.accent;
+      c.fillRect(Math.min(midG, midG + agNorm * (gaugeW * 0.46)), gaugeY + 3, Math.abs(agNorm * (gaugeW * 0.46)), 12);
+      c.strokeStyle = 'rgba(255,255,255,0.45)';
+      c.beginPath();
+      c.moveTo(midG, gaugeY);
+      c.lineTo(midG, gaugeY + 18);
+      c.stroke();
+      c.fillStyle = 'rgba(238, 230, 214, 0.55)';
+      c.font = '9px ui-monospace, Menlo, monospace';
+      c.textAlign = 'left';
+      c.fillText('GROUND ACCEL a_g', gaugeX, gaugeY - 5);
+
+      // --- 2. RIGHT: ROTATING SMOKED-PAPER HELICAL DRUM ---
+      // Brass end-flanges left & right of drum
+      const flangeW = 14;
+      const drawFlange = (fx) => {
+        const fg = c.createLinearGradient(0, drumY, 0, drumY + drumH);
+        fg.addColorStop(0, pal.drumRimDark);
+        fg.addColorStop(0.24, pal.drumRim);
+        fg.addColorStop(0.5, '#f2d99b');
+        fg.addColorStop(0.78, pal.drumRim);
+        fg.addColorStop(1, pal.drumRimDark);
+        c.fillStyle = fg;
+        c.beginPath();
+        c.roundRect(fx, drumY - 4, flangeW, drumH + 8, 4);
+        c.fill();
+      };
+      drawFlange(drumX - flangeW + 2);
+      drawFlange(drumX + drumW - 2);
+
+      // Smoked-paper drum cylinder body with cylindrical shading
+      const drumGrad = c.createLinearGradient(0, drumY, 0, drumY + drumH);
+      drumGrad.addColorStop(0, '#050608');
+      drumGrad.addColorStop(0.14, pal.drumSoot);
+      drumGrad.addColorStop(0.5, pal.drumBg);
+      drumGrad.addColorStop(0.86, pal.drumSoot);
+      drumGrad.addColorStop(1, '#040507');
+      c.fillStyle = drumGrad;
+      c.fillRect(drumX, drumY, drumW, drumH);
+
+      // Subtle lampblack soot grain overlay
+      c.save();
+      c.beginPath();
+      c.rect(drumX, drumY, drumW, drumH);
+      c.clip();
+      const pat = c.createPattern(sootCanvas, 'repeat');
+      if (pat) {
+        c.fillStyle = pat;
+        c.fillRect(drumX, drumY, drumW, drumH);
+      }
+
+      // Vertical time-division grid (10-second intervals across drum sweep)
+      const cols = 8;
+      c.strokeStyle = pal.grid;
+      c.lineWidth = 1;
+      for (let i = 1; i < cols; i++) {
+        const gx = drumX + (drumW * i) / cols;
+        c.beginPath();
+        c.moveTo(gx, drumY);
+        c.lineTo(gx, drumY + drumH);
+        c.stroke();
+      }
+
+      // Horizontal baseline tracks (8 helical revolutions)
+      const trackPadTop = 26;
+      const trackPadBot = 24;
+      const usableH = drumH - trackPadTop - trackPadBot;
+      const trackSpacing = usableH / state.numTracks;
+      const maxTrackAmp = trackSpacing * 0.44;
+
+      for (let tr = 0; tr < state.numTracks; tr++) {
+        const cy = drumY + trackPadTop + (tr + 0.5) * trackSpacing;
+
+        // Faint baseline guide
+        c.strokeStyle = tr === state.activeTrack ? 'rgba(242, 190, 107, 0.22)' : pal.grid;
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(drumX, cy);
+        c.lineTo(drumX + drumW, cy);
+        c.stroke();
+
+        // Track index label
+        c.fillStyle = tr === state.activeTrack ? pal.accent : 'rgba(238, 230, 214, 0.28)';
+        c.font = '9px ui-monospace, Menlo, monospace';
+        c.textAlign = 'left';
+        c.fillText(`0${tr + 1}`, drumX + 7, cy - 5);
+
+        // Etched seismogram trace on smoked paper
+        const pts = state.tracks[tr];
+        if (pts.length > 1) {
+          // Soft soot-halo glow
+          c.strokeStyle = pal.traceGlow;
+          c.lineWidth = tr === state.activeTrack ? 3.0 : 2.0;
+          c.beginPath();
+          for (let i = 0; i < pts.length; i++) {
+            const px = drumX + pts[i].u * drumW;
+            const py = cy + pts[i].y * maxTrackAmp;
+            if (i === 0) c.moveTo(px, py);
+            else c.lineTo(px, py);
+          }
+          c.stroke();
+
+          // Crisp ivory needle scratch
+          c.strokeStyle = pal.trace;
+          c.globalAlpha = tr === state.activeTrack ? 0.98 : 0.72;
+          c.lineWidth = tr === state.activeTrack ? 1.45 : 1.1;
+          c.beginPath();
+          for (let i = 0; i < pts.length; i++) {
+            const px = drumX + pts[i].u * drumW;
+            const py = cy + pts[i].y * maxTrackAmp;
+            if (i === 0) c.moveTo(px, py);
+            else c.lineTo(px, py);
+          }
+          c.stroke();
+          c.globalAlpha = 1.0;
+
+          // Electromagnetic 10-second time pips
+          c.strokeStyle = pal.tick;
+          c.lineWidth = 1;
+          for (let i = 0; i < pts.length; i++) {
+            if (pts[i].pip) {
+              const px = drumX + pts[i].u * drumW;
+              c.beginPath();
+              c.moveTo(px, cy - 6);
+              c.lineTo(px, cy + 6);
+              c.stroke();
+            }
+          }
+        }
+      }
+
+      // Phase & Event annotations (P, S, L, 01:15, TAP)
+      for (let i = 0; i < state.annotations.length; i++) {
+        const a = state.annotations[i];
+        const cy = drumY + trackPadTop + (a.track + 0.5) * trackSpacing;
+        const ax = drumX + a.u * drumW;
+        const col = pal[a.colorKey] || pal.accent;
+        c.strokeStyle = col;
+        c.lineWidth = 1;
+        c.setLineDash([2, 2]);
+        c.beginPath();
+        c.moveTo(ax, cy - trackSpacing * 0.42);
+        c.lineTo(ax, cy + trackSpacing * 0.42);
+        c.stroke();
+        c.setLineDash([]);
+
+        c.fillStyle = col;
+        c.font = '700 9.5px ui-monospace, Menlo, monospace';
+        c.textAlign = 'center';
+        c.fillText(a.label, ax, cy - trackSpacing * 0.42 - 3);
+      }
+
+      // Cylindrical specular sheen across top/bottom of smoked drum
+      const sheen = c.createLinearGradient(0, drumY, 0, drumY + drumH);
+      sheen.addColorStop(0, 'rgba(0,0,0,0.48)');
+      sheen.addColorStop(0.18, 'rgba(255,245,220,0.03)');
+      sheen.addColorStop(0.5, 'rgba(255,245,220,0.0)');
+      sheen.addColorStop(0.84, 'rgba(0,0,0,0.16)');
+      sheen.addColorStop(1, 'rgba(0,0,0,0.56)');
+      c.fillStyle = sheen;
+      c.fillRect(drumX, drumY, drumW, drumH);
+      c.restore();
+
+      // Drum border
+      c.strokeStyle = 'rgba(216, 173, 92, 0.32)';
+      c.lineWidth = 1.2;
+      c.strokeRect(drumX, drumY, drumW, drumH);
+
+      // --- 3. ARTICULATED ALUMINUM STYLUS ARM FROM BOOM TO LIVE DRUM TIP ---
+      const activeCy = drumY + trackPadTop + (state.activeTrack + 0.5) * trackSpacing;
+      const tipX = drumX + state.drumProgress * drumW;
+      const tipY = activeCy + stylusNorm * maxTrackAmp;
+
+      // Brass fulcrum link on left rim of drum
+      const hingeX = drumX - 10;
+      const hingeY = activeCy;
+      c.strokeStyle = 'rgba(216, 173, 92, 0.48)';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.moveTo(boomEndX, boomEndY);
+      c.lineTo(hingeX, hingeY);
+      c.stroke();
+
+      // Fine silver-aluminum stylus needle sweeping across smoked paper
+      c.strokeStyle = 'rgba(235, 240, 248, 0.78)';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(hingeX, hingeY);
+      c.lineTo(tipX, tipY);
+      c.stroke();
+
+      // Glowing stylus jewel tip scratching the lampblack soot
+      const tipGlow = c.createRadialGradient(tipX, tipY, 0.5, tipX, tipY, 10);
+      tipGlow.addColorStop(0, '#fffdf5');
+      tipGlow.addColorStop(0.35, pal.accent);
+      tipGlow.addColorStop(1, 'rgba(242, 190, 107, 0)');
+      c.fillStyle = tipGlow;
+      c.beginPath();
+      c.arc(tipX, tipY, 10, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#ffffff';
+      c.beginPath();
+      c.arc(tipX, tipY, 2.2, 0, Math.PI * 2);
+      c.fill();
+
+      // --- 4. FOOTER / EXPORT PLATE TITLE BLOCK ---
+      if (forExport) {
+        c.fillStyle = pal.accent;
+        c.font = '600 22px Georgia, serif';
+        c.textAlign = 'left';
+        c.fillText('CAPE KIRI OBSERVATORY — SMOKED-DRUM SEISMOGRAM', padX, 42);
+        c.fillStyle = 'rgba(238, 230, 214, 0.72)';
+        c.font = '12px ui-monospace, Menlo, monospace';
+        c.fillText(
+          `EXHIBIT NO. 51 · STATION CK-01 · MILNE-SHAW HORIZONTAL PENDULUM · T0=${state.T0.toFixed(1)}s · ζ=${state.zeta.toFixed(2)} · GAIN ${state.gain}×`,
+          padX,
+          64
+        );
+
+        const qInfo = state.lastQuakeInfo
+          ? `LAST TELESEISM: ${state.lastQuakeInfo.label} · Δt(S-P)=${state.lastQuakeInfo.trueSpLag.toFixed(1)}s · OMORI d≈${Math.round(state.lastQuakeInfo.estimatedKm)} km`
+          : `PACIFIC MICROSEISMS ${(state.seaState * 100).toFixed(0)}% · DRUM SPEED ${state.drumSpeed} mm/min · PALETTE: ${pal.name.toUpperCase()}`;
+        c.fillStyle = 'rgba(238, 230, 214, 0.65)';
+        c.font = '12px ui-monospace, Menlo, monospace';
+        c.fillText(qInfo, padX, height - 28);
+        c.textAlign = 'right';
+        c.fillText("MOTH'S NIGHT DESK · 2027", width - padX, height - 28);
+      } else {
+        c.fillStyle = 'rgba(238, 230, 214, 0.45)';
+        c.font = '10.5px ui-monospace, Menlo, monospace';
+        c.textAlign = 'left';
+        c.fillText(
+          `DRUM ${state.drumSpeed} mm/min · SWEEP ${state.drumRevSeconds.toFixed(0)}s/rev · 10s TIME PIPS`,
+          drumX,
+          drumY + drumH + 18
+        );
+        c.textAlign = 'right';
+        c.fillText(
+          state.lastQuakeInfo
+            ? `OMORI: Δt=${state.lastQuakeInfo.trueSpLag.toFixed(1)}s → d≈${Math.round(state.lastQuakeInfo.estimatedKm)} km`
+            : 'CLICK SLATE PIER OR PRESS SPACE FOR IMPULSE TEST',
+          drumX + drumW,
+          drumY + drumH + 18
+        );
+      }
+
+      c.restore();
+    }
+
+    // UI Elements
+    const clockEl = document.getElementById('clock-readout');
+    const liveDot = document.getElementById('live-dot');
+    const stationSub = document.getElementById('station-sub');
+    const rdX = document.getElementById('rd-x');
+    const rdAg = document.getElementById('rd-ag');
+    const rdTd = document.getElementById('rd-td');
+    const rdDec = document.getElementById('rd-dec');
+    const rdQuake = document.getElementById('rd-quake');
+
+    const slT0 = document.getElementById('sl-t0');
+    const slZeta = document.getElementById('sl-zeta');
+    const slGain = document.getElementById('sl-gain');
+    const slSea = document.getElementById('sl-sea');
+    const slSpeed = document.getElementById('sl-speed');
+
+    function syncSliders() {
+      slT0.value = state.T0;
+      slZeta.value = state.zeta;
+      slGain.value = state.gain;
+      slSea.value = Math.round(state.seaState * 100);
+      slSpeed.value = state.drumSpeed;
+      document.getElementById('val-t0').textContent = `${state.T0.toFixed(1)} s`;
+      document.getElementById('val-zeta').textContent = state.zeta.toFixed(2);
+      document.getElementById('val-gain').textContent = `${state.gain}×`;
+      document.getElementById('val-sea').textContent = `${Math.round(state.seaState * 100)}%`;
+      document.getElementById('val-speed').textContent = `${state.drumSpeed} mm/m`;
+    }
+
+    function updateReadouts() {
+      const totalSec = Math.floor(state.t);
+      const hh = String(Math.floor(totalSec / 3600) % 24).padStart(2, '0');
+      const mm = String(Math.floor(totalSec / 60) % 60).padStart(2, '0');
+      const ss = String(totalSec % 60).padStart(2, '0');
+      clockEl.textContent = `${hh}:${mm}:${ss} · TRACK ${state.activeTrack + 1}/${state.numTracks}`;
+      liveDot.classList.toggle('paused', state.paused);
+
+      const diag = pendulumDiagnostics(state.T0, state.zeta);
+      rdX.textContent = `${state.x >= 0 ? '+' : ''}${state.x.toFixed(2)} mm`;
+      rdAg.textContent = `${state.ag >= 0 ? '+' : ''}${state.ag.toFixed(2)} mm/s²`;
+      rdTd.textContent = diag.underdamped ? `${diag.Td.toFixed(2)} s` : 'Crit.';
+      rdDec.textContent = diag.underdamped ? `${(diag.dampingRatio1Cycle * 100).toFixed(1)}%` : '0.0%';
+
+      if (state.lastQuakeInfo) {
+        const q = state.lastQuakeInfo;
+        rdQuake.innerHTML = `${q.label}: <strong>Δt=${q.trueSpLag.toFixed(1)}s → ${Math.round(q.estimatedKm)} km</strong>`;
+      }
+    }
+
+    // Event Triggers
+    const quakeCatalog = [
+      { magnitude: 6.2, distanceKm: 480, label: 'Kuril Trench' },
+      { magnitude: 5.8, distanceKm: 310, label: 'Izu-Bonin Ridge' },
+      { magnitude: 6.6, distanceKm: 640, label: 'Japan Trench' },
+      { magnitude: 5.4, distanceKm: 185, label: 'Cape Kiri Offshore' },
+    ];
+    let quakeIdx = 0;
+
+    document.getElementById('btn-quake').addEventListener('click', () => {
+      const q = quakeCatalog[quakeIdx % quakeCatalog.length];
+      quakeIdx++;
+      triggerQuake(state, q);
+      stationSub.textContent = `Teleseism incoming: M${q.magnitude.toFixed(1)} ${q.label} (${q.distanceKm} km NE)`;
+      playPierThud(1.3);
+    });
+
+    document.getElementById('btn-train').addEventListener('click', () => {
+      triggerTrain(state);
+      stationSub.textContent = '01:15 Kiri Line Night Mail crossing coastal viaduct (1.2 km E)';
+      playPierThud(0.8);
+    });
+
+    document.getElementById('btn-surf').addEventListener('click', () => {
+      triggerSurfBreaker(state, 1.15);
+      stationSub.textContent = 'Heavy Pacific swell breaking against Cape Kiri headland cliff';
+      playPierThud(1.0);
+    });
+
+    function doPierTap() {
+      triggerPierTap(state, 1.0);
+      stationSub.textContent = 'Manual slate-pier calibration impulse — observing natural decay';
+      playPierThud(0.95);
+    }
+
+    document.getElementById('btn-tap').addEventListener('click', doPierTap);
+    stageWrap.addEventListener('click', doPierTap);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') {
+        e.preventDefault();
+        doPierTap();
+      }
+    });
+
+    // Presets
+    document.querySelectorAll('#preset-grid button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.preset;
+        const p = SEISMO_PRESETS[id];
+        if (!p) return;
+        document.querySelectorAll('#preset-grid button').forEach((b) => b.classList.toggle('active', b === btn));
+        state.T0 = p.T0;
+        state.zeta = p.zeta;
+        state.gain = p.gain;
+        state.drumSpeed = p.drumSpeed;
+        state.seaState = p.seaState;
+        stationSub.textContent = p.subtitle;
+        syncSliders();
+        if (p.autoEvent === 'train') triggerTrain(state);
+        else if (p.autoEvent === 'surf') triggerSurfBreaker(state, 1.25);
+        else if (p.autoEvent === 'quake') triggerQuake(state, { magnitude: 6.2, distanceKm: 480, label: 'Kuril Trench' });
+      });
+    });
+
+    // Sliders
+    slT0.addEventListener('input', () => { state.T0 = parseFloat(slT0.value); syncSliders(); });
+    slZeta.addEventListener('input', () => { state.zeta = parseFloat(slZeta.value); syncSliders(); });
+    slGain.addEventListener('input', () => { state.gain = parseInt(slGain.value, 10); syncSliders(); });
+    slSea.addEventListener('input', () => { state.seaState = parseInt(slSea.value, 10) / 100; syncSliders(); });
+    slSpeed.addEventListener('input', () => { state.drumSpeed = parseInt(slSpeed.value, 10); syncSliders(); });
+
+    // Palettes
+    document.querySelectorAll('#palette-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.palette = btn.dataset.palette;
+        document.querySelectorAll('#palette-row button').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    // Actions
+    const btnPause = document.getElementById('btn-pause');
+    btnPause.addEventListener('click', () => {
+      state.paused = !state.paused;
+      btnPause.textContent = state.paused ? 'Resume Drum' : 'Pause Drum';
+    });
+
+    document.getElementById('btn-resmoke').addEventListener('click', () => {
+      reSmokeDrum(state);
+      stationSub.textContent = 'Fresh lampblack soot applied to brass recording drum';
+    });
+
+    const btnAudio = document.getElementById('btn-audio');
+    btnAudio.addEventListener('click', async () => {
+      initAudio();
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+      audioEnabled = !audioEnabled;
+      btnAudio.textContent = audioEnabled ? 'Audio: On' : 'Audio: Off';
+      btnAudio.classList.toggle('active', audioEnabled);
+      if (!audioEnabled && rumbleGain && scratchGain) {
+        rumbleGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+        scratchGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+      }
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const exp = document.createElement('canvas');
+      exp.width = 1600;
+      exp.height = 1000;
+      const ectx = exp.getContext('2d');
+      renderObservatory(ectx, 1600, 1000, true);
+      const a = document.createElement('a');
+      a.download = `cape-kiri-seismogram-${state.palette}.png`;
+      a.href = exp.toDataURL('image/png');
+      a.click();
+    });
+
+    syncSliders();
+
+    // Main animation loop
+    let lastTime = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      stepSeismograph(state, dt);
+      updateAudio();
+      renderObservatory(ctx, W, H, false);
+      updateReadouts();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
