@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sextant — Exhibit No. 47 · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2311161e'/%3E%3Cpath d='M16 5 L26 23 A14 14 0 0 1 6 23 Z' fill='none' stroke='%23e5b869' stroke-width='1.8'/%3E%3Cline x1='16' y1='5' x2='19' y2='25' stroke='%23f8dc98' stroke-width='1.8'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0c1016;
+      --panel: #131922;
+      --panel-edge: #273447;
+      --brass: #e5b869;
+      --brass-dim: #9d7f46;
+      --text: #f0e6d2;
+      --muted: #93a3b8;
+      --accent: #7dd2ce;
+      --lock: #5fd39f;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+    }
+    .app {
+      display: flex;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .stage-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 52% 46%, #18212e 0%, #0d121a 68%, #070a0f 100%);
+    }
+    #stage {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #stage:active { cursor: grabbing; }
+
+    .stage-hud {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .back-link {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(12, 16, 22, 0.84);
+      border: 1px solid rgba(229, 184, 105, 0.36);
+      color: var(--brass);
+      font-size: 12px;
+      text-decoration: none;
+      backdrop-filter: blur(6px);
+      transition: all 0.16s;
+    }
+    .back-link:hover { border-color: var(--brass); background: rgba(24, 32, 44, 0.92); }
+    .hud-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(12, 16, 22, 0.8);
+      border: 1px solid rgba(229, 184, 105, 0.24);
+      font-size: 11.5px;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      backdrop-filter: blur(6px);
+    }
+    .hud-pill strong { color: var(--brass); }
+    .hud-pill.locked {
+      border-color: rgba(95, 211, 159, 0.65);
+      background: rgba(18, 46, 36, 0.84);
+      color: #d6fce9;
+    }
+    .hud-pill.locked strong { color: var(--lock); }
+
+    .stage-hint {
+      position: absolute;
+      bottom: 11px;
+      left: 14px;
+      font-size: 11px;
+      color: rgba(240, 230, 210, 0.56);
+      background: rgba(10, 14, 20, 0.7);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(229, 184, 105, 0.16);
+      pointer-events: none;
+    }
+
+    .console {
+      width: 334px;
+      flex-shrink: 0;
+      height: 100vh;
+      background: linear-gradient(180deg, #161d27 0%, #0f141c 100%);
+      border-left: 1px solid var(--panel-edge);
+      padding: 10px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      overflow-y: auto;
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(229, 184, 105, 0.18);
+    }
+    .brand-kicker {
+      font-size: 9.5px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--brass);
+    }
+    .brand h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 19px;
+      font-weight: 600;
+      color: #fbf0d9;
+    }
+    .brand-sub { font-size: 10.5px; color: var(--muted); }
+
+    .sec-label {
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--brass-dim);
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .sec-label span.val {
+      color: var(--brass);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      text-transform: none;
+      letter-spacing: 0.02em;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+    .preset-btn {
+      background: rgba(255, 245, 225, 0.04);
+      border: 1px solid rgba(229, 184, 105, 0.2);
+      color: #dde5f0;
+      padding: 4px 6px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      text-align: left;
+      cursor: pointer;
+      line-height: 1.22;
+      transition: all 0.14s;
+    }
+    .preset-btn:hover { border-color: rgba(229, 184, 105, 0.55); background: rgba(229, 184, 105, 0.08); }
+    .preset-btn.active { background: rgba(229, 184, 105, 0.18); border-color: var(--brass); color: #fff6e5; }
+    .preset-btn small {
+      display: block;
+      font-size: 9px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .preset-btn.active small { color: var(--brass); }
+
+    .sliders { display: flex; flex-direction: column; gap: 5px; }
+    .slider-row { display: flex; flex-direction: column; gap: 1px; }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: #ced8e5;
+    }
+    .slider-head span.num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--brass);
+      font-size: 10.5px;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 4px;
+      accent-color: var(--brass);
+      background: #232f40;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .chip-row { display: flex; gap: 4px; }
+    .chip {
+      flex: 1;
+      padding: 3.5px 4px;
+      font-size: 10px;
+      border-radius: 5px;
+      border: 1px solid rgba(229, 184, 105, 0.22);
+      background: rgba(255, 245, 225, 0.04);
+      color: #cfd8e4;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.14s;
+    }
+    .chip.active { border-color: var(--brass); background: rgba(229, 184, 105, 0.2); color: #fff6e5; }
+
+    .ledger {
+      background: rgba(8, 12, 18, 0.72);
+      border: 1px solid rgba(229, 184, 105, 0.26);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px 10px;
+    }
+    .ledger-row { display: flex; justify-content: space-between; color: #9eb0c4; }
+    .ledger-row strong { color: #f4e6cc; font-weight: 600; }
+    .ledger-lat {
+      grid-column: span 2;
+      margin-top: 3px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(229, 184, 105, 0.18);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+    }
+    .ledger-lat .lat-val { color: var(--brass); font-weight: 700; font-size: 12px; }
+    .ledger-lat .lat-val.locked { color: var(--lock); }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      margin-top: auto;
+      padding-top: 4px;
+      border-top: 1px solid rgba(229, 184, 105, 0.16);
+    }
+    .act-btn {
+      padding: 5.5px 6px;
+      border-radius: 5px;
+      border: 1px solid rgba(229, 184, 105, 0.28);
+      background: rgba(229, 184, 105, 0.08);
+      color: #f4e6cc;
+      font-size: 10.5px;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .act-btn:hover { background: rgba(229, 184, 105, 0.2); border-color: var(--brass); }
+    .act-btn.on { background: rgba(125, 210, 206, 0.18); border-color: var(--accent); color: #def8f6; }
+    .act-btn.primary {
+      grid-column: span 2;
+      background: linear-gradient(135deg, rgba(229, 184, 105, 0.28), rgba(182, 130, 56, 0.22));
+      border-color: rgba(229, 184, 105, 0.65);
+      color: #fff5e0;
+      font-weight: 600;
+    }
+    .act-btn.primary:hover { background: linear-gradient(135deg, rgba(229, 184, 105, 0.42), rgba(182, 130, 56, 0.34)); }
+
+    .toast {
+      position: absolute;
+      top: 14px;
+      right: 348px;
+      background: rgba(14, 19, 27, 0.94);
+      border: 1px solid var(--brass);
+      color: #fbf0d9;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.25s, transform 0.25s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage-wrap">
+      <canvas id="stage"></canvas>
+      <div class="stage-hud">
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+        <div class="hud-pill" id="hud-hs">Hs <strong>31° 48.0'</strong></div>
+        <div class="hud-pill" id="hud-lock">Bring body to horizon</div>
+      </div>
+      <div class="stage-hint">Drag brass index arm or scroll wheel for micrometer &middot; H bring to horizon &middot; K rock sextant &middot; R rays &middot; M audio &middot; P export plate</div>
+      <div class="toast" id="toast">Exported 1600&times;1000 Admiralty Sight-Reduction Plate</div>
+    </main>
+
+    <aside class="console" aria-label="Sextant Controls">
+      <div class="brand">
+        <span class="brand-kicker">Exhibit No. 47 &middot; Admiralty Micrometer Sextant</span>
+        <h1>Sextant</h1>
+        <span class="brand-sub">Double-reflection optics &amp; celestial sight-reduction observatory</span>
+      </div>
+
+      <div>
+        <div class="sec-label">Celestial Sights <span class="val" id="preset-body">Sun (Lower Limb)</span></div>
+        <div class="preset-grid" id="preset-grid"></div>
+      </div>
+
+      <div class="sliders">
+        <div class="slider-row">
+          <div class="slider-head"><span>Index Arm Altitude (Hs)</span><span class="num" id="val-hs">31° 48.0'</span></div>
+          <input type="range" id="sl-hs" min="2" max="118" step="0.05" value="31.8" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Micrometer Vernier Fine</span><span class="num" id="val-fine">+0.0'</span></div>
+          <input type="range" id="sl-fine" min="-2.0" max="2.0" step="0.01" value="0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Height of Eye (Dip)</span><span class="num" id="val-eye">8.0 m</span></div>
+          <input type="range" id="sl-eye" min="0" max="25" step="0.5" value="8" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Index Error (IC)</span><span class="num" id="val-ic">-1.5'</span></div>
+          <input type="range" id="sl-ic" min="-4.0" max="4.0" step="0.1" value="-1.5" />
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">Optical Shade Glass <span class="val" id="shade-tag">Smoked Solar</span></div>
+        <div class="chip-row" id="shade-row"></div>
+      </div>
+
+      <div>
+        <div class="sec-label">Instrument Finish</div>
+        <div class="chip-row" id="finish-row"></div>
+      </div>
+
+      <div>
+        <div class="sec-label">Sight Reduction Ledger <span class="val" id="err-tag">0.0 nm</span></div>
+        <div class="ledger">
+          <div class="ledger-row"><span>IC</span><strong id="l-ic">-1.5'</strong></div>
+          <div class="ledger-row"><span>Dip</span><strong id="l-dip">-5.0'</strong></div>
+          <div class="ledger-row"><span>Ha</span><strong id="l-ha">31° 41.5'</strong></div>
+          <div class="ledger-row"><span>Refr</span><strong id="l-refr">-1.6'</strong></div>
+          <div class="ledger-row"><span>Semi-D</span><strong id="l-sd">+16.3'</strong></div>
+          <div class="ledger-row"><span>Ho</span><strong id="l-ho">31° 46.8'</strong></div>
+          <div class="ledger-lat">
+            <span>Observed Latitude</span>
+            <span class="lat-val" id="l-lat">35° 12.0' N</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="act-btn" id="btn-horizon">Bring to Horizon</button>
+        <button class="act-btn" id="btn-rock">Rock Sextant</button>
+        <button class="act-btn on" id="btn-rays">Optical Rays</button>
+        <button class="act-btn" id="btn-audio">Nautical Audio</button>
+        <button class="act-btn primary" id="btn-export">Export 1600&times;1000 Sight Plate PNG</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      SIGHT_PRESETS,
+      FINISHES,
+      SHADE_FILTERS,
+      computeTargetHsDeg,
+      reduceSight,
+      indexArmMechanicalDeg,
+      formatDegMin,
+      computeEyepieceBodyOffsetDeg
+    } from './sextant.js';
+
+    const stage = document.getElementById('stage');
+    const ctx = stage.getContext('2d');
+
+    // State
+    let preset = SIGHT_PRESETS[0];
+    let finish = FINISHES.admiralty;
+    let shade = SHADE_FILTERS.solar;
+    let hsBase = 31.8;
+    let hsFine = 0.0;
+    let eyeHeightM = preset.eyeHeightM;
+    let indexErrorArcmin = preset.indexErrorArcmin;
+    let showRays = true;
+    let rocking = false;
+    let rockPhase = 0;
+    let wasLocked = false;
+    let animTime = 0;
+
+    // Audio
+    let audioOn = false;
+    let audioCtx = null;
+    let surfGain = null;
+    let lastClickStep = 0;
+
+    // Geometry cache for pointer drag
+    let sexPivotX = 520, sexPivotY = 160, sexRadius = 380;
+
+    // DOM
+    const hudHs = document.getElementById('hud-hs');
+    const hudLock = document.getElementById('hud-lock');
+    const presetBody = document.getElementById('preset-body');
+    const shadeTag = document.getElementById('shade-tag');
+    const errTag = document.getElementById('err-tag');
+    const toastEl = document.getElementById('toast');
+
+    const slHs = document.getElementById('sl-hs');
+    const slFine = document.getElementById('sl-fine');
+    const slEye = document.getElementById('sl-eye');
+    const slIc = document.getElementById('sl-ic');
+    const valHs = document.getElementById('val-hs');
+    const valFine = document.getElementById('val-fine');
+    const valEye = document.getElementById('val-eye');
+    const valIc = document.getElementById('val-ic');
+
+    const lIc = document.getElementById('l-ic');
+    const lDip = document.getElementById('l-dip');
+    const lHa = document.getElementById('l-ha');
+    const lRefr = document.getElementById('l-refr');
+    const lSd = document.getElementById('l-sd');
+    const lHo = document.getElementById('l-ho');
+    const lLat = document.getElementById('l-lat');
+
+    const btnHorizon = document.getElementById('btn-horizon');
+    const btnRock = document.getElementById('btn-rock');
+    const btnRays = document.getElementById('btn-rays');
+    const btnAudio = document.getElementById('btn-audio');
+    const btnExport = document.getElementById('btn-export');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    function currentHs() {
+      return Math.max(0.5, Math.min(120, hsBase + hsFine));
+    }
+
+    // Build preset buttons
+    const presetGrid = document.getElementById('preset-grid');
+    SIGHT_PRESETS.forEach((p, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'preset-btn' + (idx === 0 ? ' active' : '');
+      btn.dataset.id = p.id;
+      btn.innerHTML = `${p.name}<small>${p.body.split(' ')[0]} &middot; ${formatDegMin(p.trueLatDeg, 'N', 'S')}</small>`;
+      btn.addEventListener('click', () => loadPreset(p));
+      presetGrid.appendChild(btn);
+    });
+
+    // Build shade chips
+    const shadeRow = document.getElementById('shade-row');
+    Object.values(SHADE_FILTERS).forEach(sf => {
+      const btn = document.createElement('button');
+      btn.className = 'chip' + (sf.id === shade.id ? ' active' : '');
+      btn.dataset.id = sf.id;
+      btn.textContent = sf.name.split(' ')[0];
+      btn.addEventListener('click', () => {
+        shade = sf;
+        updateChips();
+      });
+      shadeRow.appendChild(btn);
+    });
+
+    // Build finish chips
+    const finishRow = document.getElementById('finish-row');
+    Object.values(FINISHES).forEach(fin => {
+      const btn = document.createElement('button');
+      btn.className = 'chip' + (fin.id === finish.id ? ' active' : '');
+      btn.dataset.id = fin.id;
+      btn.textContent = fin.name.split(' ')[0];
+      btn.addEventListener('click', () => {
+        finish = fin;
+        updateChips();
+      });
+      finishRow.appendChild(btn);
+    });
+
+    function updateChips() {
+      presetGrid.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.id === preset.id));
+      shadeRow.querySelectorAll('.chip').forEach(b => b.classList.toggle('active', b.dataset.id === shade.id));
+      finishRow.querySelectorAll('.chip').forEach(b => b.classList.toggle('active', b.dataset.id === finish.id));
+      shadeTag.textContent = shade.name;
+      presetBody.textContent = preset.body;
+    }
+
+    function loadPreset(p, snapLocked = false) {
+      preset = p;
+      eyeHeightM = p.eyeHeightM;
+      indexErrorArcmin = p.indexErrorArcmin;
+      shade = SHADE_FILTERS[p.shadeRecommended] || SHADE_FILTERS.none;
+      const targetHs = computeTargetHsDeg(p, eyeHeightM, indexErrorArcmin);
+      // Start either gently near horizon (snapLocked) or 1.4 deg above horizon for tactile sighting
+      hsBase = snapLocked ? targetHs : Math.max(2, Math.min(116, targetHs - 0.12));
+      hsFine = 0;
+      slHs.value = hsBase.toFixed(2);
+      slFine.value = '0';
+      slEye.value = eyeHeightM;
+      slIc.value = indexErrorArcmin;
+      updateChips();
+      updateLedger();
+    }
+
+    // Audio helpers
+    function initAudio() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      const bufSize = audioCtx.sampleRate * 3;
+      const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < bufSize; i++) {
+        const white = Math.random() * 2 - 1;
+        last = (last + 0.02 * white) / 1.02;
+        data[i] = last * 1.4;
+      }
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 420;
+      surfGain = audioCtx.createGain();
+      surfGain.gain.value = 0.05;
+      src.connect(lp); lp.connect(surfGain); surfGain.connect(audioCtx.destination);
+      src.start();
+    }
+
+    function playRatchetClick() {
+      if (!audioOn || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(1650, now);
+      osc.frequency.exponentialRampToValueAtTime(520, now + 0.018);
+      g.gain.setValueAtTime(0.035, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.02);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.022);
+    }
+
+    function playBellLock() {
+      if (!audioOn || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      [660, 1320, 1988].forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.045 / (i + 1), now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.1 / (i + 1));
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 1.2);
+      });
+    }
+
+    function toggleAudio() {
+      if (!audioOn) {
+        initAudio();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        audioOn = true;
+        if (surfGain) surfGain.gain.setTargetAtTime(0.05, audioCtx.currentTime, 0.1);
+        btnAudio.classList.add('on');
+        btnAudio.textContent = 'Audio On';
+      } else {
+        audioOn = false;
+        if (surfGain && audioCtx) surfGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.1);
+        btnAudio.classList.remove('on');
+        btnAudio.textContent = 'Nautical Audio';
+      }
+    }
+
+    function updateLedger() {
+      const hs = currentHs();
+      const r = reduceSight(hs, preset, eyeHeightM, indexErrorArcmin);
+
+      valHs.textContent = formatDegMin(hs);
+      valFine.textContent = `${hsFine >= 0 ? '+' : ''}${(hsFine * 60).toFixed(1)}'`;
+      valEye.textContent = `${eyeHeightM.toFixed(1)} m`;
+      valIc.textContent = `${indexErrorArcmin >= 0 ? '+' : ''}${indexErrorArcmin.toFixed(1)}'`;
+
+      hudHs.innerHTML = `Hs <strong>${formatDegMin(hs)}</strong>`;
+      if (r.isLocked) {
+        hudLock.classList.add('locked');
+        hudLock.innerHTML = `<strong>HORIZON LOCK</strong> &middot; ${formatDegMin(r.computedLatDeg, 'N', 'S')}`;
+        if (!wasLocked) playBellLock();
+      } else {
+        hudLock.classList.remove('locked');
+        const dir = r.altErrorDeg < 0 ? 'Lower arm (+Hs)' : 'Raise arm (-Hs)';
+        hudLock.textContent = `${dir} · ${Math.abs(r.altErrorDeg).toFixed(2)}° off`;
+      }
+      wasLocked = r.isLocked;
+
+      lIc.textContent = `${r.icArcmin >= 0 ? '+' : ''}${r.icArcmin.toFixed(1)}'`;
+      lDip.textContent = `${r.dipArcmin.toFixed(1)}'`;
+      lHa.textContent = formatDegMin(r.haDeg);
+      lRefr.textContent = `-${r.refrArcmin.toFixed(1)}'`;
+      lSd.textContent = `+${r.sdArcmin.toFixed(1)}'`;
+      lHo.textContent = formatDegMin(r.hoDeg);
+      lLat.textContent = formatDegMin(r.computedLatDeg, 'N', 'S');
+      lLat.classList.toggle('locked', r.isLocked);
+
+      const nm = Math.abs(r.latErrorNm);
+      errTag.textContent = nm < 0.2 ? 'EXACT FIX' : `${nm.toFixed(1)} nm off`;
+
+      const step = Math.round(hs * 8);
+      if (step !== lastClickStep) {
+        playRatchetClick();
+        lastClickStep = step;
+      }
+    }
+
+    // Sliders & Buttons
+    slHs.addEventListener('input', () => { hsBase = parseFloat(slHs.value); updateLedger(); });
+    slFine.addEventListener('input', () => { hsFine = parseFloat(slFine.value); updateLedger(); });
+    slEye.addEventListener('input', () => { eyeHeightM = parseFloat(slEye.value); updateLedger(); });
+    slIc.addEventListener('input', () => { indexErrorArcmin = parseFloat(slIc.value); updateLedger(); });
+
+    btnHorizon.addEventListener('click', () => {
+      const target = computeTargetHsDeg(preset, eyeHeightM, indexErrorArcmin);
+      hsBase = target;
+      hsFine = 0;
+      slHs.value = hsBase.toFixed(2);
+      slFine.value = '0';
+      updateLedger();
+      showToast('Lower limb brought to sea horizon');
+    });
+    btnRock.addEventListener('click', () => {
+      rocking = !rocking;
+      btnRock.classList.toggle('on', rocking);
+      if (!rocking) rockPhase = 0;
+    });
+    btnRays.addEventListener('click', () => {
+      showRays = !showRays;
+      btnRays.classList.toggle('on', showRays);
+    });
+    btnAudio.addEventListener('click', toggleAudio);
+    btnExport.addEventListener('click', exportPlatePNG);
+
+    // Drag brass index arm on canvas
+    let dragging = false;
+    function setHsFromPointer(e) {
+      const rect = stage.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const angRad = Math.atan2(my - sexPivotY, mx - sexPivotX);
+      // Limb spans from 60 deg (0° Hs) to 120 deg (120° Hs) in screen angle (down-right to down-left)
+      const deg = (angRad * 180) / Math.PI;
+      const mech = Math.max(0.5, Math.min(60, deg - 60));
+      hsBase = mech * 2;
+      hsFine = 0;
+      slHs.value = hsBase.toFixed(2);
+      slFine.value = '0';
+      updateLedger();
+    }
+    stage.addEventListener('pointerdown', e => {
+      dragging = true;
+      stage.setPointerCapture(e.pointerId);
+      setHsFromPointer(e);
+    });
+    stage.addEventListener('pointermove', e => { if (dragging) setHsFromPointer(e); });
+    stage.addEventListener('pointerup', e => { dragging = false; stage.releasePointerCapture(e.pointerId); });
+    stage.addEventListener('wheel', e => {
+      e.preventDefault();
+      hsBase = Math.max(1, Math.min(119, hsBase - Math.sign(e.deltaY) * 0.08));
+      slHs.value = hsBase.toFixed(2);
+      updateLedger();
+    }, { passive: false });
+
+    window.addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT') return;
+      const k = e.key.toLowerCase();
+      if (k === 'h') btnHorizon.click();
+      else if (k === 'k') btnRock.click();
+      else if (k === 'r') btnRays.click();
+      else if (k === 'm') toggleAudio();
+      else if (k === 'p') exportPlatePNG();
+    });
+
+    function resize() {
+      const rect = stage.parentElement.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      stage.width = Math.round(rect.width * dpr);
+      stage.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+
+    // Draw split-field brass telescope eyepiece
+    function drawEyepiece(c, cx, cy, R, hs, rollDeg, t) {
+      const targetHs = computeTargetHsDeg(preset, eyeHeightM, indexErrorArcmin);
+      const offsetDeg = computeEyepieceBodyOffsetDeg(hs, targetHs, rollDeg);
+      const pxPerDeg = R * 0.16; // +/- 6 deg vertical field of view
+
+      c.save();
+      // Outer brass bezel shadow
+      c.shadowColor = 'rgba(0,0,0,0.65)';
+      c.shadowBlur = 24;
+      c.fillStyle = '#0c1118';
+      c.beginPath(); c.arc(cx, cy, R + 12, 0, Math.PI * 2); c.fill();
+      c.restore();
+
+      // Clip interior
+      c.save();
+      c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.clip();
+
+      // Roll transform for horizon & sea
+      c.translate(cx, cy);
+      c.rotate((rollDeg * Math.PI) / 180);
+
+      // Sky gradient
+      const sky = c.createLinearGradient(0, -R, 0, 0);
+      sky.addColorStop(0, preset.skyTop);
+      sky.addColorStop(1, preset.skyHorizon);
+      c.fillStyle = sky;
+      c.fillRect(-R * 1.4, -R * 1.4, R * 2.8, R * 1.4);
+
+      // Subtle stars in night presets
+      if (preset.bodyType === 'star' || preset.bodyType === 'moon') {
+        c.fillStyle = 'rgba(230,242,255,0.55)';
+        for (let i = 0; i < 18; i++) {
+          const sx = ((i * 53) % 190) - 95;
+          const sy = -18 - ((i * 37) % 88);
+          c.fillRect(sx, sy, 1.4, 1.4);
+        }
+      }
+
+      // Sea gradient
+      const sea = c.createLinearGradient(0, 0, 0, R);
+      sea.addColorStop(0, preset.seaTop);
+      sea.addColorStop(1, preset.seaBottom);
+      c.fillStyle = sea;
+      c.fillRect(-R * 1.4, 0, R * 2.8, R * 1.4);
+
+      // Gentle animated sea swell glints on left (direct horizon) half
+      c.strokeStyle = 'rgba(245, 224, 180, 0.22)';
+      c.lineWidth = 1.2;
+      for (let row = 0; row < 6; row++) {
+        const wy = 10 + row * 16;
+        const shift = Math.sin(t * 1.2 + row * 1.4) * 10;
+        c.beginPath();
+        c.moveTo(-R + 12 + shift, wy);
+        c.lineTo(-12 + shift, wy);
+        c.stroke();
+      }
+
+      // Distant Cape Kiri headland silhouette on far left horizon
+      c.fillStyle = 'rgba(10, 16, 26, 0.62)';
+      c.beginPath();
+      c.moveTo(-R, 0);
+      c.lineTo(-R + 28, -9);
+      c.lineTo(-R + 58, -5);
+      c.lineTo(-R + 82, 0);
+      c.closePath();
+      c.fill();
+      // Tiny Cape Kiri lighthouse blink
+      const blink = 0.45 + 0.55 * Math.sin(t * 2.6);
+      c.fillStyle = `rgba(255, 224, 140, ${blink})`;
+      c.beginPath(); c.arc(-R + 30, -11, 2.2, 0, Math.PI * 2); c.fill();
+
+      // Right half (silvered mirror side) subtle optical shade tint
+      c.fillStyle = shade.tint;
+      c.fillRect(0, -R * 1.4, R * 1.4, R * 2.8);
+
+      // Reflected celestial body on the right half (centered slightly right of split line)
+      const bodyX = preset.bodyType === 'star' ? 18 : 22;
+      const discR = preset.bodyType === 'star' ? 4.5 : 22;
+      // Lower limb kisses y = 0 when offsetDeg == 0 (for sun/moon), or center kisses y = 0 (for star)
+      const bodyY = -offsetDeg * pxPerDeg - (preset.bodyType === 'star' ? 0 : discR);
+
+      c.save();
+      c.beginPath();
+      c.rect(0, -R * 1.4, R * 1.4, R * 2.8);
+      c.clip();
+
+      if (preset.bodyType === 'sun') {
+        const glow = c.createRadialGradient(bodyX, bodyY, discR * 0.4, bodyX, bodyY, discR * 2.3);
+        glow.addColorStop(0, `rgba(255, 240, 185, ${0.85 * shade.dim})`);
+        glow.addColorStop(0.5, `rgba(255, 195, 95, ${0.35 * shade.dim})`);
+        glow.addColorStop(1, 'rgba(255, 180, 70, 0)');
+        c.fillStyle = glow;
+        c.beginPath(); c.arc(bodyX, bodyY, discR * 2.3, 0, Math.PI * 2); c.fill();
+
+        c.fillStyle = preset.sunColor;
+        c.beginPath(); c.arc(bodyX, bodyY, discR, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(255, 225, 140, 0.9)';
+        c.lineWidth = 1.4;
+        c.stroke();
+      } else if (preset.bodyType === 'moon') {
+        c.fillStyle = preset.sunColor;
+        c.beginPath(); c.arc(bodyX, bodyY, discR, 0, Math.PI * 2); c.fill();
+        c.fillStyle = preset.skyTop;
+        c.beginPath(); c.arc(bodyX - 9, bodyY - 4, discR * 0.92, 0, Math.PI * 2); c.fill();
+      } else {
+        // Star with crisp diffraction spikes
+        const sg = c.createRadialGradient(bodyX, bodyY, 1, bodyX, bodyY, 18);
+        sg.addColorStop(0, '#ffffff');
+        sg.addColorStop(0.4, preset.sunColor);
+        sg.addColorStop(1, 'rgba(180,220,255,0)');
+        c.fillStyle = sg;
+        c.beginPath(); c.arc(bodyX, bodyY, 18, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(235, 248, 255, 0.85)';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(bodyX - 13, bodyY); c.lineTo(bodyX + 13, bodyY);
+        c.moveTo(bodyX, bodyY - 13); c.lineTo(bodyX, bodyY + 13);
+        c.stroke();
+      }
+      c.restore();
+
+      // Horizon sea line & split-mirror vertical divider
+      c.strokeStyle = 'rgba(255, 236, 195, 0.72)';
+      c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(-R, 0); c.lineTo(R, 0); c.stroke();
+
+      c.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+      c.setLineDash([4, 4]);
+      c.beginPath(); c.moveTo(0, -R); c.lineTo(0, R); c.stroke();
+      c.setLineDash([]);
+
+      c.restore();
+
+      // Brass eyepiece bezel ring
+      const bg = c.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+      bg.addColorStop(0, finish.brassLight);
+      bg.addColorStop(0.5, finish.brassMid);
+      bg.addColorStop(1, finish.brassDark);
+      c.strokeStyle = bg;
+      c.lineWidth = 8;
+      c.beginPath(); c.arc(cx, cy, R + 4, 0, Math.PI * 2); c.stroke();
+
+      // Labels below eyepiece
+      c.fillStyle = 'rgba(240, 230, 210, 0.75)';
+      c.font = '600 10px ui-monospace, monospace';
+      c.textAlign = 'center';
+      c.fillText('SPLIT-FIELD HORIZON GLASS', cx, cy + R + 24);
+      c.fillStyle = 'rgba(165, 184, 205, 0.65)';
+      c.font = '9.5px ui-monospace, monospace';
+      c.fillText('DIRECT SEA  |  INDEX MIRROR', cx, cy + R + 38);
+    }
+
+    // Draw the machined brass marine sextant
+    function drawSextant(c, px, py, R, hs) {
+      const mechDeg = indexArmMechanicalDeg(hs);
+      // Sector spans from 60 deg (right-down) to 120 deg (left-down)
+      const a0 = (60 * Math.PI) / 180;
+      const a1 = (120 * Math.PI) / 180;
+      const armAng = ((60 + mechDeg) * Math.PI) / 180;
+
+      const brassGrad = c.createLinearGradient(px - R * 0.6, py, px + R * 0.6, py + R);
+      brassGrad.addColorStop(0, finish.brassLight);
+      brassGrad.addColorStop(0.45, finish.brassMid);
+      brassGrad.addColorStop(1, finish.brassDark);
+
+      c.save();
+      c.shadowColor = 'rgba(0,0,0,0.55)';
+      c.shadowBlur = 22;
+      c.shadowOffsetY = 8;
+
+      // Pierced A-frame side struts & lattice braces
+      c.strokeStyle = brassGrad;
+      c.lineWidth = 11;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(px, py); c.lineTo(px + Math.cos(a0) * R, py + Math.sin(a0) * R);
+      c.moveTo(px, py); c.lineTo(px + Math.cos(a1) * R, py + Math.sin(a1) * R);
+      c.stroke();
+
+      // Inner lattice truss rings & struts
+      c.lineWidth = 6.5;
+      const rMid = R * 0.56;
+      c.beginPath();
+      c.arc(px, py, rMid, a0, a1);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(px + Math.cos(a0) * rMid, py + Math.sin(a0) * rMid);
+      c.lineTo(px + Math.cos((a0 + a1) * 0.5) * R, py + Math.sin((a0 + a1) * 0.5) * R);
+      c.lineTo(px + Math.cos(a1) * rMid, py + Math.sin(a1) * rMid);
+      c.stroke();
+
+      // Main brass limb arc backing
+      c.lineWidth = 34;
+      c.beginPath();
+      c.arc(px, py, R, a0 - 0.03, a1 + 0.03);
+      c.stroke();
+      c.restore();
+
+      // Silvered / ivory graduated scale inlay on the limb
+      c.strokeStyle = finish.limbBg;
+      c.lineWidth = 22;
+      c.beginPath();
+      c.arc(px, py, R, a0 - 0.015, a1 + 0.015);
+      c.stroke();
+
+      // Graduations 0° to 120° (physical 0° to 60°)
+      for (let d = 0; d <= 120; d += 2) {
+        const ang = ((60 + d * 0.5) * Math.PI) / 180;
+        const isMajor = d % 20 === 0;
+        const isMid = d % 10 === 0;
+        const rIn = R - 10;
+        const rOut = isMajor ? R + 4 : isMid ? R + 1 : R - 3;
+        c.strokeStyle = finish.limbText;
+        c.lineWidth = isMajor ? 1.5 : 0.85;
+        c.beginPath();
+        c.moveTo(px + Math.cos(ang) * rIn, py + Math.sin(ang) * rIn);
+        c.lineTo(px + Math.cos(ang) * rOut, py + Math.sin(ang) * rOut);
+        c.stroke();
+
+        if (isMajor) {
+          c.save();
+          const tx = px + Math.cos(ang) * (R + 11);
+          const ty = py + Math.sin(ang) * (R + 11);
+          c.translate(tx, ty);
+          c.rotate(ang - Math.PI / 2);
+          c.fillStyle = finish.limbText;
+          c.font = '700 9px ui-monospace, monospace';
+          c.textAlign = 'center';
+          c.fillText(`${d}°`, 0, 0);
+          c.restore();
+        }
+      }
+
+      // Horizon Glass (M2) on left strut & Brass Telescope on right strut
+      const m2R = R * 0.44;
+      const m2X = px + Math.cos(a1) * m2R;
+      const m2Y = py + Math.sin(a1) * m2R;
+      const telR = R * 0.46;
+      const telX = px + Math.cos(a0) * telR;
+      const telY = py + Math.sin(a0) * telR;
+
+      // Optical Double-Reflection Ray Diagram
+      if (showRays) {
+        const incAng = armAng - Math.PI * 0.5 - (hs * Math.PI) / 180 * 0.35;
+        const rayStartX = px + Math.cos(-Math.PI * 0.28 - (hs / 120) * 0.55) * 114;
+        const rayStartY = py + Math.sin(-Math.PI * 0.28 - (hs / 120) * 0.55) * 114;
+
+        c.save();
+        c.strokeStyle = 'rgba(248, 212, 120, 0.72)';
+        c.lineWidth = 2;
+        c.setLineDash([6, 4]);
+        c.beginPath();
+        c.moveTo(rayStartX, rayStartY);
+        c.lineTo(px, py);        // Incident ray to Index Mirror M1
+        c.lineTo(m2X, m2Y);      // Reflected ray to Horizon Glass M2
+        c.lineTo(telX + 52, telY + 4); // Into brass telescope eyepiece
+        c.stroke();
+        c.setLineDash([]);
+
+        // Star/Sun source icon at ray start
+        c.fillStyle = preset.sunColor;
+        c.beginPath(); c.arc(rayStartX, rayStartY, 5.5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = 'rgba(248, 220, 152, 0.85)';
+        c.font = '600 10px ui-monospace, monospace';
+        c.textAlign = 'left';
+        c.fillText(`${preset.body.split(' ')[0]} (2α = ${hs.toFixed(1)}°)`, rayStartX + 10, rayStartY + 3);
+        c.restore();
+      }
+
+      // Draw brass telescope barrel pointing horizontally from right strut through Horizon Glass
+      c.save();
+      const tGrad = c.createLinearGradient(telX - 35, telY - 12, telX - 35, telY + 12);
+      tGrad.addColorStop(0, finish.brassDark);
+      tGrad.addColorStop(0.45, finish.brassLight);
+      tGrad.addColorStop(1, finish.brassDark);
+      c.fillStyle = tGrad;
+      c.beginPath();
+      c.roundRect(telX - 42, telY - 11, 118, 22, 4);
+      c.fill();
+      c.fillStyle = '#181c22';
+      c.fillRect(telX + 68, telY - 9, 12, 18);
+      c.restore();
+
+      // Draw Horizon Glass housing (M2)
+      c.save();
+      c.translate(m2X, m2Y);
+      c.rotate(a1 - Math.PI / 2);
+      c.fillStyle = '#252d38';
+      c.fillRect(-14, -5, 28, 10);
+      c.fillStyle = '#8ecae6';
+      c.fillRect(-11, -2.5, 22, 5);
+      c.restore();
+
+      // Pivoting Brass Index Arm
+      const armEndX = px + Math.cos(armAng) * (R + 24);
+      const armEndY = py + Math.sin(armAng) * (R + 24);
+
+      c.save();
+      c.shadowColor = 'rgba(0,0,0,0.5)';
+      c.shadowBlur = 10;
+      c.strokeStyle = brassGrad;
+      c.lineWidth = 10;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(px, py);
+      c.lineTo(armEndX, armEndY);
+      c.stroke();
+
+      // Vernier window & micrometer drum at foot of index arm
+      const vX = px + Math.cos(armAng) * R;
+      const vY = py + Math.sin(armAng) * R;
+      c.translate(vX, vY);
+      c.rotate(armAng - Math.PI / 2);
+      c.fillStyle = '#241b10';
+      c.strokeStyle = finish.brassLight;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.roundRect(-24, -15, 48, 30, 5);
+      c.fill();
+      c.stroke();
+      // Vernier hairline pointer
+      c.strokeStyle = '#ff6b57';
+      c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(0, -14); c.lineTo(0, 14); c.stroke();
+      // Knurled micrometer drum below limb
+      c.fillStyle = finish.brassMid;
+      c.fillRect(-16, 17, 32, 14);
+      c.strokeStyle = finish.brassDark;
+      c.lineWidth = 1;
+      for (let k = -12; k <= 12; k += 4) {
+        c.beginPath(); c.moveTo(k, 17); c.lineTo(k, 31); c.stroke();
+      }
+      c.restore();
+
+      // Index Mirror (M1) at apex pivot
+      c.save();
+      c.translate(px, py);
+      c.fillStyle = '#1e1710';
+      c.beginPath(); c.arc(0, 0, 22, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = finish.brassLight;
+      c.lineWidth = 3;
+      c.stroke();
+      c.rotate(armAng - Math.PI / 2);
+      c.fillStyle = '#cce8ff';
+      c.fillRect(-14, -3, 28, 6);
+      c.fillStyle = '#b92632';
+      c.beginPath(); c.arc(0, 0, 4, 0, Math.PI * 2); c.fill();
+      c.restore();
+
+      // Engraved brass plaque on chart table
+      c.fillStyle = 'rgba(229, 184, 105, 0.72)';
+      c.font = '600 10.5px ui-monospace, monospace';
+      c.textAlign = 'center';
+      c.fillText(`INDEX ARM α = ${mechDeg.toFixed(2)}°  (2α = ${hs.toFixed(2)}°)`, px, py + R + 54);
+    }
+
+    function render(now) {
+      const dt = 0.016;
+      animTime = now / 1000;
+      if (rocking) rockPhase += dt * 2.1;
+      const rollDeg = rocking ? Math.sin(rockPhase) * 14 : 0;
+
+      const w = stage.parentElement.clientWidth;
+      const h = stage.parentElement.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      // Background chart-table gradient & faint nautical rhumb lines
+      const bg = ctx.createRadialGradient(w * 0.55, h * 0.45, 40, w * 0.5, h * 0.5, w * 0.75);
+      bg.addColorStop(0, finish.bg);
+      bg.addColorStop(1, finish.bgEdge);
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Faint compass rose & rhumb lines
+      ctx.save();
+      ctx.strokeStyle = 'rgba(229, 184, 105, 0.06)';
+      ctx.lineWidth = 1;
+      const rx = w * 0.62, ry = h * 0.48;
+      for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI) / 8;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx + Math.cos(a) * w, ry + Math.sin(a) * w);
+        ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(rx, ry, 190, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(rx, ry, 310, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      // Layout: Eyepiece on left, Brass Sextant on right-center
+      const eyeR = Math.min(126, Math.max(96, h * 0.185));
+      const eyeX = Math.max(eyeR + 36, w * 0.21);
+      const eyeY = h * 0.50;
+
+      sexRadius = Math.min(358, Math.max(250, h * 0.51));
+      sexPivotX = Math.min(w - sexRadius * 0.62, Math.max(eyeX + eyeR + sexRadius * 0.56, w * 0.64));
+      sexPivotY = Math.max(122, h * 0.21);
+
+      const hs = currentHs();
+      drawEyepiece(ctx, eyeX, eyeY, eyeR, hs, rollDeg, animTime);
+      drawSextant(ctx, sexPivotX, sexPivotY, sexRadius, hs);
+
+      requestAnimationFrame(render);
+    }
+
+    // Export 1600x1000 Admiralty Sight-Reduction Plate PNG
+    function exportPlatePNG() {
+      const W = 1600, H = 1000;
+      const out = document.createElement('canvas');
+      out.width = W; out.height = H;
+      const c = out.getContext('2d');
+      const hs = currentHs();
+      const r = reduceSight(hs, preset, eyeHeightM, indexErrorArcmin);
+
+      const bg = c.createRadialGradient(W * 0.45, H * 0.5, 80, W * 0.5, H * 0.5, W * 0.75);
+      bg.addColorStop(0, finish.bg);
+      bg.addColorStop(1, finish.bgEdge);
+      c.fillStyle = bg;
+      c.fillRect(0, 0, W, H);
+
+      // Double Admiralty frame
+      c.strokeStyle = finish.accent;
+      c.lineWidth = 2.5;
+      c.strokeRect(36, 36, W - 72, H - 72);
+      c.lineWidth = 1;
+      c.strokeRect(46, 46, W - 92, H - 92);
+
+      // Draw eyepiece & sextant onto plate
+      drawEyepiece(c, 285, 500, 175, hs, 0, 1.0);
+      drawSextant(c, 770, 190, 460, hs);
+
+      // Right-hand engraved Sight Reduction Cartouche
+      const rx = 1135, rw = 385;
+      c.strokeStyle = finish.accent;
+      c.lineWidth = 1.4;
+      c.strokeRect(rx, 115, rw, 770);
+      c.lineWidth = 0.7;
+      c.strokeRect(rx + 8, 123, rw - 16, 754);
+
+      c.fillStyle = finish.accent;
+      c.font = '600 13px ui-monospace, monospace';
+      c.textAlign = 'center';
+      c.fillText('PLATE XLVII · ADMIRALTY SEXTANT', rx + rw / 2, 168);
+
+      c.fillStyle = '#fbf0d9';
+      c.font = '600 30px Georgia, serif';
+      c.fillText(preset.name, rx + rw / 2, 218);
+
+      c.fillStyle = '#a8b7ca';
+      c.font = 'italic 15px Georgia, serif';
+      c.fillText(preset.body, rx + rw / 2, 248);
+
+      c.strokeStyle = 'rgba(229, 184, 105, 0.45)';
+      c.beginPath(); c.moveTo(rx + 42, 276); c.lineTo(rx + rw - 42, 276); c.stroke();
+
+      c.fillStyle = r.isLocked ? '#5fd39f' : '#fbf0d9';
+      c.font = '600 42px Georgia, serif';
+      c.fillText(formatDegMin(r.computedLatDeg, 'N', 'S'), rx + rw / 2, 342);
+      c.fillStyle = '#a8b7ca';
+      c.font = '13px ui-monospace, monospace';
+      c.fillText(`OBSERVED LATITUDE (${Math.abs(r.latErrorNm).toFixed(1)} nm)`, rx + rw / 2, 372);
+
+      const rows = [
+        ['Sextant Alt (Hs)', formatDegMin(r.hsDeg)],
+        ['Index Error (IC)', `${r.icArcmin >= 0 ? '+' : ''}${r.icArcmin.toFixed(1)}'`],
+        ['Height of Eye', `${eyeHeightM.toFixed(1)} m (${r.dipArcmin.toFixed(1)}')`],
+        ['Apparent Alt (Ha)', formatDegMin(r.haDeg)],
+        ['Refraction (R)', `-${r.refrArcmin.toFixed(1)}'`],
+        ['Semi-Diameter', `+${r.sdArcmin.toFixed(1)}'`],
+        ['True Alt (Ho)', formatDegMin(r.hoDeg)],
+        ['Declination (δ)', formatDegMin(preset.declinationDeg, 'N', 'S')],
+        ['Optical Shade', shade.name]
+      ];
+      let ry = 432;
+      rows.forEach(([k, v]) => {
+        c.textAlign = 'left';
+        c.fillStyle = '#99abc0';
+        c.font = '13.5px ui-monospace, monospace';
+        c.fillText(k, rx + 30, ry);
+        c.textAlign = 'right';
+        c.fillStyle = '#f5e8ce';
+        c.fillText(v, rx + rw - 30, ry);
+        ry += 36;
+      });
+
+      c.strokeStyle = 'rgba(229, 184, 105, 0.45)';
+      c.beginPath(); c.moveTo(rx + 42, 784); c.lineTo(rx + rw - 42, 784); c.stroke();
+      c.textAlign = 'center';
+      c.fillStyle = '#c9b48a';
+      c.font = '13.5px Georgia, serif';
+      c.fillText("Moth's Night Desk · Cape Kiri", rx + rw / 2, 820);
+      c.font = '12px ui-monospace, monospace';
+      c.fillText('mothnightdesk.github.io/sextant/', rx + rw / 2, 845);
+
+      const link = document.createElement('a');
+      link.download = `sextant-sight-${preset.id}.png`;
+      link.href = out.toDataURL('image/png');
+      link.click();
+      showToast('Exported 1600×1000 Sight-Reduction Plate PNG');
+    }
+
+    // Boot
+    resize();
+    loadPreset(SIGHT_PRESETS[0], true);
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
