@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cyanotype — Botanical Sun-Print Darkroom</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b2c59'/%3E%3Cpath d='M32 10 C22 24 18 36 32 54 C46 36 42 24 32 10 Z' fill='%23f4efe4' opacity='0.92'/%3E%3Cpath d='M32 14 L32 52' stroke='%231d5b96' stroke-width='2.5'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #1e1813;
+    --panel: #251e18;
+    --panel-border: #3c3127;
+    --ink: #efe7d9;
+    --muted: #b6a895;
+    --accent: #4c93ce;
+    --accent-bright: #7ab8ea;
+    --sun: #e2b857;
+    --prussian: #133c70;
+    --btn-bg: #312820;
+    --btn-hover: #3f3329;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Georgia', 'Times New Roman', serif;
+    user-select: none;
+  }
+  .app {
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+  }
+  .stage-wrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 22% 14%, rgba(255, 224, 160, 0.14), transparent 55%),
+      linear-gradient(145deg, #2b2119 0%, #1d1611 55%, #15100c 100%);
+  }
+  #studioCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  #studioCanvas.dragging { cursor: grabbing; }
+  #studioCanvas.locked { cursor: default; }
+
+  .stage-hud {
+    position: absolute;
+    left: 16px;
+    bottom: 14px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    background: rgba(24, 18, 14, 0.82);
+    border: 1px solid rgba(239, 231, 217, 0.14);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11.5px;
+    color: var(--muted);
+    backdrop-filter: blur(4px);
+    pointer-events: none;
+  }
+  .stage-hud strong { color: var(--ink); font-weight: 600; }
+  .stage-hud .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+  .stage-hud .dot.sun { background: var(--sun); box-shadow: 0 0 8px var(--sun); }
+  .stage-hud .dot.compose { background: #c9c16c; box-shadow: 0 0 8px #c9c16c; }
+
+  .sidebar {
+    width: 316px;
+    flex-shrink: 0;
+    height: 100vh;
+    background: var(--panel);
+    border-left: 1px solid var(--panel-border);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    overflow: hidden;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1px solid var(--panel-border);
+    padding-bottom: 7px;
+  }
+  .header h1 {
+    font-size: 19px;
+    letter-spacing: 0.12em;
+    font-weight: 600;
+    color: #f4efe4;
+  }
+  .header .sub {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10.5px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  .section-label {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .section-label span.hint {
+    text-transform: none;
+    letter-spacing: 0;
+    color: #8f8272;
+    font-size: 10px;
+  }
+
+  .stage-pills {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .pill {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 4px;
+    border-radius: 6px;
+    border: 1px solid var(--panel-border);
+    background: var(--btn-bg);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+  }
+  .pill:hover { background: var(--btn-hover); color: var(--ink); }
+  .pill.active {
+    background: var(--prussian);
+    border-color: var(--accent);
+    color: #f4efe4;
+  }
+  .pill.active.sun-active {
+    background: #5b451c;
+    border-color: var(--sun);
+    color: #fff3d1;
+  }
+
+  .uv-box {
+    background: #1b1510;
+    border: 1px solid var(--panel-border);
+    border-radius: 7px;
+    padding: 8px 10px;
+  }
+  .uv-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11.5px;
+    margin-bottom: 5px;
+  }
+  .uv-row .uv-status { color: var(--accent-bright); font-weight: 600; }
+  .uv-row .uv-mins { color: var(--muted); font-size: 11px; }
+  .uv-track {
+    position: relative;
+    height: 8px;
+    background: #2b221a;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .uv-optimal {
+    position: absolute;
+    left: 61.5%;
+    width: 22%;
+    top: 0;
+    bottom: 0;
+    background: rgba(122, 184, 234, 0.22);
+    border-left: 1px dashed rgba(122, 184, 234, 0.65);
+    border-right: 1px dashed rgba(122, 184, 234, 0.65);
+  }
+  .uv-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #c9c16c 0%, #6d9db8 45%, #2b6ca8 75%, #a8b2b5 100%);
+    transition: width 0.08s linear;
+  }
+  .action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .btn {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 7px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--panel-border);
+    background: var(--btn-bg);
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.14s ease;
+    text-align: center;
+  }
+  .btn:hover { background: var(--btn-hover); border-color: #5b4b3c; }
+  .btn.primary {
+    background: #17467e;
+    border-color: #3f84c2;
+    color: #f4efe4;
+  }
+  .btn.primary:hover { background: #1e589c; }
+  .btn.sun-btn {
+    background: #6b501c;
+    border-color: #d4a648;
+    color: #fff4d6;
+  }
+  .btn.sun-btn:hover { background: #816122; }
+
+  .spec-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .spec-btn {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10.5px;
+    padding: 6px 3px;
+    border-radius: 5px;
+    border: 1px solid var(--panel-border);
+    background: var(--btn-bg);
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.13s ease;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .spec-btn:hover { background: var(--btn-hover); border-color: var(--accent); }
+
+  .item-controls {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .item-controls .btn {
+    flex: 1;
+    padding: 5px 4px;
+    font-size: 10.5px;
+  }
+
+  .plate-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .plate-btn {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10.5px;
+    padding: 6px 7px;
+    border-radius: 5px;
+    border: 1px solid var(--panel-border);
+    background: var(--btn-bg);
+    color: var(--muted);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .plate-btn:hover { background: var(--btn-hover); color: var(--ink); }
+  .plate-btn.active {
+    border-color: var(--accent);
+    background: #1a3554;
+    color: #f4efe4;
+  }
+
+  .tone-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .tone-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 5px 3px;
+    border-radius: 5px;
+    border: 1px solid var(--panel-border);
+    background: var(--btn-bg);
+    color: var(--muted);
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10px;
+    cursor: pointer;
+  }
+  .tone-btn:hover { color: var(--ink); border-color: #5b4b3c; }
+  .tone-btn.active { border-color: var(--accent-bright); color: var(--ink); background: #2e2a25; }
+  .tone-swatch {
+    width: 24px;
+    height: 11px;
+    border-radius: 3px;
+    border: 1px solid rgba(255,255,255,0.25);
+  }
+
+  .footer-row {
+    margin-top: auto;
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--panel-border);
+  }
+  .footer-note {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 10px;
+    color: #8b7e6e;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <canvas id="studioCanvas"></canvas>
+    <div class="stage-hud" id="stageHud">
+      <span class="dot" id="hudDot"></span>
+      <span id="hudText"><strong>Developed</strong> — Prussian Blue · 12.0 min winter sun</span>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="header">
+      <h1>CYANOTYPE</h1>
+      <span class="sub">Sun-Print Darkroom</span>
+    </div>
+
+    <div>
+      <div class="section-label">
+        <span>Darkroom Stage</span>
+        <span class="hint">1 · 2 · 3</span>
+      </div>
+      <div class="stage-pills">
+        <button class="pill" data-stage="compose" id="pillCompose">1. Compose</button>
+        <button class="pill" data-stage="expose" id="pillExpose">2. Sun Frame</button>
+        <button class="pill active" data-stage="developed" id="pillWash">3. Wash Tray</button>
+      </div>
+    </div>
+
+    <div class="uv-box">
+      <div class="uv-row">
+        <span class="uv-status" id="uvStatus">Optimal Sun</span>
+        <span class="uv-mins" id="uvMins">12.0 min UV</span>
+      </div>
+      <div class="uv-track">
+        <div class="uv-optimal" title="Optimal Exposure Zone"></div>
+        <div class="uv-fill" id="uvFill" style="width: 77%;"></div>
+      </div>
+      <div class="action-row">
+        <button class="btn sun-btn" id="btnExpose">Expose Sun (Space)</button>
+        <button class="btn primary" id="btnWash">Wash Print (W)</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">
+        <span>Add Pressed Specimen</span>
+        <span class="hint">Drag to arrange</span>
+      </div>
+      <div class="spec-grid" id="specGrid"></div>
+    </div>
+
+    <div>
+      <div class="section-label">
+        <span>Selected Specimen</span>
+        <span class="hint" id="selName">Click to select</span>
+      </div>
+      <div class="item-controls">
+        <button class="btn" id="btnRotL" title="Rotate Left (Q)">↺ Rot</button>
+        <button class="btn" id="btnRotR" title="Rotate Right (E)">↻ Rot</button>
+        <button class="btn" id="btnSizeUp" title="Scale Up (])">+ Size</button>
+        <button class="btn" id="btnSizeDn" title="Scale Down ([)">− Size</button>
+        <button class="btn" id="btnFlip" title="Flip (F)">Flip</button>
+        <button class="btn" id="btnDel" title="Remove (Del)">✕</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">
+        <span>Herbarium Plates</span>
+        <span class="hint">Anna Atkins Studies</span>
+      </div>
+      <div class="plate-grid" id="plateGrid"></div>
+    </div>
+
+    <div>
+      <div class="section-label">
+        <span>Toning Bath</span>
+        <span class="hint">Oxidation Chemistry</span>
+      </div>
+      <div class="tone-grid" id="toneGrid"></div>
+    </div>
+
+    <div class="footer-row">
+      <button class="btn" id="btnAudio">Audio: On (M)</button>
+      <button class="btn primary" id="btnExport">Export Plate (P)</button>
+    </div>
+    <div class="footer-note">Space: Expose · W: Wash · R: Fresh Sheet · Wheel: Rotate</div>
+  </aside>
+</div>
+
+<script type="module">
+import {
+  SPECIMENS,
+  SPECIMEN_MAP,
+  TONES,
+  TONE_MAP,
+  PLATES,
+  createItem,
+  loadPlate,
+  clamp,
+  hitTestItems,
+  buildPhotochemLUT,
+  evaluateExposureStatus
+} from './cyanotype.js';
+
+// --- Studio State ---
+const MASK_W = 680;
+const MASK_H = 490;
+
+const state = {
+  stage: 'developed', // 'compose' | 'expose' | 'wash' | 'developed'
+  exposing: false,
+  uvDose: 1.0,        // 0..1.35 (1.0 = 12 min optimal winter sun)
+  washProgress: 1.0,  // 0..1
+  washWave: 1.0,      // animated ripple front across tray
+  toneId: 'prussian',
+  plateId: 'newyear',
+  plateTitle: 'PINUS THUNBERGII & GINKGO',
+  items: [],
+  selectedUid: null,
+  audioOn: true,
+  time: 0,
+  maskDirty: true,
+  chemDirty: true
+};
+
+// --- Offscreen Photochemistry & Botanical Mask Buffers ---
+const maskCanvas = document.createElement('canvas');
+maskCanvas.width = MASK_W;
+maskCanvas.height = MASK_H;
+const maskCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
+
+const photoCanvas = document.createElement('canvas');
+photoCanvas.width = MASK_W;
+photoCanvas.height = MASK_H;
+const photoCtx = photoCanvas.getContext('2d');
+const photoImg = photoCtx.createImageData(MASK_W, MASK_H);
+
+let cachedDensity = new Uint8Array(MASK_W * MASK_H);
+
+// Pre-bake subtle cotton rag watercolor paper tooth + brushed sensitizer border mask
+const paperGrain = new Int8Array(MASK_W * MASK_H);
+const brushCoating = new Float32Array(MASK_W * MASK_H);
+(function initPaperField() {
+  let seed = 18430101;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let y = 0; y < MASK_H; y++) {
+    const ny = y / MASK_H;
+    // Organic hake-brush horizontal bristle strokes at left/right edges
+    const strokeNoiseL = (rand() - 0.5) * 0.012;
+    const strokeNoiseR = (rand() - 0.5) * 0.012;
+    const edgeJitterL = 0.036 + 0.007 * Math.sin(y * 0.055) + 0.005 * Math.cos(y * 0.17) + strokeNoiseL;
+    const edgeJitterR = 0.036 + 0.007 * Math.cos(y * 0.048) + 0.005 * Math.sin(y * 0.19) + strokeNoiseR;
+    for (let x = 0; x < MASK_W; x++) {
+      const idx = y * MASK_W + x;
+      const nx = x / MASK_W;
+      const g = (rand() - 0.5) * 14 + Math.sin(x * 0.25) * 2 + Math.cos(y * 0.28) * 2;
+      paperGrain[idx] = Math.round(clamp(g, -11, 11));
+
+      const edgeJitterT = 0.040 + 0.004 * Math.sin(x * 0.04) + 0.003 * Math.cos(x * 0.11);
+      const edgeJitterB = 0.040 + 0.004 * Math.cos(x * 0.035) + 0.003 * Math.sin(x * 0.13);
+      const dL = clamp((nx - edgeJitterL) / 0.014, 0, 1);
+      const dR = clamp((1 - nx - edgeJitterR) / 0.014, 0, 1);
+      const dT = clamp((ny - edgeJitterT) / 0.014, 0, 1);
+      const dB = clamp((1 - ny - edgeJitterB) / 0.014, 0, 1);
+      // Soft hand-coated sensitizer edge
+      const coat = Math.min(dL, dR, dT, dB);
+      brushCoating[idx] = coat * coat * (3 - 2 * coat);
+    }
+  }
+})();
+
+// --- Procedural WebAudio Engine ---
+let audioCtx = null;
+function ensureAudio() {
+  if (!state.audioOn) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function playSound(type) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  if (type === 'place') {
+    // Crisp paper rustle + wooden tap
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.07);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.09);
+  } else if (type === 'latch') {
+    // Oak contact-frame brass clasp click
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(620, now);
+    osc.frequency.exponentialRampToValueAtTime(210, now + 0.06);
+    gain.gain.setValueAtTime(0.11, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.08);
+  } else if (type === 'wash') {
+    // Gentle filtered water slosh across the enamel tray
+    const dur = 1.45;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      const env = Math.sin((i / data.length) * Math.PI);
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(420, now);
+    filter.frequency.exponentialRampToValueAtTime(1100, now + 0.55);
+    filter.frequency.exponentialRampToValueAtTime(360, now + dur);
+    filter.Q.value = 1.4;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.13, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(now);
+  } else if (type === 'brush') {
+    // Soft hake brush coating paper
+    const dur = 0.28;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.sin((i / data.length) * Math.PI);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = 900;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.055, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(now);
+  }
+}
+
+// --- High-Detail Botanical Vector Renderer ---
+// Draws onto any 2D context in local specimen space (centered at 0,0, unit scale = radius px).
+// Mode 'mask' draws white with alpha = optical density (for Beer-Lambert UV calculation).
+// Mode 'physical' draws pressed botanical natural colors (for Compose & Expose stages).
+function drawSpecimen(ctx, specimenId, unitPx, mode = 'mask') {
+  const isMask = mode === 'mask';
+  const fillStyle = (alpha, naturalColor) => isMask ? `rgba(255,255,255,${alpha})` : naturalColor;
+  const strokeStyle = (alpha, naturalColor) => isMask ? `rgba(255,255,255,${alpha})` : naturalColor;
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (specimenId === 'fern') {
+    const h = unitPx * 1.48;
+    // Gently arched rachis
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    ctx.quadraticCurveTo(-unitPx * 0.14, 0, unitPx * 0.08, -h);
+    ctx.strokeStyle = strokeStyle(0.95, '#3b4a2b');
+    ctx.lineWidth = Math.max(2, unitPx * 0.032);
+    ctx.stroke();
+
+    // 14 pairs of tapering pinnae
+    const pairs = 14;
+    for (let i = 0; i < pairs; i++) {
+      const t = (i + 0.7) / (pairs + 0.4);
+      const y = h * (1 - 2 * t) * 0.92;
+      const cx = -unitPx * 0.14 * 4 * t * (1 - t) + unitPx * 0.08 * t;
+      const env = Math.sin(Math.pow(t, 0.78) * Math.PI);
+      const len = unitPx * 0.84 * env;
+      if (len < 5) continue;
+
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(cx, y);
+        const angle = side * (0.28 + 0.35 * t) - 0.12 * side;
+        ctx.rotate(angle);
+        // Pinna mid-vein
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(side * len * 0.5, -len * 0.12, side * len, -len * 0.04);
+        ctx.strokeStyle = strokeStyle(0.86, '#435531');
+        ctx.lineWidth = Math.max(1.2, unitPx * 0.015);
+        ctx.stroke();
+
+        // Serrated pinnules along pinna
+        const lobes = Math.max(3, Math.floor(len / (unitPx * 0.095)));
+        for (let j = 0; j < lobes; j++) {
+          const u = (j + 0.5) / lobes;
+          const px = side * len * u;
+          const py = -len * 0.08 * Math.sin(u * Math.PI);
+          const lSize = unitPx * 0.075 * (1 - 0.55 * u) * (0.55 + 0.45 * env);
+          ctx.beginPath();
+          ctx.ellipse(px, py - lSize * 0.45, lSize * 0.55, lSize * 1.15, side * 0.35, 0, Math.PI * 2);
+          ctx.fillStyle = fillStyle(0.72, '#4b5f35');
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(px, py + lSize * 0.45, lSize * 0.52, lSize * 1.05, -side * 0.35, 0, Math.PI * 2);
+          ctx.fillStyle = fillStyle(0.68, '#55693d');
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+  } else if (specimenId === 'ginkgo') {
+    const r = unitPx * 0.96;
+    // Petiole stem
+    ctx.beginPath();
+    ctx.moveTo(0, r * 1.15);
+    ctx.quadraticCurveTo(r * 0.06, r * 0.62, 0, r * 0.14);
+    ctx.strokeStyle = strokeStyle(0.95, '#6a6134');
+    ctx.lineWidth = Math.max(2.2, unitPx * 0.036);
+    ctx.stroke();
+
+    // Bilobed translucent fan blade
+    ctx.beginPath();
+    ctx.moveTo(0, r * 0.16);
+    ctx.bezierCurveTo(-r * 0.55, -r * 0.05, -r * 1.08, -r * 0.48, -r * 0.72, -r * 0.92);
+    ctx.bezierCurveTo(-r * 0.45, -r * 1.14, -r * 0.14, -r * 0.95, -r * 0.04, -r * 0.58);
+    ctx.lineTo(0, -r * 0.52);
+    ctx.lineTo(r * 0.04, -r * 0.58);
+    ctx.bezierCurveTo(r * 0.14, -r * 0.95, r * 0.45, -r * 1.14, r * 0.72, -r * 0.92);
+    ctx.bezierCurveTo(r * 1.08, -r * 0.48, r * 0.55, -r * 0.05, 0, r * 0.16);
+    ctx.closePath();
+    ctx.fillStyle = fillStyle(0.52, 'rgba(176, 154, 72, 0.88)');
+    ctx.fill();
+    ctx.strokeStyle = strokeStyle(0.74, '#7d6e35');
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Fine dichotomous radiating veins (higher optical density so veins glow!)
+    const veins = 24;
+    ctx.strokeStyle = strokeStyle(0.84, 'rgba(116, 100, 44, 0.65)');
+    ctx.lineWidth = Math.max(0.9, unitPx * 0.011);
+    for (let i = 0; i <= veins; i++) {
+      const f = i / veins;
+      const ang = -Math.PI * 0.84 + f * Math.PI * 0.68;
+      if (Math.abs(ang + Math.PI / 2) < 0.07) continue;
+      const vLen = r * (0.86 + 0.15 * Math.sin(f * Math.PI));
+      ctx.beginPath();
+      ctx.moveTo(0, r * 0.14);
+      ctx.quadraticCurveTo(
+        Math.cos(ang) * vLen * 0.52,
+        r * 0.14 + Math.sin(ang) * vLen * 0.48,
+        Math.cos(ang) * vLen,
+        r * 0.14 + Math.sin(ang) * vLen
+      );
+      ctx.stroke();
+    }
+  } else if (specimenId === 'pine') {
+    const h = unitPx * 1.25;
+    // Woody twig
+    ctx.beginPath();
+    ctx.moveTo(-unitPx * 0.25, h * 0.95);
+    ctx.quadraticCurveTo(-unitPx * 0.08, 0, unitPx * 0.18, -h * 0.88);
+    ctx.strokeStyle = strokeStyle(0.97, '#513c2a');
+    ctx.lineWidth = Math.max(3, unitPx * 0.06);
+    ctx.stroke();
+
+    // Closed winter pinecone near base
+    ctx.save();
+    ctx.translate(unitPx * 0.14, h * 0.22);
+    ctx.rotate(0.55);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, unitPx * 0.22, unitPx * 0.32, 0, 0, Math.PI * 2);
+    ctx.fillStyle = fillStyle(0.98, '#5c412c');
+    ctx.fill();
+    for (let r = -3; r <= 3; r++) {
+      ctx.beginPath();
+      ctx.arc(0, r * unitPx * 0.08, unitPx * 0.14, 0.2, Math.PI - 0.2);
+      ctx.strokeStyle = strokeStyle(0.45, '#3b281a');
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Radiating needle fascicles
+    const clusters = 9;
+    for (let c = 0; c < clusters; c++) {
+      const t = (c + 0.5) / clusters;
+      const bx = -unitPx * 0.25 * (1 - t) + unitPx * 0.18 * t - unitPx * 0.06 * Math.sin(t * Math.PI);
+      const by = h * 0.92 * (1 - t) - h * 0.86 * t;
+      const needles = 7;
+      for (let n = 0; n < needles; n++) {
+        const ang = -Math.PI * 0.95 + (n / (needles - 1)) * Math.PI * 1.15 - 0.35;
+        const nLen = unitPx * (0.58 + 0.22 * ((c + n) % 3) / 2);
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + Math.cos(ang) * nLen, by + Math.sin(ang) * nLen);
+        ctx.strokeStyle = strokeStyle(0.92, '#2d4732');
+        ctx.lineWidth = Math.max(1.5, unitPx * 0.02);
+        ctx.stroke();
+      }
+    }
+  } else if (specimenId === 'yarrow') {
+    const h = unitPx * 1.38;
+    // Main slender stem
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    ctx.quadraticCurveTo(unitPx * 0.08, 0, -unitPx * 0.04, -h * 0.45);
+    ctx.strokeStyle = strokeStyle(0.92, '#4a5a38');
+    ctx.lineWidth = Math.max(2, unitPx * 0.026);
+    ctx.stroke();
+
+    // Feathery lower leaves
+    for (let i = 0; i < 6; i++) {
+      const y = h * (0.72 - i * 0.18);
+      const side = i % 2 === 0 ? 1 : -1;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.quadraticCurveTo(side * unitPx * 0.24, y - unitPx * 0.12, side * unitPx * 0.42, y - unitPx * 0.05);
+      ctx.strokeStyle = strokeStyle(0.82, '#50613c');
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      for (let j = 1; j <= 5; j++) {
+        const lx = side * unitPx * 0.075 * j;
+        const ly = y - unitPx * 0.02 * j;
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.lineTo(lx + side * unitPx * 0.06, ly - unitPx * 0.09);
+        ctx.moveTo(lx, ly);
+        ctx.lineTo(lx + side * unitPx * 0.05, ly + unitPx * 0.07);
+        ctx.stroke();
+      }
+    }
+
+    // Corymb umbel head (clustered florets)
+    const heads = [
+      [-0.44, -0.58, 0.22], [-0.18, -0.78, 0.25], [0.12, -0.82, 0.26],
+      [0.42, -0.64, 0.22], [-0.04, -0.52, 0.23], [0.25, -0.46, 0.19]
+    ];
+    for (const [hx, hy, hr] of heads) {
+      const fx = hx * unitPx;
+      const fy = hy * unitPx;
+      // Branchlet to head
+      ctx.beginPath();
+      ctx.moveTo(-unitPx * 0.04, -h * 0.35);
+      ctx.quadraticCurveTo(fx * 0.4, (fy - h * 0.35) * 0.5, fx, fy);
+      ctx.strokeStyle = strokeStyle(0.85, '#52623f');
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Tiny clustered blossoms
+      for (let p = 0; p < 7; p++) {
+        const ang = (p / 7) * Math.PI * 2;
+        const bx = fx + Math.cos(ang) * hr * unitPx * 0.55;
+        const by = fy + Math.sin(ang) * hr * unitPx * 0.45;
+        ctx.beginPath();
+        ctx.arc(bx, by, unitPx * 0.068, 0, Math.PI * 2);
+        ctx.fillStyle = fillStyle(0.76, '#dfd6ba');
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(fx, fy, unitPx * 0.075, 0, Math.PI * 2);
+      ctx.fillStyle = fillStyle(0.88, '#ebe2c5');
+      ctx.fill();
+    }
+  } else if (specimenId === 'kelp') {
+    // Anna Atkins British Algae homage — undulating Laminaria ribbon frond
+    const h = unitPx * 1.55;
+    // Translucent ruffled blade
+    ctx.beginPath();
+    const steps = 40;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const y = h * (0.78 - t * 1.68);
+      const spine = Math.sin(t * Math.PI * 1.8) * unitPx * 0.24;
+      const width = unitPx * (0.12 + 0.32 * Math.sin(Math.pow(t, 0.72) * Math.PI)) * (1 + 0.18 * Math.sin(t * 22));
+      const x = spine - width;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    for (let i = steps; i >= 0; i--) {
+      const t = i / steps;
+      const y = h * (0.78 - t * 1.68);
+      const spine = Math.sin(t * Math.PI * 1.8) * unitPx * 0.24;
+      const width = unitPx * (0.12 + 0.32 * Math.sin(Math.pow(t, 0.72) * Math.PI)) * (1 + 0.18 * Math.cos(t * 20));
+      const x = spine + width;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fillStyle(0.56, 'rgba(92, 82, 48, 0.85)');
+    ctx.fill();
+
+    // Thicker central midrib & stipe
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const y = h * (0.95 - t * 1.82);
+      const x = Math.sin(t * Math.PI * 1.8) * unitPx * 0.24 * clamp(t * 2.5, 0, 1);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = strokeStyle(0.88, '#4a4326');
+    ctx.lineWidth = Math.max(2.5, unitPx * 0.055);
+    ctx.stroke();
+
+    // Root holdfast tendrils
+    for (let r = -2; r <= 2; r++) {
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.92);
+      ctx.quadraticCurveTo(r * unitPx * 0.12, h * 1.05, r * unitPx * 0.24, h * 1.12);
+      ctx.strokeStyle = strokeStyle(0.92, '#4a4124');
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  } else if (specimenId === 'moth') {
+    const r = unitPx * 0.95;
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.scale(side, 1);
+      // Forewing
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.15);
+      ctx.bezierCurveTo(r * 0.48, -r * 0.72, r * 1.15, -r * 0.65, r * 1.18, -r * 0.22);
+      ctx.bezierCurveTo(r * 1.12, r * 0.08, r * 0.68, r * 0.18, 0, r * 0.12);
+      ctx.closePath();
+      ctx.fillStyle = fillStyle(0.58, 'rgba(196, 206, 174, 0.9)');
+      ctx.fill();
+      ctx.strokeStyle = strokeStyle(0.88, '#7a8267');
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Hindwing with graceful moon-moth tail
+      ctx.beginPath();
+      ctx.moveTo(0, r * 0.05);
+      ctx.bezierCurveTo(r * 0.72, r * 0.04, r * 0.92, r * 0.46, r * 0.56, r * 0.68);
+      ctx.bezierCurveTo(r * 0.42, r * 0.92, r * 0.52, r * 1.18, r * 0.36, r * 1.24);
+      ctx.bezierCurveTo(r * 0.25, r * 1.06, r * 0.26, r * 0.78, r * 0.12, r * 0.55);
+      ctx.bezierCurveTo(r * 0.04, r * 0.42, 0, r * 0.28, 0, r * 0.05);
+      ctx.closePath();
+      ctx.fillStyle = fillStyle(0.54, 'rgba(188, 198, 166, 0.88)');
+      ctx.fill();
+      ctx.strokeStyle = strokeStyle(0.84, '#7a8267');
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Wing venation
+      ctx.strokeStyle = strokeStyle(0.82, 'rgba(104, 110, 86, 0.7)');
+      ctx.lineWidth = 1.1;
+      for (const [vx, vy] of [[1.04, -0.35], [1.02, -0.14], [0.85, 0.04], [0.64, 0.48], [0.42, 0.66]]) {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(r * vx, r * vy);
+        ctx.stroke();
+      }
+
+      // Eyespots (translucent ring + dense center)
+      ctx.beginPath();
+      ctx.arc(r * 0.54, -r * 0.24, r * 0.12, 0, Math.PI * 2);
+      ctx.strokeStyle = strokeStyle(0.95, '#665b3c');
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(r * 0.42, r * 0.34, r * 0.09, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Feathery antenna
+      ctx.beginPath();
+      ctx.moveTo(r * 0.05, -r * 0.25);
+      ctx.quadraticCurveTo(r * 0.14, -r * 0.52, r * 0.28, -r * 0.58);
+      ctx.strokeStyle = strokeStyle(0.94, '#5a503a');
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+    // Thorax & abdomen (opaque)
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.04, r * 0.10, r * 0.34, 0, 0, Math.PI * 2);
+    ctx.fillStyle = fillStyle(0.97, '#5c5340');
+    ctx.fill();
+  } else if (specimenId === 'lace') {
+    const r = unitPx * 0.94;
+    const petals = 12;
+    // Outer scalloped picot ring
+    ctx.strokeStyle = strokeStyle(0.84, '#e6dec9');
+    ctx.lineWidth = Math.max(1.8, unitPx * 0.024);
+    for (let i = 0; i < petals; i++) {
+      const a0 = (i / petals) * Math.PI * 2;
+      const a1 = ((i + 1) / petals) * Math.PI * 2;
+      const am = (a0 + a1) * 0.5;
+      ctx.beginPath();
+      ctx.arc(Math.cos(am) * r * 0.78, Math.sin(am) * r * 0.78, r * 0.21, am - 1.35, am + 1.35);
+      ctx.stroke();
+
+      // Radial linen spokes & eyelet loops
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a0) * r * 0.22, Math.sin(a0) * r * 0.22);
+      ctx.lineTo(Math.cos(a0) * r * 0.86, Math.sin(a0) * r * 0.86);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(am) * r * 0.54, Math.sin(am) * r * 0.54, r * 0.14, r * 0.075, am, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.32, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.68, 0, Math.PI * 2);
+    ctx.lineWidth = Math.max(1.2, unitPx * 0.014);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.13, 0, Math.PI * 2);
+    ctx.fillStyle = fillStyle(0.75, '#e6dec9');
+    ctx.fill();
+  } else if (specimenId === 'key') {
+    // Solid opaque antique brass watchmaker's key (0.99 optical density)
+    const h = unitPx * 1.35;
+    ctx.fillStyle = fillStyle(0.99, '#b58d3d');
+    ctx.strokeStyle = strokeStyle(0.99, '#b58d3d');
+    ctx.lineWidth = Math.max(4, unitPx * 0.11);
+
+    // Ornate trefoil bow
+    ctx.beginPath();
+    ctx.arc(0, -h * 0.62, unitPx * 0.26, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(-unitPx * 0.22, -h * 0.44, unitPx * 0.16, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(unitPx * 0.22, -h * 0.44, unitPx * 0.16, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Turned collar + barrel shaft
+    ctx.beginPath();
+    ctx.roundRect(-unitPx * 0.16, -h * 0.24, unitPx * 0.32, unitPx * 0.12, 4);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(-unitPx * 0.075, -h * 0.2, unitPx * 0.15, h * 1.05, 4);
+    ctx.fill();
+
+    // Warded bit
+    ctx.beginPath();
+    ctx.rect(unitPx * 0.05, h * 0.44, unitPx * 0.36, unitPx * 0.12);
+    ctx.rect(unitPx * 0.05, h * 0.62, unitPx * 0.24, unitPx * 0.11);
+    ctx.rect(unitPx * 0.27, h * 0.52, unitPx * 0.14, unitPx * 0.22);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+// --- Rebuild Optical Density Mask from Items ---
+function rebuildMask() {
+  maskCtx.clearRect(0, 0, MASK_W, MASK_H);
+  // Subtle sun-angle soft penumbra when glass contact frame presses thick stems
+  maskCtx.save();
+  for (const it of state.items) {
+    const spec = SPECIMEN_MAP[it.specimenId];
+    if (!spec) continue;
+    const cx = it.x * MASK_W;
+    const cy = it.y * MASK_H;
+    const unitPx = spec.radius * Math.min(MASK_W, MASK_H) * it.scale;
+    maskCtx.save();
+    maskCtx.translate(cx, cy);
+    maskCtx.rotate(it.rotation);
+    if (it.flipX) maskCtx.scale(-1, 1);
+    drawSpecimen(maskCtx, it.specimenId, unitPx, 'mask');
+    maskCtx.restore();
+  }
+  maskCtx.restore();
+
+  const data = maskCtx.getImageData(0, 0, MASK_W, MASK_H).data;
+  for (let i = 0; i < MASK_W * MASK_H; i++) {
+    cachedDensity[i] = data[i * 4 + 3];
+  }
+  state.maskDirty = false;
+  state.chemDirty = true;
+}
+
+// --- Develop Photochemical Paper Buffer ---
+function rebuildPhotochem() {
+  const tone = TONE_MAP[state.toneId] || TONE_MAP.prussian;
+  const lut = buildPhotochemLUT(state.uvDose, state.stage, state.washProgress, state.toneId);
+  const exposedLut = state.stage === 'wash'
+    ? buildPhotochemLUT(state.uvDose, 'expose', 0, state.toneId)
+    : null;
+  const devLut = state.stage === 'wash'
+    ? buildPhotochemLUT(state.uvDose, 'developed', 1, state.toneId)
+    : null;
+
+  const out = photoImg.data;
+  const paperR = tone.paper[0];
+  const paperG = tone.paper[1];
+  const paperB = tone.paper[2];
+
+  for (let y = 0; y < MASK_H; y++) {
+    const ny = y / MASK_H;
+    for (let x = 0; x < MASK_W; x++) {
+      const idx = y * MASK_W + x;
+      const d = cachedDensity[idx];
+      const coat = brushCoating[idx];
+      const grain = paperGrain[idx];
+
+      let r, g, b;
+      if (state.stage === 'wash') {
+        // Diagonal water wave sweeping from top-left to bottom-right
+        const wavePos = (x / MASK_W) * 0.65 + ny * 0.35;
+        const localW = clamp((state.washWave * 1.35 - wavePos) / 0.28, 0, 1);
+        const s = localW * localW * (3 - 2 * localW);
+        r = exposedLut[d * 3] + (devLut[d * 3] - exposedLut[d * 3]) * s;
+        g = exposedLut[d * 3 + 1] + (devLut[d * 3 + 1] - exposedLut[d * 3 + 1]) * s;
+        b = exposedLut[d * 3 + 2] + (devLut[d * 3 + 2] - exposedLut[d * 3 + 2]) * s;
+      } else {
+        r = lut[d * 3];
+        g = lut[d * 3 + 1];
+        b = lut[d * 3 + 2];
+      }
+
+      // Blend hand-brushed sensitizer edge with raw cotton rag paper margin
+      const pr = paperR + (r - paperR) * coat + grain;
+      const pg = paperG + (g - paperG) * coat + grain;
+      const pb = paperB + (b - paperB) * coat + grain;
+
+      const p4 = idx * 4;
+      out[p4] = clamp(Math.round(pr), 0, 255);
+      out[p4 + 1] = clamp(Math.round(pg), 0, 255);
+      out[p4 + 2] = clamp(Math.round(pb), 0, 255);
+      out[p4 + 3] = 255;
+    }
+  }
+  photoCtx.putImageData(photoImg, 0, 0);
+  state.chemDirty = false;
+}
+
+// --- Main Studio Canvas & Geometry ---
+const canvas = document.getElementById('studioCanvas');
+const ctx = canvas.getContext('2d');
+let paperRect = { x: 100, y: 60, w: 680, h: 490 };
+
+function resize() {
+  const wrap = canvas.parentElement;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(wrap.clientWidth * dpr);
+  canvas.height = Math.floor(wrap.clientHeight * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  computePaperRect(wrap.clientWidth, wrap.clientHeight);
+}
+
+function computePaperRect(cw, ch) {
+  const padX = 56;
+  const padY = 52;
+  const availW = Math.max(260, cw - padX * 2);
+  const availH = Math.max(200, ch - padY * 2);
+  const aspect = MASK_W / MASK_H;
+  let w = availW;
+  let h = w / aspect;
+  if (h > availH) {
+    h = availH;
+    w = h * aspect;
+  }
+  paperRect = {
+    x: Math.round((cw - w) / 2),
+    y: Math.round((ch - h) / 2) - 4,
+    w: Math.round(w),
+    h: Math.round(h)
+  };
+}
+
+function renderStudio() {
+  const wrap = canvas.parentElement;
+  const cw = wrap.clientWidth;
+  const ch = wrap.clientHeight;
+
+  if (state.maskDirty) rebuildMask();
+  if (state.chemDirty) rebuildPhotochem();
+
+  ctx.clearRect(0, 0, cw, ch);
+
+  // Subtle cedar workbench planks
+  ctx.save();
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+  ctx.lineWidth = 1;
+  for (let y = 40; y < ch; y += 84) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(cw, y);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  const { x, y, w, h } = paperRect;
+
+  // Frame / Tray surrounding the cotton rag paper
+  if (state.stage === 'wash' || state.stage === 'developed') {
+    // White-and-cobalt porcelain enamel darkroom wash tray
+    const pad = 26;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 12;
+    ctx.fillStyle = '#e8e4da';
+    ctx.beginPath();
+    ctx.roundRect(x - pad, y - pad, w + pad * 2, h + pad * 2, 16);
+    ctx.fill();
+    ctx.restore();
+
+    // Cobalt enamel rim
+    ctx.strokeStyle = '#183f72';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(x - pad + 2, y - pad + 2, w + pad * 2 - 4, h + pad * 2 - 4, 14);
+    ctx.stroke();
+
+    // Inner shallow water basin
+    const basinGrad = ctx.createLinearGradient(x - 14, y - 14, x + w + 14, y + h + 14);
+    basinGrad.addColorStop(0, '#c8d7e3');
+    basinGrad.addColorStop(1, '#dae4ec');
+    ctx.fillStyle = basinGrad;
+    ctx.beginPath();
+    ctx.roundRect(x - 14, y - 14, w + 28, h + 28, 8);
+    ctx.fill();
+  } else {
+    // Hinged Oak Contact-Printing Frame with brass corner clasps
+    const pad = 24;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+    ctx.shadowBlur = 26;
+    ctx.shadowOffsetY = 12;
+    const oakGrad = ctx.createLinearGradient(x - pad, y - pad, x + w + pad, y + h + pad);
+    oakGrad.addColorStop(0, '#6e4e32');
+    oakGrad.addColorStop(0.5, '#583d25');
+    oakGrad.addColorStop(1, '#47301c');
+    ctx.fillStyle = oakGrad;
+    ctx.beginPath();
+    ctx.roundRect(x - pad, y - pad, w + pad * 2, h + pad * 2, 8);
+    ctx.fill();
+    ctx.restore();
+
+    // Inner bevel
+    ctx.strokeStyle = 'rgba(255, 226, 180, 0.18)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x - pad + 4, y - pad + 4, w + pad * 2 - 8, h + pad * 2 - 8);
+
+    // 4 Brass Corner Brackets
+    ctx.fillStyle = '#c8a252';
+    const corners = [
+      [x - pad, y - pad], [x + w + pad - 18, y - pad],
+      [x - pad, y + h + pad - 18], [x + w + pad - 18, y + h + pad - 18]
+    ];
+    for (const [cx, cy] of corners) {
+      ctx.fillRect(cx + 3, cy + 3, 12, 12);
+      ctx.fillStyle = '#4c3818';
+      ctx.beginPath();
+      ctx.arc(cx + 9, cy + 9, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#c8a252';
+    }
+  }
+
+  // Draw the photochemical cotton rag sheet
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+  ctx.shadowBlur = 8;
+  ctx.drawImage(photoCanvas, x, y, w, h);
+  ctx.restore();
+
+  // In Compose & Expose stages, render physical pressed specimens on top of the sensitized paper
+  if (state.stage === 'compose' || state.stage === 'expose') {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+
+    for (const it of state.items) {
+      const spec = SPECIMEN_MAP[it.specimenId];
+      if (!spec) continue;
+      const sx = x + it.x * w;
+      const sy = y + it.y * h;
+      const unitPx = spec.radius * Math.min(w, h) * it.scale;
+
+      // Soft cast shadow under pressed specimen
+      ctx.save();
+      ctx.translate(sx + 3, sy + 4);
+      ctx.rotate(it.rotation);
+      if (it.flipX) ctx.scale(-1, 1);
+      ctx.globalAlpha = 0.22;
+      drawSpecimen(ctx, it.specimenId, unitPx, 'physical');
+      ctx.restore();
+
+      // Physical specimen
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(it.rotation);
+      if (it.flipX) ctx.scale(-1, 1);
+      drawSpecimen(ctx, it.specimenId, unitPx, 'physical');
+      ctx.restore();
+
+      // Selection ring in compose mode
+      if (state.stage === 'compose' && it.uid === state.selectedUid) {
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(it.rotation);
+        ctx.strokeStyle = 'rgba(255, 248, 224, 0.85)';
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, unitPx * 1.05, unitPx * spec.aspect * 1.05, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  // Contact-frame glass sheen & golden winter sunbeams when in Expose stage
+  if (state.stage === 'expose') {
+    ctx.save();
+    const sunIntensity = state.exposing ? 0.26 + 0.05 * Math.sin(state.time * 2.2) : 0.10;
+    const beam = ctx.createLinearGradient(x, y, x + w, y + h);
+    beam.addColorStop(0, `rgba(255, 236, 178, ${sunIntensity})`);
+    beam.addColorStop(0.42, `rgba(255, 245, 210, ${sunIntensity * 0.45})`);
+    beam.addColorStop(0.58, 'rgba(255, 255, 255, 0.03)');
+    beam.addColorStop(1, `rgba(255, 228, 160, ${sunIntensity * 0.35})`);
+    ctx.fillStyle = beam;
+    ctx.fillRect(x, y, w, h);
+
+    // Subtle glass reflection diagonal
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.12, y);
+    ctx.lineTo(x + w * 0.28, y);
+    ctx.lineTo(x, y + h * 0.36);
+    ctx.lineTo(x, y + h * 0.16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Subtle shimmering water caustics in Wash / Developed stage
+  if (state.stage === 'wash' || state.stage === 'developed') {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x - 10, y - 10, w + 20, h + 20);
+    ctx.clip();
+    const amp = state.stage === 'wash' ? 0.18 : 0.05;
+    ctx.strokeStyle = `rgba(255, 255, 255, ${amp})`;
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < 6; i++) {
+      const wy = y + ((i + 0.5) / 6) * h + Math.sin(state.time * 1.6 + i * 1.3) * 8;
+      ctx.beginPath();
+      ctx.moveTo(x, wy);
+      ctx.bezierCurveTo(
+        x + w * 0.33, wy + Math.sin(state.time * 2 + i) * 10,
+        x + w * 0.66, wy - Math.cos(state.time * 1.7 + i) * 10,
+        x + w, wy
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Delicate archival caption strip on developed prints
+  if (state.stage === 'developed') {
+    ctx.save();
+    ctx.font = 'italic 12px Georgia, serif';
+    ctx.fillStyle = 'rgba(244, 239, 228, 0.84)';
+    ctx.shadowColor = 'rgba(6, 20, 46, 0.75)';
+    ctx.shadowBlur = 4;
+    ctx.textAlign = 'right';
+    ctx.fillText(state.plateTitle, x + w - 42, y + h - 34);
+    ctx.restore();
+  }
+}
+
+// --- UI Sync ---
+const ui = {
+  pillCompose: document.getElementById('pillCompose'),
+  pillExpose: document.getElementById('pillExpose'),
+  pillWash: document.getElementById('pillWash'),
+  uvStatus: document.getElementById('uvStatus'),
+  uvMins: document.getElementById('uvMins'),
+  uvFill: document.getElementById('uvFill'),
+  btnExpose: document.getElementById('btnExpose'),
+  btnWash: document.getElementById('btnWash'),
+  selName: document.getElementById('selName'),
+  hudDot: document.getElementById('hudDot'),
+  hudText: document.getElementById('hudText'),
+  btnAudio: document.getElementById('btnAudio')
+};
+
+function syncUI() {
+  ui.pillCompose.classList.toggle('active', state.stage === 'compose');
+  ui.pillExpose.classList.toggle('active', state.stage === 'expose');
+  ui.pillExpose.classList.toggle('sun-active', state.stage === 'expose');
+  ui.pillWash.classList.toggle('active', state.stage === 'wash' || state.stage === 'developed');
+
+  const status = evaluateExposureStatus(state.uvDose);
+  ui.uvStatus.textContent = state.exposing ? 'Exposing in Sun…' : status.label;
+  ui.uvMins.textContent = `${status.minutes.toFixed(1)} min UV`;
+  ui.uvFill.style.width = `${clamp((state.uvDose / 1.35) * 100, 0, 100)}%`;
+
+  ui.btnExpose.textContent = state.exposing ? 'Pause Sun (Space)' : 'Expose Sun (Space)';
+  ui.btnWash.textContent = state.stage === 'developed' ? 'Fresh Sheet (R)' : 'Wash Print (W)';
+
+  const sel = state.items.find(it => it.uid === state.selectedUid);
+  ui.selName.textContent = sel ? SPECIMEN_MAP[sel.specimenId].name : 'Click specimen';
+
+  canvas.classList.toggle('locked', state.stage !== 'compose');
+
+  const tone = TONE_MAP[state.toneId];
+  ui.hudDot.className = 'dot' + (state.stage === 'expose' ? ' sun' : state.stage === 'compose' ? ' compose' : '');
+  if (state.stage === 'compose') {
+    ui.hudText.innerHTML = `<strong>Compose</strong> — Arrange pressed specimens on sensitized cotton rag`;
+  } else if (state.stage === 'expose') {
+    ui.hudText.innerHTML = `<strong>Sun Frame</strong> — ${status.minutes.toFixed(1)} min UV · ${status.quality}`;
+  } else if (state.stage === 'wash') {
+    ui.hudText.innerHTML = `<strong>Washing…</strong> — Rinsing unexposed ferric salts & oxidizing ${tone.name}`;
+  } else {
+    ui.hudText.innerHTML = `<strong>Developed</strong> — ${tone.name} · ${status.minutes.toFixed(1)} min winter sun`;
+  }
+
+  document.querySelectorAll('.plate-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.plate === state.plateId);
+  });
+  document.querySelectorAll('.tone-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.tone === state.toneId);
+  });
+}
+
+// --- Stage Transitions ---
+function startFreshSheet() {
+  state.stage = 'compose';
+  state.exposing = false;
+  state.uvDose = 0.0;
+  state.washProgress = 0.0;
+  state.washWave = 0.0;
+  state.chemDirty = true;
+  playSound('brush');
+  syncUI();
+}
+
+function toggleExpose() {
+  if (state.stage === 'developed' || state.stage === 'wash') {
+    // Re-coat & start exposing the current specimen layout
+    state.uvDose = 0.0;
+    state.washProgress = 0.0;
+    state.washWave = 0.0;
+    state.stage = 'expose';
+    state.exposing = true;
+    state.chemDirty = true;
+    playSound('latch');
+  } else if (state.stage === 'compose') {
+    state.stage = 'expose';
+    state.exposing = true;
+    state.chemDirty = true;
+    playSound('latch');
+  } else {
+    state.exposing = !state.exposing;
+    playSound('latch');
+  }
+  syncUI();
+}
+
+function triggerWash() {
+  if (state.stage === 'developed') {
+    startFreshSheet();
+    return;
+  }
+  if (state.uvDose < 0.05) {
+    // Give a default quick exposure if user jumps straight to Wash
+    state.uvDose = 1.0;
+  }
+  state.exposing = false;
+  state.stage = 'wash';
+  state.washProgress = 0.0;
+  state.washWave = 0.0;
+  state.chemDirty = true;
+  playSound('wash');
+  syncUI();
+}
+
+function applyPlate(plateId, developImmediately = false) {
+  const loaded = loadPlate(plateId);
+  state.plateId = loaded.plate.id;
+  state.plateTitle = loaded.plate.latinTitle;
+  state.items = loaded.items;
+  state.selectedUid = state.items[0]?.uid ?? null;
+  state.maskDirty = true;
+  if (developImmediately || state.stage === 'developed' || state.stage === 'wash') {
+    state.stage = 'developed';
+    state.exposing = false;
+    state.uvDose = 1.0;
+    state.washProgress = 1.0;
+    state.washWave = 1.0;
+  } else {
+    state.uvDose = 0.0;
+    state.stage = 'compose';
+    state.exposing = false;
+  }
+  state.chemDirty = true;
+  syncUI();
+}
+
+// --- Build Sidebar Controls ---
+const SHORT_LABELS = {
+  fern: 'Fern', ginkgo: 'Ginkgo', pine: 'Pine', yarrow: 'Yarrow',
+  kelp: 'Kelp', moth: 'Moth', lace: 'Lace', key: 'Key'
+};
+const specGrid = document.getElementById('specGrid');
+for (const spec of SPECIMENS) {
+  const btn = document.createElement('button');
+  btn.className = 'spec-btn';
+  btn.textContent = SHORT_LABELS[spec.id] || spec.name;
+  btn.title = `${spec.name} (${spec.latin}) — ${spec.description}`;
+  btn.addEventListener('click', () => {
+    if (state.stage !== 'compose') startFreshSheet();
+    const jitterX = 0.45 + (Math.random() - 0.5) * 0.22;
+    const jitterY = 0.48 + (Math.random() - 0.5) * 0.22;
+    const it = createItem(spec.id, jitterX, jitterY, 0.95, (Math.random() - 0.5) * 0.5, false);
+    state.items.push(it);
+    state.selectedUid = it.uid;
+    state.maskDirty = true;
+    playSound('place');
+    syncUI();
+  });
+  specGrid.appendChild(btn);
+}
+
+const plateGrid = document.getElementById('plateGrid');
+for (const plate of PLATES) {
+  const btn = document.createElement('button');
+  btn.className = 'plate-btn';
+  btn.dataset.plate = plate.id;
+  btn.textContent = plate.name.replace(/^Plate [IVX]+ — /, '');
+  btn.title = `${plate.name} · ${plate.subtitle}`;
+  btn.addEventListener('click', () => {
+    playSound('place');
+    applyPlate(plate.id, state.stage === 'developed');
+  });
+  plateGrid.appendChild(btn);
+}
+
+const toneGrid = document.getElementById('toneGrid');
+for (const tone of TONES) {
+  const btn = document.createElement('button');
+  btn.className = 'tone-btn';
+  btn.dataset.tone = tone.id;
+  btn.title = `${tone.name} — ${tone.subtitle}`;
+  const sw = document.createElement('span');
+  sw.className = 'tone-swatch';
+  sw.style.background = `linear-gradient(90deg, rgb(${tone.deep.join(',')}), rgb(${tone.mid.join(',')}), rgb(${tone.paper.join(',')}))`;
+  const lbl = document.createElement('span');
+  lbl.textContent = tone.name.split(' ')[0];
+  btn.append(sw, lbl);
+  btn.addEventListener('click', () => {
+    state.toneId = tone.id;
+    state.chemDirty = true;
+    playSound('place');
+    syncUI();
+  });
+  toneGrid.appendChild(btn);
+}
+
+// --- Stage Pills & Buttons ---
+ui.pillCompose.addEventListener('click', startFreshSheet);
+ui.pillExpose.addEventListener('click', () => {
+  if (state.stage === 'compose') {
+    state.stage = 'expose';
+    state.exposing = true;
+    playSound('latch');
+  } else if (state.stage === 'developed' || state.stage === 'wash') {
+    state.uvDose = 0.0;
+    state.stage = 'expose';
+    state.exposing = true;
+    playSound('latch');
+  } else {
+    state.exposing = !state.exposing;
+  }
+  state.chemDirty = true;
+  syncUI();
+});
+ui.pillWash.addEventListener('click', () => {
+  if (state.stage !== 'developed' && state.stage !== 'wash') triggerWash();
+});
+
+ui.btnExpose.addEventListener('click', toggleExpose);
+ui.btnWash.addEventListener('click', triggerWash);
+
+function mutateSelected(fn) {
+  const it = state.items.find(x => x.uid === state.selectedUid);
+  if (!it) return;
+  if (state.stage !== 'compose') startFreshSheet();
+  fn(it);
+  state.maskDirty = true;
+  playSound('place');
+  syncUI();
+}
+
+document.getElementById('btnRotL').addEventListener('click', () => mutateSelected(it => { it.rotation -= 0.22; }));
+document.getElementById('btnRotR').addEventListener('click', () => mutateSelected(it => { it.rotation += 0.22; }));
+document.getElementById('btnSizeUp').addEventListener('click', () => mutateSelected(it => { it.scale = clamp(it.scale + 0.1, 0.45, 1.9); }));
+document.getElementById('btnSizeDn').addEventListener('click', () => mutateSelected(it => { it.scale = clamp(it.scale - 0.1, 0.45, 1.9); }));
+document.getElementById('btnFlip').addEventListener('click', () => mutateSelected(it => { it.flipX = !it.flipX; }));
+document.getElementById('btnDel').addEventListener('click', () => {
+  if (!state.selectedUid) return;
+  if (state.stage !== 'compose') startFreshSheet();
+  state.items = state.items.filter(x => x.uid !== state.selectedUid);
+  state.selectedUid = state.items[state.items.length - 1]?.uid ?? null;
+  state.maskDirty = true;
+  playSound('place');
+  syncUI();
+});
+
+ui.btnAudio.addEventListener('click', () => {
+  state.audioOn = !state.audioOn;
+  ui.btnAudio.textContent = `Audio: ${state.audioOn ? 'On' : 'Off'} (M)`;
+});
+
+// --- 1600×1000 Archival Herbarium Plate PNG Export ---
+function exportHerbariumPlate() {
+  const out = document.createElement('canvas');
+  out.width = 1600;
+  out.height = 1000;
+  const octx = out.getContext('2d');
+  const tone = TONE_MAP[state.toneId] || TONE_MAP.prussian;
+
+  // Warm archival rag mounting board
+  octx.fillStyle = '#efe8d8';
+  octx.fillRect(0, 0, 1600, 1000);
+
+  // Fine blind-embossed plate border
+  octx.strokeStyle = 'rgba(40, 34, 28, 0.22)';
+  octx.lineWidth = 2;
+  octx.strokeRect(46, 46, 1508, 908);
+
+  // Ensure developed cyanotype buffer is rendered at current UV dose (or 1.0 if unexposed)
+  const savedStage = state.stage;
+  const savedDose = state.uvDose;
+  if (state.stage !== 'developed') {
+    state.stage = 'developed';
+    state.uvDose = Math.max(0.95, state.uvDose);
+  }
+  rebuildMask();
+  rebuildPhotochem();
+
+  // Mount cyanotype plate centered with classic wide herbarium margins
+  const pw = 1220;
+  const ph = 770;
+  const px = (1600 - pw) / 2;
+  const py = 86;
+  octx.save();
+  octx.shadowColor = 'rgba(20, 16, 12, 0.16)';
+  octx.shadowBlur = 18;
+  octx.shadowOffsetY = 6;
+  octx.drawImage(photoCanvas, px, py, pw, ph);
+  octx.restore();
+
+  // Restore studio state if exported mid-compose
+  if (savedStage !== state.stage || savedDose !== state.uvDose) {
+    state.stage = savedStage;
+    state.uvDose = savedDose;
+    state.chemDirty = true;
+  }
+
+  // Hand-lettered archival footer
+  const status = evaluateExposureStatus(Math.max(0.95, savedDose));
+  octx.fillStyle = `rgb(${tone.deep.join(',')})`;
+  octx.font = '600 24px Georgia, serif';
+  octx.textAlign = 'left';
+  octx.fillText(state.plateTitle, px, py + ph + 48);
+
+  octx.font = 'italic 17px Georgia, serif';
+  octx.fillStyle = 'rgba(42, 38, 32, 0.78)';
+  octx.fillText(
+    `Cyanotype Sun-Print · ${tone.name} · ${status.minutes.toFixed(1)} min winter sun · ${state.items.length} specimens`,
+    px,
+    py + ph + 78
+  );
+
+  octx.textAlign = 'right';
+  octx.font = '16px Georgia, serif';
+  octx.fillStyle = 'rgba(42, 38, 32, 0.65)';
+  octx.fillText('CAPE KIRI HERBARIUM — NIGHT DESK STUDIO', px + pw, py + ph + 48);
+  octx.fillText('ARCHIVAL PLATE NO. 34', px + pw, py + ph + 74);
+
+  const link = document.createElement('a');
+  link.download = `cyanotype-${state.plateId}-${state.toneId}.png`;
+  link.href = out.toDataURL('image/png');
+  link.click();
+  playSound('place');
+}
+document.getElementById('btnExport').addEventListener('click', exportHerbariumPlate);
+
+// --- Canvas Pointer & Wheel Interaction ---
+let dragging = null;
+let dragOffset = { x: 0, y: 0 };
+
+function clientToNorm(e) {
+  const rect = canvas.getBoundingClientRect();
+  const cx = e.clientX - rect.left;
+  const cy = e.clientY - rect.top;
+  return {
+    nx: (cx - paperRect.x) / paperRect.w,
+    ny: (cy - paperRect.y) / paperRect.h
+  };
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  const { nx, ny } = clientToNorm(e);
+  if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+
+  if (state.stage !== 'compose') {
+    // Clicking a specimen on a developed/exposed print switches cleanly into Compose to rearrange
+    const hit = hitTestItems(state.items, nx, ny);
+    if (hit) {
+      startFreshSheet();
+      state.selectedUid = hit.uid;
+      dragging = hit;
+      dragOffset = { x: nx - hit.x, y: ny - hit.y };
+      canvas.classList.add('dragging');
+      canvas.setPointerCapture(e.pointerId);
+      syncUI();
+    }
+    return;
+  }
+
+  const hit = hitTestItems(state.items, nx, ny);
+  if (hit) {
+    state.selectedUid = hit.uid;
+    // Bring to front
+    state.items = state.items.filter(x => x.uid !== hit.uid);
+    state.items.push(hit);
+    dragging = hit;
+    dragOffset = { x: nx - hit.x, y: ny - hit.y };
+    canvas.classList.add('dragging');
+    canvas.setPointerCapture(e.pointerId);
+    playSound('place');
+  } else {
+    state.selectedUid = null;
+  }
+  syncUI();
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  const { nx, ny } = clientToNorm(e);
+  dragging.x = clamp(nx - dragOffset.x, 0.06, 0.94);
+  dragging.y = clamp(ny - dragOffset.y, 0.06, 0.94);
+  state.maskDirty = true;
+});
+
+canvas.addEventListener('pointerup', (e) => {
+  if (!dragging) return;
+  dragging = null;
+  canvas.classList.remove('dragging');
+  if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+});
+
+canvas.addEventListener('wheel', (e) => {
+  if (!state.selectedUid || state.stage !== 'compose') return;
+  e.preventDefault();
+  const it = state.items.find(x => x.uid === state.selectedUid);
+  if (!it) return;
+  it.rotation += Math.sign(e.deltaY) * 0.11;
+  state.maskDirty = true;
+}, { passive: false });
+
+// --- Keyboard Shortcuts ---
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  const k = e.key.toLowerCase();
+  if (e.code === 'Space') { e.preventDefault(); toggleExpose(); }
+  else if (k === 'w') triggerWash();
+  else if (k === 'r') startFreshSheet();
+  else if (k === 'p') exportHerbariumPlate();
+  else if (k === 'm') ui.btnAudio.click();
+  else if (k === '1') startFreshSheet();
+  else if (k === '2') ui.pillExpose.click();
+  else if (k === '3') ui.pillWash.click();
+  else if (k === 'q') mutateSelected(it => { it.rotation -= 0.18; });
+  else if (k === 'e') mutateSelected(it => { it.rotation += 0.18; });
+  else if (k === ']') mutateSelected(it => { it.scale = clamp(it.scale + 0.08, 0.45, 1.9); });
+  else if (k === '[') mutateSelected(it => { it.scale = clamp(it.scale - 0.08, 0.45, 1.9); });
+  else if (k === 'f') mutateSelected(it => { it.flipX = !it.flipX; });
+  else if (k === 'delete' || k === 'backspace') document.getElementById('btnDel').click();
+});
+
+// --- Animation Loop ---
+let lastTime = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  state.time += dt;
+
+  if (state.stage === 'expose' && state.exposing) {
+    state.uvDose = clamp(state.uvDose + dt * 0.19, 0, 1.35);
+    state.chemDirty = true;
+    if (state.uvDose >= 1.35) {
+      state.exposing = false;
+    }
+    syncUI();
+  } else if (state.stage === 'wash') {
+    state.washWave = clamp(state.washWave + dt * 0.72, 0, 1);
+    state.washProgress = state.washWave;
+    state.chemDirty = true;
+    if (state.washWave >= 1.0) {
+      state.stage = 'developed';
+      syncUI();
+    }
+  }
+
+  renderStudio();
+  requestAnimationFrame(tick);
+}
+
+// --- Boot ---
+window.addEventListener('resize', resize);
+applyPlate('newyear', true);
+resize();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
