@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spectroscope — Moth's Night Desk</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><polygon points='16,4 28,26 4,26' fill='%23162230' stroke='%23e6c278' stroke-width='2'/></svg>" />
+  <style>
+    :root {
+      --bg: #0b0e13;
+      --panel: #12161e;
+      --border: rgba(218, 182, 110, 0.24);
+      --gold: #e6c278;
+      --gold-dim: #9d824b;
+      --text: #efe7d6;
+      --muted: #989fa8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Georgia, "Times New Roman", serif;
+      user-select: none;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 1fr 296px;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .stage-col {
+      display: grid;
+      grid-template-rows: 1fr 168px;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at 46% 48%, #151c27 0%, #090b10 80%);
+    }
+    #benchCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: ew-resize;
+    }
+    .hud-top {
+      position: absolute;
+      top: 13px;
+      left: 18px;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .hud-eyebrow {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .hud-title {
+      font-size: 22px;
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      color: var(--text);
+      margin-top: 2px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+    }
+    .hud-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-style: italic;
+      margin-top: 1px;
+    }
+
+    /* Bottom Eyepiece Spectrum Viewfinder */
+    .spec-bench {
+      background: #0d1016;
+      border-top: 1px solid var(--border);
+      padding: 8px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .spec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--gold-dim);
+      text-transform: uppercase;
+    }
+    #specCanvas {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      display: block;
+      border: 1px solid rgba(218, 182, 110, 0.34);
+      border-radius: 3px;
+      cursor: crosshair;
+      background: #040507;
+    }
+
+    /* Right Control Panel */
+    .panel {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow: hidden;
+    }
+    .section {
+      border-bottom: 1px solid rgba(218, 182, 110, 0.14);
+      padding-bottom: 8px;
+    }
+    .section:last-child { border-bottom: none; padding-bottom: 0; }
+    .sec-label {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 4px;
+    }
+    button {
+      background: rgba(255, 240, 210, 0.04);
+      border: 1px solid rgba(218, 182, 110, 0.24);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 11px;
+      padding: 4px 5px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    button:hover {
+      background: rgba(230, 194, 120, 0.12);
+      border-color: var(--gold);
+    }
+    button.active {
+      background: rgba(230, 194, 120, 0.22);
+      border-color: var(--gold);
+      color: #fff6e0;
+    }
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .slider-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .slider-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .slider-meta span:last-child { color: var(--gold); }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+    .telemetry {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    .tel-box {
+      background: rgba(0, 0, 0, 0.30);
+      border: 1px solid rgba(218, 182, 110, 0.16);
+      border-radius: 3px;
+      padding: 4px 7px;
+    }
+    .tel-k {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 8.5px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .tel-v {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      color: var(--gold);
+      margin-top: 1px;
+    }
+    .line-banner {
+      margin-top: 6px;
+      padding: 5px 8px;
+      border-radius: 3px;
+      background: rgba(230, 194, 120, 0.10);
+      border: 1px solid rgba(230, 194, 120, 0.32);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 10.5px;
+      color: #fff3d2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .swatch-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.45);
+      display: inline-block;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    .footer-actions {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .btn-primary {
+      background: linear-gradient(180deg, rgba(230, 194, 120, 0.26), rgba(166, 134, 73, 0.16));
+      border-color: var(--gold);
+      color: #fff6e0;
+      font-size: 11.5px;
+      padding: 6px 8px;
+    }
+    .back-link {
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-decoration: none;
+      padding-top: 2px;
+    }
+    .back-link:hover { color: var(--gold); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <div class="hud-top">
+        <div class="hud-eyebrow">Exhibit No. 54 · Cape Kiri Optical Bench</div>
+        <h1 class="hud-title">Spectroscope</h1>
+        <div class="hud-sub">Bunsen &amp; Kirchhoff, 1859 · 60° Flint-Glass Prism &amp; Fraunhofer Eyepiece</div>
+      </div>
+      <canvas id="benchCanvas"></canvas>
+
+      <div class="spec-bench">
+        <div class="spec-head">
+          <span id="specTitle">Eyepiece Spectrum · Solar Noon (Fraunhofer) · 380–750 nm</span>
+          <span>Click or drag spectrum to slew micrometer telescope</span>
+        </div>
+        <canvas id="specCanvas"></canvas>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <div class="section">
+        <div class="sec-label"><span>Light Source</span><span>6 Lamps</span></div>
+        <div class="grid-2" id="sourceButtons"></div>
+      </div>
+
+      <div class="section">
+        <div class="sec-label"><span>Optical Prism Glass</span><span>60° Apex</span></div>
+        <div class="grid-3" id="glassButtons"></div>
+      </div>
+
+      <div class="section">
+        <div class="sec-label"><span>Micrometer &amp; Collimator</span></div>
+        <div class="slider-block">
+          <div class="slider-item">
+            <div class="slider-meta"><span>Telescope Wavelength λ</span><span id="wlVal">589.3 nm</span></div>
+            <input id="wlSlider" type="range" min="380" max="750" step="0.1" value="589.3" />
+          </div>
+          <div class="slider-item">
+            <div class="slider-meta"><span>Collimator Slit Width</span><span id="slitVal">14 µm</span></div>
+            <input id="slitSlider" type="range" min="5" max="60" step="1" value="14" />
+          </div>
+          <div class="slider-item">
+            <div class="slider-meta"><span>Prism Incidence θ₁</span><span id="incVal">64.0°</span></div>
+            <input id="incSlider" type="range" min="48" max="76" step="0.5" value="64" />
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="sec-label"><span>Cauchy &amp; Spectral Readout</span></div>
+        <div class="telemetry">
+          <div class="tel-box">
+            <div class="tel-k">Refractive n(λ)</div>
+            <div class="tel-v" id="telN">1.7850</div>
+          </div>
+          <div class="tel-box">
+            <div class="tel-k">Deviation δ(λ)</div>
+            <div class="tel-v" id="telDelta">64.9°</div>
+          </div>
+          <div class="tel-box">
+            <div class="tel-k">Photon Energy</div>
+            <div class="tel-v" id="telEv">2.104 eV</div>
+          </div>
+          <div class="tel-box">
+            <div class="tel-k">Min Dev δ_min</div>
+            <div class="tel-v" id="telDmin">64.5°</div>
+          </div>
+        </div>
+        <div class="line-banner" id="lineBanner">
+          <span><i class="swatch-dot" id="lineDot"></i><b id="lineName">Na D₂</b></span>
+          <span id="lineMeta">589.0 nm</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="sec-label"><span>Optical Assists</span></div>
+        <div class="grid-3">
+          <button id="btnLabels" class="active">Labels</button>
+          <button id="btnMinDev">Min-Dev</button>
+          <button id="btnAudio">Sound Off</button>
+        </div>
+      </div>
+
+      <div class="footer-actions">
+        <button id="btnExport" class="btn-primary">Export 1600×1000 Plate PNG</button>
+        <a class="back-link" href="../">← Moth's Night Desk</a>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      GLASSES,
+      SOURCES,
+      refractiveIndex,
+      photonEnergyEv,
+      tracePrismRay,
+      minimumDeviationDeg,
+      sampleSpectrum,
+      nearestSpectralLine,
+      wavelengthToRgb,
+    } from './spectroscope.js';
+
+    const benchCanvas = document.getElementById('benchCanvas');
+    const bctx = benchCanvas.getContext('2d');
+    const specCanvas = document.getElementById('specCanvas');
+    const sctx = specCanvas.getContext('2d');
+
+    const state = {
+      sourceId: 'solar',
+      glassId: 'flint',
+      wlNm: 589.3,
+      slitUm: 14,
+      incidenceDeg: 64.0,
+      showLabels: true,
+      audioOn: false,
+      time: 0,
+      lastSnapLabel: '',
+    };
+
+    // WebAudio delicate crystal chime on spectral line lock
+    let audioCtx = null;
+    function ensureAudio() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    function playLineChime(wlNm) {
+      if (!state.audioOn || !audioCtx || audioCtx.state !== 'running') return;
+      // Map 380..750 nm inversely to harmonic pitch 780..320 Hz
+      const freq = 320 + ((750 - wlNm) / 370) * 460;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.045, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.34);
+    }
+
+    // Build Source buttons
+    const sourceBox = document.getElementById('sourceButtons');
+    Object.values(SOURCES).forEach((s) => {
+      const b = document.createElement('button');
+      b.textContent = s.shortName;
+      b.dataset.id = s.id;
+      if (s.id === state.sourceId) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state.sourceId = s.id;
+        sourceBox.querySelectorAll('button').forEach((el) => el.classList.toggle('active', el.dataset.id === s.id));
+        document.getElementById('specTitle').textContent =
+          `Eyepiece Spectrum · ${s.name} · 380–750 nm`;
+        updateTelemetry();
+      });
+      sourceBox.appendChild(b);
+    });
+
+    // Build Glass buttons
+    const glassBox = document.getElementById('glassButtons');
+    Object.values(GLASSES).forEach((g) => {
+      const b = document.createElement('button');
+      b.textContent = g.shortName;
+      b.dataset.id = g.id;
+      if (g.id === state.glassId) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state.glassId = g.id;
+        glassBox.querySelectorAll('button').forEach((el) => el.classList.toggle('active', el.dataset.id === g.id));
+        updateTelemetry();
+      });
+      glassBox.appendChild(b);
+    });
+
+    // Sliders
+    const wlSlider = document.getElementById('wlSlider');
+    const slitSlider = document.getElementById('slitSlider');
+    const incSlider = document.getElementById('incSlider');
+
+    wlSlider.addEventListener('input', () => {
+      state.wlNm = Number(wlSlider.value);
+      updateTelemetry(true);
+    });
+    slitSlider.addEventListener('input', () => {
+      state.slitUm = Number(slitSlider.value);
+      document.getElementById('slitVal').textContent = `${state.slitUm} µm`;
+    });
+    incSlider.addEventListener('input', () => {
+      state.incidenceDeg = Number(incSlider.value);
+      document.getElementById('incVal').textContent = `${state.incidenceDeg.toFixed(1)}°`;
+      updateTelemetry();
+    });
+
+    // Toggles
+    const btnLabels = document.getElementById('btnLabels');
+    btnLabels.addEventListener('click', () => {
+      state.showLabels = !state.showLabels;
+      btnLabels.classList.toggle('active', state.showLabels);
+    });
+
+    document.getElementById('btnMinDev').addEventListener('click', () => {
+      // Exact symmetric incidence for minimum deviation at current wavelength
+      const dMin = minimumDeviationDeg(state.wlNm, state.glassId);
+      if (Number.isFinite(dMin)) {
+        const thMin = Math.max(48, Math.min(76, (60 + dMin) * 0.5));
+        state.incidenceDeg = Math.round(thMin * 2) / 2;
+        incSlider.value = String(state.incidenceDeg);
+        document.getElementById('incVal').textContent = `${state.incidenceDeg.toFixed(1)}°`;
+        updateTelemetry();
+      }
+    });
+
+    const btnAudio = document.getElementById('btnAudio');
+    btnAudio.addEventListener('click', async () => {
+      ensureAudio();
+      if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
+      state.audioOn = !state.audioOn;
+      btnAudio.textContent = state.audioOn ? 'Sound On' : 'Sound Off';
+      btnAudio.classList.toggle('active', state.audioOn);
+    });
+
+    function updateTelemetry(triggerChime = false) {
+      const n = refractiveIndex(state.wlNm, state.glassId);
+      const ray = tracePrismRay(state.wlNm, state.glassId, state.incidenceDeg);
+      const dMin = minimumDeviationDeg(state.wlNm, state.glassId);
+      const ev = photonEnergyEv(state.wlNm);
+      const [r, g, b] = wavelengthToRgb(state.wlNm);
+
+      document.getElementById('wlVal').textContent = `${state.wlNm.toFixed(1)} nm`;
+      document.getElementById('telN').textContent = n.toFixed(4);
+      document.getElementById('telDelta').textContent = ray.tir ? 'TIR' : `${ray.deltaDeg.toFixed(1)}°`;
+      document.getElementById('telEv').textContent = `${ev.toFixed(3)} eV`;
+      document.getElementById('telDmin').textContent = Number.isFinite(dMin) ? `${dMin.toFixed(1)}°` : '—';
+      document.getElementById('lineDot').style.background = `rgb(${r},${g},${b})`;
+
+      const hit = nearestSpectralLine(state.sourceId, state.wlNm, 3.2);
+      const src = SOURCES[state.sourceId];
+      if (hit) {
+        document.getElementById('lineName').textContent = hit.label;
+        document.getElementById('lineMeta').textContent =
+          `${hit.wl.toFixed(1)} nm · ${src.mode === 'absorption' ? 'Fraunhofer' : 'Emission'}`;
+        if (triggerChime && hit.label !== state.lastSnapLabel) {
+          playLineChime(hit.wl);
+          state.lastSnapLabel = hit.label;
+        }
+      } else {
+        document.getElementById('lineName').textContent =
+          src.mode === 'emission' ? 'Dark Gap' : 'Continuum';
+        document.getElementById('lineMeta').textContent = `${state.wlNm.toFixed(1)} nm`;
+        state.lastSnapLabel = '';
+      }
+    }
+    updateTelemetry();
+
+    // Dragging on the Eyepiece Spectrum bar slews wavelength
+    let draggingSpec = false;
+    function setWlFromSpecEvent(e) {
+      const rect = specCanvas.getBoundingClientRect();
+      const padL = 24, padR = 24;
+      const u = Math.max(0, Math.min(1, (e.clientX - rect.left - padL) / (rect.width - padL - padR)));
+      state.wlNm = Math.round((380 + u * 370) * 10) / 10;
+      wlSlider.value = String(state.wlNm);
+      updateTelemetry(true);
+    }
+    specCanvas.addEventListener('pointerdown', (e) => {
+      draggingSpec = true;
+      specCanvas.setPointerCapture(e.pointerId);
+      setWlFromSpecEvent(e);
+    });
+    specCanvas.addEventListener('pointermove', (e) => {
+      if (draggingSpec) setWlFromSpecEvent(e);
+    });
+    specCanvas.addEventListener('pointerup', () => { draggingSpec = false; });
+
+    // Dragging horizontally on the optical bench also slews telescope wavelength
+    let draggingBench = false;
+    let benchStartX = 0;
+    let benchStartWl = 589.3;
+    benchCanvas.addEventListener('pointerdown', (e) => {
+      draggingBench = true;
+      benchStartX = e.clientX;
+      benchStartWl = state.wlNm;
+      benchCanvas.setPointerCapture(e.pointerId);
+    });
+    benchCanvas.addEventListener('pointermove', (e) => {
+      if (!draggingBench) return;
+      const dx = e.clientX - benchStartX;
+      state.wlNm = Math.max(380, Math.min(750, Math.round((benchStartWl + dx * 0.55) * 10) / 10));
+      wlSlider.value = String(state.wlNm);
+      updateTelemetry(true);
+    });
+    benchCanvas.addEventListener('pointerup', () => { draggingBench = false; });
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      for (const [cv, cx] of [[benchCanvas, bctx], [specCanvas, sctx]]) {
+        const w = cv.clientWidth;
+        const h = cv.clientHeight;
+        cv.width = Math.max(1, Math.floor(w * dpr));
+        cv.height = Math.max(1, Math.floor(h * dpr));
+        cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    /**
+     * Draw the Bunsen & Kirchhoff 3-tube optical bench & refracted rainbow fan.
+     */
+    function drawBench(c, w, h) {
+      // Dark observatory slate backdrop
+      const bg = c.createRadialGradient(w * 0.48, h * 0.52, 20, w * 0.48, h * 0.52, Math.max(w, h) * 0.72);
+      bg.addColorStop(0, '#161e2b');
+      bg.addColorStop(1, '#080b10');
+      c.fillStyle = bg;
+      c.fillRect(0, 0, w, h);
+
+      const cx = w * 0.48;
+      const cy = h * 0.55;
+      const ringR = Math.min(w * 0.30, h * 0.38);
+
+      // Graduated silvered vernier degree circle (360° brass goniometer table)
+      c.save();
+      c.strokeStyle = 'rgba(230, 194, 120, 0.25)';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.arc(cx, cy, ringR, 0, Math.PI * 2);
+      c.stroke();
+
+      c.strokeStyle = 'rgba(230, 194, 120, 0.14)';
+      c.beginPath();
+      c.arc(cx, cy, ringR * 0.86, 0, Math.PI * 2);
+      c.stroke();
+
+      // Degree ticks every 5°
+      for (let deg = 0; deg < 360; deg += 5) {
+        const rad = (deg * Math.PI) / 180;
+        const major = deg % 30 === 0;
+        const r0 = ringR * (major ? 0.90 : 0.95);
+        c.strokeStyle = major ? 'rgba(230, 194, 120, 0.46)' : 'rgba(230, 194, 120, 0.20)';
+        c.lineWidth = major ? 1.4 : 0.9;
+        c.beginPath();
+        c.moveTo(cx + Math.cos(rad) * r0, cy + Math.sin(rad) * r0);
+        c.lineTo(cx + Math.cos(rad) * ringR, cy + Math.sin(rad) * ringR);
+        c.stroke();
+
+        if (major) {
+          c.fillStyle = 'rgba(230, 194, 120, 0.52)';
+          c.font = '9.5px ui-monospace, Consolas, monospace';
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillText(`${deg}°`, cx + Math.cos(rad) * (ringR + 14), cy + Math.sin(rad) * (ringR + 14));
+        }
+      }
+      c.restore();
+
+      // Central brass prism pedestal
+      const pedGrad = c.createRadialGradient(cx - 10, cy - 10, 4, cx, cy, ringR * 0.42);
+      pedGrad.addColorStop(0, '#3e3325');
+      pedGrad.addColorStop(0.75, '#1d1812');
+      pedGrad.addColorStop(1, '#100d0a');
+      c.fillStyle = pedGrad;
+      c.beginPath();
+      c.arc(cx, cy, ringR * 0.42, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = 'rgba(230, 194, 120, 0.42)';
+      c.lineWidth = 1.6;
+      c.stroke();
+
+      // Equilateral 60° flint-glass prism geometry centered at (cx, cy)
+      // Rotate prism subtly with incidence angle so the physical angle matches theta1
+      const prismRot = ((state.incidenceDeg - 56) * 0.45 * Math.PI) / 180;
+      const pR = ringR * 0.34;
+      const verts = [];
+      for (let i = 0; i < 3; i++) {
+        const a = -Math.PI * 0.5 + prismRot + (i * Math.PI * 2) / 3;
+        verts.push({ x: cx + Math.cos(a) * pR, y: cy + Math.sin(a) * pR });
+      }
+      // Left face midpoint & right face midpoint for ray visualization
+      const leftHit = {
+        x: (verts[0].x + verts[2].x) * 0.5,
+        y: (verts[0].y + verts[2].y) * 0.5,
+      };
+      const rightExitBase = {
+        x: (verts[0].x + verts[1].x) * 0.5,
+        y: (verts[0].y + verts[1].y) * 0.5,
+      };
+
+      const src = SOURCES[state.sourceId];
+      const flicker = 0.92 + 0.08 * Math.sin(state.time * 11.4);
+
+      // Left Light Source Flame / Geissler Discharge Tube
+      const lampX = cx - ringR * 1.48;
+      const lampY = leftHit.y;
+      const lampGlow = c.createRadialGradient(lampX, lampY, 2, lampX, lampY, 44);
+      lampGlow.addColorStop(0, src.glowColor);
+      lampGlow.addColorStop(0.38, src.glowColor + '55');
+      lampGlow.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = lampGlow;
+      c.beginPath();
+      c.arc(lampX, lampY, 44 * flicker, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = '#fffdf5';
+      c.beginPath();
+      c.arc(lampX, lampY, 7.5 * flicker, 0, Math.PI * 2);
+      c.fill();
+
+      // Incoming collimated light beam from lamp through collimator to prism left face
+      const beamH = Math.max(2.5, (state.slitUm / 60) * 10);
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = src.glowColor;
+      c.globalAlpha = 0.65;
+      c.lineWidth = beamH;
+      c.beginPath();
+      c.moveTo(lampX + 10, lampY);
+      c.lineTo(leftHit.x, leftHit.y);
+      c.stroke();
+      c.restore();
+
+      // Machined Brass Collimator Tube (Left)
+      const colX0 = cx - ringR * 1.24;
+      const colX1 = cx - ringR * 0.56;
+      const colGrad = c.createLinearGradient(0, lampY - 15, 0, lampY + 15);
+      colGrad.addColorStop(0, '#6a4d20');
+      colGrad.addColorStop(0.3, '#f3d48a');
+      colGrad.addColorStop(0.62, '#b9893d');
+      colGrad.addColorStop(1, '#4c3513');
+      c.fillStyle = colGrad;
+      c.fillRect(colX0, lampY - 13, colX1 - colX0, 26);
+      c.strokeStyle = '#33220b';
+      c.lineWidth = 1.2;
+      c.strokeRect(colX0, lampY - 13, colX1 - colX0, 26);
+      // Slit collar & objective flange
+      c.fillStyle = '#e6c278';
+      c.fillRect(colX0 - 6, lampY - 17, 7, 34);
+      c.fillRect(colX1 - 3, lampY - 16, 7, 32);
+
+      // Dispersed Spectral Ray Fan emerging from right face of prism
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      const raySteps = 92;
+      for (let i = 0; i < raySteps; i++) {
+        const wl = 380 + (i / (raySteps - 1)) * 370;
+        const inten = sampleSpectrum(state.sourceId, wl, state.slitUm);
+        if (inten < 0.04) continue;
+
+        const ray = tracePrismRay(wl, state.glassId, state.incidenceDeg);
+        if (ray.tir) continue;
+
+        const [r, g, b] = wavelengthToRgb(wl);
+        // Subtle vertical spread along right exit face + exact physical deviation angle
+        const u = (wl - 380) / 370;
+        const ex = rightExitBase.x + (u - 0.5) * 8;
+        const ey = rightExitBase.y + (0.5 - u) * 14;
+        // Scale angular spread gently so dispersion fan reads vividly at bench scale
+        const outRad = ((ray.deltaDeg - 36) * 0.78 * Math.PI) / 180;
+        const rayLen = ringR * 1.38;
+
+        // Internal prism beam
+        c.strokeStyle = `rgba(${r},${g},${b},${(inten * 0.22).toFixed(3)})`;
+        c.lineWidth = 2.0;
+        c.beginPath();
+        c.moveTo(leftHit.x, leftHit.y);
+        c.lineTo(ex, ey);
+        c.stroke();
+
+        // External refracted ray
+        c.strokeStyle = `rgba(${r},${g},${b},${(inten * 0.52).toFixed(3)})`;
+        c.lineWidth = src.mode === 'emission' ? 2.4 : 3.2;
+        c.beginPath();
+        c.moveTo(ex, ey);
+        c.lineTo(ex + Math.cos(outRad) * rayLen, ey + Math.sin(outRad) * rayLen);
+        c.stroke();
+      }
+      c.restore();
+
+      // Draw Glass Prism body over internal beams with crisp beveled refractive edges
+      c.save();
+      c.beginPath();
+      c.moveTo(verts[0].x, verts[0].y);
+      c.lineTo(verts[1].x, verts[1].y);
+      c.lineTo(verts[2].x, verts[2].y);
+      c.closePath();
+      const glassGrad = c.createLinearGradient(verts[2].x, verts[0].y, verts[1].x, verts[1].y);
+      glassGrad.addColorStop(0, 'rgba(210, 238, 255, 0.22)');
+      glassGrad.addColorStop(0.5, 'rgba(130, 185, 225, 0.12)');
+      glassGrad.addColorStop(1, 'rgba(220, 244, 255, 0.26)');
+      c.fillStyle = glassGrad;
+      c.fill();
+      c.strokeStyle = 'rgba(225, 245, 255, 0.82)';
+      c.lineWidth = 2.0;
+      c.stroke();
+
+      // Glass label inside prism
+      c.fillStyle = 'rgba(235, 246, 255, 0.72)';
+      c.font = '9.5px ui-monospace, Consolas, monospace';
+      c.textAlign = 'center';
+      c.fillText(GLASSES[state.glassId].shortName, cx, cy + pR * 0.26);
+      c.restore();
+
+      // Active Micrometer Telescope Arm aligned to selected wavelength λ
+      const selRay = tracePrismRay(state.wlNm, state.glassId, state.incidenceDeg);
+      const selOutRad = selRay.tir
+        ? 0.45
+        : ((selRay.deltaDeg - 36) * 0.78 * Math.PI) / 180;
+      const [sr, sg, sb] = wavelengthToRgb(state.wlNm);
+
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(selOutRad);
+
+      // Selected ray indicator line
+      c.strokeStyle = `rgba(${sr},${sg},${sb},0.92)`;
+      c.lineWidth = 1.6;
+      c.setLineDash([4, 3]);
+      c.beginPath();
+      c.moveTo(pR * 0.55, 0);
+      c.lineTo(ringR * 0.62, 0);
+      c.stroke();
+      c.setLineDash([]);
+
+      // Brass vernier arm & telescope barrel
+      const tX0 = ringR * 0.58;
+      const tX1 = ringR * 1.40;
+      const telGrad = c.createLinearGradient(0, -14, 0, 14);
+      telGrad.addColorStop(0, '#5e431c');
+      telGrad.addColorStop(0.32, '#f5d994');
+      telGrad.addColorStop(0.65, '#bc8d3f');
+      telGrad.addColorStop(1, '#463011');
+      c.fillStyle = telGrad;
+      c.fillRect(tX0, -12, tX1 - tX0, 24);
+      c.strokeStyle = '#2d1e09';
+      c.lineWidth = 1.2;
+      c.strokeRect(tX0, -12, tX1 - tX0, 24);
+
+      // Eyepiece drawtube & objective collar
+      c.fillStyle = '#e6c278';
+      c.fillRect(tX0 - 3, -15, 7, 30);
+      c.fillRect(tX1, -8, 22, 16);
+      c.fillStyle = '#2a1d0c';
+      c.fillRect(tX1 + 20, -10, 6, 20);
+
+      // Vernier pointer tick on degree ring
+      c.fillStyle = '#ffd97a';
+      c.beginPath();
+      c.moveTo(ringR, 0);
+      c.lineTo(ringR - 8, -4);
+      c.lineTo(ringR - 8, 4);
+      c.closePath();
+      c.fill();
+      c.restore();
+
+      // Subtle bench labels
+      c.fillStyle = 'rgba(230, 194, 120, 0.55)';
+      c.font = '10px ui-monospace, Consolas, monospace';
+      c.textAlign = 'center';
+      c.fillText('COLLIMATOR + SLIT', (colX0 + colX1) * 0.5 - 12, lampY - 26);
+      c.fillText('VERNIER TELESCOPE', cx + ringR * 1.12, cy + ringR * 0.86);
+    }
+
+    /**
+     * Draw the high-resolution 380–750 nm Eyepiece Spectrum bar + Fraunhofer/Emission labels.
+     */
+    function drawSpectrum(c, w, h) {
+      c.fillStyle = '#050608';
+      c.fillRect(0, 0, w, h);
+
+      const padL = 24;
+      const padR = 24;
+      const topY = 26;
+      const barH = h - 54;
+      const spanW = w - padL - padR;
+
+      // Pixel-by-pixel spectral radiance rendering
+      const step = 1;
+      for (let x = 0; x < spanW; x += step) {
+        const wl = 380 + (x / spanW) * 370;
+        const inten = sampleSpectrum(state.sourceId, wl, state.slitUm);
+        const [r, g, b] = wavelengthToRgb(wl);
+        c.fillStyle = `rgb(${Math.round(r * inten)},${Math.round(g * inten)},${Math.round(b * inten)})`;
+        c.fillRect(padL + x, topY, step + 0.5, barH);
+      }
+
+      // Subtle eyepiece horizontal border & glass sheen
+      c.strokeStyle = 'rgba(230, 194, 120, 0.36)';
+      c.lineWidth = 1;
+      c.strokeRect(padL, topY, spanW, barH);
+
+      // Wavelength nanometer ticks along bottom
+      c.fillStyle = 'rgba(230, 194, 120, 0.72)';
+      c.strokeStyle = 'rgba(230, 194, 120, 0.45)';
+      c.font = '10px ui-monospace, Consolas, monospace';
+      c.textAlign = 'center';
+      for (let wl = 400; wl <= 740; wl += 20) {
+        const x = padL + ((wl - 380) / 370) * spanW;
+        const major = wl % 40 === 0;
+        c.beginPath();
+        c.moveTo(x, topY + barH);
+        c.lineTo(x, topY + barH + (major ? 7 : 4));
+        c.stroke();
+        if (major) {
+          c.fillText(`${wl}`, x, topY + barH + 19);
+        }
+      }
+      c.textAlign = 'right';
+      c.fillStyle = 'rgba(230, 194, 120, 0.55)';
+      c.fillText('nm', w - 6, topY + barH + 19);
+
+      // Named spectral line markers along top
+      if (state.showLabels) {
+        const src = SOURCES[state.sourceId];
+        let lastLabelX = -999;
+        const sorted = [...src.lines].sort((a, b) => a.wl - b.wl);
+        for (const line of sorted) {
+          const x = padL + ((line.wl - 380) / 370) * spanW;
+          c.strokeStyle = 'rgba(255, 244, 214, 0.55)';
+          c.lineWidth = 1;
+          c.beginPath();
+          c.moveTo(x, topY - 4);
+          c.lineTo(x, topY + 4);
+          c.stroke();
+
+          if (x - lastLabelX > 46) {
+            c.fillStyle = 'rgba(255, 242, 206, 0.85)';
+            c.font = '9.5px ui-monospace, Consolas, monospace';
+            c.textAlign = 'center';
+            c.fillText(line.label, x, topY - 9);
+            lastLabelX = x;
+          }
+        }
+      }
+
+      // Live Brass Crosshair Reticle at selected wavelength λ
+      const cx = padL + ((state.wlNm - 380) / 370) * spanW;
+      c.strokeStyle = '#ffd97a';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(cx, topY - 2);
+      c.lineTo(cx, topY + barH + 2);
+      c.stroke();
+
+      c.fillStyle = '#ffd97a';
+      c.beginPath();
+      c.moveTo(cx, topY + barH + 2);
+      c.lineTo(cx - 5, topY + barH + 9);
+      c.lineTo(cx + 5, topY + barH + 9);
+      c.closePath();
+      c.fill();
+    }
+
+    // Export 1600x1000 Archival Spectroscopic Plate PNG
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const exp = document.createElement('canvas');
+      exp.width = 1600;
+      exp.height = 1000;
+      const ectx = exp.getContext('2d');
+
+      // Top 720px: Optical Bench
+      ectx.save();
+      drawBench(ectx, 1600, 720);
+      ectx.restore();
+
+      // Title plate top-left
+      const src = SOURCES[state.sourceId];
+      const glass = GLASSES[state.glassId];
+      ectx.fillStyle = '#e6c278';
+      ectx.font = '14px ui-monospace, Consolas, monospace';
+      ectx.fillText("MOTH'S NIGHT DESK · EXHIBIT NO. 54 · SPECTROSCOPE (1859)", 52, 48);
+      ectx.fillStyle = '#efe7d6';
+      ectx.font = '28px Georgia, serif';
+      ectx.fillText(`${src.name} — ${glass.name}`, 52, 82);
+
+      // Bottom 280px: Full 380–750 nm Eyepiece Spectrum Plate
+      ectx.save();
+      ectx.translate(0, 720);
+      drawSpectrum(ectx, 1600, 280);
+      ectx.restore();
+
+      const link = document.createElement('a');
+      link.download = `spectroscope-${state.sourceId}-${state.glassId}.png`;
+      link.href = exp.toDataURL('image/png');
+      link.click();
+    });
+
+    function tick(now) {
+      state.time = now * 0.001;
+      drawBench(bctx, benchCanvas.clientWidth, benchCanvas.clientHeight);
+      drawSpectrum(sctx, specCanvas.clientWidth, specCanvas.clientHeight);
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
