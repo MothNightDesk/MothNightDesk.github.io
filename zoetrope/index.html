@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zoetrope — Victorian Brass Optical Animation Drum · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2316110e'/%3E%3Cellipse cx='16' cy='16' rx='10' ry='6' fill='none' stroke='%23e5b869' stroke-width='2'/%3E%3Cline x1='16' y1='6' x2='16' y2='26' stroke='%23e5b869' stroke-width='1.5'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0d0a08;
+      --panel: #17120e;
+      --border: rgba(229, 184, 105, 0.24);
+      --text: #f3eadb;
+      --muted: #b8a68e;
+      --gold: #e5b869;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Georgia", "Times New Roman", serif;
+      user-select: none;
+    }
+    .app {
+      display: grid;
+      grid-template-rows: 46px 1fr;
+      width: 100vw;
+      height: 100vh;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      background: linear-gradient(180deg, #1d1510 0%, #130e0a 100%);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .brand h1 { font-size: 1.08rem; font-weight: 600; letter-spacing: 0.08em; color: var(--gold); white-space: nowrap; }
+    .brand .sub { font-size: 0.72rem; font-family: system-ui, -apple-system, sans-serif; letter-spacing: 0.11em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(229, 184, 105, 0.34);
+      background: rgba(229, 184, 105, 0.09);
+      color: var(--text);
+      padding: 5px 11px;
+      border-radius: 5px;
+      font-size: 0.74rem;
+      font-family: system-ui, -apple-system, sans-serif;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .btn:hover { background: rgba(229, 184, 105, 0.18); border-color: rgba(229, 184, 105, 0.62); }
+    .btn.active { background: rgba(229, 184, 105, 0.28); border-color: var(--gold); color: #fff6e2; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 308px;
+      height: calc(100vh - 46px);
+      overflow: hidden;
+    }
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(ellipse at 50% 42%, #241a13 0%, #110c09 68%, #090604 100%);
+      overflow: hidden;
+    }
+    canvas#zoeCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    canvas#zoeCanvas:active { cursor: grabbing; }
+    .stage-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 8px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.67rem;
+      color: rgba(235, 220, 196, 0.60);
+      pointer-events: none;
+      letter-spacing: 0.03em;
+    }
+
+    aside.controls {
+      background: linear-gradient(180deg, #18110d 0%, #120c09 100%);
+      border-left: 1px solid var(--border);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .sec {
+      border: 1px solid rgba(229, 184, 105, 0.16);
+      background: rgba(255, 245, 230, 0.025);
+      border-radius: 7px;
+      padding: 8px 9px;
+    }
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .sec-title {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.13em;
+      color: var(--gold);
+      font-weight: 600;
+    }
+    .sec-meta { font-size: 0.65rem; color: var(--muted); }
+
+    .strip-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 5px;
+    }
+    .strip-btn {
+      min-width: 0;
+      overflow: hidden;
+      text-align: left;
+      padding: 5px 7px;
+      border-radius: 5px;
+      border: 1px solid rgba(229, 184, 105, 0.18);
+      background: rgba(255, 245, 228, 0.03);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .strip-btn:hover { border-color: rgba(229, 184, 105, 0.48); background: rgba(229, 184, 105, 0.09); }
+    .strip-btn.active { border-color: var(--gold); background: rgba(229, 184, 105, 0.2); }
+    .strip-btn .s-name { display: block; font-size: 0.71rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .strip-btn .s-sub { display: block; font-size: 0.60rem; color: var(--muted); margin-top: 1px; }
+
+    .slider-row { display: flex; flex-direction: column; gap: 3px; margin-bottom: 6px; }
+    .slider-label { display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--muted); }
+    .slider-label strong { color: var(--text); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; height: 4px; }
+
+    .row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+    .row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-top: 4px; }
+    .pill-btn {
+      padding: 5px 4px;
+      border-radius: 5px;
+      border: 1px solid rgba(229, 184, 105, 0.22);
+      background: rgba(255, 245, 230, 0.03);
+      color: var(--muted);
+      font-size: 0.67rem;
+      text-align: center;
+      cursor: pointer;
+    }
+    .pill-btn:hover { border-color: rgba(229, 184, 105, 0.5); color: var(--text); }
+    .pill-btn.active { border-color: var(--gold); color: #fff5e0; background: rgba(229, 184, 105, 0.20); }
+
+    .swatch-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+
+    .ledger { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; }
+    .ledger-item { display: flex; flex-direction: column; gap: 1px; }
+    .ledger-item .k { font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); }
+    .ledger-item .v { font-family: "Consolas", "Courier New", monospace; color: #f6e7cb; font-size: 0.72rem; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>ZOETROPE</h1>
+        <span class="sub">Exhibit No. 49 &middot; Victorian Brass-and-Mahogany Optical Drum</span>
+      </div>
+      <div class="header-actions">
+        <button id="btnAudio" class="btn">Sound: Off</button>
+        <button id="btnMotor" class="btn active">Clockwork: On</button>
+        <button id="btnExport" class="btn">Export Strip PNG</button>
+        <a class="btn" href="../index.html">&larr; Night Desk</a>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <div class="stage-wrap">
+        <canvas id="zoeCanvas"></canvas>
+        <div class="stage-hint">
+          Drag the drum to spin by hand &middot; Click any strip frame below to stamp golden sparks &middot; Try 10 or 16 slits for wagon-wheel aliasing
+        </div>
+      </div>
+
+      <aside class="controls">
+        <div class="sec">
+          <div class="sec-head">
+            <span class="sec-title">Cape Kiri Animation Strips</span>
+            <span class="sec-meta" id="stripFramesMeta">12 frames</span>
+          </div>
+          <div class="strip-grid" id="stripGrid"></div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-head">
+            <span class="sec-title">Drum Flywheel &amp; Drive</span>
+            <span class="sec-meta" id="rpmBadge">50 RPM</span>
+          </div>
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>Target Speed</span>
+              <strong id="rpmSliderVal">+50 RPM</strong>
+            </div>
+            <input id="rpmSlider" type="range" min="-90" max="90" value="50" />
+          </div>
+          <div class="row-2">
+            <button id="btnFlick" class="pill-btn">Hand-Flick Spin</button>
+            <button id="btnReverse" class="pill-btn">Reverse Direction</button>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-head">
+            <span class="sec-title">Slit-Shutter Optics</span>
+            <span class="sec-meta" id="aliasMeta">Synced</span>
+          </div>
+          <div class="row-3" id="slitBtns" style="margin-bottom: 7px;">
+            <button class="pill-btn" data-slits="10">10 Slits</button>
+            <button class="pill-btn active" data-slits="12">12 Slits</button>
+            <button class="pill-btn" data-slits="16">16 Slits</button>
+          </div>
+          <div class="slider-row" style="margin-bottom: 0;">
+            <div class="slider-label">
+              <span>Slit Aperture Width</span>
+              <strong id="slitWidthVal">4.0°</strong>
+            </div>
+            <input id="slitWidthSlider" type="range" min="25" max="90" value="40" />
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-head">
+            <span class="sec-title">Drum Finish</span>
+            <span class="sec-meta" id="finishLabel">Mahogany</span>
+          </div>
+          <div class="swatch-row" id="finishGrid"></div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-head">
+            <span class="sec-title">Stroboscopic Telemetry</span>
+            <span class="sec-meta">Horner 1834</span>
+          </div>
+          <div class="ledger">
+            <div class="ledger-item">
+              <span class="k">Shutter Rate</span>
+              <span class="v" id="statHz">10.0 Hz</span>
+            </div>
+            <div class="ledger-item">
+              <span class="k">Wagon-Wheel Drift</span>
+              <span class="v" id="statDrift">0.00 fr/slit</span>
+            </div>
+            <div class="ledger-item">
+              <span class="k">Duty Cycle</span>
+              <span class="v" id="statDuty">13.3%</span>
+            </div>
+            <div class="ledger-item">
+              <span class="k">POV Fusion</span>
+              <span class="v" id="statPov">83%</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      STRIPS,
+      FINISHES,
+      computeStrobeOptics,
+      stepDrum,
+      sampleStrobeView,
+    } from './zoetrope.js';
+
+    const canvas = document.getElementById('zoeCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      stripIndex: 0,
+      finishId: 'mahogany',
+      slitCount: 12,
+      slitWidthDeg: 4.0,
+      motorOn: true,
+      targetRpm: 50,
+      rpm: 50,
+      angleRad: 0.35,
+      audioEnabled: false,
+      dragging: false,
+      lastDragX: 0,
+      time: 0,
+      lastSlitIdx: -1,
+      customSparks: {}, // stripId -> Array<{frame, nx, ny}>
+      stripHitboxes: [],
+    };
+
+    // --- Procedural Illustration Renderer for all 6 Cape Kiri Animation Strips ---
+    // Renders frame `idx` out of `total` inside box (x, y, w, h)
+    function drawStripFrameArt(c, strip, idx, total, x, y, w, h) {
+      const phase = ((idx % total) + total) % total / total; // [0, 1)
+      const tau = phase * Math.PI * 2;
+      const cx = x + w * 0.5;
+      const cy = y + h * 0.5;
+      const s = Math.min(w, h) * 0.44;
+
+      c.save();
+      c.beginPath();
+      c.rect(x, y, w, h);
+      c.clip();
+
+      // Paper background
+      c.fillStyle = strip.paperBg;
+      c.fillRect(x, y, w, h);
+
+      if (strip.id === 'luna_moth') {
+        // Gentle figure-8 vertical bob
+        const bob = Math.sin(tau) * s * 0.22;
+        const flap = Math.cos(tau); // -1..+1 wing dihedral
+        const wy = cy + bob;
+
+        // Golden pollen trail
+        for (let p = 0; p < 4; p++) {
+          const pp = (phase + p * 0.25) % 1;
+          const px = x + w * (0.15 + pp * 0.7);
+          const py = cy + Math.sin(pp * Math.PI * 2 + p) * s * 0.55;
+          c.fillStyle = 'rgba(216, 155, 60, 0.55)';
+          c.beginPath();
+          c.arc(px, py, Math.max(1.2, s * 0.05), 0, Math.PI * 2);
+          c.fill();
+        }
+
+        // Forewings & hindwings with swallowtails
+        const span = s * (0.35 + 0.65 * Math.abs(flap));
+        const lift = flap * s * 0.42;
+        c.fillStyle = strip.inkAccent;
+        c.strokeStyle = strip.inkPrimary;
+        c.lineWidth = Math.max(1, s * 0.045);
+
+        for (const dir of [-1, 1]) {
+          // Upper forewing
+          c.beginPath();
+          c.moveTo(cx, wy - s * 0.08);
+          c.bezierCurveTo(cx + dir * span * 0.65, wy - s * 0.55 - lift * 0.6, cx + dir * span * 1.15, wy - s * 0.25 - lift, cx + dir * span * 0.92, wy + s * 0.08 - lift * 0.3);
+          c.quadraticCurveTo(cx + dir * span * 0.45, wy + s * 0.12, cx, wy + s * 0.06);
+          c.closePath();
+          c.fill();
+          c.stroke();
+
+          // Lower hindwing + swallowtail
+          c.beginPath();
+          c.moveTo(cx, wy + s * 0.05);
+          c.quadraticCurveTo(cx + dir * span * 0.7, wy + s * 0.18 - lift * 0.2, cx + dir * span * 0.55, wy + s * 0.52);
+          c.quadraticCurveTo(cx + dir * span * 0.38, wy + s * 0.85, cx + dir * span * 0.48, wy + s * 0.92);
+          c.quadraticCurveTo(cx + dir * span * 0.22, wy + s * 0.62, cx, wy + s * 0.25);
+          c.closePath();
+          c.fill();
+          c.stroke();
+
+          // Wing eyespot
+          c.fillStyle = strip.inkGold;
+          c.beginPath();
+          c.arc(cx + dir * span * 0.52, wy - s * 0.1 - lift * 0.35, Math.max(1.5, s * 0.08), 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = strip.inkAccent;
+        }
+
+        // Thorax & antennae
+        c.fillStyle = strip.inkPrimary;
+        c.beginPath();
+        c.ellipse(cx, wy + s * 0.04, s * 0.1, s * 0.26, 0, 0, Math.PI * 2);
+        c.fill();
+      } else if (strip.id === 'lighthouse') {
+        // Night sky wash at top
+        c.fillStyle = '#1b283c';
+        c.fillRect(x, y, w, h * 0.68);
+        // Sea
+        c.fillStyle = '#153447';
+        c.fillRect(x, y + h * 0.68, w, h * 0.32);
+
+        // Sweeping Fresnel light beam (2 opposite beams rotating 360°)
+        const lx = cx - s * 0.15;
+        const ly = y + h * 0.34;
+        const beamCos = Math.cos(tau);
+        const beamLen = s * 1.45 * Math.abs(beamCos);
+        const beamDir = beamCos >= 0 ? 1 : -1;
+        if (beamLen > 3) {
+          const grad = c.createLinearGradient(lx, ly, lx + beamDir * beamLen, ly);
+          grad.addColorStop(0, 'rgba(245, 206, 108, 0.85)');
+          grad.addColorStop(1, 'rgba(245, 206, 108, 0.0)');
+          c.fillStyle = grad;
+          c.beginPath();
+          c.moveTo(lx, ly - s * 0.05);
+          c.lineTo(lx + beamDir * beamLen, ly - s * 0.32);
+          c.lineTo(lx + beamDir * beamLen, ly + s * 0.26);
+          c.lineTo(lx, ly + s * 0.05);
+          c.closePath();
+          c.fill();
+        }
+
+        // Lighthouse tower
+        c.fillStyle = '#f3ebd8';
+        c.beginPath();
+        c.moveTo(lx - s * 0.14, y + h * 0.72);
+        c.lineTo(lx - s * 0.08, ly + s * 0.06);
+        c.lineTo(lx + s * 0.08, ly + s * 0.06);
+        c.lineTo(lx + s * 0.14, y + h * 0.72);
+        c.closePath();
+        c.fill();
+        // Red lantern cupola
+        c.fillStyle = strip.inkGold;
+        c.fillRect(lx - s * 0.09, ly - s * 0.08, s * 0.18, s * 0.14);
+
+        // Bobbing sailboat
+        const bx = cx + s * 0.55;
+        const by = y + h * 0.74 + Math.sin(tau) * s * 0.07;
+        c.fillStyle = '#e5d8bc';
+        c.beginPath();
+        c.moveTo(bx, by - s * 0.28);
+        c.lineTo(bx + s * 0.2, by - s * 0.03);
+        c.lineTo(bx - s * 0.06, by - s * 0.03);
+        c.closePath();
+        c.fill();
+        c.fillStyle = '#2d1c12';
+        c.fillRect(bx - s * 0.14, by - s * 0.03, s * 0.32, s * 0.08);
+      } else if (strip.id === 'winter_wave') {
+        // Rolling woodblock wave crest moving across frame
+        const shift = phase * w;
+        c.fillStyle = strip.inkPrimary;
+        c.beginPath();
+        c.moveTo(x, y + h);
+        for (let px = 0; px <= w; px += 4) {
+          const u = ((px + shift) / w) * Math.PI * 2;
+          const wy = y + h * 0.62 - Math.sin(u) * s * 0.34 - Math.sin(u * 2) * s * 0.12;
+          c.lineTo(x + px, wy);
+        }
+        c.lineTo(x + w, y + h);
+        c.closePath();
+        c.fill();
+
+        // Secondary curling crest + seafoam
+        const crestX = x + ((phase * 1.0) % 1) * w;
+        const crestY = y + h * 0.44 - Math.sin(tau) * s * 0.16;
+        c.strokeStyle = strip.inkAccent;
+        c.lineWidth = Math.max(1.5, s * 0.09);
+        c.beginPath();
+        c.arc(crestX, crestY, s * 0.26, Math.PI * 0.9, Math.PI * 2.15);
+        c.stroke();
+
+        // Foam droplets
+        c.fillStyle = '#ffffff';
+        for (let d = 0; d < 5; d++) {
+          const da = tau + d * 1.1;
+          c.beginPath();
+          c.arc(crestX + Math.cos(da) * s * 0.28, crestY - Math.abs(Math.sin(da)) * s * 0.28, Math.max(1.2, s * 0.05), 0, Math.PI * 2);
+          c.fill();
+        }
+      } else if (strip.id === 'crane_flight') {
+        // Rising crimson sun disc
+        c.fillStyle = 'rgba(196, 62, 49, 0.78)';
+        c.beginPath();
+        c.arc(cx, cy + s * 0.12, s * 0.56, 0, Math.PI * 2);
+        c.fill();
+
+        const wingY = Math.sin(tau) * s * 0.55;
+        const bodyY = cy - Math.sin(tau) * s * 0.14;
+        // White crane body & extended neck
+        c.strokeStyle = '#1b1d22';
+        c.fillStyle = '#fbf7ee';
+        c.lineWidth = Math.max(1, s * 0.05);
+        // Back wing
+        c.beginPath();
+        c.moveTo(cx - s * 0.1, bodyY);
+        c.quadraticCurveTo(cx - s * 0.35, bodyY - wingY * 1.15, cx - s * 0.72, bodyY - wingY * 0.75);
+        c.quadraticCurveTo(cx - s * 0.25, bodyY - wingY * 0.35, cx + s * 0.12, bodyY + s * 0.05);
+        c.closePath();
+        c.fill();
+        c.stroke();
+
+        // Body & long neck + red crown
+        c.beginPath();
+        c.ellipse(cx, bodyY + s * 0.04, s * 0.32, s * 0.12, -0.08, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+        c.beginPath();
+        c.moveTo(cx + s * 0.24, bodyY);
+        c.lineTo(cx + s * 0.68, bodyY - s * 0.12);
+        c.stroke();
+        c.fillStyle = strip.inkAccent;
+        c.beginPath();
+        c.arc(cx + s * 0.62, bodyY - s * 0.13, Math.max(1.5, s * 0.055), 0, Math.PI * 2);
+        c.fill();
+
+        // Front wing with black primary tips
+        c.fillStyle = '#ffffff';
+        c.beginPath();
+        c.moveTo(cx - s * 0.04, bodyY + s * 0.02);
+        c.quadraticCurveTo(cx - s * 0.15, bodyY + wingY * 1.05, cx - s * 0.62, bodyY + wingY * 0.85);
+        c.quadraticCurveTo(cx - s * 0.2, bodyY + wingY * 0.25, cx + s * 0.16, bodyY + s * 0.08);
+        c.closePath();
+        c.fill();
+        c.stroke();
+      } else if (strip.id === 'brass_orrery') {
+        // Orbit rings
+        c.strokeStyle = 'rgba(229, 178, 84, 0.38)';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.arc(cx, cy, s * 0.72, 0, Math.PI * 2);
+        c.stroke();
+        c.beginPath();
+        c.arc(cx, cy, s * 0.40, 0, Math.PI * 2);
+        c.stroke();
+
+        // Central brass sun
+        c.fillStyle = strip.inkAccent;
+        c.beginPath();
+        c.arc(cx, cy, s * 0.18, 0, Math.PI * 2);
+        c.fill();
+
+        // Inner planet (2x speed)
+        const p1x = cx + Math.cos(tau * 2) * s * 0.40;
+        const p1y = cy + Math.sin(tau * 2) * s * 0.40;
+        c.fillStyle = strip.inkGold;
+        c.beginPath();
+        c.arc(p1x, p1y, s * 0.09, 0, Math.PI * 2);
+        c.fill();
+
+        // Outer ringed planet + orbiting moon
+        const p2x = cx + Math.cos(tau) * s * 0.72;
+        const p2y = cy + Math.sin(tau) * s * 0.72;
+        c.strokeStyle = strip.inkPrimary;
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.ellipse(p2x, p2y, s * 0.18, s * 0.06, -0.4, 0, Math.PI * 2);
+        c.stroke();
+        c.fillStyle = strip.inkPrimary;
+        c.beginPath();
+        c.arc(p2x, p2y, s * 0.10, 0, Math.PI * 2);
+        c.fill();
+
+        const mx = p2x + Math.cos(tau * 4) * s * 0.24;
+        const my = p2y + Math.sin(tau * 4) * s * 0.24;
+        c.fillStyle = '#ffffff';
+        c.beginPath();
+        c.arc(mx, my, Math.max(1.5, s * 0.045), 0, Math.PI * 2);
+        c.fill();
+      } else if (strip.id === 'lantern_drift') {
+        // Canal water horizon
+        c.fillStyle = '#121626';
+        c.fillRect(x, y + h * 0.56, w, h * 0.44);
+
+        const bob1 = Math.sin(tau) * s * 0.12;
+        const lx = cx;
+        const ly = cy + bob1;
+
+        // Warm glow & water reflection
+        const glow = c.createRadialGradient(lx, ly, 2, lx, ly, s * 0.65);
+        glow.addColorStop(0, 'rgba(245, 212, 136, 0.72)');
+        glow.addColorStop(1, 'rgba(245, 212, 136, 0)');
+        c.fillStyle = glow;
+        c.beginPath();
+        c.arc(lx, ly, s * 0.65, 0, Math.PI * 2);
+        c.fill();
+
+        // Lantern paper body
+        c.fillStyle = strip.inkPrimary;
+        c.fillRect(lx - s * 0.22, ly - s * 0.28, s * 0.44, s * 0.48);
+        c.strokeStyle = strip.inkAccent;
+        c.lineWidth = 1.4;
+        c.strokeRect(lx - s * 0.22, ly - s * 0.28, s * 0.44, s * 0.48);
+        // Wooden float base
+        c.fillStyle = '#4c2c1b';
+        c.fillRect(lx - s * 0.30, ly + s * 0.20, s * 0.60, s * 0.08);
+
+        // Shimmering water reflection bands
+        c.fillStyle = 'rgba(245, 212, 136, 0.42)';
+        for (let r = 0; r < 3; r++) {
+          const rw = s * (0.44 - r * 0.1) + Math.sin(tau + r * 2) * s * 0.08;
+          c.fillRect(lx - rw * 0.5, ly + s * (0.34 + r * 0.13), rw, Math.max(1.5, s * 0.04));
+        }
+
+        // Rising ember spark
+        const sy = ly - s * 0.32 - ((phase + 0.3) % 1) * s * 0.55;
+        c.fillStyle = '#ffe599';
+        c.beginPath();
+        c.arc(lx + Math.sin(tau * 2) * s * 0.15, sy, Math.max(1.4, s * 0.05), 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // Draw any user-stamped golden sparks on this frame
+      const marks = state.customSparks[strip.id] || [];
+      for (const m of marks) {
+        if (m.frame === idx) {
+          c.fillStyle = '#ffd66b';
+          c.beginPath();
+          c.arc(x + m.nx * w, y + m.ny * h, Math.max(2, s * 0.09), 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+
+      c.restore();
+    }
+
+    // --- WebAudio Mechanical Spindle & Slit-Shutter Foley ---
+    let audioCtx = null;
+    function initAudio() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+
+    function playSlitTick(rpmAbs) {
+      if (!audioCtx || !state.audioEnabled) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'triangle';
+      const baseHz = 360 + Math.min(480, rpmAbs * 5.2);
+      osc.frequency.setValueAtTime(baseHz, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.018);
+
+      const vol = Math.min(0.055, 0.012 + (rpmAbs / 90) * 0.035);
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.025);
+    }
+
+    // --- UI Construction ---
+    const stripGrid = document.getElementById('stripGrid');
+    const finishGrid = document.getElementById('finishGrid');
+    const rpmSlider = document.getElementById('rpmSlider');
+    const slitWidthSlider = document.getElementById('slitWidthSlider');
+    const btnAudio = document.getElementById('btnAudio');
+    const btnMotor = document.getElementById('btnMotor');
+    const btnExport = document.getElementById('btnExport');
+    const btnFlick = document.getElementById('btnFlick');
+    const btnReverse = document.getElementById('btnReverse');
+
+    function buildUI() {
+      stripGrid.innerHTML = '';
+      STRIPS.forEach((st, idx) => {
+        const b = document.createElement('button');
+        b.className = 'strip-btn' + (idx === state.stripIndex ? ' active' : '');
+        b.innerHTML = `<span class="s-name">${st.name}</span><span class="s-sub">${st.frames} frames &middot; ${st.defaultRpm} RPM</span>`;
+        b.onclick = () => {
+          state.stripIndex = idx;
+          state.slitCount = st.frames;
+          state.targetRpm = st.defaultRpm;
+          rpmSlider.value = st.defaultRpm;
+          refreshUI();
+        };
+        stripGrid.appendChild(b);
+      });
+
+      const shortFin = { mahogany: 'Mahogany', ebony: 'Ebony', prussian: 'Prussian', ivory: 'Ivory' };
+      finishGrid.innerHTML = '';
+      Object.values(FINISHES).forEach((f) => {
+        const b = document.createElement('button');
+        b.className = 'pill-btn' + (f.id === state.finishId ? ' active' : '');
+        b.textContent = shortFin[f.id];
+        b.onclick = () => { state.finishId = f.id; refreshUI(); };
+        finishGrid.appendChild(b);
+      });
+
+      document.querySelectorAll('#slitBtns button').forEach((b) => {
+        b.onclick = () => {
+          state.slitCount = Number(b.dataset.slits);
+          refreshUI();
+        };
+      });
+
+      refreshUI();
+    }
+
+    function refreshUI() {
+      const strip = STRIPS[state.stripIndex];
+      document.getElementById('stripFramesMeta').textContent = `${strip.frames} frames`;
+      document.getElementById('rpmSliderVal').textContent = `${state.targetRpm >= 0 ? '+' : ''}${state.targetRpm} RPM`;
+      document.getElementById('slitWidthVal').textContent = `${state.slitWidthDeg.toFixed(1)}°`;
+      const shortFin = { mahogany: 'Mahogany', ebony: 'Ebony', prussian: 'Prussian', ivory: 'Ivory' };
+      document.getElementById('finishLabel').textContent = shortFin[state.finishId];
+
+      const synced = state.slitCount === strip.frames;
+      document.getElementById('aliasMeta').textContent = synced ? 'Synced (1:1)' : `Aliased (${state.slitCount}:${strip.frames})`;
+
+      stripGrid.querySelectorAll('.strip-btn').forEach((el, i) => el.classList.toggle('active', i === state.stripIndex));
+      finishGrid.querySelectorAll('.pill-btn').forEach((el, i) => {
+        el.classList.toggle('active', Object.keys(FINISHES)[i] === state.finishId);
+      });
+      document.querySelectorAll('#slitBtns button').forEach((el) => {
+        el.classList.toggle('active', Number(el.dataset.slits) === state.slitCount);
+      });
+
+      btnMotor.textContent = state.motorOn ? 'Clockwork: On' : 'Clockwork: Coast';
+      btnMotor.classList.toggle('active', state.motorOn);
+      btnAudio.textContent = state.audioEnabled ? 'Sound: On' : 'Sound: Off';
+      btnAudio.classList.toggle('active', state.audioEnabled);
+    }
+
+    btnAudio.onclick = () => {
+      state.audioEnabled = !state.audioEnabled;
+      if (state.audioEnabled) initAudio();
+      refreshUI();
+    };
+    btnMotor.onclick = () => {
+      state.motorOn = !state.motorOn;
+      refreshUI();
+    };
+    rpmSlider.oninput = (e) => {
+      state.targetRpm = Number(e.target.value);
+      state.motorOn = true;
+      refreshUI();
+    };
+    slitWidthSlider.oninput = (e) => {
+      state.slitWidthDeg = Number(e.target.value) / 10;
+      refreshUI();
+    };
+    btnFlick.onclick = () => {
+      state.motorOn = false;
+      state.rpm = (state.rpm >= 0 ? 1 : -1) * 84;
+      refreshUI();
+    };
+    btnReverse.onclick = () => {
+      state.targetRpm = -state.targetRpm;
+      state.rpm = -state.rpm;
+      rpmSlider.value = state.targetRpm;
+      refreshUI();
+    };
+
+    // --- Pointer Interaction: Drag Drum to Spin, Click Strip to Stamp Golden Sparks ---
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      // Check strip frame clicks first
+      const strip = STRIPS[state.stripIndex];
+      for (const box of state.stripHitboxes) {
+        if (x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h) {
+          const nx = (x - box.x) / box.w;
+          const ny = (y - box.y) / box.h;
+          if (!state.customSparks[strip.id]) state.customSparks[strip.id] = [];
+          state.customSparks[strip.id].push({ frame: box.frame, nx, ny });
+          if (state.customSparks[strip.id].length > 48) state.customSparks[strip.id].shift();
+          return;
+        }
+      }
+
+      state.dragging = true;
+      state.lastDragX = x;
+      state.motorOn = false;
+      refreshUI();
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!state.dragging) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const dx = x - state.lastDragX;
+      state.lastDragX = x;
+      state.angleRad = ((state.angleRad + dx * 0.012) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+      state.rpm = Math.max(-110, Math.min(110, dx * 4.5));
+    });
+
+    window.addEventListener('pointerup', () => {
+      state.dragging = false;
+    });
+
+    // --- 3D-Projected Victorian Zoetrope Drum + Eyepiece + Unrolled Strip Renderer ---
+    function drawScene(c, w, h) {
+      const strip = STRIPS[state.stripIndex];
+      const fin = FINISHES[state.finishId];
+      const optics = computeStrobeOptics({
+        rpm: state.rpm,
+        slitCount: state.slitCount,
+        frameCount: strip.frames,
+        slitWidthDeg: state.slitWidthDeg,
+      });
+      const sample = sampleStrobeView(state.angleRad, state.slitCount, strip.frames, state.slitWidthDeg);
+
+      // Parlor background vignette
+      const bg = c.createRadialGradient(w * 0.54, h * 0.36, 30, w * 0.54, h * 0.48, Math.max(w, h) * 0.72);
+      bg.addColorStop(0, '#2a1f16');
+      bg.addColorStop(0.62, '#130e0a');
+      bg.addColorStop(1, '#090604');
+      c.fillStyle = bg;
+      c.fillRect(0, 0, w, h);
+
+      // --- 1. Main 3D-Projected Zoetrope Drum ---
+      const drumCx = w * 0.55;
+      const drumRx = Math.min(w * 0.29, 252);
+      const drumRy = drumRx * 0.22;
+      const drumH = Math.min(h * 0.36, 215);
+      const drumTopY = Math.max(78, h * 0.14);
+      const drumBotY = drumTopY + drumH;
+
+      // Turned wooden pedestal & brass spindle below drum
+      const pedTopY = drumBotY + drumRy * 0.55;
+      const pedH = Math.min(92, h * 0.16);
+      c.fillStyle = 'rgba(0,0,0,0.52)';
+      c.beginPath();
+      c.ellipse(drumCx, pedTopY + pedH + 4, drumRx * 0.62, 16, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // Pedestal turned column
+      const woodGrad = c.createLinearGradient(drumCx - 80, 0, drumCx + 80, 0);
+      woodGrad.addColorStop(0, fin.woodDark);
+      woodGrad.addColorStop(0.35, fin.woodLight);
+      woodGrad.addColorStop(0.7, fin.woodDark);
+      woodGrad.addColorStop(1, '#0d0806');
+      c.fillStyle = woodGrad;
+      // Base foot
+      c.beginPath();
+      c.ellipse(drumCx, pedTopY + pedH, drumRx * 0.52, 15, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillRect(drumCx - drumRx * 0.52, pedTopY + pedH - 12, drumRx * 1.04, 12);
+      c.beginPath();
+      c.ellipse(drumCx, pedTopY + pedH - 12, drumRx * 0.52, 14, 0, 0, Math.PI * 2);
+      c.fill();
+      // Narrow stem
+      c.fillRect(drumCx - 22, pedTopY - 8, 44, pedH - 4);
+      // Brass collar on stem
+      const brassG = c.createLinearGradient(drumCx - 30, 0, drumCx + 30, 0);
+      brassG.addColorStop(0, fin.brassDark);
+      brassG.addColorStop(0.5, fin.brassLight);
+      brassG.addColorStop(1, fin.brassDark);
+      c.fillStyle = brassG;
+      c.fillRect(drumCx - 28, pedTopY + 14, 56, 10);
+
+      // Inner floor of drum (visible inside top ellipse)
+      c.fillStyle = '#1b140f';
+      c.beginPath();
+      c.ellipse(drumCx, drumBotY, drumRx, drumRy, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // Back half of inner illustrated paper strip (angles π..2π -> back arc of cylinder)
+      // Render N_f inner frames around the back interior wall
+      const stripTopFrac = 0.22;
+      const stripBotFrac = 0.90;
+      const stripY1 = drumTopY + drumH * stripTopFrac;
+      const stripY2 = drumTopY + drumH * stripBotFrac;
+      const stripH = stripY2 - stripY1;
+
+      c.save();
+      // Clip to back cylinder interior
+      c.beginPath();
+      c.ellipse(drumCx, drumTopY, drumRx - 2, drumRy - 1, 0, Math.PI, Math.PI * 2);
+      c.lineTo(drumCx + drumRx - 2, drumBotY);
+      c.ellipse(drumCx, drumBotY, drumRx - 2, drumRy - 1, 0, 0, Math.PI, false);
+      c.closePath();
+      c.clip();
+
+      // Warm parchment inner liner backing
+      c.fillStyle = strip.paperBg;
+      c.fillRect(drumCx - drumRx, drumTopY - drumRy, drumRx * 2, drumH + drumRy * 2);
+
+      // Project each frame along the back interior arc (sin(theta) < 0)
+      const fStep = (Math.PI * 2) / strip.frames;
+      for (let i = 0; i < strip.frames; i++) {
+        const a0 = state.angleRad + i * fStep;
+        const a1 = a0 + fStep;
+        const aMid = (a0 + a1) * 0.5;
+        // Back wall has sin(aMid) < 0 (away from viewer)
+        if (Math.sin(aMid) > 0.15) continue;
+        const x0 = drumCx + Math.cos(a0) * (drumRx - 3);
+        const x1 = drumCx + Math.cos(a1) * (drumRx - 3);
+        const leftX = Math.min(x0, x1);
+        const fw = Math.abs(x1 - x0);
+        if (fw < 4) continue;
+        const yOff = Math.sin(aMid) * drumRy;
+        drawStripFrameArt(c, strip, i, strip.frames, leftX, stripY1 + yOff * 0.65, fw, stripH);
+        // Subtle cylindrical shading on inner edges
+        const shade = Math.max(0, 1 - Math.abs(Math.sin(aMid))) * 0.42;
+        c.fillStyle = `rgba(10, 6, 4, ${shade})`;
+        c.fillRect(leftX, stripY1 + yOff * 0.65, fw, stripH);
+      }
+      c.restore();
+
+      // Central brass spindle rising through center of drum
+      c.fillStyle = brassG;
+      c.fillRect(drumCx - 5, drumTopY - 22, 10, drumH + 14);
+      c.beginPath();
+      c.arc(drumCx, drumTopY - 24, 9, 0, Math.PI * 2);
+      c.fill();
+
+      // --- Front Half of Outer Drum Wall with True Transparent Viewing Slits ---
+      const slitStep = (Math.PI * 2) / state.slitCount;
+      const slitRad = (state.slitWidthDeg * Math.PI) / 180;
+      const slitTopY = drumTopY + drumH * 0.14;
+      const slitBotY = drumTopY + drumH * 0.64;
+
+      // Solid lower band below the slits (front half 0..π)
+      const cylGrad = c.createLinearGradient(drumCx - drumRx, 0, drumCx + drumRx, 0);
+      cylGrad.addColorStop(0, '#0a0807');
+      cylGrad.addColorStop(0.22, fin.drumOuter);
+      cylGrad.addColorStop(0.5, fin.drumRim);
+      cylGrad.addColorStop(0.78, fin.drumOuter);
+      cylGrad.addColorStop(1, '#080605');
+
+      c.fillStyle = cylGrad;
+      c.beginPath();
+      c.ellipse(drumCx, slitBotY, drumRx, drumRy, 0, 0, Math.PI);
+      c.lineTo(drumCx - drumRx, drumBotY);
+      c.ellipse(drumCx, drumBotY, drumRx, drumRy, 0, Math.PI, 0, true);
+      c.closePath();
+      c.fill();
+
+      // Upper rim band above slits
+      c.beginPath();
+      c.ellipse(drumCx, drumTopY, drumRx, drumRy, 0, 0, Math.PI);
+      c.lineTo(drumCx - drumRx, slitTopY);
+      c.ellipse(drumCx, slitTopY, drumRx, drumRy, 0, Math.PI, 0, true);
+      c.closePath();
+      c.fill();
+
+      // Front opaque louvers between slits (leaving true open slits to see the inner strip!)
+      for (let s = 0; s < state.slitCount; s++) {
+        // Louver runs from end of slit s to start of slit s+1
+        const lStart = state.angleRad + s * slitStep + slitRad * 0.5;
+        const lEnd = state.angleRad + (s + 1) * slitStep - slitRad * 0.5;
+        // Normalize into [0, 2π) and sample front arc [0, π]
+        const segs = 6;
+        const ptsTop = [];
+        const ptsBot = [];
+        for (let k = 0; k <= segs; k++) {
+          const a = ((lStart + (lEnd - lStart) * (k / segs)) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+          if (a >= 0 && a <= Math.PI) {
+            const px = drumCx + Math.cos(a) * drumRx;
+            const pyOff = Math.sin(a) * drumRy;
+            ptsTop.push([px, slitTopY + pyOff]);
+            ptsBot.push([px, slitBotY + pyOff]);
+          }
+        }
+        if (ptsTop.length >= 2) {
+          c.fillStyle = cylGrad;
+          c.beginPath();
+          c.moveTo(ptsTop[0][0], ptsTop[0][1]);
+          for (let k = 1; k < ptsTop.length; k++) c.lineTo(ptsTop[k][0], ptsTop[k][1]);
+          for (let k = ptsBot.length - 1; k >= 0; k--) c.lineTo(ptsBot[k][0], ptsBot[k][1]);
+          c.closePath();
+          c.fill();
+          c.strokeStyle = 'rgba(229, 184, 105, 0.22)';
+          c.lineWidth = 0.8;
+          c.stroke();
+        }
+      }
+
+      // Brass top & bottom hoops
+      c.strokeStyle = fin.brassLight;
+      c.lineWidth = 3.2;
+      c.beginPath();
+      c.ellipse(drumCx, drumTopY, drumRx, drumRy, 0, 0, Math.PI * 2);
+      c.stroke();
+
+      c.strokeStyle = fin.brassMid;
+      c.lineWidth = 3.5;
+      c.beginPath();
+      c.ellipse(drumCx, drumBotY, drumRx, drumRy, 0, 0, Math.PI);
+      c.stroke();
+
+      // --- 2. Brass "Through-the-Slit" Strobe Eyepiece (Top-Left Inset) ---
+      const eyeR = Math.min(78, w * 0.088);
+      const eyeCx = eyeR + 28;
+      const eyeCy = eyeR + 26;
+
+      c.save();
+      // Outer brass bezel
+      const bezel = c.createLinearGradient(eyeCx - eyeR, eyeCy - eyeR, eyeCx + eyeR, eyeCy + eyeR);
+      bezel.addColorStop(0, fin.brassLight);
+      bezel.addColorStop(0.5, fin.brassMid);
+      bezel.addColorStop(1, fin.brassDark);
+      c.fillStyle = bezel;
+      c.beginPath();
+      c.arc(eyeCx, eyeCy, eyeR + 6, 0, Math.PI * 2);
+      c.fill();
+
+      // Inner optical aperture
+      c.beginPath();
+      c.arc(eyeCx, eyeCy, eyeR, 0, Math.PI * 2);
+      c.clip();
+
+      // Draw stabilized strobed frame (with real wagon-wheel horizontal drift when slitCount !== frameCount)
+      const driftFrac = ((sample.apparentOffsetFrames % 1) + 1) % 1;
+      const driftPx = (driftFrac - 0.5) * (state.slitCount === strip.frames ? 0 : eyeR * 0.9);
+      const boxS = eyeR * 1.92;
+      drawStripFrameArt(c, strip, sample.strobedFrameIndex, strip.frames, eyeCx - boxS * 0.5 + driftPx, eyeCy - boxS * 0.5, boxS, boxS);
+
+      // Motion blur ghost at wide slit apertures
+      if (optics.blurDeg > 4.2 && Math.abs(state.rpm) > 15) {
+        c.globalAlpha = Math.min(0.32, (optics.blurDeg - 4.0) * 0.06);
+        const nextF = (sample.strobedFrameIndex + 1) % strip.frames;
+        drawStripFrameArt(c, strip, nextF, strip.frames, eyeCx - boxS * 0.5 + driftPx + 5, eyeCy - boxS * 0.5, boxS, boxS);
+        c.globalAlpha = 1;
+      }
+
+      // Authentic low-RPM slit-shutter dark flicker (disappears as POV fusion -> 1)
+      if (optics.povFusion < 0.92 && Math.abs(state.rpm) > 0.5) {
+        const darkAlpha = (1 - sample.slitAlignment) * (1 - optics.povFusion) * 0.72;
+        c.fillStyle = `rgba(8, 6, 4, ${darkAlpha})`;
+        c.fillRect(eyeCx - eyeR, eyeCy - eyeR, eyeR * 2, eyeR * 2);
+      }
+
+      // Subtle optical vignette inside eyepiece
+      const ev = c.createRadialGradient(eyeCx, eyeCy, eyeR * 0.55, eyeCx, eyeCy, eyeR);
+      ev.addColorStop(0, 'rgba(0,0,0,0)');
+      ev.addColorStop(1, 'rgba(0,0,0,0.48)');
+      c.fillStyle = ev;
+      c.fillRect(eyeCx - eyeR, eyeCy - eyeR, eyeR * 2, eyeR * 2);
+      c.restore();
+
+      // Eyepiece caption
+      c.fillStyle = '#e5b869';
+      c.font = '600 10px system-ui, sans-serif';
+      c.textAlign = 'center';
+      c.fillText('THROUGH THE SLIT', eyeCx, eyeCy + eyeR + 19);
+      c.fillStyle = '#b8a68e';
+      c.font = '10px Consolas, monospace';
+      c.fillText(`Frame ${String(sample.strobedFrameIndex + 1).padStart(2, '0')} / ${strip.frames}`, eyeCx, eyeCy + eyeR + 33);
+
+      // --- 3. Unrolled Paper Animation Strip at Bottom of Stage ---
+      const stripMargin = 22;
+      const stripW = w - stripMargin * 2;
+      const cellW = stripW / strip.frames;
+      const cellH = Math.min(92, Math.max(66, cellW * 0.92));
+      const stripY = h - cellH - 28;
+
+      state.stripHitboxes = [];
+
+      // Strip backing frame
+      c.fillStyle = '#0c0806';
+      c.fillRect(stripMargin - 4, stripY - 18, stripW + 8, cellH + 24);
+      c.strokeStyle = 'rgba(229, 184, 105, 0.32)';
+      c.lineWidth = 1;
+      c.strokeRect(stripMargin - 4, stripY - 18, stripW + 8, cellH + 24);
+
+      c.fillStyle = 'rgba(229, 184, 105, 0.78)';
+      c.font = '600 9.5px system-ui, sans-serif';
+      c.textAlign = 'left';
+      c.fillText(`UNROLLED PAPER STRIP · ${strip.name.toUpperCase()} (${strip.frames} FRAMES)`, stripMargin + 2, stripY - 6);
+
+      for (let i = 0; i < strip.frames; i++) {
+        const fx = stripMargin + i * cellW;
+        const isCurrent = i === sample.strobedFrameIndex;
+        state.stripHitboxes.push({ frame: i, x: fx, y: stripY, w: cellW, h: cellH });
+        drawStripFrameArt(c, strip, i, strip.frames, fx + 1, stripY + 1, cellW - 2, cellH - 2);
+
+        c.strokeStyle = isCurrent ? '#f4c76c' : 'rgba(229, 184, 105, 0.22)';
+        c.lineWidth = isCurrent ? 2.2 : 0.8;
+        c.strokeRect(fx + 1, stripY + 1, cellW - 2, cellH - 2);
+
+        // Frame number badge
+        c.fillStyle = isCurrent ? '#f4c76c' : 'rgba(180, 162, 136, 0.75)';
+        c.font = '600 8.5px Consolas, monospace';
+        c.textAlign = 'center';
+        c.fillText(String(i + 1).padStart(2, '0'), fx + cellW * 0.5, stripY + cellH - 4);
+      }
+
+      // Update live telemetry & audio tick
+      document.getElementById('rpmBadge').textContent = `${Math.round(state.rpm)} RPM`;
+      document.getElementById('statHz').textContent = `${optics.slitHz.toFixed(1)} Hz`;
+      document.getElementById('statDrift').textContent = `${optics.driftFramesPerSlit >= 0 ? '+' : ''}${optics.driftFramesPerSlit.toFixed(2)} fr/s`;
+      document.getElementById('statDuty').textContent = `${(optics.dutyCycle * 100).toFixed(1)}%`;
+      document.getElementById('statPov').textContent = `${Math.round(optics.povFusion * 100)}%`;
+
+      if (sample.activeSlitIndex !== state.lastSlitIdx && Math.abs(state.rpm) > 3) {
+        state.lastSlitIdx = sample.activeSlitIndex;
+        playSlitTick(Math.abs(state.rpm));
+      }
+    }
+
+    // --- 1600x1000 Archival Zoetrope Strip Plate PNG Export ---
+    btnExport.onclick = () => {
+      const strip = STRIPS[state.stripIndex];
+      const exp = document.createElement('canvas');
+      exp.width = 1600;
+      exp.height = 1000;
+      const ec = exp.getContext('2d');
+
+      ec.fillStyle = '#120d0a';
+      ec.fillRect(0, 0, 1600, 1000);
+      ec.strokeStyle = 'rgba(229, 184, 105, 0.55)';
+      ec.lineWidth = 2;
+      ec.strokeRect(26, 26, 1548, 948);
+      ec.strokeStyle = 'rgba(229, 184, 105, 0.22)';
+      ec.lineWidth = 1;
+      ec.strokeRect(34, 34, 1532, 932);
+
+      ec.fillStyle = '#e5b869';
+      ec.font = '600 18px Georgia, serif';
+      ec.textAlign = 'left';
+      ec.fillText('MOTH’S NIGHT DESK · EXHIBIT NO. 49 · VICTORIAN ZOETROPE STRIP PLATE', 58, 74);
+      ec.fillStyle = '#b8a68e';
+      ec.font = '14px Georgia, serif';
+      ec.textAlign = 'right';
+      ec.fillText(`${strip.name} · ${strip.frames} Frames · ${state.slitCount} Viewing Slits (${state.slitWidthDeg.toFixed(1)}°)`, 1542, 74);
+
+      // Draw 2 rows of large crisp printable frames
+      const cols = strip.frames / 2;
+      const padX = 64;
+      const gridW = 1600 - padX * 2;
+      const cw = gridW / cols;
+      const ch = 340;
+      for (let i = 0; i < strip.frames; i++) {
+        const row = i < cols ? 0 : 1;
+        const col = i % cols;
+        const fx = padX + col * cw;
+        const fy = 126 + row * (ch + 44);
+        drawStripFrameArt(ec, strip, i, strip.frames, fx + 4, fy + 4, cw - 8, ch - 8);
+        ec.strokeStyle = '#e5b869';
+        ec.lineWidth = 1.5;
+        ec.strokeRect(fx + 4, fy + 4, cw - 8, ch - 8);
+        ec.fillStyle = '#cbbba2';
+        ec.font = '600 13px Consolas, monospace';
+        ec.textAlign = 'center';
+        ec.fillText(`FRAME ${String(i + 1).padStart(2, '0')}`, fx + cw * 0.5, fy + ch + 20);
+      }
+
+      ec.fillStyle = '#a8967c';
+      ec.font = 'italic 13px Georgia, serif';
+      ec.textAlign = 'left';
+      ec.fillText(`Cut along outer brass rule and mount inside ${FINISHES[state.finishId].name} drum · ${strip.desc}`, 58, 944);
+      ec.textAlign = 'right';
+      ec.fillText('Cape Kiri Optical Works · mothnightdesk.github.io/zoetrope/', 1542, 944);
+
+      const link = document.createElement('a');
+      link.download = `zoetrope-strip-${strip.id}.png`;
+      link.href = exp.toDataURL('image/png');
+      link.click();
+    };
+
+    // --- Main Loop ---
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    buildUI();
+
+    let lastTs = performance.now();
+    function frame(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      state.time += dt;
+
+      if (!state.dragging) {
+        const next = stepDrum(
+          { rpm: state.rpm, angleRad: state.angleRad },
+          { dt, motorOn: state.motorOn, targetRpm: state.targetRpm, friction: 0.42 }
+        );
+        state.rpm = next.rpm;
+        state.angleRad = next.angleRad;
+      }
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawScene(ctx, rect.width, rect.height);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
