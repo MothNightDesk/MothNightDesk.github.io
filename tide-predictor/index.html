@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tide Predictor — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312151a'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23e5b869' stroke-width='2.2'/%3E%3Cpath d='M6 18 Q11 10 16 18 T26 18' fill='none' stroke='%236ec4c8' stroke-width='2.2'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0f1114;
+      --panel: #171513;
+      --panel-edge: rgba(224, 184, 112, 0.24);
+      --brass: #e5b869;
+      --brass-dim: #a68246;
+      --text: #efe5d1;
+      --muted: #a99b84;
+      --accent: #6ec4c8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 30% 20%, #1c1916 0%, #0d0f12 70%);
+      color: var(--text);
+      font-family: "Georgia", "Times New Roman", serif;
+      user-select: none;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh;
+      width: 100vw;
+      gap: 10px;
+      padding: 10px;
+    }
+
+    .stage-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #1b1713 0%, #12100e 100%);
+      border: 1px solid var(--panel-edge);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.65), 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 14px;
+      background: linear-gradient(90deg, rgba(38, 30, 20, 0.92), rgba(22, 18, 14, 0.92));
+      border-bottom: 1px solid rgba(224, 184, 112, 0.22);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: 1rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--brass);
+      font-weight: 600;
+    }
+
+    .brand .sub {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    .header-links {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .header-links a {
+      color: var(--brass);
+      text-decoration: none;
+      border: 1px solid rgba(229, 184, 105, 0.35);
+      padding: 2px 8px;
+      border-radius: 4px;
+      transition: background 0.15s;
+    }
+
+    .header-links a:hover {
+      background: rgba(229, 184, 105, 0.14);
+    }
+
+    .canvas-host {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+    }
+
+    canvas#machineCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    canvas#machineCanvas.dragging {
+      cursor: grabbing;
+    }
+
+    .hint-strip {
+      position: absolute;
+      bottom: 8px;
+      left: 12px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.66rem;
+      color: rgba(239, 229, 209, 0.68);
+      background: rgba(14, 13, 12, 0.72);
+      border: 1px solid rgba(229, 184, 105, 0.22);
+      padding: 3px 8px;
+      border-radius: 4px;
+      pointer-events: none;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: linear-gradient(180deg, #1a1714 0%, #12100e 100%);
+      border: 1px solid var(--panel-edge);
+      border-radius: 10px;
+      padding: 9px 10px;
+      overflow: hidden;
+    }
+
+    .card {
+      background: rgba(10, 9, 8, 0.52);
+      border: 1px solid rgba(229, 184, 105, 0.18);
+      border-radius: 7px;
+      padding: 7px 9px;
+    }
+
+    .card-title {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--brass-dim);
+      margin-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .telemetry-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .height-big {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 1.48rem;
+      font-weight: 700;
+      color: var(--brass);
+      letter-spacing: -0.02em;
+    }
+
+    .state-pill {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.66rem;
+      padding: 2px 7px;
+      border-radius: 99px;
+      border: 1px solid rgba(110, 196, 200, 0.45);
+      color: #a9e6e9;
+      background: rgba(110, 196, 200, 0.12);
+    }
+
+    .telemetry-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 8px;
+      margin-top: 5px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    .telemetry-meta strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    select {
+      width: 100%;
+      background: #1d1915;
+      color: var(--text);
+      border: 1px solid rgba(229, 184, 105, 0.34);
+      border-radius: 5px;
+      padding: 5px 8px;
+      font-family: "Georgia", serif;
+      font-size: 0.8rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .station-sub {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.63rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr 0.7fr 0.8fr;
+      gap: 5px;
+    }
+
+    .speed-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-top: 5px;
+    }
+
+    button {
+      background: linear-gradient(180deg, #27211a 0%, #1a1612 100%);
+      color: var(--text);
+      border: 1px solid rgba(229, 184, 105, 0.32);
+      border-radius: 5px;
+      padding: 4px 6px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.68rem;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    button:hover {
+      border-color: var(--brass);
+      background: #30281e;
+    }
+
+    button.active {
+      background: rgba(229, 184, 105, 0.22);
+      border-color: var(--brass);
+      color: #fff2d1;
+    }
+
+    .constituents-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .const-row {
+      display: grid;
+      grid-template-columns: 16px 26px minmax(0, 1fr) 42px;
+      align-items: center;
+      gap: 6px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.69rem;
+    }
+
+    .const-row input[type="checkbox"] {
+      accent-color: var(--brass);
+      cursor: pointer;
+      width: 13px;
+      height: 13px;
+    }
+
+    .const-badge {
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .const-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--brass);
+      height: 4px;
+      cursor: pointer;
+    }
+
+    .const-val {
+      text-align: right;
+      color: var(--muted);
+      font-size: 0.66rem;
+    }
+
+    .finish-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: auto;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, rgba(229, 184, 105, 0.28), rgba(166, 130, 70, 0.22));
+      border-color: rgba(229, 184, 105, 0.62);
+      color: #fff2d4;
+      padding: 6px 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage-wrap">
+      <header class="stage-header">
+        <div class="brand">
+          <h1>Tide Predictor</h1>
+          <span class="sub">EXHIBIT NO. 45 · KELVIN 1872 HARMONIC PULLEY-AND-WIRE MACHINE</span>
+        </div>
+        <div class="header-links">
+          <span id="clockBadge">Day 1 · 00:00</span>
+          <a href="../index.html">&larr; Night Desk</a>
+        </div>
+      </header>
+      <div class="canvas-host">
+        <canvas id="machineCanvas"></canvas>
+        <div class="hint-strip">Drag tide drum to scrub time · Hover any brass wheel to isolate its harmonic wave · Space play/pause · M sound · P export plate</div>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <section class="card">
+        <div class="card-title">
+          <span>Hydrographic Telemetry</span>
+          <span id="springNeapBadge" style="color: var(--brass);">Spring Tide</span>
+        </div>
+        <div class="telemetry-main">
+          <span class="height-big" id="heightReadout">2.15 m</span>
+          <span class="state-pill" id="flowReadout">Flood +0.28 m/h</span>
+        </div>
+        <div class="telemetry-meta">
+          <div>Next HW: <strong id="nextHwReadout">--:--</strong></div>
+          <div>Next LW: <strong id="nextLwReadout">--:--</strong></div>
+          <div>Datum MSL: <strong id="mslReadout">2.15 m</strong></div>
+          <div>Wire Pull: <strong id="wireReadout">+0.00 m</strong></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title"><span>Harbor Station</span><span>6 Presets</span></div>
+        <select id="stationSelect"></select>
+        <div class="station-sub" id="stationSub"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-title"><span>Clockwork Drive</span><span id="speedLabel">3 h/s</span></div>
+        <div class="btn-row">
+          <button id="playBtn" class="active">Pause [Space]</button>
+          <button id="stepBackBtn" title="Step -6 hours">-6h</button>
+          <button id="stepFwdBtn" title="Step +6 hours">+6h</button>
+          <button id="resetBtn" title="Reset to Day 1 00:00">Reset</button>
+        </div>
+        <div class="speed-row" id="speedRow">
+          <button data-speed="1">1h/s</button>
+          <button data-speed="3" class="active">3h/s</button>
+          <button data-speed="6">6h/s</button>
+          <button data-speed="12">12h/s</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title"><span>Harmonic Constituents</span><span>Amp (m)</span></div>
+        <div class="constituents-list" id="constituentsList"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-title"><span>Chart &amp; Drum Paper</span></div>
+        <div class="finish-row" id="finishRow"></div>
+      </section>
+
+      <div class="action-row">
+        <button id="audioBtn">Sound: Off [M]</button>
+        <button id="exportBtn" class="btn-primary">Export Plate [P]</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      CONSTITUENTS,
+      STATIONS,
+      PAPER_FINISHES,
+      createPredictorState,
+      evaluateTide,
+      computeKelvinKinematics,
+      computeSpringNeap,
+      findTideExtrema,
+      formatTideClock,
+    } from './tide-predictor.js';
+
+    const canvas = document.getElementById('machineCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let state = createPredictorState('cape-kiri');
+    let finish = PAPER_FINISHES[0];
+    let playing = true;
+    let speedHoursPerSec = 3;
+    let hoveredConstituentId = null;
+    let wheelHitBoxes = [];
+    let drumRect = { x: 0, y: 0, w: 0, h: 0 };
+
+    // Drag-scrubbing state on the tide drum
+    let isDraggingDrum = false;
+    let dragLastX = 0;
+
+    // WebAudio clockwork & gentle tide-swell synthesizer
+    let audioCtx = null;
+    let audioEnabled = false;
+    let swellOsc = null;
+    let swellGain = null;
+    let lastTickStep = -9999;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+
+        // Gentle sea-swell harmonic drone
+        swellOsc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        swellGain = audioCtx.createGain();
+        swellOsc.type = 'triangle';
+        swellOsc.frequency.value = 110;
+        filter.type = 'lowpass';
+        filter.frequency.value = 260;
+        swellGain.gain.value = 0.0001;
+        swellOsc.connect(filter);
+        filter.connect(swellGain);
+        swellGain.connect(audioCtx.destination);
+        swellOsc.start();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playEscapementTick(accent = false) {
+      if (!audioEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(accent ? 1320 : 940, now);
+      osc.frequency.exponentialRampToValueAtTime(accent ? 520 : 380, now + 0.028);
+      gain.gain.setValueAtTime(accent ? 0.032 : 0.018, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.04);
+    }
+
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      if (audioEnabled) {
+        initAudio();
+        playEscapementTick(true);
+      } else if (swellGain && audioCtx) {
+        swellGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
+      }
+      document.getElementById('audioBtn').textContent = audioEnabled ? 'Sound: On [M]' : 'Sound: Off [M]';
+      document.getElementById('audioBtn').classList.toggle('active', audioEnabled);
+    }
+
+    // Build UI controls
+    const stationSelect = document.getElementById('stationSelect');
+    const stationSub = document.getElementById('stationSub');
+    for (const s of STATIONS) {
+      const opt = document.createElement('option');
+      opt.value = s.id;
+      opt.textContent = s.name;
+      stationSelect.appendChild(opt);
+    }
+
+    const constituentsList = document.getElementById('constituentsList');
+    const sliderRefs = {};
+
+    function buildConstituentControls() {
+      constituentsList.innerHTML = '';
+      for (const c of CONSTITUENTS) {
+        const row = document.createElement('div');
+        row.className = 'const-row';
+
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = state.enabled[c.id];
+        chk.addEventListener('change', () => {
+          state.enabled[c.id] = chk.checked;
+        });
+
+        const badge = document.createElement('span');
+        badge.className = 'const-badge';
+        badge.style.color = c.color;
+        badge.textContent = c.symbol;
+        badge.title = `${c.name} (${c.periodHr.toFixed(2)} h)`;
+
+        const slider = document.createElement('input');
+        slider.type = 'range';
+        slider.min = '0';
+        slider.max = c.id === 'M2' ? '6.0' : '2.0';
+        slider.step = '0.02';
+        slider.value = String(state.amplitudes[c.id]);
+
+        const val = document.createElement('span');
+        val.className = 'const-val';
+        val.textContent = `${state.amplitudes[c.id].toFixed(2)}m`;
+
+        slider.addEventListener('input', () => {
+          const v = parseFloat(slider.value);
+          state.amplitudes[c.id] = v;
+          val.textContent = `${v.toFixed(2)}m`;
+        });
+
+        row.addEventListener('mouseenter', () => { hoveredConstituentId = c.id; });
+        row.addEventListener('mouseleave', () => { hoveredConstituentId = null; });
+
+        row.append(chk, badge, slider, val);
+        constituentsList.appendChild(row);
+        sliderRefs[c.id] = { chk, slider, val };
+      }
+    }
+
+    function syncStationUI() {
+      const station = STATIONS.find((s) => s.id === state.stationId) || STATIONS[0];
+      stationSelect.value = station.id;
+      stationSub.textContent = station.subtitle;
+      for (const c of CONSTITUENTS) {
+        const ref = sliderRefs[c.id];
+        if (!ref) continue;
+        ref.chk.checked = state.enabled[c.id];
+        ref.slider.value = String(state.amplitudes[c.id]);
+        ref.val.textContent = `${state.amplitudes[c.id].toFixed(2)}m`;
+      }
+    }
+
+    stationSelect.addEventListener('change', () => {
+      state = createPredictorState(stationSelect.value);
+      syncStationUI();
+    });
+
+    // Finish buttons
+    const finishRow = document.getElementById('finishRow');
+    for (const f of PAPER_FINISHES) {
+      const btn = document.createElement('button');
+      btn.textContent = f.name;
+      if (f.id === finish.id) btn.classList.add('active');
+      btn.addEventListener('click', () => {
+        finish = f;
+        for (const b of finishRow.querySelectorAll('button')) b.classList.remove('active');
+        btn.classList.add('active');
+      });
+      finishRow.appendChild(btn);
+    }
+
+    // Transport buttons
+    const playBtn = document.getElementById('playBtn');
+    function updatePlayBtn() {
+      playBtn.textContent = playing ? 'Pause [Space]' : 'Run [Space]';
+      playBtn.classList.toggle('active', playing);
+    }
+    playBtn.addEventListener('click', () => {
+      playing = !playing;
+      updatePlayBtn();
+    });
+    document.getElementById('stepBackBtn').addEventListener('click', () => {
+      state.timeHours -= 6;
+    });
+    document.getElementById('stepFwdBtn').addEventListener('click', () => {
+      state.timeHours += 6;
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      state = createPredictorState(state.stationId);
+      syncStationUI();
+    });
+
+    document.getElementById('speedRow').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-speed]');
+      if (!btn) return;
+      speedHoursPerSec = parseFloat(btn.dataset.speed);
+      document.getElementById('speedLabel').textContent = `${speedHoursPerSec} h/s`;
+      for (const b of document.querySelectorAll('#speedRow button')) b.classList.remove('active');
+      btn.classList.add('active');
+    });
+
+    document.getElementById('audioBtn').addEventListener('click', toggleAudio);
+    document.getElementById('exportBtn').addEventListener('click', exportAdmiraltyPlate);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        playing = !playing;
+        updatePlayBtn();
+      } else if (e.key === 'm' || e.key === 'M') {
+        toggleAudio();
+      } else if (e.key === 'p' || e.key === 'P') {
+        exportAdmiraltyPlate();
+      } else if (e.key === 'r' || e.key === 'R') {
+        state = createPredictorState(state.stationId);
+        syncStationUI();
+      }
+    });
+
+    // Canvas mouse interactions (hover wheels + drag tide drum)
+    function getCanvasPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top,
+      };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const pos = getCanvasPos(e);
+      if (
+        pos.x >= drumRect.x &&
+        pos.x <= drumRect.x + drumRect.w &&
+        pos.y >= drumRect.y &&
+        pos.y <= drumRect.y + drumRect.h
+      ) {
+        isDraggingDrum = true;
+        dragLastX = pos.x;
+        canvas.classList.add('dragging');
+        canvas.setPointerCapture(e.pointerId);
+        return;
+      }
+      // Clicking a brass wheel toggles its constituent
+      for (const hb of wheelHitBoxes) {
+        const dx = pos.x - hb.cx;
+        const dy = pos.y - hb.cy;
+        if (dx * dx + dy * dy <= hb.r * hb.r) {
+          state.enabled[hb.id] = !state.enabled[hb.id];
+          syncStationUI();
+          playEscapementTick(true);
+          return;
+        }
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const pos = getCanvasPos(e);
+      if (isDraggingDrum) {
+        const dx = pos.x - dragLastX;
+        dragLastX = pos.x;
+        // 48 hours spans drumRect.w
+        const hoursPerPx = 48 / Math.max(1, drumRect.w);
+        state.timeHours -= dx * hoursPerPx;
+        return;
+      }
+      let found = null;
+      for (const hb of wheelHitBoxes) {
+        const dx = pos.x - hb.cx;
+        const dy = pos.y - hb.cy;
+        if (dx * dx + dy * dy <= (hb.r + 6) * (hb.r + 6)) {
+          found = hb.id;
+          break;
+        }
+      }
+      hoveredConstituentId = found;
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      isDraggingDrum = false;
+      canvas.classList.remove('dragging');
+    });
+
+    // Helper: draw machined brushed-brass wheel
+    function drawBrassWheel(c, cx, cy, r, angleRad, ampRatio, color, active, highlighted, symbol) {
+      c.save();
+      c.translate(cx, cy);
+
+      // Subtle cast shadow
+      c.beginPath();
+      c.arc(2, 4, r + 2, 0, Math.PI * 2);
+      c.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      c.fill();
+
+      // Gear teeth
+      const teeth = 28;
+      c.beginPath();
+      for (let i = 0; i < teeth; i++) {
+        const a1 = (i / teeth) * Math.PI * 2 + angleRad * 0.25;
+        const a2 = ((i + 0.45) / teeth) * Math.PI * 2 + angleRad * 0.25;
+        const a3 = ((i + 0.55) / teeth) * Math.PI * 2 + angleRad * 0.25;
+        const a4 = ((i + 0.95) / teeth) * Math.PI * 2 + angleRad * 0.25;
+        const rIn = r - 1.5;
+        const rOut = r + 2.8;
+        if (i === 0) c.moveTo(Math.cos(a1) * rIn, Math.sin(a1) * rIn);
+        else c.lineTo(Math.cos(a1) * rIn, Math.sin(a1) * rIn);
+        c.lineTo(Math.cos(a2) * rOut, Math.sin(a2) * rOut);
+        c.lineTo(Math.cos(a3) * rOut, Math.sin(a3) * rOut);
+        c.lineTo(Math.cos(a4) * rIn, Math.sin(a4) * rIn);
+      }
+      c.closePath();
+      const rimGrad = c.createLinearGradient(-r, -r, r, r);
+      rimGrad.addColorStop(0, active ? finish.brassLight : '#6d6250');
+      rimGrad.addColorStop(0.5, active ? finish.brassMid : '#4a4236');
+      rimGrad.addColorStop(1, active ? finish.brassDark : '#2b2620');
+      c.fillStyle = rimGrad;
+      c.fill();
+
+      // Outer rim
+      c.beginPath();
+      c.arc(0, 0, r - 1.5, 0, Math.PI * 2);
+      c.fillStyle = '#181512';
+      c.fill();
+      c.lineWidth = highlighted ? 4.2 : 3.2;
+      c.strokeStyle = highlighted ? color : (active ? finish.brassLight : '#5c5244');
+      c.stroke();
+
+      // 6 brass spokes rotating with the constituent angle
+      c.save();
+      c.rotate(angleRad);
+      for (let s = 0; s < 6; s++) {
+        c.rotate(Math.PI / 3);
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(r - 4, 0);
+        c.strokeStyle = active ? 'rgba(210, 168, 96, 0.45)' : 'rgba(120, 110, 96, 0.28)';
+        c.lineWidth = 2.4;
+        c.stroke();
+      }
+      c.restore();
+
+      // Constituent phase ring & crank arm
+      const crankR = Math.min(r - 7, Math.max(5, ampRatio * (r - 8)));
+      const pinX = Math.sin(angleRad) * crankR;
+      const pinY = -Math.cos(angleRad) * crankR;
+
+      // Dashed amplitude circle
+      c.beginPath();
+      c.arc(0, 0, crankR, 0, Math.PI * 2);
+      c.setLineDash([2, 3]);
+      c.strokeStyle = active ? `${color}88` : 'rgba(150,140,120,0.22)';
+      c.lineWidth = 1;
+      c.stroke();
+      c.setLineDash([]);
+
+      // Crank arm
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(pinX, pinY);
+      c.strokeStyle = active ? color : '#6e6659';
+      c.lineWidth = 3;
+      c.stroke();
+
+      // Center brass hub
+      c.beginPath();
+      c.arc(0, 0, 5.5, 0, Math.PI * 2);
+      c.fillStyle = finish.brassLight;
+      c.fill();
+      c.strokeStyle = '#2d200d';
+      c.lineWidth = 1.2;
+      c.stroke();
+
+      // Ruby crank pin
+      c.beginPath();
+      c.arc(pinX, pinY, 4.2, 0, Math.PI * 2);
+      c.fillStyle = active ? '#e04f5f' : '#6c5a5a';
+      c.fill();
+      c.strokeStyle = '#f8e6be';
+      c.lineWidth = 1.2;
+      c.stroke();
+
+      // Constituent badge below wheel
+      c.font = 'bold 11px Consolas, monospace';
+      c.fillStyle = active ? color : '#7a7062';
+      c.textAlign = 'center';
+      c.fillText(symbol, 0, r + 15);
+
+      c.restore();
+      return { pinX: cx + pinX, pinY: cy + pinY };
+    }
+
+    function render(nowMs) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const W = Math.max(300, Math.floor(rect.width));
+      const H = Math.max(300, Math.floor(rect.height));
+
+      if (canvas.width !== Math.floor(W * dpr) || canvas.height !== Math.floor(H * dpr)) {
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // Background Admiralty mahogany bench
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      bgGrad.addColorStop(0, '#1e1915');
+      bgGrad.addColorStop(0.55, '#15120f');
+      bgGrad.addColorStop(1, '#100e0c');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      const kin = computeKelvinKinematics(state, state.timeHours);
+      const springNeap = computeSpringNeap(state, state.timeHours);
+
+      // Layout regions
+      const pad = 14;
+      const machineH = Math.floor(H * 0.52);
+      const drumTop = machineH + 10;
+      const drumH = H - drumTop - 28;
+      const rightColumnW = 68;
+      const machineW = W - pad * 2 - rightColumnW;
+
+      // --- 1. UPPER FRAME: KELVIN BRASS PULLEY-AND-WIRE MACHINE ---
+      ctx.save();
+      ctx.fillStyle = '#181410';
+      ctx.strokeStyle = 'rgba(229, 184, 105, 0.32)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(pad, pad, W - pad * 2, machineH - pad, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Corner brass rivets
+      const rivets = [
+        [pad + 9, pad + 9],
+        [W - pad - 9, pad + 9],
+        [pad + 9, machineH - 9],
+        [W - pad - 9, machineH - 9],
+      ];
+      for (const [rx, ry] of rivets) {
+        ctx.beginPath();
+        ctx.arc(rx, ry, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = finish.brassMid;
+        ctx.fill();
+        ctx.strokeStyle = '#3b280e';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Compute pulley positions
+      const anchorX = pad + 26;
+      const anchorY = pad + (machineH - pad) * 0.50;
+      const colStart = pad + 82;
+      const colEnd = pad + machineW - 32;
+      const colStep = (colEnd - colStart) / 5;
+      const upperBaseY = pad + (machineH - pad) * 0.30;
+      const lowerBaseY = pad + (machineH - pad) * 0.70;
+      const wheelR = Math.min(34, Math.max(22, colStep * 0.32));
+      const maxDispPx = Math.min(26, (machineH - pad) * 0.13);
+      const maxStationAmp = Math.max(1.2, ...CONSTITUENTS.map((c) => state.amplitudes[c.id] || 0));
+
+      wheelHitBoxes = [];
+      const pulleyCenters = [];
+
+      // Draw each of the 6 constituent assemblies
+      kin.pulleys.forEach((p, idx) => {
+        const cx = colStart + idx * colStep;
+        const baseY = p.row === 0 ? upperBaseY : lowerBaseY;
+        const ampRatio = Math.min(1, p.amplitude / maxStationAmp);
+        const dispPx = (p.signedOffsetMeters / maxStationAmp) * maxDispPx;
+        const pulleyY = baseY + dispPx;
+
+        wheelHitBoxes.push({ id: p.id, cx, cy: baseY, r: wheelR });
+
+        // Twin vertical steel guide rods
+        const rodHalf = wheelR * 0.52;
+        ctx.strokeStyle = 'rgba(190, 200, 212, 0.28)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - rodHalf, pad + 18);
+        ctx.lineTo(cx - rodHalf, machineH - 18);
+        ctx.moveTo(cx + rodHalf, pad + 18);
+        ctx.lineTo(cx + rodHalf, machineH - 18);
+        ctx.stroke();
+
+        // Draw brass crank wheel
+        const isHighlighted = hoveredConstituentId === p.id;
+        drawBrassWheel(
+          ctx,
+          cx,
+          baseY,
+          wheelR,
+          p.angleRad,
+          ampRatio,
+          p.color,
+          p.active,
+          isHighlighted,
+          p.symbol
+        );
+
+        // Scotch-yoke horizontal slotted crosshead bar sliding vertically with pulleyY
+        ctx.fillStyle = 'rgba(215, 198, 165, 0.85)';
+        ctx.strokeStyle = '#3a2b16';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(cx - rodHalf - 4, pulleyY - 3.5, (rodHalf + 4) * 2, 7, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        // Grooved brass pulley riding on crosshead
+        const pr = 9.5;
+        ctx.beginPath();
+        ctx.arc(cx, pulleyY, pr, 0, Math.PI * 2);
+        const pGrad = ctx.createRadialGradient(cx - 2, pulleyY - 2, 1, cx, pulleyY, pr);
+        pGrad.addColorStop(0, '#fae2a6');
+        pGrad.addColorStop(0.7, '#b9873d');
+        pGrad.addColorStop(1, '#583b14');
+        ctx.fillStyle = pGrad;
+        ctx.fill();
+        ctx.strokeStyle = '#2d1e0a';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Pulley center axle
+        ctx.beginPath();
+        ctx.arc(cx, pulleyY, 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = '#251a0c';
+        ctx.fill();
+
+        pulleyCenters.push({ x: cx, y: pulleyY, row: p.row, r: pr });
+      });
+
+      // Fixed left wire anchor post
+      ctx.beginPath();
+      ctx.arc(anchorX, anchorY, 6, 0, Math.PI * 2);
+      ctx.fillStyle = finish.brassLight;
+      ctx.fill();
+      ctx.strokeStyle = '#3d280d';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Right-hand guide sheave & weighted pen carriage
+      const guideX = W - pad - rightColumnW + 18;
+      const guideY = pad + 32;
+      const penRailTop = pad + 44;
+      const penRailBot = machineH - 22;
+      const normPen = Math.max(-1, Math.min(1, kin.penAnomaly / Math.max(0.5, state.maxScale * 0.55)));
+      const penCarriageY = (penRailTop + penRailBot) * 0.5 - normPen * ((penRailBot - penRailTop) * 0.42);
+
+      // Vertical brass vernier rail on right
+      ctx.strokeStyle = 'rgba(229, 184, 105, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(guideX, penRailTop);
+      ctx.lineTo(guideX, penRailBot);
+      ctx.stroke();
+
+      // Guide sheave
+      ctx.beginPath();
+      ctx.arc(guideX, guideY, 8.5, 0, Math.PI * 2);
+      ctx.fillStyle = finish.brassMid;
+      ctx.fill();
+      ctx.strokeStyle = '#2c1e0c';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // --- CONTINUOUS TENSIONED SILVER-STEEL KELVIN WIRE ---
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(anchorX, anchorY);
+      for (const pc of pulleyCenters) {
+        // Loop over top of upper pulleys (row 0) and under bottom of lower pulleys (row 1)
+        const edgeY = pc.row === 0 ? pc.y - pc.r + 1 : pc.y + pc.r - 1;
+        ctx.lineTo(pc.x, edgeY);
+      }
+      ctx.lineTo(guideX, guideY - 7.5);
+      ctx.lineTo(guideX + 7.5, guideY);
+      ctx.lineTo(guideX + 7.5, penCarriageY);
+      ctx.strokeStyle = '#e7eff6';
+      ctx.lineWidth = 2.1;
+      ctx.shadowColor = 'rgba(180, 224, 255, 0.45)';
+      ctx.shadowBlur = 5;
+      ctx.stroke();
+      ctx.restore();
+
+      // Weighted brass pen carriage
+      ctx.save();
+      ctx.fillStyle = finish.brassLight;
+      ctx.strokeStyle = '#3a270c';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(guideX - 10, penCarriageY - 7, 24, 14, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Plumb weight hanging below carriage
+      ctx.beginPath();
+      ctx.moveTo(guideX + 2, penCarriageY + 7);
+      ctx.lineTo(guideX + 2, penCarriageY + 18);
+      ctx.strokeStyle = '#d7c296';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(guideX + 2, penCarriageY + 21, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = finish.brassMid;
+      ctx.fill();
+      ctx.stroke();
+
+      // Carriage height label (offset cleanly left of the vertical wire)
+      ctx.font = 'bold 10px Consolas, monospace';
+      ctx.fillStyle = '#f8e6be';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${kin.penHeight.toFixed(2)}m`, guideX - 14, penCarriageY + 3.5);
+      ctx.restore();
+
+      ctx.restore(); // end upper frame
+
+      // --- 2. LOWER SECTION: SCROLLING HYDROGRAPHIC TIDE-DRUM ---
+      const drumX = pad + 18;
+      const drumW = W - pad * 2 - 36;
+      drumRect = { x: drumX, y: drumTop, w: drumW, h: drumH };
+
+      // Brass drum end-caps
+      ctx.fillStyle = finish.brassMid;
+      ctx.strokeStyle = '#3b280e';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(drumX - 12, drumTop + 4, 12, drumH - 8, [5, 0, 0, 5]);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.roundRect(drumX + drumW, drumTop + 4, 12, drumH - 8, [0, 5, 5, 0]);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cylindrical shaded chart paper
+      const paperGrad = ctx.createLinearGradient(0, drumTop, 0, drumTop + drumH);
+      paperGrad.addColorStop(0, finish.paperEdge);
+      paperGrad.addColorStop(0.14, finish.paperBg);
+      paperGrad.addColorStop(0.86, finish.paperBg);
+      paperGrad.addColorStop(1, finish.paperEdge);
+      ctx.fillStyle = paperGrad;
+      ctx.fillRect(drumX, drumTop, drumW, drumH);
+
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(drumX, drumTop, drumW, drumH);
+
+      // Clip to drum paper interior
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(drumX, drumTop, drumW, drumH);
+      ctx.clip();
+
+      // Time window: 48 hours total -> [now - 36h, now + 12h], pen at 75% width
+      const spanHours = 48;
+      const penFracX = 0.75;
+      const tStart = state.timeHours - spanHours * penFracX;
+      const tEnd = tStart + spanHours;
+      const penX = drumX + drumW * penFracX;
+
+      // Vertical scale [minScale, maxScale] with clean breathing room for spring lows
+      const yPadTop = 22;
+      const yPadBot = 28;
+      const plotH = drumH - yPadTop - yPadBot;
+      const totalAmp = CONSTITUENTS.reduce((acc, c) => acc + (state.amplitudes[c.id] || 0), 0);
+      const minScale = Math.min(-0.6, Math.floor((state.msl - totalAmp - 0.35) * 2) / 2);
+      const maxScale = Math.max(state.maxScale, Math.ceil((state.msl + totalAmp + 0.35) * 2) / 2);
+      const heightToY = (hMeters) => {
+        const frac = (hMeters - minScale) / Math.max(1, maxScale - minScale);
+        return drumTop + yPadTop + plotH * (1 - Math.max(-0.04, Math.min(1.04, frac)));
+      };
+      const timeToX = (tHr) => drumX + ((tHr - tStart) / spanHours) * drumW;
+
+      // Horizontal meter gridlines
+      const meterStep = (maxScale - minScale) > 9 ? 2 : 1;
+      ctx.font = '10px Consolas, monospace';
+      for (let m = Math.ceil(minScale); m <= Math.floor(maxScale); m += meterStep) {
+        const y = heightToY(m);
+        if (y < drumTop + 10 || y > drumTop + drumH - 22) continue;
+        ctx.beginPath();
+        ctx.moveTo(drumX, y);
+        ctx.lineTo(drumX + drumW, y);
+        ctx.strokeStyle = m === 0 ? finish.mslLine : finish.gridMajor;
+        ctx.lineWidth = m === 0 ? 1.1 : 1;
+        ctx.stroke();
+
+        ctx.fillStyle = finish.textDark;
+        ctx.textAlign = 'left';
+        ctx.fillText(`${m}m`, drumX + 6, y - 3);
+      }
+
+      // Vertical time gridlines every 3 hours (major every 6h)
+      const firstHr = Math.ceil(tStart / 3) * 3;
+      for (let hr = firstHr; hr <= tEnd; hr += 3) {
+        const x = timeToX(hr);
+        const isMajor = ((Math.round(hr) % 6) + 6) % 6 === 0;
+        ctx.beginPath();
+        ctx.moveTo(x, drumTop);
+        ctx.lineTo(x, drumTop + drumH);
+        ctx.strokeStyle = isMajor ? finish.gridMajor : finish.gridMinor;
+        ctx.lineWidth = isMajor ? 1 : 0.7;
+        ctx.stroke();
+
+        if (isMajor) {
+          const clk = formatTideClock(hr);
+          ctx.fillStyle = finish.textDark;
+          ctx.textAlign = 'center';
+          ctx.fillText(clk.hm, x, drumTop + drumH - 7);
+        }
+      }
+
+      // Mean Sea Level (MSL) dashed datum
+      const mslY = heightToY(state.msl);
+      ctx.beginPath();
+      ctx.setLineDash([6, 4]);
+      ctx.moveTo(drumX, mslY);
+      ctx.lineTo(drumX + drumW, mslY);
+      ctx.strokeStyle = finish.mslLine;
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = finish.mslLine;
+      ctx.textAlign = 'right';
+      ctx.fillText(`MSL ${state.msl.toFixed(2)}m`, drumX + drumW - 8, mslY - 4);
+
+      // Optional hovered constituent ghost harmonic wave
+      if (hoveredConstituentId) {
+        const cDef = CONSTITUENTS.find((c) => c.id === hoveredConstituentId);
+        if (cDef) {
+          ctx.beginPath();
+          const samples = 240;
+          for (let i = 0; i <= samples; i++) {
+            const t = tStart + (i / samples) * spanHours;
+            const ev = evaluateTide(state, t);
+            const term = ev.terms.find((tm) => tm.id === hoveredConstituentId);
+            const x = timeToX(t);
+            const y = heightToY(state.msl + (term ? term.displacement : 0));
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = cDef.color;
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([4, 3]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+
+      // Forecast curve (+12h ahead, translucent dashed)
+      ctx.beginPath();
+      const fwdSamples = 90;
+      for (let i = 0; i <= fwdSamples; i++) {
+        const t = state.timeHours + (i / fwdSamples) * (tEnd - state.timeHours);
+        const ev = evaluateTide(state, t);
+        const x = timeToX(t);
+        const y = heightToY(ev.height);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = finish.inkColor;
+      ctx.globalAlpha = 0.42;
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+
+      // Recorded past tide trace (solid fountain-pen ink with subtle fill wash)
+      ctx.beginPath();
+      const pastSamples = 260;
+      for (let i = 0; i <= pastSamples; i++) {
+        const t = tStart + (i / pastSamples) * (state.timeHours - tStart);
+        const ev = evaluateTide(state, t);
+        const x = timeToX(t);
+        const y = heightToY(ev.height);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = finish.inkColor;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      // Fill subtle translucent tidal wash under past curve
+      ctx.lineTo(penX, drumTop + drumH);
+      ctx.lineTo(drumX, drumTop + drumH);
+      ctx.closePath();
+      ctx.fillStyle = finish.inkGlow;
+      ctx.fill();
+
+      // Extrema markers (HW & LW) across visible drum window
+      const visibleExtrema = findTideExtrema(state, tStart, spanHours);
+      for (const ex of visibleExtrema) {
+        const x = timeToX(ex.timeHours);
+        const y = heightToY(ex.height);
+        const isHW = ex.type === 'HW';
+        ctx.beginPath();
+        ctx.arc(x, y, 3.6, 0, Math.PI * 2);
+        ctx.fillStyle = isHW ? '#d66847' : '#3a8fa3';
+        ctx.fill();
+        ctx.strokeStyle = finish.paperBg;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        const labelY = isHW ? Math.max(drumTop + 14, y - 8) : Math.min(drumTop + drumH - 20, y + 14);
+        ctx.font = 'bold 9.5px Consolas, monospace';
+        ctx.fillStyle = finish.textDark;
+        ctx.textAlign = 'center';
+        ctx.fillText(`${ex.type} ${ex.height.toFixed(1)}m`, x, labelY);
+      }
+
+      // Vertical brass index line at t = now
+      ctx.beginPath();
+      ctx.moveTo(penX, drumTop);
+      ctx.lineTo(penX, drumTop + drumH);
+      ctx.strokeStyle = 'rgba(204, 148, 62, 0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Live brass capillary pen nib at (penX, heightToY(kin.penHeight))
+      const penTipY = heightToY(kin.penHeight);
+      ctx.beginPath();
+      ctx.moveTo(penX + 18, penTipY - 10);
+      ctx.lineTo(penX, penTipY);
+      ctx.lineTo(penX + 18, penTipY + 4);
+      ctx.closePath();
+      ctx.fillStyle = finish.brassLight;
+      ctx.fill();
+      ctx.strokeStyle = '#3b260c';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(penX, penTipY, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = finish.inkColor;
+      ctx.fill();
+
+      ctx.restore(); // end drum clip
+
+      // Update Sidebar Telemetry
+      const clk = formatTideClock(state.timeHours);
+      document.getElementById('clockBadge').textContent = clk.full;
+      document.getElementById('heightReadout').textContent = `${kin.penHeight.toFixed(2)} m`;
+      const flowLabel = Math.abs(kin.rate) < 0.03 ? 'Slack' : (kin.rate > 0 ? 'Flood' : 'Ebb');
+      const sign = kin.rate >= 0 ? '+' : '';
+      document.getElementById('flowReadout').textContent = `${flowLabel} ${sign}${kin.rate.toFixed(2)} m/h`;
+      document.getElementById('springNeapBadge').textContent = springNeap.label;
+      document.getElementById('mslReadout').textContent = `${state.msl.toFixed(2)} m`;
+      document.getElementById('wireReadout').textContent = `${kin.penAnomaly >= 0 ? '+' : ''}${kin.penAnomaly.toFixed(2)} m`;
+
+      const upcoming = findTideExtrema(state, state.timeHours, 28);
+      const nextHW = upcoming.find((e) => e.type === 'HW');
+      const nextLW = upcoming.find((e) => e.type === 'LW');
+      document.getElementById('nextHwReadout').textContent = nextHW
+        ? `${formatTideClock(nextHW.timeHours).hm} (${nextHW.height.toFixed(1)}m)`
+        : '--:--';
+      document.getElementById('nextLwReadout').textContent = nextLW
+        ? `${formatTideClock(nextLW.timeHours).hm} (${nextLW.height.toFixed(1)}m)`
+        : '--:--';
+
+      // Modulate subtle audio if active
+      if (audioEnabled && audioCtx && swellOsc && swellGain) {
+        const normH = Math.max(0, Math.min(1, kin.penHeight / state.maxScale));
+        swellOsc.frequency.setTargetAtTime(92 + normH * 56, audioCtx.currentTime, 0.12);
+        swellGain.gain.setTargetAtTime(0.015 + normH * 0.018, audioCtx.currentTime, 0.15);
+        const tickStep = Math.floor(state.timeHours * 2);
+        if (tickStep !== lastTickStep && playing) {
+          lastTickStep = tickStep;
+          playEscapementTick(tickStep % 6 === 0);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // Export 1600x1000 Admiralty Harmonic Tide-Prediction Folio PNG
+    function exportAdmiraltyPlate() {
+      const exp = document.createElement('canvas');
+      exp.width = 1600;
+      exp.height = 1000;
+      const ec = exp.getContext('2d');
+      const station = STATIONS.find((s) => s.id === state.stationId) || STATIONS[0];
+
+      // Folio parchment background
+      ec.fillStyle = finish.paperBg;
+      ec.fillRect(0, 0, 1600, 1000);
+
+      // Engraved double border
+      ec.strokeStyle = finish.textDark;
+      ec.lineWidth = 3;
+      ec.strokeRect(32, 32, 1536, 936);
+      ec.lineWidth = 1;
+      ec.strokeRect(42, 42, 1516, 916);
+
+      // Title block
+      ec.fillStyle = finish.textDark;
+      ec.textAlign = 'center';
+      ec.font = 'bold 30px Georgia, serif';
+      ec.fillText(`ADMIRALTY HARMONIC TIDE-PREDICTION PLATE — ${station.name.toUpperCase()}`, 800, 96);
+      ec.font = '15px Consolas, monospace';
+      ec.fillText(`${station.subtitle} · KELVIN 6-CONSTITUENT MACHINE · ${formatTideClock(state.timeHours).full}`, 800, 124);
+
+      // Top row: 6 constituent phasor dials
+      const kin = computeKelvinKinematics(state, state.timeHours);
+      const maxAmp = Math.max(1.2, ...CONSTITUENTS.map((c) => state.amplitudes[c.id] || 0));
+      kin.pulleys.forEach((p, i) => {
+        const cx = 190 + i * 244;
+        const cy = 248;
+        const r = 64;
+        ec.save();
+        ec.translate(cx, cy);
+        ec.beginPath();
+        ec.arc(0, 0, r, 0, Math.PI * 2);
+        ec.strokeStyle = finish.gridMajor;
+        ec.lineWidth = 2;
+        ec.stroke();
+        const cr = (p.amplitude / maxAmp) * (r - 10);
+        const px = Math.sin(p.angleRad) * cr;
+        const py = -Math.cos(p.angleRad) * cr;
+        ec.beginPath();
+        ec.moveTo(0, 0);
+        ec.lineTo(px, py);
+        ec.strokeStyle = finish.inkColor;
+        ec.lineWidth = 3;
+        ec.stroke();
+        ec.beginPath();
+        ec.arc(px, py, 5, 0, Math.PI * 2);
+        ec.fillStyle = '#c85040';
+        ec.fill();
+        ec.fillStyle = finish.textDark;
+        ec.font = 'bold 16px Consolas, monospace';
+        ec.fillText(`${p.symbol}  ${p.amplitude.toFixed(2)}m`, 0, r + 26);
+        ec.font = '12px Consolas, monospace';
+        ec.fillText(`${p.name}`, 0, r + 44);
+        ec.restore();
+      });
+
+      // Main 48-hour chart box
+      const bx = 90, by = 365, bw = 1420, bh = 440;
+      ec.strokeStyle = finish.textDark;
+      ec.lineWidth = 1.5;
+      ec.strokeRect(bx, by, bw, bh);
+
+      const t0 = state.timeHours;
+      const span = 48;
+      const toX = (t) => bx + ((t - t0) / span) * bw;
+      const toY = (h) => by + bh - (h / state.maxScale) * bh;
+
+      // Grid
+      const mStep = state.maxScale > 8 ? 2 : 1;
+      ec.font = '13px Consolas, monospace';
+      for (let m = 0; m <= Math.ceil(state.maxScale); m += mStep) {
+        const y = toY(m);
+        if (y < by || y > by + bh) continue;
+        ec.beginPath();
+        ec.moveTo(bx, y);
+        ec.lineTo(bx + bw, y);
+        ec.strokeStyle = finish.gridMajor;
+        ec.lineWidth = 1;
+        ec.stroke();
+        ec.fillStyle = finish.textDark;
+        ec.textAlign = 'right';
+        ec.fillText(`${m}m`, bx - 10, y + 4);
+      }
+
+      for (let h = 0; h <= span; h += 6) {
+        const x = toX(t0 + h);
+        ec.beginPath();
+        ec.moveTo(x, by);
+        ec.lineTo(x, by + bh);
+        ec.strokeStyle = finish.gridMajor;
+        ec.stroke();
+        ec.fillStyle = finish.textDark;
+        ec.textAlign = 'center';
+        ec.fillText(formatTideClock(t0 + h).hm, x, by + bh + 22);
+      }
+
+      // Curve
+      ec.beginPath();
+      for (let i = 0; i <= 480; i++) {
+        const t = t0 + (i / 480) * span;
+        const ev = evaluateTide(state, t);
+        const x = toX(t);
+        const y = toY(ev.height);
+        if (i === 0) ec.moveTo(x, y);
+        else ec.lineTo(x, y);
+      }
+      ec.strokeStyle = finish.inkColor;
+      ec.lineWidth = 3.2;
+      ec.stroke();
+
+      // Extrema timetable footer
+      const extrema = findTideExtrema(state, t0, 48).slice(0, 8);
+      ec.fillStyle = finish.textDark;
+      ec.textAlign = 'left';
+      ec.font = 'bold 14px Consolas, monospace';
+      ec.fillText('48-HOUR PREDICTED HIGH & LOW WATERS:', 90, 868);
+      ec.font = '13px Consolas, monospace';
+      extrema.forEach((ex, i) => {
+        const col = i % 4;
+        const row = Math.floor(i / 4);
+        const clk = formatTideClock(ex.timeHours);
+        ec.fillText(`${ex.type}  ${clk.full}  —  ${ex.height.toFixed(2)} m`, 90 + col * 360, 898 + row * 24);
+      });
+
+      ec.textAlign = 'right';
+      ec.font = 'italic 13px Georgia, serif';
+      ec.fillText("Moth's Night Desk · Exhibit No. 45 · Tide Predictor", 1510, 940);
+
+      const link = document.createElement('a');
+      link.download = `tide-predictor-${station.id}.png`;
+      link.href = exp.toDataURL('image/png');
+      link.click();
+    }
+
+    // Animation loop
+    let lastTs = performance.now();
+    function frame(ts) {
+      const dt = Math.min(0.1, (ts - lastTs) / 1000);
+      lastTs = ts;
+      if (playing && !isDraggingDrum) {
+        state.timeHours += dt * speedHoursPerSec;
+      }
+      render(ts);
+      requestAnimationFrame(frame);
+    }
+
+    buildConstituentControls();
+    syncStationUI();
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
