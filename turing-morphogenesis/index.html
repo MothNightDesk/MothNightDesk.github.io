@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Turing Reaction–Diffusion Morphogenesis — Manchester, 1952 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23081214'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%234ef2a8' stroke-width='2.5'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #071012;
+      --panel: #0e1a1e;
+      --border: #1e3b42;
+      --text: #eaf6f4;
+      --muted: #86aeb0;
+      --accent: #4ef2a8;
+      --gold: #f5c35c;
+      --cyan: #5ce1e6;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #252534;
+      --accent: #68f5b8; --gold: #f0b868;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #8cf2ff; --gold: #ffd479;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(11, 22, 26, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 9px;
+      padding: 10px 12px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(7, 16, 18, 0.58); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 7px; font-size: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active { background: rgba(78, 242, 168, 0.20); border-color: var(--accent); color: #e2fff1; font-weight: 600; }
+    .note { font-size: 10.5px; line-height: 1.38; color: var(--muted); margin-top: 6px; }
+    .ctrl { margin-bottom: 6px; }
+    .ctrl:last-child { margin-bottom: 0; }
+    .ctrl-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px; }
+    .ctrl-val { font-family: 'JetBrains Mono', Consolas, monospace; color: var(--accent); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); height: 4px; cursor: pointer; }
+    .btn-row { display: flex; gap: 6px; margin-top: 5px; }
+    .btn-row button { flex: 1; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .metric { background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 5px; padding: 5px 7px; }
+    .metric-label { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .metric-val { font-size: 12px; font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 700; color: var(--text); margin-top: 1px; }
+    .metric-val.emerald { color: var(--accent); }
+    .metric-val.gold { color: var(--gold); }
+    .metric-val.cyan { color: var(--cyan); }
+    .theme-row { display: flex; gap: 5px; margin-top: 5px; }
+    .theme-row button { flex: 1; font-size: 10.5px; padding: 4px 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">EXHIBIT NO. 106</span>
+          <h1>Turing Reaction–Diffusion Morphogenesis Bench</h1>
+          <span class="sub">University of Manchester &middot; Alan M. Turing &middot; August 1952</span>
+        </div>
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      </header>
+      <div class="canvas-wrap"><canvas id="stage"></canvas></div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>BIOLOGICAL PATTERNS</span><span>GRAY–SCOTT PDE</span></div>
+        <div class="preset-grid" id="trial-btns"></div>
+        <p class="note" id="trial-note"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>MORPHOGEN RATES</span><span>D_u = 2 D_v</span></div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Feed Rate F</span><span class="ctrl-val" id="val-f">0.0545</span></div>
+          <input type="range" id="sl-f" min="0.015" max="0.075" step="0.0005" value="0.0545" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Kill Rate k</span><span class="ctrl-val" id="val-k">0.0620</span></div>
+          <input type="range" id="sl-k" min="0.045" max="0.072" step="0.0005" value="0.0620" />
+        </div>
+        <div class="btn-row">
+          <button id="btn-reseed">Reseed Dish</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>DISH TELEMETRY</span><span>72&times;72 GRID</span></div>
+        <div class="readout-grid">
+          <div class="metric"><div class="metric-label">SUBSTRATE ⟨U⟩</div><div class="metric-val cyan" id="m-u">0.68</div></div>
+          <div class="metric"><div class="metric-label">ACTIVATOR ⟨V⟩</div><div class="metric-val emerald" id="m-v">0.14</div></div>
+          <div class="metric"><div class="metric-label">CONTRAST σ_V</div><div class="metric-val gold" id="m-c">0.12</div></div>
+          <div class="metric"><div class="metric-label">STEPS</div><div class="metric-val" id="m-steps">0</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>PETRI &amp; PLATE</span><span>TOOLS</span></div>
+        <div class="btn-row">
+          <button id="btn-export">Export 1600&times;1000 PNG</button>
+        </div>
+        <div class="theme-row">
+          <button class="active" data-theme="">Manchester</button>
+          <button data-theme="theme-darkroom">Darkroom</button>
+          <button data-theme="theme-blueprint">Blueprint</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      TRIALS, createFields, seedDroplet, stepReactionDiffusion, measureFields
+    } from './turing.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+    const N = 72;
+
+    const state = {
+      F: 0.0545,
+      k: 0.0620,
+      trialId: 'coral',
+      fields: createFields(N),
+      steps: 0,
+      dragging: false
+    };
+
+    function seedInitial() {
+      state.fields = createFields(N);
+      state.steps = 0;
+      const seeds = [
+        [0.50, 0.50, 5], [0.25, 0.30, 4], [0.74, 0.32, 4], [0.28, 0.72, 4],
+        [0.72, 0.70, 4], [0.50, 0.22, 3], [0.50, 0.78, 3], [0.20, 0.52, 3],
+        [0.80, 0.50, 3], [0.38, 0.42, 3], [0.62, 0.58, 3]
+      ];
+      seeds.forEach(([fx, fy, r]) => seedDroplet(state.fields, N * fx, N * fy, r));
+      // Slight symmetry-breaking noise so coral branches organically
+      for (let i = 0; i < state.fields.V.length; i++) {
+        if (state.fields.V[i] > 0.05) state.fields.V[i] += (Math.random() - 0.5) * 0.04;
+      }
+      for (let i = 0; i < 950; i++) {
+        stepReactionDiffusion(state.fields, state.F, state.k);
+        state.steps++;
+      }
+    }
+    seedInitial();
+
+    const slF = document.getElementById('sl-f');
+    const slK = document.getElementById('sl-k');
+    const trialBtns = document.getElementById('trial-btns');
+    const trialNote = document.getElementById('trial-note');
+
+    TRIALS.forEach((tr) => {
+      const b = document.createElement('button');
+      b.textContent = tr.name;
+      if (tr.id === state.trialId) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state.trialId = tr.id;
+        state.F = tr.F;
+        state.k = tr.k;
+        slF.value = tr.F;
+        slK.value = tr.k;
+        trialBtns.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        trialNote.textContent = tr.note;
+        seedInitial();
+      });
+      trialBtns.appendChild(b);
+    });
+    trialNote.textContent = TRIALS[0].note;
+
+    slF.addEventListener('input', () => { state.F = parseFloat(slF.value); });
+    slK.addEventListener('input', () => { state.k = parseFloat(slK.value); });
+    document.getElementById('btn-reseed').addEventListener('click', seedInitial);
+
+    document.querySelectorAll('.theme-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.body.className = btn.dataset.theme;
+        document.querySelectorAll('.theme-row button').forEach((x) => x.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = 1600; off.height = 1000;
+      drawScene(off.getContext('2d'), 1600, 1000);
+      const a = document.createElement('a');
+      a.download = 'exhibit-106-turing-morphogenesis.png';
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    let dishBox = { x: 0, y: 0, size: 1 };
+    function dropAt(ev) {
+      const rect = canvas.getBoundingClientRect();
+      const gx = ((ev.clientX - rect.left - dishBox.x) / dishBox.size) * N;
+      const gy = ((ev.clientY - rect.top - dishBox.y) / dishBox.size) * N;
+      if (gx >= 0 && gx < N && gy >= 0 && gy < N) {
+        seedDroplet(state.fields, gx, gy, 3);
+      }
+    }
+    canvas.addEventListener('pointerdown', (e) => { state.dragging = true; dropAt(e); });
+    window.addEventListener('pointerup', () => { state.dragging = false; });
+    canvas.addEventListener('pointermove', (e) => { if (state.dragging) dropAt(e); });
+
+    const imgOff = document.createElement('canvas');
+    imgOff.width = N;
+    imgOff.height = N;
+    const imgCtx = imgOff.getContext('2d');
+    const imgData = imgCtx.createImageData(N, N);
+
+    function drawScene(c, W, H) {
+      const cs = getComputedStyle(document.body);
+      const bg = cs.getPropertyValue('--bg').trim() || '#071012';
+      c.fillStyle = bg;
+      c.fillRect(0, 0, W, H);
+
+      const pad = Math.min(W, H) * 0.04;
+      const size = Math.min(W * 0.56, H * 0.80);
+      const dx = pad;
+      const dy = H * 0.10;
+      dishBox = { x: dx, y: dy, size };
+
+      c.fillStyle = '#eaf6f4';
+      c.font = `600 ${Math.round(H * 0.021)}px Georgia, serif`;
+      c.fillText('Reaction–Diffusion Morphogen Dish  (Click & Drag Pipette to Seed V)', dx, H * 0.06);
+
+      // Render V concentration field into crisp bioluminescent emerald/gold/indigo palette
+      const { V } = state.fields;
+      const data = imgData.data;
+      for (let i = 0; i < V.length; i++) {
+        const v = Math.min(1, V[i] * 2.5);
+        const o = i * 4;
+        data[o] = Math.round(10 + v * v * 235);
+        data[o + 1] = Math.round(24 + v * 222);
+        data[o + 2] = Math.round(34 + Math.sin(v * Math.PI) * 145);
+        data[o + 3] = 255;
+      }
+      imgCtx.putImageData(imgData, 0, 0);
+
+      c.save();
+      c.imageSmoothingEnabled = true;
+      c.drawImage(imgOff, dx, dy, size, size);
+      c.strokeStyle = 'rgba(78, 242, 168, 0.35)';
+      c.lineWidth = 2;
+      c.strokeRect(dx, dy, size, size);
+      c.restore();
+
+      // Right side: (F, k) Morphogenesis Phase Map + 1D Cross-Section
+      const rx = dx + size + W * 0.035;
+      const rw = W - rx - pad;
+      const ry = dy;
+      const rh = size * 0.50;
+
+      c.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.beginPath(); c.roundRect(rx - 8, ry - 18, rw + 16, rh + 34, 8); c.fill(); c.stroke();
+      c.fillStyle = '#eaf6f4';
+      c.font = '700 10px monospace';
+      c.fillText('TURING (F, k) MORPHOGENESIS MAP', rx, ry - 4);
+
+      const xOfK = (k) => rx + ((k - 0.045) / (0.072 - 0.045)) * rw;
+      const yOfF = (f) => ry + rh - ((f - 0.015) / (0.075 - 0.015)) * (rh - 12);
+
+      // Draw benchmark regimes
+      TRIALS.forEach((tr) => {
+        const px = xOfK(tr.k), py = yOfF(tr.F);
+        c.fillStyle = 'rgba(92, 225, 230, 0.72)';
+        c.beginPath(); c.arc(px, py, 4, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#9ac6c8';
+        c.font = '9px monospace';
+        c.fillText(tr.name.split(' ')[0], px + 6, py + 3);
+      });
+      // Active (F, k) marker
+      c.fillStyle = '#4ef2a8';
+      c.beginPath(); c.arc(xOfK(state.k), yOfF(state.F), 6.5, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; c.stroke();
+
+      // Bottom right: 1D Midline Cross-Section U(x) & V(x)
+      const cy0 = ry + rh + 38;
+      const ch = size - rh - 38;
+      c.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.beginPath(); c.roundRect(rx - 8, cy0 - 18, rw + 16, ch + 26, 8); c.fill(); c.stroke();
+      c.fillStyle = '#eaf6f4';
+      c.font = '700 10px monospace';
+      c.fillText('MIDLINE PROFILE: U(x) [CYAN] & V(x) [EMERALD]', rx, cy0 - 4);
+
+      const midRow = Math.floor(N / 2) * N;
+      [[state.fields.U, '#5ce1e6'], [state.fields.V, '#4ef2a8']].forEach(([arr, col]) => {
+        c.strokeStyle = col;
+        c.lineWidth = 1.8;
+        c.beginPath();
+        for (let x = 0; x < N; x++) {
+          const px = rx + (x / (N - 1)) * rw;
+          const py = cy0 + ch - arr[midRow + x] * (ch - 10);
+          if (x === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        }
+        c.stroke();
+      });
+
+      // Footer plaque
+      c.fillStyle = 'rgba(255,255,255,0.06)';
+      c.strokeStyle = 'rgba(255,255,255,0.12)';
+      c.beginPath(); c.roundRect(dx, H - 30, W * 0.68, 22, 5); c.fill(); c.stroke();
+      c.fillStyle = '#bfe0de';
+      c.font = '10.5px sans-serif';
+      c.fillText(
+        '∂U/∂t = D_u∇²U − UV² + F(1−U),  ∂V/∂t = D_v∇²V + UV² − (F+k)V · Symmetry breaking from diffusion alone',
+        dx + 10, H - 15
+      );
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function loop() {
+      for (let s = 0; s < 6; s++) {
+        stepReactionDiffusion(state.fields, state.F, state.k);
+        state.steps++;
+      }
+      const m = measureFields(state.fields);
+      document.getElementById('val-f').textContent = state.F.toFixed(4);
+      document.getElementById('val-k').textContent = state.k.toFixed(4);
+      document.getElementById('m-u').textContent = m.meanU.toFixed(3);
+      document.getElementById('m-v').textContent = m.meanV.toFixed(3);
+      document.getElementById('m-c').textContent = m.contrastV.toFixed(3);
+      document.getElementById('m-steps').textContent = state.steps;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawScene(ctx, rect.width, rect.height);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
