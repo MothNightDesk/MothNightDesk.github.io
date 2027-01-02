@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voronoi Tessellation &amp; Delaunay Dual Observatory — 1908 / 1934 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070c14'/%3E%3Cpolygon points='16,4 27,12 23,26 9,26 5,12' fill='rgba(92,225,230,0.18)' stroke='%235ce1e6' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23f5c35c'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070c14;
+      --panel: #0f1724;
+      --border: #20344d;
+      --text: #edf4fa;
+      --muted: #8aa4be;
+      --accent: #f5c35c;
+      --cyan: #5ce1e6;
+      --mint: #4ef2a8;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #262636;
+      --accent: #f0b868; --cyan: #82d8e8;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #ffd479; --cyan: #8cf2ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(11, 18, 29, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 6px;
+      padding: 8px 10px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(7, 12, 20, 0.58); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 8px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 9.5px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 5px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 4px 6px; font-size: 10.5px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: rgba(245, 195, 92, 0.18);
+      border-color: var(--accent); color: #fff; font-weight: 600;
+    }
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .metric {
+      background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 5px; padding: 4px 6px;
+    }
+    .metric .mlabel { font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .metric .mval { font-size: 12px; font-family: monospace; font-weight: 700; color: var(--cyan); margin-top: 1px; }
+    .metric .mval.gold { color: var(--accent); }
+    .metric .mval.mint { color: var(--mint); }
+    .btn-row { display: flex; gap: 4px; }
+    .btn-row button { flex: 1; }
+    .formula-box {
+      font-family: Georgia, serif; font-size: 10px; line-height: 1.38;
+      color: var(--muted);
+    }
+    .formula-box b { color: var(--text); }
+    .theme-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">Exhibit 124</span>
+          <h1>Voronoi Tessellation &amp; Delaunay Dual Observatory</h1>
+          <span class="sub">Kyiv, 1908 &middot; 1934 &middot; Click to add sites, drag to morph, right-click to remove</span>
+        </div>
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      </header>
+      <div class="canvas-wrap">
+        <canvas id="stage"></canvas>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>Site Constellations</span><span id="siteTag">18 Sites</span></div>
+        <div class="preset-grid" id="presetBtns">
+          <button data-preset="beacons" class="active">Cape Kiri Beacons</button>
+          <button data-preset="sunflower">Sunflower Spiral</button>
+          <button data-preset="clusters">Twin Clusters</button>
+          <button data-preset="random">Random Scatter</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Geometric Overlays</span></div>
+        <div class="preset-grid" id="layerBtns">
+          <button data-layer="voronoi" class="active">Voronoi Cells</button>
+          <button data-layer="delaunay" class="active">Delaunay Dual</button>
+          <button data-layer="circles" class="active">Circumcircles</button>
+          <button data-layer="centroids">Centroids</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Lloyd Relaxation</span><span id="iterTag">Iter 0</span></div>
+        <div class="btn-row">
+          <button id="btnStep">Relax (&times;1)</button>
+          <button id="btnAuto">Auto-Relax</button>
+          <button id="btnReset">Reset</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Topology &amp; Duality</span><span id="eulerTag">V&minus;E+F = 1</span></div>
+        <div class="metrics-grid">
+          <div class="metric"><div class="mlabel">Sites (V)</div><div class="mval gold" id="mV">—</div></div>
+          <div class="metric"><div class="mlabel">Delaunay Edges (E)</div><div class="mval" id="mE">—</div></div>
+          <div class="metric"><div class="mlabel">Triangles (F)</div><div class="mval mint" id="mF">—</div></div>
+          <div class="metric"><div class="mlabel">Area Std Dev</div><div class="mval" id="mStd">—</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Empty-Circle Duality</span></div>
+        <div class="formula-box">
+          Every <b>Voronoi vertex</b> is the circumcenter of a <b>Delaunay triangle</b> whose
+          circumcircle contains <b>zero</b> other sites. Each <b>Lloyd step</b> moves sites to
+          cell centroids, crystallizing a uniform honeycomb.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Desk Surface</span></div>
+        <div class="theme-row" id="themeBtns">
+          <button data-theme="default" class="active">Observatory</button>
+          <button data-theme="darkroom">Darkroom</button>
+          <button data-theme="blueprint">Blueprint</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      delaunayTriangulate, computeVoronoiCells, lloydRelax, createSitePreset
+    } from './voronoi_engine.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      preset: 'beacons',
+      sites: [],
+      cells: [],
+      del: { triangles: [], edges: [] },
+      layers: { voronoi: true, delaunay: true, circles: true, centroids: false },
+      autoRelax: false,
+      lloydIter: 0,
+      dragIdx: -1,
+      hoverIdx: -1,
+    };
+
+    function recompute() {
+      state.cells = computeVoronoiCells(state.sites);
+      state.del = delaunayTriangulate(state.sites);
+      const V = state.sites.length;
+      const E = state.del.edges.length;
+      const F = state.del.triangles.length;
+      const mean = V > 0 ? 1 / V : 0;
+      const std = V > 0
+        ? Math.sqrt(state.cells.reduce((a, c) => a + (c.area - mean) ** 2, 0) / V)
+        : 0;
+      document.getElementById('siteTag').textContent = `${V} Sites`;
+      document.getElementById('iterTag').textContent = `Iter ${state.lloydIter}`;
+      document.getElementById('mV').textContent = `${V}`;
+      document.getElementById('mE').textContent = `${E}`;
+      document.getElementById('mF').textContent = `${F}`;
+      document.getElementById('mStd').textContent = `${(std * 100).toFixed(2)}%`;
+      document.getElementById('eulerTag').textContent = V >= 3 ? `V−E+F = ${V - E + F}` : 'Add sites';
+    }
+
+    function loadPreset(name) {
+      state.preset = name;
+      state.sites = createSitePreset(name).map((p) => ({ ...p }));
+      state.lloydIter = 0;
+      state.autoRelax = false;
+      document.getElementById('btnAuto').classList.remove('active');
+      recompute();
+    }
+
+    let box = { x: 20, y: 20, w: 800, h: 600, W: 840, H: 640 };
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const pad = 20;
+      box = { x: pad, y: pad, w: rect.width - pad * 2, h: rect.height - pad * 2, W: rect.width, H: rect.height };
+    }
+
+    const toPx = (pt) => ({ x: box.x + pt.x * box.w, y: box.y + pt.y * box.h });
+    const fromPx = (px, py) => ({
+      x: Math.max(0.015, Math.min(0.985, (px - box.x) / box.w)),
+      y: Math.max(0.015, Math.min(0.985, (py - box.y) / box.h)),
+    });
+
+    function findNearSite(px, py) {
+      let best = -1, bestD = 18 * 18;
+      for (let i = 0; i < state.sites.length; i++) {
+        const sp = toPx(state.sites[i]);
+        const d2 = (sp.x - px) ** 2 + (sp.y - py) ** 2;
+        if (d2 < bestD) { bestD = d2; best = i; }
+      }
+      return best;
+    }
+
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      const hit = findNearSite(px, py);
+      if (e.button === 2) {
+        if (hit !== -1 && state.sites.length > 3) {
+          state.sites.splice(hit, 1);
+          recompute();
+        }
+        return;
+      }
+      if (hit !== -1) {
+        state.dragIdx = hit;
+        canvas.setPointerCapture(e.pointerId);
+      } else if (state.sites.length < 64) {
+        const np = fromPx(px, py);
+        state.sites.push(np);
+        state.dragIdx = state.sites.length - 1;
+        canvas.setPointerCapture(e.pointerId);
+        recompute();
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      if (state.dragIdx !== -1) {
+        state.sites[state.dragIdx] = fromPx(px, py);
+        recompute();
+      } else {
+        state.hoverIdx = findNearSite(px, py);
+      }
+    });
+
+    window.addEventListener('pointerup', () => { state.dragIdx = -1; });
+
+    function draw() {
+      ctx.clearRect(0, 0, box.W, box.H);
+
+      // Clip to observatory frame
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(box.x, box.y, box.w, box.h);
+      ctx.clip();
+
+      // 1. Voronoi Cells
+      if (state.layers.voronoi) {
+        state.cells.forEach((cell, i) => {
+          if (cell.poly.length < 3) return;
+          ctx.beginPath();
+          cell.poly.forEach((pt, k) => {
+            const p = toPx(pt);
+            if (k === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          });
+          ctx.closePath();
+          const hue = (188 + (i * 23) % 52);
+          const alpha = i === state.hoverIdx || i === state.dragIdx ? 0.26 : 0.13;
+          ctx.fillStyle = `hsla(${hue}, 62%, 44%, ${alpha})`;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(92, 225, 230, 0.72)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        });
+      }
+
+      // 2. Empty Circumcircles (Delaunay)
+      if (state.layers.circles) {
+        ctx.save();
+        for (const t of state.del.triangles) {
+          const c = toPx({ x: t.cc.cx, y: t.cc.cy });
+          // Average radius in screen space (ellipse if aspect != 1)
+          const rx = t.cc.r * box.w;
+          const ry = t.cc.r * box.h;
+          ctx.strokeStyle = 'rgba(78, 242, 168, 0.18)';
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.ellipse(c.x, c.y, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Circumcenter dot (Voronoi vertex)
+          ctx.fillStyle = 'rgba(78, 242, 168, 0.55)';
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 3. Delaunay Dual Triangulation edges
+      if (state.layers.delaunay) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(245, 195, 92, 0.58)';
+        ctx.lineWidth = 1.25;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        for (const [u, v] of state.del.edges) {
+          const a = toPx(state.sites[u]);
+          const b = toPx(state.sites[v]);
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 4. Cell Centroids
+      if (state.layers.centroids) {
+        ctx.fillStyle = '#4ef2a8';
+        for (const cell of state.cells) {
+          const cp = toPx({ x: cell.cx, y: cell.cy });
+          ctx.beginPath();
+          ctx.arc(cp.x, cp.y, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 5. Generator Sites
+      state.sites.forEach((s, i) => {
+        const p = toPx(s);
+        const active = i === state.hoverIdx || i === state.dragIdx;
+        ctx.save();
+        ctx.shadowColor = '#f5c35c';
+        ctx.shadowBlur = active ? 16 : 9;
+        ctx.fillStyle = active ? '#ffffff' : '#f5c35c';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, active ? 5.6 : 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.restore();
+
+      // Frame border
+      ctx.strokeStyle = 'rgba(92, 225, 230, 0.36)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(box.x - 0.5, box.y - 0.5, box.w + 1, box.h + 1);
+    }
+
+    let frameCount = 0;
+    function tick() {
+      frameCount++;
+      if (state.autoRelax && frameCount % 8 === 0) {
+        state.sites = lloydRelax(state.sites);
+        state.lloydIter++;
+        recompute();
+      }
+      draw();
+      requestAnimationFrame(tick);
+    }
+
+    // Bind controls
+    document.querySelectorAll('#presetBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#presetBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        loadPreset(btn.dataset.preset);
+      });
+    });
+
+    document.querySelectorAll('#layerBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.layer;
+        state.layers[key] = !state.layers[key];
+        btn.classList.toggle('active', state.layers[key]);
+      });
+    });
+
+    document.getElementById('btnStep').addEventListener('click', () => {
+      state.sites = lloydRelax(state.sites);
+      state.lloydIter++;
+      recompute();
+    });
+    document.getElementById('btnAuto').addEventListener('click', (e) => {
+      state.autoRelax = !state.autoRelax;
+      e.currentTarget.classList.toggle('active', state.autoRelax);
+    });
+    document.getElementById('btnReset').addEventListener('click', () => loadPreset(state.preset));
+
+    document.querySelectorAll('#themeBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#themeBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.body.className = btn.dataset.theme === 'default' ? '' : `theme-${btn.dataset.theme}`;
+      });
+    });
+
+    window.addEventListener('resize', resize);
+    resize();
+    loadPreset('beacons');
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
