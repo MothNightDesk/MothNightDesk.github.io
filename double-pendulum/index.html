@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Double-Pendulum Hamiltonian Chaos Bench — Exhibit 110 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23080b14'/%3E%3Cline x1='16' y1='6' x2='22' y2='16' stroke='%23f5b84b' stroke-width='2'/%3E%3Cline x1='22' y1='16' x2='12' y2='25' stroke='%235ce1e6' stroke-width='2'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #080b14;
+      --panel: #101524;
+      --border: #24304d;
+      --text: #f0f3fa;
+      --muted: #8fa1bf;
+      --accent: #f5b84b;
+      --cyan: #5ce1e6;
+      --crimson: #ff6b81;
+      --emerald: #4ef2a8;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #252534;
+      --accent: #ffc259; --cyan: #72e6ff;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #ffd479; --cyan: #8cf2ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(12, 16, 28, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 9px;
+      padding: 10px 12px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(8, 11, 20, 0.58); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 7px; font-size: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active { background: rgba(245, 184, 75, 0.20); border-color: var(--accent); color: #fff4dd; font-weight: 600; }
+    .note { font-size: 10.5px; line-height: 1.38; color: var(--muted); margin-top: 6px; }
+    .ctrl { margin-bottom: 6px; }
+    .ctrl:last-child { margin-bottom: 0; }
+    .ctrl-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px; }
+    .ctrl-val { font-family: 'JetBrains Mono', Consolas, monospace; color: var(--accent); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); height: 4px; cursor: pointer; }
+    .btn-row { display: flex; gap: 6px; margin-top: 5px; }
+    .btn-row button { flex: 1; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .metric { background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 5px; padding: 5px 7px; }
+    .metric-label { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .metric-val { font-size: 12px; font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 700; color: var(--text); margin-top: 1px; }
+    .metric-val.gold { color: var(--accent); }
+    .metric-val.cyan { color: var(--cyan); }
+    .metric-val.emerald { color: var(--emerald); }
+    .theme-row { display: flex; gap: 5px; margin-top: 5px; }
+    .theme-row button { flex: 1; font-size: 10.5px; padding: 4px 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">EXHIBIT NO. 110 &middot; MILESTONE</span>
+          <h1>Double-Pendulum Hamiltonian Chaos Bench</h1>
+          <span class="sub">Daniel Bernoulli (1736) &amp; Troy Shinbrot (1992) &middot; Twin Orbits δ₀ = 0.001 rad</span>
+        </div>
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      </header>
+      <div class="canvas-wrap"><canvas id="stage"></canvas></div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>DYNAMICAL REGIMES</span><span>E = T + V</span></div>
+        <div class="preset-grid" id="trial-btns"></div>
+        <p class="note" id="trial-note"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>RELEASE ANGLES</span><span>RK4 EXACT</span></div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Upper Angle θ₁</span><span class="ctrl-val" id="val-th1">135°</span></div>
+          <input type="range" id="sl-th1" min="-178" max="178" step="1" value="135" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Lower Angle θ₂</span><span class="ctrl-val" id="val-th2">160°</span></div>
+          <input type="range" id="sl-th2" min="-178" max="178" step="1" value="160" />
+        </div>
+        <div class="btn-row">
+          <button id="btn-release" class="active">Release Twins</button>
+          <button id="btn-clear">Clear Trails</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>HAMILTONIAN TELEMETRY</span><span>CONSERVED E</span></div>
+        <div class="readout-grid">
+          <div class="metric"><div class="metric-label">TOTAL E = T+V</div><div class="metric-val gold" id="m-e">+23.10 J</div></div>
+          <div class="metric"><div class="metric-label">KINETIC T</div><div class="metric-val cyan" id="m-t">0.00 J</div></div>
+          <div class="metric"><div class="metric-label">TWIN |Δθ|</div><div class="metric-val emerald" id="m-sep">0.001 rad</div></div>
+          <div class="metric"><div class="metric-label">DRIFT |ΔE|</div><div class="metric-val" id="m-drift">0.000 J</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>BENCH &amp; PLATE</span><span>TOOLS</span></div>
+        <div class="btn-row">
+          <button id="btn-export">Export 1600&times;1000 PNG</button>
+        </div>
+        <div class="theme-row">
+          <button class="active" data-theme="">Hamilton</button>
+          <button data-theme="theme-darkroom">Darkroom</button>
+          <button data-theme="theme-blueprint">Blueprint</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import { TRIALS, rk4Step, energies, bobPositions } from './double_pendulum.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      th1Deg: 135,
+      th2Deg: 160,
+      m1: 1.0,
+      m2: 1.0,
+      trialId: 'chaos',
+      a: [0, 0, 0, 0],
+      b: [0, 0, 0, 0],
+      e0: 0,
+      trailA: [],
+      trailB: [],
+      phasePts: []
+    };
+
+    function resetTwins(warmSteps = 0) {
+      const r1 = (state.th1Deg * Math.PI) / 180;
+      const r2 = (state.th2Deg * Math.PI) / 180;
+      state.a = [r1, r2, 0, 0];
+      state.b = [r1 + 0.001, r2, 0, 0];
+      state.e0 = energies(state.a, state.m1, state.m2).E;
+      state.trailA = [];
+      state.trailB = [];
+      state.phasePts = [];
+      for (let i = 0; i < warmSteps; i++) {
+        state.a = rk4Step(state.a, 0.004, state.m1, state.m2);
+        state.b = rk4Step(state.b, 0.004, state.m1, state.m2);
+        if (i % 4 === 0) recordPoints();
+      }
+    }
+
+    function recordPoints() {
+      const pa = bobPositions(state.a);
+      const pb = bobPositions(state.b);
+      state.trailA.push({ x: pa.x2, y: pa.y2 });
+      state.trailB.push({ x: pb.x2, y: pb.y2 });
+      state.phasePts.push({ th1: state.a[0], th2: state.a[1] });
+      if (state.trailA.length > 260) { state.trailA.shift(); state.trailB.shift(); }
+      if (state.phasePts.length > 420) state.phasePts.shift();
+    }
+
+    resetTwins(650);
+
+    const slTh1 = document.getElementById('sl-th1');
+    const slTh2 = document.getElementById('sl-th2');
+    const trialBtns = document.getElementById('trial-btns');
+    const trialNote = document.getElementById('trial-note');
+
+    TRIALS.forEach((tr) => {
+      const b = document.createElement('button');
+      b.textContent = tr.name;
+      if (tr.id === state.trialId) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state.trialId = tr.id;
+        state.th1Deg = tr.th1Deg;
+        state.th2Deg = tr.th2Deg;
+        state.m1 = tr.m1;
+        state.m2 = tr.m2;
+        slTh1.value = tr.th1Deg;
+        slTh2.value = tr.th2Deg;
+        trialBtns.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        trialNote.textContent = tr.note;
+        resetTwins(0);
+      });
+      trialBtns.appendChild(b);
+    });
+    trialNote.textContent = TRIALS[0].note;
+
+    slTh1.addEventListener('input', () => { state.th1Deg = parseFloat(slTh1.value); resetTwins(0); });
+    slTh2.addEventListener('input', () => { state.th2Deg = parseFloat(slTh2.value); resetTwins(0); });
+    document.getElementById('btn-release').addEventListener('click', () => resetTwins(0));
+    document.getElementById('btn-clear').addEventListener('click', () => { state.trailA = []; state.trailB = []; state.phasePts = []; });
+
+    document.querySelectorAll('.theme-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.body.className = btn.dataset.theme;
+        document.querySelectorAll('.theme-row button').forEach((x) => x.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = 1600; off.height = 1000;
+      drawScene(off.getContext('2d'), 1600, 1000);
+      const a = document.createElement('a');
+      a.download = 'exhibit-110-double-pendulum-chaos.png';
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    function wrapPi(a) {
+      let r = ((a + Math.PI) % (2 * Math.PI));
+      if (r < 0) r += 2 * Math.PI;
+      return r - Math.PI;
+    }
+
+    function drawScene(c, W, H) {
+      const cs = getComputedStyle(document.body);
+      const bg = cs.getPropertyValue('--bg').trim() || '#080b14';
+      const accent = cs.getPropertyValue('--accent').trim() || '#f5b84b';
+      const cyan = cs.getPropertyValue('--cyan').trim() || '#5ce1e6';
+      const emerald = cs.getPropertyValue('--emerald').trim() || '#4ef2a8';
+
+      c.fillStyle = bg;
+      c.fillRect(0, 0, W, H);
+
+      c.strokeStyle = 'rgba(255,255,255,0.028)';
+      c.lineWidth = 1;
+      for (let x = 0; x < W; x += 44) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+      for (let y = 0; y < H; y += 44) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+
+      // === LEFT 58%: Twin Brass Double Pendulums ===
+      const leftW = W * 0.58;
+      const px0 = leftW * 0.50;
+      const py0 = H * 0.48;
+      const armPx = Math.min(leftW * 0.21, H * 0.20);
+
+      c.fillStyle = '#f0f3fa';
+      c.font = `600 ${Math.round(H * 0.021)}px Georgia, serif`;
+      c.fillText('Twin Brass Double Pendulums  (Gold = A · Cyan = B, δ₀ = 0.001 rad)', W * 0.03, H * 0.058);
+
+      // Draw luminous trails
+      [[state.trailB, 'rgba(92, 225, 230, 0.55)'], [state.trailA, 'rgba(245, 184, 75, 0.72)']].forEach(([tr, col]) => {
+        if (tr.length < 2) return;
+        c.strokeStyle = col;
+        c.lineWidth = 1.8;
+        c.beginPath();
+        tr.forEach((pt, i) => {
+          const x = px0 + pt.x * armPx;
+          const y = py0 + pt.y * armPx;
+          if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+        });
+        c.stroke();
+      });
+
+      // Draw Pendulum B (cyan ghost) then Pendulum A (brass gold)
+      [[state.b, cyan, 0.75], [state.a, accent, 1.0]].forEach(([st, col, alpha]) => {
+        const pos = bobPositions(st);
+        const x1 = px0 + pos.x1 * armPx, y1 = py0 + pos.y1 * armPx;
+        const x2 = px0 + pos.x2 * armPx, y2 = py0 + pos.y2 * armPx;
+        c.save();
+        c.globalAlpha = alpha;
+        c.strokeStyle = col;
+        c.lineWidth = 3.0;
+        c.beginPath(); c.moveTo(px0, py0); c.lineTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+        c.fillStyle = col;
+        c.shadowColor = col;
+        c.shadowBlur = 10;
+        c.beginPath(); c.arc(x1, y1, 7.5, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(x2, y2, 9.0, 0, Math.PI * 2); c.fill();
+        c.restore();
+      });
+
+      // Pivot brass pin
+      c.fillStyle = '#fff3d6';
+      c.beginPath(); c.arc(px0, py0, 5, 0, Math.PI * 2); c.fill();
+
+      // === TOP RIGHT: Phase-Space Torus (theta1, theta2) ===
+      const rx = leftW + W * 0.025;
+      const rw = W - rx - W * 0.03;
+      const ry = H * 0.10;
+      const rh = H * 0.44;
+
+      c.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.beginPath(); c.roundRect(rx - 8, ry - 18, rw + 16, rh + 30, 8); c.fill(); c.stroke();
+      c.fillStyle = '#f0f3fa';
+      c.font = '700 10px monospace';
+      c.fillText('PHASE TORUS (θ₁, θ₂) ∈ [−π, +π]²', rx, ry - 4);
+
+      c.strokeStyle = 'rgba(255,255,255,0.10)';
+      c.beginPath(); c.moveTo(rx + rw * 0.5, ry); c.lineTo(rx + rw * 0.5, ry + rh); c.stroke();
+      c.beginPath(); c.moveTo(rx, ry + rh * 0.5); c.lineTo(rx + rw, ry + rh * 0.5); c.stroke();
+
+      state.phasePts.forEach((pt, idx) => {
+        const u = (wrapPi(pt.th1) + Math.PI) / (2 * Math.PI);
+        const v = (wrapPi(pt.th2) + Math.PI) / (2 * Math.PI);
+        const a = 0.15 + 0.85 * (idx / Math.max(1, state.phasePts.length));
+        c.fillStyle = `rgba(245, 184, 75, ${a})`;
+        c.fillRect(rx + u * rw - 1.5, ry + rh - v * rh - 1.5, 3, 3);
+      });
+
+      // === BOTTOM RIGHT: Energy Exchange Bar (T vs V) ===
+      const ey = ry + rh + 42;
+      const eh = H * 0.28;
+      c.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.beginPath(); c.roundRect(rx - 8, ey - 18, rw + 16, eh + 28, 8); c.fill(); c.stroke();
+      c.fillStyle = '#f0f3fa';
+      c.font = '700 10px monospace';
+      c.fillText('HAMILTONIAN ENERGY EXCHANGE (T + V = CONST)', rx, ey - 4);
+
+      const en = energies(state.a, state.m1, state.m2);
+      const vMin = -(state.m1 + state.m2) * 9.81 - state.m2 * 9.81;
+      const vShift = en.V - vMin; // >= 0
+      const eTotalPos = Math.max(0.1, en.T + vShift);
+      const tFrac = Math.min(1, en.T / eTotalPos);
+      const vFrac = Math.min(1, vShift / eTotalPos);
+
+      const barY = ey + 24;
+      const barH = 24;
+      c.fillStyle = cyan;
+      c.fillRect(rx + 6, barY, (rw - 12) * tFrac, barH);
+      c.fillStyle = accent;
+      c.fillRect(rx + 6 + (rw - 12) * tFrac, barY, (rw - 12) * vFrac, barH);
+      c.fillStyle = '#d4dcef';
+      c.font = '600 10px monospace';
+      c.fillText(`T (Kinetic): ${en.T.toFixed(1)} J`, rx + 6, barY + 46);
+      c.fillText(`V − V_min (Potential): ${vShift.toFixed(1)} J`, rx + 6, barY + 66);
+      c.fillStyle = emerald;
+      c.fillText(`Sum T + (V − V_min) = ${(en.T + vShift).toFixed(3)} J`, rx + 6, barY + 88);
+
+      // Footer plaque
+      c.fillStyle = 'rgba(245, 184, 75, 0.08)';
+      c.strokeStyle = 'rgba(245, 184, 75, 0.28)';
+      c.beginPath(); c.roundRect(W * 0.03, H - 30, W * 0.62, 22, 5); c.fill(); c.stroke();
+      c.fillStyle = '#f2d9a8';
+      c.font = '10.5px sans-serif';
+      c.fillText(
+        'Milestone Exhibit No. 110 · Exact Euler–Lagrange RK4 integration · Sensitive dependence on initial conditions',
+        W * 0.04, H - 15
+      );
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function loop() {
+      for (let s = 0; s < 4; s++) {
+        state.a = rk4Step(state.a, 0.004, state.m1, state.m2);
+        state.b = rk4Step(state.b, 0.004, state.m1, state.m2);
+      }
+      recordPoints();
+      const en = energies(state.a, state.m1, state.m2);
+      const sep = Math.hypot(state.a[0] - state.b[0], state.a[1] - state.b[1]);
+      document.getElementById('val-th1').textContent = `${Math.round(state.th1Deg)}°`;
+      document.getElementById('val-th2').textContent = `${Math.round(state.th2Deg)}°`;
+      document.getElementById('m-e').textContent = `${en.E >= 0 ? '+' : ''}${en.E.toFixed(2)} J`;
+      document.getElementById('m-t').textContent = `${en.T.toFixed(2)} J`;
+      document.getElementById('m-sep').textContent = `${sep.toFixed(3)} rad`;
+      document.getElementById('m-drift').textContent = `${Math.abs(en.E - state.e0).toFixed(4)} J`;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawScene(ctx, rect.width, rect.height);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
