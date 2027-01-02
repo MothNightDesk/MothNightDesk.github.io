@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crookes Radiometer &amp; Light Mill (1873) — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23141826'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0c0f17;
+      --panel: #131823;
+      --panel-2: #192030;
+      --border: rgba(235, 214, 170, 0.16);
+      --border-hi: rgba(242, 184, 75, 0.48);
+      --text: #f0e6d2;
+      --muted: rgba(240, 230, 210, 0.62);
+      --amber: #f2b84b;
+      --cyan: #5ce1e6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      user-select: none;
+    }
+    .app { display: flex; width: 100vw; height: 100vh; }
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #0a0d14;
+    }
+    canvas#stage { display: block; width: 100%; height: 100%; }
+
+    .badge {
+      position: absolute;
+      top: 14px; left: 16px;
+      pointer-events: none;
+      background: rgba(14, 18, 28, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 13px;
+      backdrop-filter: blur(6px);
+    }
+    .badge .kicker {
+      font-size: 0.64rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+    .badge h1 {
+      font-family: "Georgia", serif;
+      font-size: 1.12rem;
+      font-weight: 400;
+      color: #f7eedb;
+      margin-top: 1px;
+    }
+    .badge .hint {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .sidebar {
+      width: 296px;
+      flex-shrink: 0;
+      height: 100%;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 12px 14px 10px;
+      gap: 9px;
+      overflow-y: auto;
+    }
+    .sb-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+    }
+    .sb-top a { color: var(--amber); text-decoration: none; }
+    .sb-top a:hover { text-decoration: underline; }
+    .sb-top .tag {
+      color: var(--muted);
+      font-size: 0.66rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .readout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .readout {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+    .readout .rl {
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .readout .rv {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.88rem;
+      color: #f6e7c4;
+      margin-top: 1px;
+    }
+    .readout .rv.amber { color: var(--amber); }
+    .readout .rv.cyan { color: var(--cyan); }
+
+    .sec { display: flex; flex-direction: column; gap: 5px; }
+    .sec-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.68rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+    .sec-label .val {
+      font-family: "Consolas", monospace;
+      color: var(--amber);
+      font-size: 0.72rem;
+    }
+
+    .btn-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+    .btn-row.three { grid-template-columns: repeat(3, 1fr); }
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 7px;
+      font-size: 0.71rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    button:hover {
+      border-color: var(--border-hi);
+      background: rgba(242, 184, 75, 0.10);
+    }
+    button.active {
+      border-color: var(--amber);
+      background: rgba(242, 184, 75, 0.18);
+      color: #ffe3a3;
+      font-weight: 600;
+    }
+    button.ice-on {
+      border-color: var(--cyan);
+      background: rgba(92, 225, 230, 0.18);
+      color: #c8f9ff;
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--amber);
+      height: 4px;
+      cursor: pointer;
+    }
+
+    .law-box {
+      background: rgba(12, 16, 26, 0.65);
+      border: 1px solid var(--border);
+      border-left: 2px solid var(--amber);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 0.68rem;
+      line-height: 1.44;
+      color: var(--muted);
+    }
+    .law-box strong { color: var(--text); font-weight: 600; }
+    .law-box code {
+      font-family: "Consolas", monospace;
+      color: var(--cyan);
+      font-size: 0.69rem;
+    }
+
+    .footer-btns {
+      margin-top: auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-wrap">
+      <canvas id="stage"></canvas>
+      <div class="badge">
+        <div class="kicker">Exhibit No. 77 &middot; London 1873 &middot; Sir William Crookes</div>
+        <h1>Crookes Radiometer &amp; Light Mill</h1>
+        <div class="hint">Space: Toggle Lamp &middot; C: Ice-Water Reverse &middot; Sweep vacuum pressure across the Knudsen peak</div>
+      </div>
+    </div>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sb-top">
+        <a href="../index.html">&larr; Night Desk</a>
+        <span class="tag">Thermal Transpiration</span>
+      </div>
+
+      <div class="readout-grid">
+        <div class="readout">
+          <div class="rl">Rotor Speed</div>
+          <div class="rv amber" id="rdRpm">+0.0 RPM</div>
+        </div>
+        <div class="readout">
+          <div class="rl">Vane &Delta;T (B&minus;S)</div>
+          <div class="rv" id="rdDeltaT">+0.0 K</div>
+        </div>
+        <div class="readout">
+          <div class="rl">Mean Free Path</div>
+          <div class="rv cyan" id="rdMfp">1.65 mm</div>
+        </div>
+        <div class="readout">
+          <div class="rl">Knudsen (Kn)</div>
+          <div class="rv" id="rdKn">0.103</div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Historic Vacuum Trials</span><span class="val" id="rdRegime">Transition</span></div>
+        <div class="btn-row" id="presetBtns">
+          <button data-preset="optimal" class="active">Optimal 4 Pa</button>
+          <button data-preset="hardVacuum">Hard Vacuum</button>
+          <button data-preset="highPressure">180 Pa Stall</button>
+          <button data-preset="iceReverse">Ice Reverse</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Lamp Irradiance (I)</span><span class="val" id="valIrr">780 W/m&sup2;</span></div>
+        <input type="range" id="slIrr" min="0" max="1200" step="20" value="780" />
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Bulb Pressure (log P)</span><span class="val" id="valPress">4.00 Pa</span></div>
+        <input type="range" id="slPress" min="-2.0" max="2.5" step="0.02" value="0.602" />
+      </div>
+
+      <div class="sec">
+        <div class="btn-row">
+          <button id="btnLamp" class="active">Lamp: Lit (Space)</button>
+          <button id="btnIce">Ice-Water Mist (C)</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Visual Overlays</span><span></span></div>
+        <div class="btn-row">
+          <button id="btnGas" class="active">Gas Molecules</button>
+          <button id="btnCreep" class="active">Thermal Creep</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Cabinet Finish</span><span></span></div>
+        <div class="btn-row three" id="finishBtns">
+          <button data-finish="crookes" class="active">Crookes</button>
+          <button data-finish="darkroom">Darkroom</button>
+          <button data-finish="blueprint">Blueprint</button>
+        </div>
+      </div>
+
+      <div class="law-box">
+        <strong>Maxwell&ndash;Reynolds Creep:</strong> Gas glides along vane edges from cold silver to hot lampblack, pushing the <strong>black face backward</strong> &mdash; peaking near <code>P &approx; 4 Pa</code> and stalling in both hard vacuum and dense air.
+      </div>
+
+      <div class="footer-btns">
+        <button id="btnAudio">Sound: Off</button>
+        <button id="btnExport">Export Plate PNG</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      RADIOMETER_PRESETS,
+      steadyStateSpin,
+      stepRadiometer,
+    } from './radiometer.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const THEMES = {
+      crookes: {
+        bgTop: '#141925', bgBot: '#090c14',
+        benchTop: '#4a2e1d', benchBot: '#26160d',
+        brassHi: '#f8e096', brassMid: '#cf9e4c', brassLo: '#6e4e1c',
+        glassTint: 'rgba(180, 222, 244, 0.10)',
+        glassRim: 'rgba(214, 240, 255, 0.45)',
+        curveCol: '#f2b84b',
+        gridCol: 'rgba(242, 184, 75, 0.08)',
+      },
+      darkroom: {
+        bgTop: '#0e1118', bgBot: '#05060a',
+        benchTop: '#242934', benchBot: '#12151c',
+        brassHi: '#d8e2ee', brassMid: '#8a98ab', brassLo: '#404856',
+        glassTint: 'rgba(160, 200, 230, 0.08)',
+        glassRim: 'rgba(200, 225, 248, 0.38)',
+        curveCol: '#5ce1e6',
+        gridCol: 'rgba(130, 175, 220, 0.07)',
+      },
+      blueprint: {
+        bgTop: '#102845', bgBot: '#08182d',
+        benchTop: '#183b63', benchBot: '#0d2542',
+        brassHi: '#e6f4ff', brassMid: '#8cc4f0', brassLo: '#3e6f99',
+        glassTint: 'rgba(155, 220, 255, 0.12)',
+        glassRim: 'rgba(195, 236, 255, 0.58)',
+        curveCol: '#ffe07d',
+        gridCol: 'rgba(155, 215, 255, 0.14)',
+      },
+    };
+
+    const state = {
+      pressurePa: 4.0,
+      irradiance: 780,
+      savedIrr: 780,
+      cooling: false,
+      showGas: true,
+      showCreep: true,
+      finish: 'crookes',
+      sim: { angle: 0.4, omega: 0, deltaT: 0, rpm: 0, kn: 0.1, mfpMm: 1.65, regime: 'Transition' },
+      audioOn: false,
+      lastTick: performance.now(),
+    };
+
+    // Rarefied gas molecules inside bulb (normalized unit circle)
+    const molecules = [];
+    for (let i = 0; i < 90; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(Math.random()) * 0.9;
+      molecules.push({
+        x: Math.cos(a) * r,
+        y: Math.sin(a) * r,
+        vx: (Math.random() - 0.5) * 0.85,
+        vy: (Math.random() - 0.5) * 0.85,
+      });
+    }
+
+    // WebAudio subtle glass-spindle whirr
+    let audioCtx = null, osc = null, gain = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+        osc = audioCtx.createOscillator();
+        gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 180;
+        gain.gain.value = 0;
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function updateAudio(rpm) {
+      if (!state.audioOn || !audioCtx || !gain) return;
+      const spd = Math.min(1, Math.abs(rpm) / 420);
+      const now = audioCtx.currentTime;
+      osc.frequency.setTargetAtTime(160 + spd * 340, now, 0.06);
+      gain.gain.setTargetAtTime(spd * 0.032, now, 0.06);
+    }
+
+    // UI Elements
+    const rdRpm = document.getElementById('rdRpm');
+    const rdDeltaT = document.getElementById('rdDeltaT');
+    const rdMfp = document.getElementById('rdMfp');
+    const rdKn = document.getElementById('rdKn');
+    const rdRegime = document.getElementById('rdRegime');
+    const slIrr = document.getElementById('slIrr');
+    const slPress = document.getElementById('slPress');
+    const valIrr = document.getElementById('valIrr');
+    const valPress = document.getElementById('valPress');
+    const btnLamp = document.getElementById('btnLamp');
+    const btnIce = document.getElementById('btnIce');
+
+    function syncUI() {
+      slIrr.value = state.irradiance;
+      slPress.value = Math.log10(Math.max(0.01, state.pressurePa));
+      valIrr.textContent = `${Math.round(state.irradiance)} W/m²`;
+      valPress.textContent = state.pressurePa < 1
+        ? `${state.pressurePa.toFixed(2)} Pa`
+        : `${state.pressurePa.toFixed(1)} Pa`;
+
+      const lit = state.irradiance > 0;
+      btnLamp.textContent = lit ? 'Lamp: Lit (Space)' : 'Lamp: Dark (Space)';
+      btnLamp.classList.toggle('active', lit);
+      btnIce.classList.toggle('ice-on', state.cooling);
+      btnIce.textContent = state.cooling ? 'Ice Mist: Active' : 'Ice-Water Mist (C)';
+
+      document.querySelectorAll('#finishBtns button').forEach(b => {
+        b.classList.toggle('active', b.dataset.finish === state.finish);
+      });
+    }
+
+    function applyPreset(key) {
+      const p = RADIOMETER_PRESETS[key];
+      if (!p) return;
+      state.pressurePa = p.pressurePa;
+      state.irradiance = p.irradiance;
+      if (p.irradiance > 0) state.savedIrr = p.irradiance;
+      state.cooling = p.cooling;
+      document.querySelectorAll('#presetBtns button').forEach(b => {
+        b.classList.toggle('active', b.dataset.preset === key);
+      });
+      syncUI();
+    }
+
+    document.getElementById('presetBtns').addEventListener('click', e => {
+      const b = e.target.closest('button[data-preset]');
+      if (b) applyPreset(b.dataset.preset);
+    });
+    document.getElementById('finishBtns').addEventListener('click', e => {
+      const b = e.target.closest('button[data-finish]');
+      if (b) { state.finish = b.dataset.finish; syncUI(); }
+    });
+    slIrr.addEventListener('input', () => {
+      state.irradiance = +slIrr.value;
+      if (state.irradiance > 0) state.savedIrr = state.irradiance;
+      syncUI();
+    });
+    slPress.addEventListener('input', () => {
+      state.pressurePa = Math.pow(10, +slPress.value);
+      syncUI();
+    });
+    btnLamp.addEventListener('click', () => {
+      state.irradiance = state.irradiance > 0 ? 0 : (state.savedIrr || 780);
+      syncUI();
+    });
+    btnIce.addEventListener('click', () => {
+      state.cooling = !state.cooling;
+      syncUI();
+    });
+    document.getElementById('btnGas').addEventListener('click', e => {
+      state.showGas = !state.showGas;
+      e.target.classList.toggle('active', state.showGas);
+    });
+    document.getElementById('btnCreep').addEventListener('click', e => {
+      state.showCreep = !state.showCreep;
+      e.target.classList.toggle('active', state.showCreep);
+    });
+    document.getElementById('btnAudio').addEventListener('click', e => {
+      state.audioOn = !state.audioOn;
+      if (state.audioOn) ensureAudio();
+      else if (gain && audioCtx) gain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+      e.target.textContent = state.audioOn ? 'Sound: On' : 'Sound: Off';
+      e.target.classList.toggle('active', state.audioOn);
+    });
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        state.irradiance = state.irradiance > 0 ? 0 : (state.savedIrr || 780);
+        syncUI();
+      }
+      if (e.key === 'c' || e.key === 'C') {
+        state.cooling = !state.cooling;
+        syncUI();
+      }
+    });
+
+    function renderScene(c, w, h, isExport = false) {
+      const T = THEMES[state.finish] || THEMES.crookes;
+
+      // Background
+      const bg = c.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, T.bgTop);
+      bg.addColorStop(1, T.bgBot);
+      c.fillStyle = bg;
+      c.fillRect(0, 0, w, h);
+
+      // Subtle grid
+      c.strokeStyle = T.gridCol;
+      c.lineWidth = 1;
+      for (let gx = (w % 40) * 0.5; gx < w; gx += 40) {
+        c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, h); c.stroke();
+      }
+      for (let gy = (h % 40) * 0.5; gy < h; gy += 40) {
+        c.beginPath(); c.moveTo(0, gy); c.lineTo(w, gy); c.stroke();
+      }
+
+      const benchY = h * 0.80;
+      const bulbX = w * 0.52;
+      const bulbR = Math.min(w * 0.175, h * 0.255);
+      const bulbY = benchY - bulbR - 86;
+      const lampX = w * 0.17;
+      const lampY = bulbY + 8;
+
+      // ---- 1. WALNUT WORKBENCH ----
+      const wg = c.createLinearGradient(0, benchY, 0, h);
+      wg.addColorStop(0, T.benchTop);
+      wg.addColorStop(1, T.benchBot);
+      c.fillStyle = wg;
+      c.fillRect(0, benchY, w, h - benchY);
+      c.fillStyle = T.brassMid;
+      c.fillRect(0, benchY, w, 3);
+
+      // ---- 2. VOLUMETRIC LAMP BEAM (Left -> Bulb) ----
+      const irrFrac = state.irradiance / 1200;
+      if (irrFrac > 0.01) {
+        const beam = c.createLinearGradient(lampX + 26, lampY, bulbX + bulbR * 1.4, bulbY);
+        beam.addColorStop(0, `rgba(255, 224, 130, ${0.42 * irrFrac})`);
+        beam.addColorStop(0.55, `rgba(255, 198, 86, ${0.18 * irrFrac})`);
+        beam.addColorStop(1, 'rgba(255, 184, 62, 0)');
+        c.fillStyle = beam;
+        c.beginPath();
+        c.moveTo(lampX + 24, lampY - 26);
+        c.lineTo(bulbX + bulbR * 1.45, bulbY - bulbR * 1.05);
+        c.lineTo(bulbX + bulbR * 1.45, bulbY + bulbR * 1.05);
+        c.lineTo(lampX + 24, lampY + 26);
+        c.closePath();
+        c.fill();
+      }
+
+      // ---- 3. BRASS BENCH LAMP (Left) ----
+      c.save();
+      c.translate(lampX, lampY);
+      // Stand down to bench
+      c.fillStyle = T.brassLo;
+      c.fillRect(-6, 20, 12, benchY - lampY - 20);
+      c.fillStyle = T.brassMid;
+      c.beginPath(); c.ellipse(0, benchY - lampY, 44, 10, 0, 0, Math.PI * 2); c.fill();
+      // Parabolic brass lamp hood
+      const hoodG = c.createLinearGradient(-34, -36, 28, 36);
+      hoodG.addColorStop(0, T.brassHi);
+      hoodG.addColorStop(0.5, T.brassMid);
+      hoodG.addColorStop(1, T.brassLo);
+      c.fillStyle = hoodG;
+      c.beginPath();
+      c.moveTo(-36, -18);
+      c.quadraticCurveTo(-24, -40, 26, -34);
+      c.lineTo(26, 34);
+      c.quadraticCurveTo(-24, 40, -36, 18);
+      c.closePath();
+      c.fill();
+      // Glowing tungsten filament aperture
+      c.fillStyle = irrFrac > 0.01
+        ? `rgba(255, 240, 178, ${0.35 + 0.65 * irrFrac})`
+        : 'rgba(65, 72, 84, 0.7)';
+      c.beginPath(); c.ellipse(26, 0, 8, 30, 0, 0, Math.PI * 2); c.fill();
+      if (irrFrac > 0.02) {
+        const lg = c.createRadialGradient(26, 0, 4, 26, 0, 62);
+        lg.addColorStop(0, `rgba(255, 244, 192, ${0.65 * irrFrac})`);
+        lg.addColorStop(1, 'rgba(255, 190, 65, 0)');
+        c.fillStyle = lg;
+        c.beginPath(); c.arc(26, 0, 62, 0, Math.PI * 2); c.fill();
+      }
+      c.restore();
+
+      // ---- 4. BLOWN-GLASS RADIOMETER BASE & STEM ----
+      // Cast shadow on bench
+      const sh = c.createRadialGradient(bulbX, benchY + 6, 10, bulbX, benchY + 6, bulbR * 0.95);
+      sh.addColorStop(0, 'rgba(0,0,0,0.55)');
+      sh.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = sh;
+      c.beginPath(); c.ellipse(bulbX, benchY + 6, bulbR * 0.95, 16, 0, 0, Math.PI * 2); c.fill();
+
+      // Turned brass & glass pedestal foot
+      c.fillStyle = T.brassMid;
+      c.beginPath(); c.ellipse(bulbX, benchY - 4, 58, 12, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = T.brassHi;
+      c.beginPath(); c.ellipse(bulbX, benchY - 12, 46, 9, 0, 0, Math.PI * 2); c.fill();
+      // Glass neck stem
+      c.fillStyle = T.glassTint;
+      c.strokeStyle = T.glassRim;
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.moveTo(bulbX - 24, bulbY + bulbR * 0.88);
+      c.quadraticCurveTo(bulbX - 16, benchY - 35, bulbX - 36, benchY - 14);
+      c.lineTo(bulbX + 36, benchY - 14);
+      c.quadraticCurveTo(bulbX + 16, benchY - 35, bulbX + 24, bulbY + bulbR * 0.88);
+      c.closePath();
+      c.fill(); c.stroke();
+
+      // ---- 5. BLOWN-GLASS BULB BACK & GAS MOLECULES ----
+      // Ice-water frost aura if cooling active
+      if (state.cooling) {
+        const fg = c.createRadialGradient(bulbX, bulbY, bulbR * 0.78, bulbX, bulbY, bulbR * 1.28);
+        fg.addColorStop(0, 'rgba(92, 225, 245, 0)');
+        fg.addColorStop(0.65, 'rgba(92, 225, 245, 0.22)');
+        fg.addColorStop(1, 'rgba(92, 225, 245, 0)');
+        c.fillStyle = fg;
+        c.beginPath(); c.arc(bulbX, bulbY, bulbR * 1.28, 0, Math.PI * 2); c.fill();
+      }
+
+      // Bulb body
+      c.fillStyle = T.glassTint;
+      c.beginPath(); c.arc(bulbX, bulbY, bulbR, 0, Math.PI * 2); c.fill();
+
+      // Rarefied gas molecules inside bulb (count scales with log P)
+      if (state.showGas) {
+        const logNorm = (Math.log10(Math.max(0.01, state.pressurePa)) + 2.0) / 4.5;
+        const visCount = Math.max(4, Math.round(logNorm * molecules.length));
+        c.fillStyle = state.cooling ? 'rgba(138, 240, 255, 0.55)' : 'rgba(215, 234, 255, 0.42)';
+        for (let i = 0; i < visCount; i++) {
+          const m = molecules[i];
+          c.beginPath();
+          c.arc(bulbX + m.x * (bulbR - 10), bulbY + m.y * (bulbR - 10), 1.8, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+
+      // Internal glass needlepoint spindle
+      c.strokeStyle = 'rgba(220, 238, 255, 0.65)';
+      c.lineWidth = 2.6;
+      c.beginPath();
+      c.moveTo(bulbX, bulbY + bulbR * 0.96);
+      c.lineTo(bulbX, bulbY - 12);
+      c.stroke();
+
+      // ---- 6. 3D PERSPECTIVE-SORTED MICA VANES ----
+      const armR = bulbR * 0.58;
+      const vaneHalf = bulbR * 0.21;
+      const tiltY = 0.22; // gentle 3/4 elevation view
+
+      const vanes = [];
+      for (let k = 0; k < 4; k++) {
+        const a = state.sim.angle + (k * Math.PI) / 2;
+        const vx = Math.cos(a) * armR;
+        const vz = Math.sin(a) * armR; // > 0 in front
+        const vy = vz * tiltY;
+        vanes.push({ k, a, vx, vy, vz });
+      }
+      vanes.sort((a, b) => a.vz - b.vz);
+
+      // Draw each vane with its cross-arm
+      for (const v of vanes) {
+        const cxV = bulbX + v.vx;
+        const cyV = bulbY + v.vy;
+        // Fine aluminum cross-arm from spindle cap to vane
+        c.strokeStyle = 'rgba(215, 224, 235, 0.85)';
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.moveTo(bulbX, bulbY - 10);
+        c.lineTo(cxV, cyV);
+        c.stroke();
+
+        // Foreshortening of vane plane (plane contains radial arm vector)
+        // Tangent normal is (-sin a, cos a): facing viewer when cos(a) > 0 => front face is Black or Silver
+        const cosA = Math.cos(v.a);
+        const sinA = Math.sin(v.a);
+        // Vane half-width projected horizontally = |cos(a)| * vaneHalf
+        const projW = Math.max(2.2, Math.abs(cosA) * vaneHalf);
+        const projH = vaneHalf * 1.05;
+
+        // Which face is visible? Tangent vector in direction of +omega rotation is (-sin a, cos a).
+        // Black face faces the trailing side so pushing black face backward drives +omega!
+        // Thus when sin(a) > 0 (front half moving left -> right or vice versa):
+        const blackFacingViewer = sinA < 0;
+
+        c.save();
+        c.translate(cxV, cyV);
+        if (blackFacingViewer) {
+          // Lampblack matte face (with subtle warm thermal tint when heated)
+          const heat = Math.max(0, Math.min(1, state.sim.deltaT / 28));
+          c.fillStyle = `rgb(${Math.round(28 + heat * 48)}, ${Math.round(28 + heat * 16)}, ${Math.round(32 - heat * 6)})`;
+          c.strokeStyle = 'rgba(180, 170, 150, 0.45)';
+        } else {
+          // Polished silver mica face
+          const sg = c.createLinearGradient(-projW, -projH, projW, projH);
+          sg.addColorStop(0, '#f4f8ff');
+          sg.addColorStop(0.5, '#c6d4e4');
+          sg.addColorStop(1, '#8596ab');
+          c.fillStyle = sg;
+          c.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        }
+        c.lineWidth = 1.4;
+        // Diamond/rhombus mica vane
+        c.beginPath();
+        c.moveTo(0, -projH);
+        c.lineTo(projW, 0);
+        c.lineTo(0, projH);
+        c.lineTo(-projW, 0);
+        c.closePath();
+        c.fill();
+        c.stroke();
+
+        // Thermal transpiration edge-creep glow arrows when active
+        if (state.showCreep && Math.abs(state.sim.tauCreep) > 2e-8) {
+          const alpha = Math.min(0.85, Math.abs(state.sim.tauCreep) / 5e-7);
+          c.strokeStyle = state.sim.deltaT >= 0
+            ? `rgba(255, 190, 72, ${alpha})`
+            : `rgba(110, 236, 255, ${alpha})`;
+          c.lineWidth = 1.8;
+          c.beginPath();
+          c.arc(0, 0, projH * 0.72, -0.5, 0.8);
+          c.stroke();
+        }
+        c.restore();
+      }
+
+      // Central glass cap on needlepoint
+      c.fillStyle = 'rgba(235, 245, 255, 0.88)';
+      c.beginPath(); c.arc(bulbX, bulbY - 11, 5, 0, Math.PI * 2); c.fill();
+
+      // ---- 7. BLOWN-GLASS SPECULAR HIGHLIGHTS & TOP SEAL PIP ----
+      c.strokeStyle = T.glassRim;
+      c.lineWidth = 2.2;
+      c.beginPath(); c.arc(bulbX, bulbY, bulbR, 0, Math.PI * 2); c.stroke();
+      // Top blown-glass exhaust tip
+      c.beginPath();
+      c.moveTo(bulbX - 8, bulbY - bulbR + 1);
+      c.quadraticCurveTo(bulbX, bulbY - bulbR - 22, bulbX + 8, bulbY - bulbR + 1);
+      c.stroke();
+      // Specular crescent reflection
+      c.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+      c.lineWidth = 5;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.arc(bulbX, bulbY, bulbR - 14, -Math.PI * 0.80, -Math.PI * 0.52);
+      c.stroke();
+
+      // Direction legend under bulb
+      c.fillStyle = 'rgba(240, 230, 210, 0.78)';
+      c.font = '11px Consolas, monospace';
+      c.textAlign = 'center';
+      const dirTxt = Math.abs(state.sim.rpm) < 1.5
+        ? 'STALLED (Zero Net Creep)'
+        : (state.sim.rpm > 0 ? 'FORWARD SPIN — Black Faces Retreating' : 'REVERSE SPIN — Silver Faces Retreating');
+      c.fillText(dirTxt, bulbX, benchY + 34);
+
+      // ---- 8. KNUDSEN VACUUM PEAK CURVE INSET (Top-Right) ----
+      const cw = Math.min(w * 0.27, 268), ch = Math.min(h * 0.24, 156);
+      const cxP = w - cw - 18, cyP = 18;
+      c.save();
+      c.fillStyle = 'rgba(10, 15, 24, 0.86)';
+      c.strokeStyle = T.brassMid;
+      c.lineWidth = 1.4;
+      c.beginPath(); c.roundRect(cxP, cyP, cw, ch, 8); c.fill(); c.stroke();
+
+      c.fillStyle = T.brassHi;
+      c.font = 'bold 10px system-ui, sans-serif';
+      c.textAlign = 'left';
+      c.fillText('KNUDSEN VACUUM CURVE (RPM vs log P)', cxP + 10, cyP + 16);
+
+      const padL = 14, padR = 12, padT = 26, padB = 22;
+      const pw = cw - padL - padR, ph = ch - padT - padB;
+      const baseY = cyP + padT + ph;
+
+      // Axes
+      c.strokeStyle = 'rgba(240, 230, 210, 0.22)';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(cxP + padL, baseY);
+      c.lineTo(cxP + padL + pw, baseY);
+      c.stroke();
+
+      // Plot |RPM(P)| across log10(P) in [-2.0, 2.5]
+      const irrRef = Math.max(120, state.irradiance);
+      const peakRpm = Math.max(1, Math.abs(steadyStateSpin(4.0, irrRef, state.cooling).rpm));
+      c.strokeStyle = T.curveCol;
+      c.lineWidth = 2;
+      c.beginPath();
+      for (let i = 0; i <= 72; i++) {
+        const lp = -2.0 + (i / 72) * 4.5;
+        const pVal = Math.pow(10, lp);
+        const rVal = Math.abs(steadyStateSpin(pVal, irrRef, state.cooling).rpm);
+        const x = cxP + padL + (i / 72) * pw;
+        const y = baseY - Math.min(1, rVal / peakRpm) * (ph - 4);
+        if (i === 0) c.moveTo(x, y);
+        else c.lineTo(x, y);
+      }
+      c.stroke();
+
+      // Current operating point dot
+      const curLp = Math.max(-2.0, Math.min(2.5, Math.log10(Math.max(0.01, state.pressurePa))));
+      const curFrac = (curLp + 2.0) / 4.5;
+      const curX = cxP + padL + curFrac * pw;
+      const curR = Math.abs(steadyStateSpin(state.pressurePa, irrRef, state.cooling).rpm);
+      const curY = baseY - Math.min(1, curR / peakRpm) * (ph - 4);
+      c.fillStyle = '#5ce1e6';
+      c.beginPath(); c.arc(curX, curY, 4.5, 0, Math.PI * 2); c.fill();
+
+      c.fillStyle = 'rgba(240, 230, 210, 0.58)';
+      c.font = '9px Consolas, monospace';
+      c.textAlign = 'left'; c.fillText('0.01 Pa', cxP + padL, baseY + 13);
+      c.textAlign = 'center'; c.fillText('4 Pa Peak', cxP + padL + pw * 0.58, baseY + 13);
+      c.textAlign = 'right'; c.fillText('300 Pa', cxP + padL + pw, baseY + 13);
+      c.restore();
+
+      if (isExport) {
+        c.fillStyle = 'rgba(12, 16, 26, 0.85)';
+        c.strokeStyle = T.brassMid;
+        c.lineWidth = 1.6;
+        c.fillRect(28, 24, 390, 74);
+        c.strokeRect(28, 24, 390, 74);
+        c.fillStyle = T.brassHi;
+        c.font = '11px system-ui, sans-serif';
+        c.textAlign = 'left';
+        c.fillText('MOTH\'S NIGHT DESK · EXHIBIT NO. 77 · LONDON 1873', 44, 46);
+        c.fillStyle = '#f6ecd8';
+        c.font = '20px Georgia, serif';
+        c.fillText('Crookes Radiometer & Light Mill', 44, 72);
+        c.fillStyle = '#5ce1e6';
+        c.font = '12px Consolas, monospace';
+        c.fillText(`P=${state.pressurePa.toFixed(2)} Pa  I=${Math.round(state.irradiance)} W/m²  RPM=${state.sim.rpm.toFixed(1)}  ΔT=${state.sim.deltaT.toFixed(1)} K`, 44, 90);
+      }
+    }
+
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const exp = document.createElement('canvas');
+      exp.width = 1600;
+      exp.height = 1000;
+      renderScene(exp.getContext('2d'), 1600, 1000, true);
+      const a = document.createElement('a');
+      a.download = 'exhibit-77-crookes-radiometer.png';
+      a.href = exp.toDataURL('image/png');
+      a.click();
+    });
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function loop(now) {
+      const dt = Math.min(0.04, Math.max(0.001, (now - state.lastTick) / 1000));
+      state.lastTick = now;
+
+      // Sub-step RK4 for crisp stability
+      const steps = 2;
+      for (let i = 0; i < steps; i++) {
+        state.sim = stepRadiometer(state.sim, {
+          pressurePa: state.pressurePa,
+          irradiance: state.irradiance,
+          cooling: state.cooling,
+        }, dt / steps);
+      }
+
+      // Advance molecules inside unit bulb
+      const speedScale = state.cooling ? 0.55 : (0.85 + Math.max(0, state.sim.deltaT) * 0.025);
+      for (const m of molecules) {
+        m.x += m.vx * dt * speedScale;
+        m.y += m.vy * dt * speedScale;
+        const r = Math.hypot(m.x, m.y);
+        if (r > 0.92) {
+          const nx = m.x / r, ny = m.y / r;
+          const dot = m.vx * nx + m.vy * ny;
+          m.vx -= 2 * dot * nx;
+          m.vy -= 2 * dot * ny;
+          m.x = nx * 0.91;
+          m.y = ny * 0.91;
+        }
+      }
+
+      updateAudio(state.sim.rpm);
+
+      // Update readouts
+      const rpm = state.sim.rpm;
+      rdRpm.textContent = `${rpm >= 0 ? '+' : ''}${rpm.toFixed(1)} RPM`;
+      rdDeltaT.textContent = `${state.sim.deltaT >= 0 ? '+' : ''}${state.sim.deltaT.toFixed(1)} K`;
+      rdMfp.textContent = state.sim.mfpMm >= 10
+        ? `${state.sim.mfpMm.toFixed(0)} mm`
+        : `${state.sim.mfpMm.toFixed(2)} mm`;
+      rdKn.textContent = state.sim.kn >= 10
+        ? state.sim.kn.toFixed(1)
+        : state.sim.kn.toFixed(3);
+      rdRegime.textContent = state.sim.regime.split(' ')[0];
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      renderScene(ctx, rect.width, rect.height, false);
+      requestAnimationFrame(loop);
+    }
+
+    applyPreset('optimal');
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
