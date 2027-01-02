@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chladni Vibrating Brass Plate &amp; Nodal Sand Patterns — Wittenberg, 1787 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070c14'/%3E%3Crect x='5' y='5' width='22' height='22' rx='2' fill='none' stroke='%23f5c35c' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='16' r='6' fill='none' stroke='%23f5c35c' stroke-width='1.4'/%3E%3Cpath d='M5 16 H27 M16 5 V27' stroke='%235ce1e6' stroke-width='1.2'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070c14;
+      --panel: #0f1724;
+      --border: #20344d;
+      --text: #edf4fa;
+      --muted: #8aa4be;
+      --accent: #f5c35c;
+      --cyan: #5ce1e6;
+      --mint: #4ef2a8;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #262636;
+      --accent: #f0b868; --cyan: #82d8e8;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #ffd479; --cyan: #8cf2ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(11, 18, 29, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 10px 12px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(7, 12, 20, 0.58); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 7px; font-size: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: rgba(245, 195, 92, 0.18);
+      border-color: var(--accent); color: #fff; font-weight: 600;
+    }
+    .slider-row { margin-bottom: 6px; }
+    .slider-row:last-child { margin-bottom: 0; }
+    .slider-label {
+      display: flex; justify-content: space-between; font-size: 11px;
+      color: var(--muted); margin-bottom: 2px;
+    }
+    .slider-label span:last-child { color: var(--text); font-family: monospace; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .metric {
+      background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 6px; padding: 5px 7px;
+    }
+    .metric .mlabel { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .metric .mval { font-size: 13px; font-family: monospace; font-weight: 700; color: var(--cyan); margin-top: 2px; }
+    .metric .mval.gold { color: var(--accent); }
+    .metric .mval.mint { color: var(--mint); }
+    .btn-row { display: flex; gap: 5px; }
+    .btn-row button { flex: 1; }
+    .formula-box {
+      font-family: Georgia, serif; font-size: 11px; line-height: 1.4;
+      color: var(--muted);
+    }
+    .formula-box b { color: var(--text); }
+    .theme-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">Exhibit 116</span>
+          <h1>Chladni Vibrating Brass Plate &amp; Nodal Sand</h1>
+          <span class="sub">Wittenberg, 1787 · Ernst Chladni · 2,400 Silica Grains on Square Eigenmodes</span>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="canvas-wrap">
+        <canvas id="stage"></canvas>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>Resonant Plate Modes</span><span id="symBadge">SYMMETRIC (+)</span></div>
+        <div class="preset-grid" id="presetGrid">
+          <button data-preset="cross">Maltese Cross</button>
+          <button data-preset="rosette" class="active">Rosette (3,5)</button>
+          <button data-preset="lattice">Lattice (4,7)</button>
+          <button data-preset="cathedral">Rose (5,8)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Bow / Oscillator Tuning</span><span id="modeBadge">(m=3, n=5)</span></div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Mode Index m</span><span id="mVal">3</span></div>
+          <input id="mSlider" type="range" min="1" max="9" step="1" value="3" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Mode Index n</span><span id="nVal">5</span></div>
+          <input id="nSlider" type="range" min="1" max="9" step="1" value="5" />
+        </div>
+        <div class="btn-row" style="margin-top:6px; margin-bottom:5px;">
+          <button id="signBtn">Parity: +</button>
+          <button id="fieldBtn">Field: On</button>
+          <button id="audioBtn">Tone: Off</button>
+        </div>
+        <div class="btn-row">
+          <button id="scatterBtn">Scatter Sand</button>
+          <button id="playBtn">Pause</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Acoustic Plate Telemetry</span></div>
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="mlabel">Resonance fₘ,ₙ</div>
+            <div class="mval gold" id="mFreq">1088 Hz</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">Nodal Settling</div>
+            <div class="mval mint" id="mSettle">94.2%</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">Mean Grain |W|</div>
+            <div class="mval" id="mMeanW">0.024</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">Silica Grains</div>
+            <div class="mval" id="mCount">2,400</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Standing-Wave Eigenmode</span></div>
+        <div class="formula-box">
+          <b>W(x,y) = cos(mπx)cos(nπy) ± cos(nπx)cos(mπy)</b>. Antinodes toss sand grains upward until they settle into quiet <b>nodal lines (W = 0)</b> at frequency <b>f ∝ m² + n²</b>.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Studio Finish &amp; Plate</span></div>
+        <div class="theme-row" style="margin-bottom:6px;">
+          <button data-theme="" class="active">Night Desk</button>
+          <button data-theme="theme-darkroom">Darkroom</button>
+          <button data-theme="theme-blueprint">Blueprint</button>
+        </div>
+        <div class="btn-row">
+          <button id="exportBtn">Export 1600×1000 PNG</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      PRESETS,
+      chladniAmplitude,
+      modeFrequencyHz,
+      createSandGrains,
+      stepSandGrains,
+    } from './chladni_engine.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const GRAIN_COUNT = 2400;
+    let grains = createSandGrains(GRAIN_COUNT);
+    let m = 3, n = 5, sign = 1;
+    let showField = true;
+    let playing = true;
+    let meanAbsW = 0.35;
+
+    // Offscreen heatmap cache for the standing-wave field W(x, y)
+    const fieldCanvas = document.createElement('canvas');
+    fieldCanvas.width = 160;
+    fieldCanvas.height = 160;
+    const fctx = fieldCanvas.getContext('2d');
+
+    function rebuildFieldHeatmap() {
+      const img = fctx.createImageData(160, 160);
+      const d = img.data;
+      for (let py = 0; py < 160; py++) {
+        const y = py / 159;
+        for (let px = 0; px < 160; px++) {
+          const x = px / 159;
+          const w = chladniAmplitude(x, y, m, n, sign);
+          const idx = (py * 160 + px) * 4;
+          const mag = Math.abs(w);
+          if (w >= 0) {
+            d[idx] = Math.round(14 + mag * 38);
+            d[idx + 1] = Math.round(22 + mag * 72);
+            d[idx + 2] = Math.round(36 + mag * 96);
+          } else {
+            d[idx] = Math.round(24 + mag * 64);
+            d[idx + 1] = Math.round(16 + mag * 32);
+            d[idx + 2] = Math.round(36 + mag * 78);
+          }
+          d[idx + 3] = 255;
+        }
+      }
+      fctx.putImageData(img, 0, 0);
+    }
+
+    // Optional WebAudio resonant brass plate tone
+    let audioCtx = null, osc = null, gainNode = null, audioOn = false;
+    function syncAudio() {
+      if (!audioOn || !osc) return;
+      const f = Math.max(120, Math.min(2200, modeFrequencyHz(m, n, 24.0)));
+      osc.frequency.setTargetAtTime(f, audioCtx.currentTime, 0.04);
+    }
+    function toggleAudio() {
+      if (audioOn) {
+        try { osc.stop(); osc.disconnect(); gainNode.disconnect(); } catch {}
+        osc = null; gainNode = null; audioOn = false;
+        document.getElementById('audioBtn').textContent = 'Tone: Off';
+        document.getElementById('audioBtn').classList.remove('active');
+        return;
+      }
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      osc = audioCtx.createOscillator();
+      gainNode = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = Math.max(120, Math.min(2200, modeFrequencyHz(m, n, 24.0)));
+      gainNode.gain.value = 0.07;
+      osc.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      osc.start();
+      audioOn = true;
+      document.getElementById('audioBtn').textContent = 'Tone: On';
+      document.getElementById('audioBtn').classList.add('active');
+    }
+
+    function updateModeUI() {
+      document.getElementById('mSlider').value = String(m);
+      document.getElementById('nSlider').value = String(n);
+      document.getElementById('mVal').textContent = String(m);
+      document.getElementById('nVal').textContent = String(n);
+      document.getElementById('modeBadge').textContent = `(m=${m}, n=${n})`;
+      document.getElementById('symBadge').textContent = sign > 0 ? 'SYMMETRIC (+)' : 'ANTISYMMETRIC (−)';
+      document.getElementById('signBtn').textContent = sign > 0 ? 'Parity: +' : 'Parity: −';
+      document.getElementById('mFreq').textContent = `${modeFrequencyHz(m, n, 32.0).toFixed(0)} Hz`;
+      rebuildFieldHeatmap();
+      syncAudio();
+    }
+
+    function scatterAndPreSettle(steps = 75) {
+      grains = createSandGrains(GRAIN_COUNT);
+      for (let i = 0; i < steps; i++) {
+        meanAbsW = stepSandGrains(grains, GRAIN_COUNT, m, n, sign, 1.0);
+      }
+    }
+
+    function drawStage(targetCtx, W, H) {
+      const style = getComputedStyle(document.body);
+      const bg = style.getPropertyValue('--bg').trim() || '#070c14';
+      const gold = style.getPropertyValue('--accent').trim() || '#f5c35c';
+      const cyan = style.getPropertyValue('--cyan').trim() || '#5ce1e6';
+
+      targetCtx.fillStyle = bg;
+      targetCtx.fillRect(0, 0, W, H);
+
+      const pad = 28;
+      const plateSize = Math.floor(Math.min(W - pad * 2, H - pad * 2 - 22));
+      const px0 = Math.floor((W - plateSize) / 2);
+      const py0 = Math.floor((H - plateSize) / 2) + 8;
+
+      // Top caption
+      targetCtx.fillStyle = 'rgba(215, 232, 248, 0.80)';
+      targetCtx.font = '11px Inter, sans-serif';
+      targetCtx.fillText(
+        `BRASS RESONANCE PLATE · MODE (m=${m}, n=${n}, ${sign > 0 ? '+' : '−'}) · f = ${modeFrequencyHz(m, n, 32.0).toFixed(0)} Hz`,
+        px0, py0 - 10
+      );
+
+      // Outer brass mount glow
+      targetCtx.fillStyle = '#0c121e';
+      targetCtx.fillRect(px0 - 6, py0 - 6, plateSize + 12, plateSize + 12);
+
+      // Plate surface
+      if (showField) {
+        targetCtx.drawImage(fieldCanvas, px0, py0, plateSize, plateSize);
+      } else {
+        targetCtx.fillStyle = '#0e1420';
+        targetCtx.fillRect(px0, py0, plateSize, plateSize);
+      }
+
+      // Subtle brass sheen rim
+      targetCtx.strokeStyle = 'rgba(245, 195, 92, 0.72)';
+      targetCtx.lineWidth = 3;
+      targetCtx.strokeRect(px0, py0, plateSize, plateSize);
+
+      // Center brass mounting screw
+      targetCtx.fillStyle = 'rgba(245, 195, 92, 0.55)';
+      targetCtx.beginPath();
+      targetCtx.arc(px0 + plateSize / 2, py0 + plateSize / 2, 4.5, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      // Draw 2,400 luminous silica sand grains
+      targetCtx.fillStyle = '#ffe9a8';
+      for (let i = 0; i < GRAIN_COUNT; i++) {
+        const gx = px0 + grains[i * 2] * plateSize;
+        const gy = py0 + grains[i * 2 + 1] * plateSize;
+        targetCtx.fillRect(gx - 1, gy - 1, 2.2, 2.2);
+      }
+
+      // Violin bow contact marker on right edge
+      const bx = px0 + plateSize + 10;
+      const by = py0 + plateSize * 0.28;
+      targetCtx.strokeStyle = cyan;
+      targetCtx.lineWidth = 2;
+      targetCtx.beginPath();
+      targetCtx.moveTo(bx, by - 36);
+      targetCtx.lineTo(bx, by + 36);
+      targetCtx.stroke();
+      targetCtx.fillStyle = cyan;
+      targetCtx.font = '10px monospace';
+      targetCtx.fillText('BOW', bx + 5, by + 3);
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function tick() {
+      if (playing) {
+        for (let k = 0; k < 2; k++) {
+          meanAbsW = stepSandGrains(grains, GRAIN_COUNT, m, n, sign, 0.9);
+        }
+        const settlePct = Math.max(0, Math.min(99.9, (1 - meanAbsW / 0.36) * 100));
+        document.getElementById('mSettle').textContent = `${settlePct.toFixed(1)}%`;
+        document.getElementById('mMeanW').textContent = meanAbsW.toFixed(3);
+      }
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawStage(ctx, rect.width, rect.height);
+      requestAnimationFrame(tick);
+    }
+
+    // Wire UI
+    document.querySelectorAll('#presetGrid button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#presetGrid button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const p = PRESETS[btn.dataset.preset];
+        m = p.m; n = p.n; sign = p.sign;
+        updateModeUI();
+        scatterAndPreSettle(25);
+      });
+    });
+
+    document.getElementById('mSlider').addEventListener('input', (e) => {
+      m = Number(e.target.value);
+      updateModeUI();
+    });
+    document.getElementById('nSlider').addEventListener('input', (e) => {
+      n = Number(e.target.value);
+      updateModeUI();
+    });
+    document.getElementById('signBtn').addEventListener('click', () => {
+      sign = -sign;
+      updateModeUI();
+    });
+    document.getElementById('fieldBtn').addEventListener('click', (e) => {
+      showField = !showField;
+      e.target.textContent = showField ? 'Field: On' : 'Field: Off';
+    });
+    document.getElementById('audioBtn').addEventListener('click', toggleAudio);
+    document.getElementById('scatterBtn').addEventListener('click', () => {
+      grains = createSandGrains(GRAIN_COUNT);
+    });
+    document.getElementById('playBtn').addEventListener('click', (e) => {
+      playing = !playing;
+      e.target.textContent = playing ? 'Pause' : 'Resume';
+    });
+
+    document.querySelectorAll('.theme-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.theme-row button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.body.className = btn.dataset.theme || '';
+      });
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = 1600; off.height = 1000;
+      const octx = off.getContext('2d');
+      drawStage(octx, 1600, 1000);
+      const a = document.createElement('a');
+      a.download = `chladni-plate-m${m}-n${n}.png`;
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    window.addEventListener('resize', resize);
+    resize();
+    updateModeUI();
+    scatterAndPreSettle(95);
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
