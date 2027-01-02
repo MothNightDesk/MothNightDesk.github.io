@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Lissajous–Bowditch Cathode-Ray Oscilloscope & Harmonic Phase Bench — Moth's Night Desk</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23091210'/><path d='M6 16 C6 6 26 26 26 16 C26 6 6 26 6 16 Z' stroke='%235ef2b8' stroke-width='2' fill='none'/></svg>" />
+  <style>
+    :root {
+      --bg: #0a1014;
+      --panel: #10171d;
+      --card: #141e26;
+      --border: #233440;
+      --text: #e6dfd1;
+      --muted: #93a7b5;
+      --gold: #e5be76;
+      --phosphor: #5ef2b8;
+      --coral: #e87a54;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    .shell { display: flex; flex-direction: column; height: 100vh; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 8px 16px;
+      background: linear-gradient(180deg, #131d24 0%, #0e161c 100%);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--phosphor);
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    h1 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .back-link {
+      color: var(--gold);
+      text-decoration: none;
+      font-size: 12px;
+      border: 1px solid rgba(229, 190, 118, 0.35);
+      padding: 4px 10px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .back-link:hover { background: rgba(229, 190, 118, 0.12); }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 312px;
+      flex: 1;
+      min-height: 0;
+    }
+    .stage {
+      position: relative;
+      background: radial-gradient(circle at 50% 42%, #0c221d 0%, #070d11 72%);
+      overflow: hidden;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+    .card-title {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+      color: var(--phosphor);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+    button {
+      background: #1a2832;
+      color: var(--text);
+      border: 1px solid #2b4150;
+      border-radius: 5px;
+      padding: 5px 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    button:hover { background: #223542; border-color: #416379; }
+    button.active {
+      background: rgba(94, 242, 184, 0.15);
+      border-color: var(--phosphor);
+      color: var(--phosphor);
+      font-weight: 600;
+    }
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      margin-top: 4px;
+    }
+    .ctrl-row label { color: var(--muted); }
+    .ctrl-row span { font-family: "Consolas", monospace; color: var(--text); }
+    input[type="range"] { width: 100%; accent-color: var(--phosphor); height: 14px; margin-top: 1px; }
+    .stat {
+      background: #0d151b;
+      border: 1px solid #1e2e39;
+      border-radius: 5px;
+      padding: 4px 6px;
+    }
+    .stat .k { font-size: 9.5px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em; }
+    .stat .v { font-family: "Consolas", monospace; font-size: 11.5px; color: var(--phosphor); margin-top: 1px; }
+    .stat .v.gold { color: var(--gold); }
+    .formula { font-family: "Consolas", monospace; font-size: 10px; color: var(--muted); line-height: 1.4; }
+    .hint { font-size: 10.5px; color: var(--muted); line-height: 1.3; margin-top: 3px; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="title-wrap">
+        <span class="kicker">Exhibit 128 · Paris 1857 / Salem 1815</span>
+        <h1>Lissajous–Bowditch Cathode-Ray Oscilloscope &amp; Harmonic Phase Bench</h1>
+      </div>
+      <a class="back-link" href="../index.html">← Night Desk</a>
+    </header>
+
+    <div class="workspace">
+      <div class="stage">
+        <canvas id="canvas"></canvas>
+      </div>
+
+      <aside class="sidebar">
+        <div class="card">
+          <div class="card-title">Harmonic Intervals</div>
+          <div class="grid2">
+            <button data-preset="fifth" class="active">2:3 Fifth</button>
+            <button data-preset="fourth">3:4 Fourth</button>
+            <button data-preset="third">4:5 Major 3rd</button>
+            <button data-preset="octave">1:2 Octave</button>
+          </div>
+          <div class="hint" id="presetNote">Just-intonation fifth (702 cents) with 2×3 harmonic lobes.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Deflection Oscillators</div>
+          <div class="ctrl-row"><label>Horizontal Freq (a)</label><span id="aVal">2</span></div>
+          <input id="aRange" type="range" min="1" max="9" step="1" value="2" />
+          <div class="ctrl-row"><label>Vertical Freq (b)</label><span id="bVal">3</span></div>
+          <input id="bRange" type="range" min="1" max="9" step="1" value="3" />
+          <div class="ctrl-row"><label>Phase Offset (δ)</label><span id="deltaVal">90° (π/2)</span></div>
+          <input id="deltaRange" type="range" min="0" max="360" step="1" value="90" />
+          <div class="ctrl-row"><label>Harmonograph Damping (γ)</label><span id="gammaVal">0.000</span></div>
+          <input id="gammaRange" type="range" min="0" max="0.08" step="0.002" value="0" />
+
+          <div class="grid3" style="margin-top:6px;">
+            <button id="btnSweep" class="active">Sweep δ</button>
+            <button id="btnFreeze">Freeze</button>
+            <button id="btnAudio">Tone: Off</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">CRT Scope Telemetry</div>
+          <div class="grid2">
+            <div class="stat"><div class="k">Interval Ratio</div><div class="v" id="statRatio">2:3 · Fifth</div></div>
+            <div class="stat"><div class="k">Just Pitch</div><div class="v gold" id="statCents">701.96 c</div></div>
+            <div class="stat"><div class="k">Tangencies (X×Y)</div><div class="v" id="statLobes">2 × 3</div></div>
+            <div class="stat"><div class="k">Closed Period T</div><div class="v gold" id="statPeriod">2π rad</div></div>
+            <div class="stat"><div class="k">Arc Length L</div><div class="v" id="statArc">16.34</div></div>
+            <div class="stat"><div class="k">Signed Area ∮xdy</div><div class="v gold" id="statArea">0.000</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Parametric Equations</div>
+          <div class="formula">
+            x(t) = e^(−γt) sin(a·t + δ)<br />
+            y(t) = e^(−γt) sin(b·t) &nbsp;·&nbsp; T = 2π / gcd(a,b)
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      PRESETS,
+      evaluatePoint,
+      sampleCurve,
+      computeCurveMetrics,
+      describeInterval
+    } from './lissajous_engine.js';
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      a: 2,
+      b: 3,
+      delta: Math.PI / 2,
+      gamma: 0.0,
+      sweep: true,
+      frozen: false,
+      beamT: 0,
+      audioOn: false
+    };
+
+    let audioCtx = null, oscX = null, oscY = null, gainNode = null;
+
+    function updateAudioFreqs() {
+      if (!state.audioOn || !oscX || !oscY) return;
+      const base = 110;
+      oscX.frequency.setTargetAtTime(base * state.a, audioCtx.currentTime, 0.03);
+      oscY.frequency.setTargetAtTime(base * state.b, audioCtx.currentTime, 0.03);
+    }
+
+    function toggleAudio() {
+      const btn = document.getElementById('btnAudio');
+      if (!state.audioOn) {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        gainNode = audioCtx.createGain();
+        gainNode.gain.value = 0.05;
+        gainNode.connect(audioCtx.destination);
+        oscX = audioCtx.createOscillator();
+        oscY = audioCtx.createOscillator();
+        oscX.type = 'sine';
+        oscY.type = 'sine';
+        oscX.connect(gainNode);
+        oscY.connect(gainNode);
+        oscX.start();
+        oscY.start();
+        state.audioOn = true;
+        updateAudioFreqs();
+        btn.textContent = 'Tone: On';
+        btn.classList.add('active');
+      } else {
+        if (oscX) { oscX.stop(); oscX.disconnect(); oscX = null; }
+        if (oscY) { oscY.stop(); oscY.disconnect(); oscY = null; }
+        state.audioOn = false;
+        btn.textContent = 'Tone: Off';
+        btn.classList.remove('active');
+      }
+    }
+
+    function updateReadout() {
+      const m = computeCurveMetrics({ a: state.a, b: state.b, delta: state.delta, A: 1, B: 1 }, 1200);
+      const iv = describeInterval(state.a, state.b);
+      const deg = ((state.delta * 180 / Math.PI) % 360 + 360) % 360;
+      document.getElementById('deltaVal').textContent = `${deg.toFixed(0)}° (${(state.delta / Math.PI).toFixed(2)}π)`;
+      document.getElementById('statRatio').textContent = `${iv.ratioStr} · ${iv.name.split(' ').pop()}`;
+      document.getElementById('statCents').textContent = `${iv.cents.toFixed(2)} c`;
+      document.getElementById('statLobes').textContent = `${m.p} × ${m.q}`;
+      document.getElementById('statPeriod').textContent = `${(m.period / Math.PI).toFixed(2)}π rad`;
+      document.getElementById('statArc').textContent = m.arcLength.toFixed(2);
+      document.getElementById('statArea').textContent = m.signedArea.toFixed(3);
+    }
+
+    function draw() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      // Main circular CRT bezel + bottom coupled X(t)/Y(t) strip
+      const stripH = 104;
+      const crtAreaH = h - stripH - 22;
+      const radius = Math.min(w * 0.42, crtAreaH * 0.44);
+      const cx = w * 0.5;
+      const cy = 14 + crtAreaH * 0.5;
+
+      // Outer CRT bezel
+      ctx.fillStyle = '#071411';
+      ctx.strokeStyle = '#25443d';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius + 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Phosphor graticule clipped inside CRT
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius + 10, 0, Math.PI * 2);
+      ctx.clip();
+
+      ctx.strokeStyle = 'rgba(94, 242, 184, 0.11)';
+      ctx.lineWidth = 1;
+      const step = radius / 4;
+      for (let i = -4; i <= 4; i++) {
+        ctx.beginPath(); ctx.moveTo(cx + i * step, cy - radius - 10); ctx.lineTo(cx + i * step, cy + radius + 10); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - radius - 10, cy + i * step); ctx.lineTo(cx + radius + 10, cy + i * step); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(94, 242, 184, 0.25)';
+      ctx.beginPath(); ctx.moveTo(cx - radius - 10, cy); ctx.lineTo(cx + radius + 10, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, cy - radius - 10); ctx.lineTo(cx, cy + radius + 10); ctx.stroke();
+
+      // Sample and render Lissajous trace with phosphor glow
+      const { pts } = sampleCurve({ a: state.a, b: state.b, delta: state.delta, gamma: state.gamma, A: 1, B: 1 }, 960);
+      const scale = radius * 0.84;
+
+      // Outer glow pass
+      ctx.strokeStyle = 'rgba(94, 242, 184, 0.24)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        const px = cx + pts[i].x * scale;
+        const py = cy - pts[i].y * scale;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Core phosphor trace
+      ctx.strokeStyle = '#5ef2b8';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        const px = cx + pts[i].x * scale;
+        const py = cy - pts[i].y * scale;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Live electron beam dot
+      const beam = evaluatePoint(state.beamT, { a: state.a, b: state.b, delta: state.delta, gamma: 0, A: 1, B: 1 });
+      const bx = cx + beam.x * scale;
+      const by = cy - beam.y * scale;
+      const bGrad = ctx.createRadialGradient(bx, by, 1, bx, by, 14);
+      bGrad.addColorStop(0, '#ffffff');
+      bGrad.addColorStop(0.35, '#8effd2');
+      bGrad.addColorStop(1, 'rgba(94, 242, 184, 0)');
+      ctx.fillStyle = bGrad;
+      ctx.beginPath();
+      ctx.arc(bx, by, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // Bottom Strip: Coupled X(t) and Y(t) deflection waveforms
+      const stripY = h - stripH - 12;
+      const stripX = 24;
+      const stripW = w - 48;
+      ctx.fillStyle = 'rgba(11, 20, 24, 0.85)';
+      ctx.strokeStyle = '#233440';
+      ctx.lineWidth = 1;
+      ctx.fillRect(stripX, stripY, stripW, stripH);
+      ctx.strokeRect(stripX, stripY, stripW, stripH);
+
+      const midY = stripY + stripH * 0.52;
+      const amp = stripH * 0.34;
+      ctx.strokeStyle = 'rgba(147, 167, 181, 0.2)';
+      ctx.beginPath(); ctx.moveTo(stripX, midY); ctx.lineTo(stripX + stripW, midY); ctx.stroke();
+
+      // X(t) in gold
+      ctx.strokeStyle = '#e5be76';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i <= 240; i++) {
+        const t = (i / 240) * 2 * Math.PI;
+        const x = stripX + (i / 240) * stripW;
+        const y = midY - Math.sin(state.a * t + state.delta) * amp;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Y(t) in phosphor green
+      ctx.strokeStyle = '#5ef2b8';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i <= 240; i++) {
+        const t = (i / 240) * 2 * Math.PI;
+        const x = stripX + (i / 240) * stripW;
+        const y = midY - Math.sin(state.b * t) * amp;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = '#e5be76';
+      ctx.font = '10.5px Consolas, monospace';
+      ctx.fillText(`X(t) = sin(${state.a}t + δ)`, stripX + 10, stripY + 15);
+      ctx.fillStyle = '#5ef2b8';
+      ctx.fillText(`Y(t) = sin(${state.b}t)`, stripX + 165, stripY + 15);
+
+      ctx.restore();
+    }
+
+    function loadPreset(key) {
+      const p = PRESETS[key] || PRESETS.fifth;
+      state.a = p.a;
+      state.b = p.b;
+      state.delta = p.delta;
+      state.gamma = p.gamma;
+      document.getElementById('aRange').value = p.a;
+      document.getElementById('aVal').textContent = String(p.a);
+      document.getElementById('bRange').value = p.b;
+      document.getElementById('bVal').textContent = String(p.b);
+      document.getElementById('deltaRange').value = Math.round((p.delta * 180) / Math.PI);
+      document.getElementById('gammaRange').value = p.gamma;
+      document.getElementById('gammaVal').textContent = p.gamma.toFixed(3);
+      document.getElementById('presetNote').textContent = p.subtitle;
+      document.querySelectorAll('[data-preset]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.preset === key);
+      });
+      updateAudioFreqs();
+      updateReadout();
+    }
+
+    document.querySelectorAll('[data-preset]').forEach((b) => {
+      b.addEventListener('click', () => loadPreset(b.dataset.preset));
+    });
+    document.getElementById('aRange').addEventListener('input', (e) => {
+      state.a = Number(e.target.value);
+      document.getElementById('aVal').textContent = String(state.a);
+      updateAudioFreqs();
+      updateReadout();
+    });
+    document.getElementById('bRange').addEventListener('input', (e) => {
+      state.b = Number(e.target.value);
+      document.getElementById('bVal').textContent = String(state.b);
+      updateAudioFreqs();
+      updateReadout();
+    });
+    document.getElementById('deltaRange').addEventListener('input', (e) => {
+      state.delta = (Number(e.target.value) * Math.PI) / 180;
+      state.sweep = false;
+      document.getElementById('btnSweep').classList.remove('active');
+      updateReadout();
+    });
+    document.getElementById('gammaRange').addEventListener('input', (e) => {
+      state.gamma = Number(e.target.value);
+      document.getElementById('gammaVal').textContent = state.gamma.toFixed(3);
+    });
+    document.getElementById('btnSweep').addEventListener('click', (e) => {
+      state.sweep = !state.sweep;
+      e.target.classList.toggle('active', state.sweep);
+    });
+    document.getElementById('btnFreeze').addEventListener('click', (e) => {
+      state.frozen = !state.frozen;
+      e.target.classList.toggle('active', state.frozen);
+      e.target.textContent = state.frozen ? 'Unfreeze' : 'Freeze';
+    });
+    document.getElementById('btnAudio').addEventListener('click', toggleAudio);
+
+    loadPreset('fifth');
+
+    let last = performance.now();
+    let frameCount = 0;
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (!state.frozen) {
+        state.beamT += dt * 1.9;
+        if (state.sweep) {
+          state.delta = (state.delta + dt * 0.42) % (2 * Math.PI);
+          document.getElementById('deltaRange').value = Math.round((state.delta * 180) / Math.PI);
+          if (frameCount % 6 === 0) updateReadout();
+        }
+      }
+      frameCount++;
+      draw();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
