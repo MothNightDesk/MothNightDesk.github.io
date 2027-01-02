@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Michelson Interferometer (1887) — Exhibit No. 75 Milestone · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2310131c' stroke='%23ffc63e' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ffc63e' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='16' r='4.5' fill='none' stroke='%23ffc63e' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='16' r='1.6' fill='%23fff2c2'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0a0d14;
+      --panel: #121722;
+      --panel-2: #192030;
+      --border: rgba(236, 218, 178, 0.16);
+      --border-hi: rgba(240, 188, 86, 0.58);
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.64);
+      --gold: #f0bc56;
+      --cyan: #5ce6e6;
+      --green: #7ce69e;
+      --rose: #f07468;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: "Georgia", "Times New Roman", serif;
+    }
+    .app { display: flex; height: 100vh; width: 100vw; overflow: hidden; }
+    .stage-wrap {
+      flex: 1; position: relative; overflow: hidden;
+      background: radial-gradient(ellipse at 36% 48%, #181f2e 0%, #090b12 78%);
+    }
+    canvas#stage { display: block; width: 100%; height: 100%; }
+    .hud-top {
+      position: absolute; top: 12px; left: 14px;
+      display: flex; align-items: center; gap: 10px; pointer-events: none;
+    }
+    .hud-back {
+      pointer-events: auto; font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.74rem; color: var(--gold); text-decoration: none;
+      background: rgba(13, 17, 26, 0.84); border: 1px solid var(--border);
+      border-radius: 999px; padding: 5px 11px;
+    }
+    .hud-back:hover { border-color: var(--border-hi); }
+    .hud-pill {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--muted); background: rgba(13, 17, 26, 0.78);
+      border: 1px solid var(--border); border-radius: 999px; padding: 5px 11px;
+    }
+    .hud-pill b { color: var(--gold); font-weight: 600; }
+
+    .sidebar {
+      width: 318px; min-width: 318px; height: 100vh;
+      background: var(--panel); border-left: 1px solid var(--border);
+      padding: 10px 14px; display: flex; flex-direction: column; gap: 6px;
+      overflow-y: auto;
+    }
+    .sb-head { border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .sb-kicker {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.62rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--gold);
+    }
+    .sb-head h1 { font-size: 1.08rem; font-weight: 400; margin-top: 2px; color: #f7eedb; }
+    .sb-sub {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.68rem; color: var(--muted); margin-top: 2px;
+    }
+    .sec-label {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.62rem; letter-spacing: 0.10em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 3px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .sec-label span.val { color: var(--gold); font-family: "Consolas", monospace; font-size: 0.69rem; }
+    .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .btn-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    button {
+      font-family: system-ui, -apple-system, sans-serif; font-size: 0.70rem;
+      color: var(--text); background: var(--panel-2);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 5px 6px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    button:hover { border-color: var(--border-hi); color: #fff; }
+    button.active {
+      background: rgba(240, 188, 86, 0.16); border-color: var(--gold);
+      color: var(--gold); font-weight: 600;
+    }
+    button.primary {
+      background: rgba(240, 188, 86, 0.22); border-color: var(--gold);
+      color: #ffe3a3; font-weight: 600;
+    }
+    button.cyan-btn {
+      background: rgba(92, 230, 230, 0.14); border-color: rgba(92, 230, 230, 0.55);
+      color: #baf8f8; font-weight: 600;
+    }
+    button.warn-on {
+      background: rgba(240, 116, 104, 0.22); border-color: var(--rose);
+      color: #ffd0cb; font-weight: 600;
+    }
+    .slider-block {
+      background: rgba(10, 13, 20, 0.45); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 9px; display: flex; flex-direction: column; gap: 5px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--gold); height: 4px; cursor: pointer; }
+    .telemetry {
+      background: rgba(9, 12, 18, 0.65); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 9px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px;
+      font-family: "Consolas", monospace;
+    }
+    .t-cell { display: flex; flex-direction: column; }
+    .t-k {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.59rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+    }
+    .t-v { font-size: 0.77rem; color: var(--text); }
+    .t-v.gold { color: var(--gold); }
+    .t-v.cyan { color: var(--cyan); }
+    .t-v.green { color: var(--green); }
+    .note-box {
+      font-family: system-ui, -apple-system, sans-serif; font-size: 0.67rem;
+      line-height: 1.32; padding: 5px 8px; border-radius: 7px;
+      border: 1px solid var(--border); background: rgba(240, 188, 86, 0.08); color: #f0dfb8;
+    }
+    .sb-footer { margin-top: auto; display: flex; gap: 6px; }
+    .sb-footer button { flex: 1; padding: 6px 8px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-wrap">
+      <canvas id="stage"></canvas>
+      <div class="hud-top">
+        <a class="hud-back" href="../index.html">&larr; Night Desk</a>
+        <div class="hud-pill">Exhibit No. 75 Milestone &middot; <b>Michelson–Morley 1887</b></div>
+        <div class="hud-pill" id="hudModel">1887 Model: <b>Observed Null (Relativity)</b></div>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sb-head">
+        <div class="sb-kicker">Case Western Reserve &middot; Cleveland 1887</div>
+        <h1>Michelson Interferometer</h1>
+        <div class="sb-sub">Split light across two perpendicular arms, count &lambda;/2 Haidinger fringes, and test the 1887 luminiferous aether drift.</div>
+      </div>
+
+      <div>
+        <div class="sec-label"><span>Spectral Light Source</span></div>
+        <div class="btn-grid cols-2" id="sourceBtns"></div>
+      </div>
+
+      <div class="slider-block">
+        <div>
+          <div class="sec-label"><span>Micrometer Mirror M₁ (d)</span> <span class="val" id="valD">+0.000 µm</span></div>
+          <input type="range" id="rngD" min="-3.00" max="3.00" step="0.005" value="0.000" />
+        </div>
+        <div>
+          <div class="sec-label"><span>Arm-2 Air Cell Pressure</span> <span class="val" id="valGas">0.00 atm</span></div>
+          <input type="range" id="rngGas" min="0" max="1.00" step="0.01" value="0.00" />
+        </div>
+        <div>
+          <div class="sec-label"><span>Sandstone Table Angle (&phi;)</span> <span class="val" id="valAngle">0.0°</span></div>
+          <input type="range" id="rngAngle" min="0" max="360" step="1" value="0" />
+        </div>
+      </div>
+
+      <div class="btn-grid cols-2">
+        <button id="btnStepHalf" class="primary">Step +&lambda;/2 (1 Fringe)</button>
+        <button id="btnZero" class="cyan-btn">Zero Path (d = 0)</button>
+        <button id="btnRotate">Auto-Rotate Table</button>
+        <button id="btnAether">Aether: Off (Null)</button>
+      </div>
+
+      <div class="telemetry">
+        <div class="t-cell"><span class="t-k">Optical Path Diff (&Delta;)</span><span class="t-v gold" id="telOpd">0.000 µm</span></div>
+        <div class="t-cell"><span class="t-k">Fringe Shift (N = &Delta;/&lambda;)</span><span class="t-v cyan" id="telFringe">0.000</span></div>
+        <div class="t-cell"><span class="t-k">Center Intensity I₀</span><span class="t-v green" id="telI0">100.0%</span></div>
+        <div class="t-cell"><span class="t-k">Cell Index n<sub>gas</sub></span><span class="t-v" id="telN">1.000000</span></div>
+      </div>
+
+      <div class="note-box" id="noteBox">
+        Monochromatic Sodium D-line (589.3 nm): each λ/2 = 0.2947 µm mirror shift advances exactly 1 circular fringe.
+      </div>
+
+      <div>
+        <div class="sec-label"><span>Bench Finish</span></div>
+        <div class="btn-grid" id="finishBtns">
+          <button data-finish="sandstone" class="active">Sandstone</button>
+          <button data-finish="darkroom">Darkroom</button>
+          <button data-finish="blueprint">Blueprint</button>
+        </div>
+      </div>
+
+      <div class="sb-footer">
+        <button id="btnSound">Sound: Off</button>
+        <button id="btnExport" class="primary">Export Plate PNG</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      LIGHT_SOURCES,
+      computeOPD,
+      monoIntensity,
+      sampleEyepieceRGB,
+      createInterferometerState
+    } from './interferometer.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const FINISHES = {
+      sandstone: {
+        bg0: '#181e2c', bg1: '#090b12',
+        slabA: '#3d3832', slabB: '#5c554b',
+        brassA: '#825d22', brassB: '#e6bd62', brassC: '#fff0be',
+        gold: '#f0bc56', cyan: '#5ce6e6', green: '#7ce69e', rose: '#f07468',
+        ink: '#efe5d1', muted: 'rgba(239,229,209,0.58)', grid: 'rgba(240,188,86,0.12)'
+      },
+      darkroom: {
+        bg0: '#13161e', bg1: '#07080c',
+        slabA: '#1c202a', slabB: '#2b3240',
+        brassA: '#5f6a78', brassB: '#b9c6d6', brassC: '#f4f8ff',
+        gold: '#ecc068', cyan: '#6be5f2', green: '#80e6a4', rose: '#f2786c',
+        ink: '#e8eef6', muted: 'rgba(220,232,248,0.56)', grid: 'rgba(150,185,220,0.12)'
+      },
+      blueprint: {
+        bg0: '#112a4a', bg1: '#061426',
+        slabA: '#0d2544', slabB: '#183e6e',
+        brassA: '#428cd0', brassB: '#9ed2ff', brassC: '#e8f5ff',
+        gold: '#ffd978', cyan: '#7ef4ff', green: '#86f2b2', rose: '#ff8a80',
+        ink: '#e6f4ff', muted: 'rgba(195,226,255,0.62)', grid: 'rgba(130,198,255,0.18)'
+      }
+    };
+
+    let state = createInterferometerState('sodium');
+    let finish = 'sandstone';
+    let soundOn = false;
+    let audioCtx = null;
+    let lastIntFringe = 0;
+
+    const sourceBtnsEl = document.getElementById('sourceBtns');
+    const rngD = document.getElementById('rngD');
+    const rngGas = document.getElementById('rngGas');
+    const rngAngle = document.getElementById('rngAngle');
+    const valD = document.getElementById('valD');
+    const valGas = document.getElementById('valGas');
+    const valAngle = document.getElementById('valAngle');
+    const telOpd = document.getElementById('telOpd');
+    const telFringe = document.getElementById('telFringe');
+    const telI0 = document.getElementById('telI0');
+    const telN = document.getElementById('telN');
+    const noteBox = document.getElementById('noteBox');
+    const hudModel = document.getElementById('hudModel');
+    const btnRotate = document.getElementById('btnRotate');
+    const btnAether = document.getElementById('btnAether');
+    const btnSound = document.getElementById('btnSound');
+
+    function getSource() {
+      return LIGHT_SOURCES.find(s => s.id === state.sourceId) || LIGHT_SOURCES[0];
+    }
+
+    function playPing(freq = 1046, gainVal = 0.04) {
+      if (!soundOn || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(gainVal, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.16);
+    }
+
+    LIGHT_SOURCES.forEach(src => {
+      const b = document.createElement('button');
+      b.textContent = src.name;
+      b.dataset.id = src.id;
+      if (src.id === state.sourceId) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state.sourceId = src.id;
+        noteBox.textContent = src.desc;
+        sourceBtnsEl.querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.id === src.id));
+        playPing(880, 0.04);
+      });
+      sourceBtnsEl.appendChild(b);
+    });
+
+    function syncControls() {
+      rngD.value = state.dUm.toFixed(3);
+      rngGas.value = state.gasAtm.toFixed(2);
+      rngAngle.value = Math.round(state.tableAngleDeg);
+      valD.textContent = `${state.dUm >= 0 ? '+' : ''}${state.dUm.toFixed(3)} µm`;
+      valGas.textContent = `${state.gasAtm.toFixed(2)} atm`;
+      valAngle.textContent = `${state.tableAngleDeg.toFixed(1)}°`;
+    }
+
+    rngD.addEventListener('input', () => { state.dUm = parseFloat(rngD.value); syncControls(); });
+    rngGas.addEventListener('input', () => { state.gasAtm = parseFloat(rngGas.value); syncControls(); });
+    rngAngle.addEventListener('input', () => { state.tableAngleDeg = parseFloat(rngAngle.value); syncControls(); });
+
+    document.getElementById('btnStepHalf').addEventListener('click', () => {
+      const halfLambdaUm = (getSource().lambdaNm / 2) / 1000;
+      state.dUm = Math.max(-3.0, Math.min(3.0, state.dUm + halfLambdaUm));
+      syncControls();
+      playPing(1174, 0.05);
+    });
+    document.getElementById('btnZero').addEventListener('click', () => {
+      state.dUm = 0; state.gasAtm = 0; syncControls();
+      playPing(784, 0.05);
+    });
+    btnRotate.addEventListener('click', () => {
+      state.autoRotate = !state.autoRotate;
+      btnRotate.classList.toggle('active', state.autoRotate);
+      btnRotate.textContent = state.autoRotate ? 'Rotating Table...' : 'Auto-Rotate Table';
+    });
+    btnAether.addEventListener('click', () => {
+      state.aetherHypothesis = !state.aetherHypothesis;
+      btnAether.classList.toggle('warn-on', state.aetherHypothesis);
+      btnAether.textContent = state.aetherHypothesis ? 'Aether: 1887 Drift' : 'Aether: Off (Null)';
+      hudModel.innerHTML = state.aetherHypothesis
+        ? '1887 Model: <b style="color:#f07468">Classical Aether (±0.40 Fringe)</b>'
+        : '1887 Model: <b>Observed Null (Relativity)</b>';
+      playPing(state.aetherHypothesis ? 520 : 980, 0.045);
+    });
+
+    document.getElementById('finishBtns').querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => {
+        finish = b.dataset.finish;
+        document.getElementById('finishBtns').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+      });
+    });
+
+    btnSound.addEventListener('click', () => {
+      soundOn = !soundOn;
+      btnSound.textContent = soundOn ? 'Sound: On' : 'Sound: Off';
+      btnSound.classList.toggle('active', soundOn);
+      if (soundOn && !audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (soundOn && audioCtx.state === 'suspended') audioCtx.resume();
+    });
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    syncControls();
+
+    // Render crisp circular Haidinger interference fringes in concentric bands
+    function drawHaidingerEyepiece(c, ex, ey, r, src) {
+      c.save();
+      c.beginPath(); c.arc(ex, ey, r, 0, Math.PI * 2); c.clip();
+      const rings = 96;
+      for (let i = rings; i >= 1; i--) {
+        const rho = i / rings;
+        const rgb = sampleEyepieceRGB(src, state, rho);
+        c.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+        c.beginPath(); c.arc(ex, ey, rho * r, 0, Math.PI * 2); c.fill();
+      }
+      // Fine brass optical crosshairs
+      c.strokeStyle = 'rgba(255,255,255,0.28)';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(ex - r, ey); c.lineTo(ex + r, ey);
+      c.moveTo(ex, ey - r); c.lineTo(ex, ey + r);
+      c.stroke();
+      c.restore();
+
+      // Brass eyepiece bezel
+      c.strokeStyle = '#e6bd62';
+      c.lineWidth = 4;
+      c.beginPath(); c.arc(ex, ey, r + 2, 0, Math.PI * 2); c.stroke();
+    }
+
+    function drawScene(c, W, H, isExport = false) {
+      const pal = FINISHES[finish];
+      const src = getSource();
+      const opd = computeOPD({
+        dUm: state.dUm,
+        thetaRad: 0,
+        gasAtm: state.gasAtm,
+        tableAngleDeg: state.tableAngleDeg,
+        aetherHypothesis: state.aetherHypothesis,
+        lambdaNm: src.lambdaNm
+      });
+
+      // Background
+      const bg = c.createRadialGradient(W * 0.34, H * 0.5, 30, W * 0.42, H * 0.5, Math.max(W, H) * 0.8);
+      bg.addColorStop(0, pal.bg0); bg.addColorStop(1, pal.bg1);
+      c.fillStyle = bg; c.fillRect(0, 0, W, H);
+
+      if (finish === 'blueprint') {
+        c.strokeStyle = pal.grid; c.lineWidth = 1;
+        for (let x = 0; x < W; x += 36) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+        for (let y = 0; y < H; y += 36) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+      }
+
+      // =========================================================================
+      // LEFT-CENTER: TOP-DOWN SANDSTONE & BRASS MICHELSON OPTICAL BENCH
+      // =========================================================================
+      const cx = W * 0.34;
+      const cy = H * 0.51;
+      const slabR = Math.min(W * 0.24, H * 0.35, 220);
+
+      // Liquid mercury trough outer ring
+      c.fillStyle = 'rgba(130, 152, 175, 0.22)';
+      c.strokeStyle = pal.brassB;
+      c.lineWidth = 3;
+      c.beginPath(); c.arc(cx, cy, slabR + 18, 0, Math.PI * 2); c.fill(); c.stroke();
+
+      // Rotatable Sandstone Optical Table
+      c.save();
+      c.translate(cx, cy);
+      c.rotate((state.tableAngleDeg * Math.PI) / 180);
+
+      const sg = c.createRadialGradient(-slabR * 0.25, -slabR * 0.25, 16, 0, 0, slabR);
+      sg.addColorStop(0, pal.slabB); sg.addColorStop(1, pal.slabA);
+      c.fillStyle = sg;
+      c.strokeStyle = 'rgba(240,188,86,0.35)';
+      c.lineWidth = 2;
+      c.beginPath(); c.arc(0, 0, slabR, 0, Math.PI * 2); c.fill(); c.stroke();
+
+      // Arm dimensions
+      const armLen = slabR * 0.68;
+      const m1ShiftPx = (state.dUm / 3.0) * 16; // visual micrometer carriage excursion
+      const m1X = armLen + m1ShiftPx;
+      const m2Y = -armLen;
+      const srcX = -armLen - 8;
+      const telY = armLen + 6;
+
+      // Optical laser/lamp beam color
+      const beamCol = `rgb(${src.rgb[0]},${src.rgb[1]},${src.rgb[2]})`;
+      const beamGlow = `rgba(${src.rgb[0]},${src.rgb[1]},${src.rgb[2]},0.30)`;
+
+      // Glowing optical paths: Source -> Splitter -> M1 (Right) & M2 (Top) -> Telescope (Bottom)
+      c.strokeStyle = beamGlow; c.lineWidth = 9;
+      c.beginPath();
+      c.moveTo(srcX + 16, 0); c.lineTo(m1X - 4, 0);
+      c.moveTo(0, m2Y + 4); c.lineTo(0, telY - 12);
+      c.stroke();
+
+      c.strokeStyle = beamCol; c.lineWidth = 2.4;
+      c.beginPath();
+      c.moveTo(srcX + 16, 0); c.lineTo(m1X - 4, 0);
+      c.moveTo(0, m2Y + 4); c.lineTo(0, telY - 12);
+      c.stroke();
+
+      // Animated wave-crest ticks along beams
+      c.strokeStyle = '#ffffff'; c.lineWidth = 1.3;
+      const phasePx = (state.phaseAnim * 28) % 16;
+      for (let p = 12; p < armLen - 8; p += 16) {
+        const px = p + phasePx;
+        if (px < armLen - 6) {
+          c.beginPath(); c.moveTo(px, -4); c.lineTo(px, 4); c.stroke();
+          c.beginPath(); c.moveTo(-4, -px); c.lineTo(4, -px); c.stroke();
+        }
+      }
+
+      // 45° Half-Silvered Beam Splitter (Center) & Glass Compensator Plate
+      c.strokeStyle = pal.cyan; c.lineWidth = 4.5;
+      c.beginPath(); c.moveTo(-22, -22); c.lineTo(22, 22); c.stroke();
+      c.strokeStyle = 'rgba(180, 232, 255, 0.55)'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(10, -24); c.lineTo(34, 0); c.stroke();
+
+      // Spectral Source Lamp (Left)
+      c.fillStyle = pal.brassB; c.strokeStyle = '#181410'; c.lineWidth = 1.5;
+      c.beginPath(); c.roundRect(srcX - 20, -14, 34, 28, 6); c.fill(); c.stroke();
+      c.fillStyle = beamCol;
+      c.beginPath(); c.arc(srcX + 12, 0, 6, 0, Math.PI * 2); c.fill();
+
+      // Arm 1: Micrometer-Driven Movable Mirror M1 (Right)
+      c.fillStyle = pal.brassB; c.strokeStyle = '#181410';
+      c.beginPath(); c.roundRect(m1X, -22, 10, 44, 2); c.fill(); c.stroke();
+      c.fillStyle = pal.cyan;
+      c.fillRect(m1X - 3, -20, 3, 40);
+      // Brass micrometer lead-screw
+      c.fillStyle = pal.brassA;
+      c.fillRect(m1X + 10, -5, 22, 10);
+
+      // Arm 2: Fixed Mirror M2 (Top) + Glass Refractive Gas Cell
+      c.fillStyle = pal.brassB; c.strokeStyle = '#181410';
+      c.beginPath(); c.roundRect(-22, m2Y - 10, 44, 10, 2); c.fill(); c.stroke();
+      c.fillStyle = pal.cyan;
+      c.fillRect(-20, m2Y, 40, 3);
+      // 20 mm Glass Gas Cell in Arm 2
+      c.fillStyle = `rgba(92, 230, 230, ${0.10 + state.gasAtm * 0.28})`;
+      c.strokeStyle = 'rgba(180, 235, 255, 0.72)';
+      c.lineWidth = 1.5;
+      c.beginPath(); c.roundRect(-14, m2Y * 0.68, 28, 42, 4); c.fill(); c.stroke();
+
+      // Viewing Telescope (Bottom)
+      c.fillStyle = pal.brassB; c.strokeStyle = '#181410'; c.lineWidth = 1.5;
+      c.beginPath(); c.roundRect(-12, telY - 14, 24, 38, 4); c.fill(); c.stroke();
+      c.fillStyle = pal.brassA;
+      c.fillRect(-8, telY + 24, 16, 12);
+
+      // Component labels
+      c.fillStyle = pal.ink; c.font = 'bold 10px Consolas, monospace'; c.textAlign = 'center';
+      c.fillText('M₂ (Fixed)', 0, m2Y - 16);
+      c.fillText('M₁ (μm)', m1X + 8, -28);
+      c.fillText('LAMP', srcX - 4, -20);
+      c.fillText('EYEPIECE', 0, telY + 48);
+
+      c.restore();
+
+      // Subtle Aether Wind direction arrows when Aether Hypothesis is active
+      if (state.aetherHypothesis) {
+        c.strokeStyle = 'rgba(240, 116, 104, 0.45)';
+        c.fillStyle = 'rgba(240, 116, 104, 0.75)';
+        c.lineWidth = 1.5;
+        for (let wy = cy - 140; wy <= cy + 140; wy += 70) {
+          c.beginPath(); c.moveTo(cx - slabR - 46, wy); c.lineTo(cx - slabR - 14, wy); c.stroke();
+        }
+        c.font = 'bold 10px Consolas, monospace'; c.textAlign = 'left';
+        c.fillText('HYPOTHETICAL AETHER WIND → v = 30 km/s', cx - slabR - 44, cy - slabR - 24);
+      }
+
+      // =========================================================================
+      // TOP-RIGHT INSET: LIVE CIRCULAR HAIDINGER EYEPIECE VIEWPORT
+      // =========================================================================
+      const boxW = Math.min(W * 0.37, 360);
+      const boxH = Math.min(H * 0.44, 286);
+      const boxX = W - boxW - 24;
+      const boxY = isExport ? 105 : 62;
+
+      c.fillStyle = 'rgba(9, 12, 20, 0.84)';
+      c.strokeStyle = 'rgba(240, 188, 86, 0.34)';
+      c.lineWidth = 1.4;
+      c.beginPath(); c.roundRect(boxX, boxY, boxW, boxH, 10); c.fill(); c.stroke();
+
+      c.fillStyle = pal.gold; c.font = '600 11px system-ui, sans-serif'; c.textAlign = 'left';
+      c.fillText(`HAIDINGER EYEPIECE  ·  ${src.name.toUpperCase()}`, boxX + 14, boxY + 22);
+
+      const eyeR = Math.min(boxW * 0.32, boxH * 0.38, 104);
+      drawHaidingerEyepiece(c, boxX + boxW * 0.5, boxY + boxH * 0.55, eyeR, src);
+
+      // =========================================================================
+      // BOTTOM-RIGHT INSET: 1887 MICHELSON-MORLEY AETHER NULL COMPARATOR
+      // =========================================================================
+      const cY = boxY + boxH + 16;
+      const cH = Math.min(H - cY - 22, 192);
+      if (cH > 110) {
+        c.fillStyle = 'rgba(9, 12, 20, 0.84)';
+        c.strokeStyle = state.aetherHypothesis ? 'rgba(240,116,104,0.45)' : 'rgba(124,230,158,0.38)';
+        c.lineWidth = 1.4;
+        c.beginPath(); c.roundRect(boxX, cY, boxW, cH, 10); c.fill(); c.stroke();
+
+        c.fillStyle = state.aetherHypothesis ? pal.rose : pal.green;
+        c.font = '600 11px system-ui, sans-serif'; c.textAlign = 'left';
+        c.fillText('1887 MICHELSON–MORLEY FRINGE SHIFT vs ROTATION φ', boxX + 14, cY + 22);
+
+        const padL = 40, padR = 16, padT = 34, padB = 28;
+        const pw = boxW - padL - padR;
+        const ph = cH - padT - padB;
+        const xP = (deg) => boxX + padL + (deg / 360) * pw;
+        const yF = (fr) => cY + padT + (0.5 - (fr / 0.55) * 0.45) * ph;
+
+        // Zero & ±0.40 grid
+        c.strokeStyle = 'rgba(255,255,255,0.09)'; c.lineWidth = 1;
+        [-0.4, 0, 0.4].forEach(v => {
+          const gy = yF(v);
+          c.beginPath(); c.moveTo(boxX + padL, gy); c.lineTo(boxX + padL + pw, gy); c.stroke();
+          c.fillStyle = pal.muted; c.font = '9px Consolas, monospace'; c.textAlign = 'right';
+          c.fillText(`${v > 0 ? '+' : ''}${v.toFixed(1)}`, boxX + padL - 5, gy + 3);
+        });
+
+        // Classical Aether prediction curve (dashed rose)
+        c.strokeStyle = 'rgba(240, 116, 104, 0.72)'; c.setLineDash([4, 3]); c.lineWidth = 1.6;
+        c.beginPath();
+        for (let deg = 0; deg <= 360; deg += 4) {
+          const px = xP(deg), py = yF(0.40 * Math.cos((2 * deg * Math.PI) / 180));
+          if (deg === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        }
+        c.stroke(); c.setLineDash([]);
+
+        // Observed 1887 Null Result (solid green flat line)
+        c.strokeStyle = pal.green; c.lineWidth = 2.2;
+        c.beginPath(); c.moveTo(xP(0), yF(0)); c.lineTo(xP(360), yF(0)); c.stroke();
+
+        // Current table angle dot
+        const curY = yF(opd.aetherFringes);
+        c.fillStyle = state.aetherHypothesis ? pal.rose : pal.green;
+        c.beginPath(); c.arc(xP(state.tableAngleDeg), curY, 5, 0, Math.PI * 2); c.fill();
+
+        c.font = '9.5px system-ui, sans-serif'; c.textAlign = 'left';
+        c.fillStyle = pal.green; c.fillText('— Observed Null (0.00)', boxX + padL, cY + cH - 10);
+        c.fillStyle = pal.rose; c.fillText('--- 1887 Aether Prediction (±0.40)', boxX + padL + 132, cY + cH - 10);
+      }
+
+      if (isExport) {
+        c.strokeStyle = 'rgba(240,188,86,0.45)'; c.lineWidth = 2;
+        c.strokeRect(20, 20, W - 40, H - 40);
+        c.fillStyle = pal.gold; c.font = '600 18px Georgia, serif'; c.textAlign = 'left';
+        c.fillText('EXHIBIT NO. 75 MILESTONE  ·  MICHELSON INTERFEROMETER (CLEVELAND, 1887)', 44, 58);
+        c.fillStyle = pal.muted; c.font = '13px Consolas, monospace'; c.textAlign = 'right';
+        c.fillText(`MOTH'S NIGHT DESK  ·  λ = ${src.lambdaNm} nm  ·  ΔN = ${opd.fringeOrder.toFixed(3)}`, W - 44, 58);
+      }
+    }
+
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const exp = document.createElement('canvas');
+      exp.width = 1600; exp.height = 1000;
+      drawScene(exp.getContext('2d'), 1600, 1000, true);
+      const a = document.createElement('a');
+      a.download = `michelson-interferometer-exhibit-75.png`;
+      a.href = exp.toDataURL('image/png');
+      a.click();
+    });
+
+    let lastTs = performance.now();
+    function loop(ts) {
+      const dt = Math.min(0.04, (ts - lastTs) / 1000);
+      lastTs = ts;
+      state.phaseAnim += dt;
+
+      if (state.autoRotate) {
+        state.tableAngleDeg = (state.tableAngleDeg + dt * 28) % 360;
+        syncControls();
+      }
+
+      const src = getSource();
+      const opd = computeOPD({
+        dUm: state.dUm,
+        thetaRad: 0,
+        gasAtm: state.gasAtm,
+        tableAngleDeg: state.tableAngleDeg,
+        aetherHypothesis: state.aetherHypothesis,
+        lambdaNm: src.lambdaNm
+      });
+
+      const intF = Math.floor(opd.fringeOrder);
+      if (intF !== lastIntFringe) {
+        lastIntFringe = intF;
+        playPing(1320, 0.02);
+      }
+
+      const i0 = monoIntensity(opd.totalOpdUm, src.lambdaNm) * 100;
+      telOpd.textContent = `${opd.totalOpdUm >= 0 ? '+' : ''}${opd.totalOpdUm.toFixed(3)} µm`;
+      telFringe.textContent = `${opd.fringeOrder >= 0 ? '+' : ''}${opd.fringeOrder.toFixed(3)}`;
+      telI0.textContent = `${i0.toFixed(1)}%`;
+      telN.textContent = opd.nGas.toFixed(6);
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawScene(ctx, rect.width, rect.height, false);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
