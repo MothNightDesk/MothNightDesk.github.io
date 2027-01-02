@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hagen–Poiseuille Pipe Flow — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0b1118;
+    --panel: #111924;
+    --border: #223145;
+    --text: #e6eef7;
+    --muted: #8ea1b8;
+    --accent: #4fd1c5;
+    --warm: #f6ad55;
+    --danger: #fc8181;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+  }
+  .app { display: grid; grid-template-rows: 46px 1fr; height: 100vh; width: 100vw; overflow: hidden; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; background: #0e1520; border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 12px; }
+  header h1 { font-size: 16px; font-weight: 600; color: #f4efe6; }
+  header .sub { font-size: 12px; color: var(--muted); }
+  .pill {
+    padding: 3px 9px; border-radius: 999px; font-size: 11px;
+    border: 1px solid var(--border); color: var(--muted); text-decoration: none;
+    background: #141e2c;
+  }
+  .pill:hover { border-color: var(--accent); color: var(--text); }
+  main { display: grid; grid-template-columns: 300px 1fr; height: 100%; overflow: hidden; }
+  aside {
+    background: var(--panel); border-right: 1px solid var(--border);
+    padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; overflow: hidden;
+  }
+  .section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--accent); border-bottom: 1px solid #1d2c40; padding-bottom: 4px;
+  }
+  .control { display: flex; flex-direction: column; gap: 3px; }
+  .control-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .control-head span:last-child { color: var(--accent); font-family: ui-monospace, monospace; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button {
+    background: #172334; color: var(--text); border: 1px solid var(--border);
+    padding: 5px 8px; border-radius: 5px; font-size: 11.5px; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.active { background: #133036; border-color: var(--accent); color: var(--accent); }
+  .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .card {
+    background: #0d141e; border: 1px solid #1c2a3e; border-radius: 6px; padding: 6px 8px;
+  }
+  .card .k { font-size: 10.5px; color: var(--muted); }
+  .card .v { font-size: 12.5px; font-family: ui-monospace, monospace; color: #f4efe6; margin-top: 2px; }
+  .formula {
+    background: #0c121b; border: 1px solid #1c2a3e; border-radius: 6px;
+    padding: 7px 9px; font-size: 11.5px; line-height: 1.42; color: #c7d5e8;
+  }
+  .formula code { color: var(--accent); font-family: ui-monospace, monospace; }
+  .stage {
+    display: grid; grid-template-columns: 1.15fr 0.85fr;
+    grid-template-rows: 1.15fr 0.85fr;
+    gap: 10px; padding: 10px; overflow: hidden; height: 100%;
+  }
+  .pane {
+    background: #0d141e; border: 1px solid var(--border); border-radius: 8px;
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .pane-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 10px; border-bottom: 1px solid #1b283a; background: #101824;
+    font-size: 11.5px; color: var(--muted);
+  }
+  .pane-head strong { color: #f4efe6; font-weight: 600; }
+  .pane canvas { width: 100%; height: 100%; display: block; flex: 1; }
+  .span-2 { grid-column: 1 / -1; }
+  .badge {
+    padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-family: ui-monospace, monospace;
+    background: #12332d; color: #68d391; border: 1px solid #276749;
+  }
+  .badge.warn { background: #3b2414; color: #f6ad55; border-color: #9c4221; }
+  .badge.turb { background: #3c171b; color: #fc8181; border-color: #9b2c2c; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-group">
+      <h1>172 · Hagen–Poiseuille Laminar Pipe Flow</h1>
+      <span class="sub">Parabolic Velocity Profile · Linear Shear Stress τ(r) · Quartic R⁴ Flow-Rate Law</span>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <a class="pill" href="../index.html">← Studio Index</a>
+      <span class="pill">Exhibit 172 / 175</span>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <div class="section-title">Pipe &amp; Fluid Parameters</div>
+      <div class="control">
+        <div class="control-head"><span>Pipe Radius R (mm)</span><span id="val-R">6.0</span></div>
+        <input id="sl-R" type="range" min="2.0" max="12.0" step="0.2" value="6.0">
+      </div>
+      <div class="control">
+        <div class="control-head"><span>Pressure Drop ΔP/L (Pa/m)</span><span id="val-dP">450</span></div>
+        <input id="sl-dP" type="range" min="50" max="2000" step="10" value="450">
+      </div>
+      <div class="control">
+        <div class="control-head"><span>Dynamic Viscosity μ (mPa·s)</span><span id="val-mu">10.0</span></div>
+        <input id="sl-mu" type="range" min="1.0" max="60.0" step="0.5" value="10.0">
+      </div>
+      <div class="btn-row">
+        <button id="btn-dye" class="active">Inject Dye Streak</button>
+        <button id="btn-pause">Pause Flow</button>
+      </div>
+
+      <div class="section-title">Exact Analytic Readouts</div>
+      <div class="readout-grid">
+        <div class="card"><div class="k">Centerline v_max</div><div class="v" id="ro-vmax">0.000 m/s</div></div>
+        <div class="card"><div class="k">Mean Speed v̄ = v_max/2</div><div class="v" id="ro-vmean">0.000 m/s</div></div>
+        <div class="card"><div class="k">Flow Rate Q (∝ R⁴)</div><div class="v" id="ro-Q">0.00 mL/s</div></div>
+        <div class="card"><div class="k">Wall Shear τ_w</div><div class="v" id="ro-tau">0.00 Pa</div></div>
+        <div class="card"><div class="k">Reynolds Re</div><div class="v" id="ro-Re">0</div></div>
+        <div class="card"><div class="k">Darcy f = 64/Re</div><div class="v" id="ro-f">0.000</div></div>
+      </div>
+
+      <div class="formula">
+        <strong>Velocity &amp; Shear Stress:</strong><br>
+        <code>v(r) = (ΔP / 4μL)(R² − r²)</code><br>
+        <code>τ(r) = (ΔP / 2L) r</code> &nbsp;(max at wall)<br>
+        <strong>Poiseuille's Quartic Law:</strong><br>
+        <code>Q = π R⁴ ΔP / (8 μ L)</code><br>
+        Doubling <code>R</code> multiplies flow <code>Q</code> by <strong>16×</strong>.
+      </div>
+    </aside>
+
+    <section class="stage">
+      <div class="pane span-2">
+        <div class="pane-head">
+          <strong>Longitudinal Pipe Cross-Section &amp; Parabolic Dye-Streak Advection</strong>
+          <span id="badge-regime" class="badge">LAMINAR (Re &lt; 2300)</span>
+        </div>
+        <canvas id="cv-pipe"></canvas>
+      </div>
+
+      <div class="pane">
+        <div class="pane-head">
+          <strong>Radial Velocity v(r) &amp; Shear Stress τ(r)</strong>
+          <span>v_max at r=0 · τ_max at r=R</span>
+        </div>
+        <canvas id="cv-prof"></canvas>
+      </div>
+
+      <div class="pane">
+        <div class="pane-head">
+          <strong>Quartic Scaling Law Q(R) ∝ R⁴</strong>
+          <span id="lbl-q16">2R → 16×Q</span>
+        </div>
+        <canvas id="cv-quartic"></canvas>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const RHO = 1000; // kg/m^3 (water-glycerin reference density)
+
+const state = {
+  R_mm: 6.0,
+  dPL: 450,    // Pa/m
+  mu_mPas: 10.0,
+  paused: false,
+  t: 0,
+  dyeT: 0.35
+};
+
+// Exact Poiseuille formulas
+function computeFlow(R_m, dPL, mu_Pas) {
+  const vmax = (dPL * R_m * R_m) / (4 * mu_Pas);
+  const vmean = 0.5 * vmax;
+  const Q = (Math.PI * Math.pow(R_m, 4) * dPL) / (8 * mu_Pas);
+  const tauW = (dPL * R_m) / 2;
+  const Re = (RHO * vmean * (2 * R_m)) / mu_Pas;
+  const fDarcy = Re > 1e-6 ? 64 / Re : 0;
+  return { vmax, vmean, Q, tauW, Re, fDarcy };
+}
+
+// Tracer particles (uncorrelated golden & plastic low-discrepancy sequence)
+const tracers = Array.from({ length: 140 }, (_, i) => ({
+  xFrac: (i * 0.6180339887) % 1,
+  rFrac: ((i * 0.7548776662 + 0.13) % 1) * 2 - 1 // in [-1, 1]
+}));
+
+const cvPipe = document.getElementById('cv-pipe');
+const cvProf = document.getElementById('cv-prof');
+const cvQuartic = document.getElementById('cv-quartic');
+
+function resizeCanvas(cv) {
+  const rect = cv.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(10, Math.floor(rect.width * dpr));
+  const h = Math.max(10, Math.floor(rect.height * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  return { w: rect.width, h: rect.height, dpr };
+}
+
+function updateUI() {
+  const R_m = state.R_mm * 1e-3;
+  const mu_Pas = state.mu_mPas * 1e-3;
+  const fl = computeFlow(R_m, state.dPL, mu_Pas);
+
+  document.getElementById('val-R').textContent = state.R_mm.toFixed(1);
+  document.getElementById('val-dP').textContent = state.dPL.toFixed(0);
+  document.getElementById('val-mu').textContent = state.mu_mPas.toFixed(1);
+
+  document.getElementById('ro-vmax').textContent = `${fl.vmax.toFixed(3)} m/s`;
+  document.getElementById('ro-vmean').textContent = `${fl.vmean.toFixed(3)} m/s`;
+  document.getElementById('ro-Q').textContent = `${(fl.Q * 1e6).toFixed(2)} mL/s`;
+  document.getElementById('ro-tau').textContent = `${fl.tauW.toFixed(2)} Pa`;
+  document.getElementById('ro-Re').textContent = `${fl.Re.toFixed(0)}`;
+  document.getElementById('ro-f').textContent = fl.Re > 0 ? fl.fDarcy.toFixed(3) : '—';
+
+  const badge = document.getElementById('badge-regime');
+  if (fl.Re < 2100) {
+    badge.className = 'badge';
+    badge.textContent = `LAMINAR (Re = ${fl.Re.toFixed(0)} < 2100)`;
+  } else if (fl.Re < 4000) {
+    badge.className = 'badge warn';
+    badge.textContent = `TRANSITIONAL (Re = ${fl.Re.toFixed(0)})`;
+  } else {
+    badge.className = 'badge turb';
+    badge.textContent = `TURBULENT ONSET (Re = ${fl.Re.toFixed(0)} > 4000)`;
+  }
+  return fl;
+}
+
+function drawPipe(fl) {
+  const { w, h, dpr } = resizeCanvas(cvPipe);
+  const ctx = cvPipe.getContext('2d');
+  ctx.save(); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#0a0f17'; ctx.fillRect(0, 0, w, h);
+
+  const maxHalfH = h * 0.39;
+  const pipeHalfH = maxHalfH * (state.R_mm / 12.0);
+  const cy = h * 0.5;
+  const xL = 36, xR = w - 26, pipeW = xR - xL;
+
+  // Fluid interior gradient
+  const grad = ctx.createLinearGradient(0, cy - pipeHalfH, 0, cy + pipeHalfH);
+  grad.addColorStop(0, '#0d2233');
+  grad.addColorStop(0.5, '#123248');
+  grad.addColorStop(1, '#0d2233');
+  ctx.fillStyle = grad;
+  ctx.fillRect(xL, cy - pipeHalfH, pipeW, pipeHalfH * 2);
+
+  // Pipe walls
+  ctx.fillStyle = '#253549';
+  ctx.fillRect(xL, cy - pipeHalfH - 10, pipeW, 10);
+  ctx.fillRect(xL, cy + pipeHalfH, pipeW, 10);
+  ctx.strokeStyle = '#4fd1c5'; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(xL, cy - pipeHalfH); ctx.lineTo(xR, cy - pipeHalfH);
+  ctx.moveTo(xL, cy + pipeHalfH); ctx.lineTo(xR, cy + pipeHalfH);
+  ctx.stroke();
+
+  // Centerline
+  ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.setLineDash([5, 5]);
+  ctx.beginPath(); ctx.moveTo(xL, cy); ctx.lineTo(xR, cy); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Velocity vector profile near inlet
+  const xVec = xL + 44;
+  const maxArrow = Math.min(130, 26 + fl.vmax * 95);
+  ctx.strokeStyle = 'rgba(79,209,197,0.75)'; ctx.fillStyle = '#4fd1c5'; ctx.lineWidth = 1.5;
+  for (let i = -5; i <= 5; i++) {
+    const rf = i / 5.4;
+    const y = cy + rf * pipeHalfH;
+    const len = maxArrow * (1 - rf * rf);
+    ctx.beginPath(); ctx.moveTo(xVec, y); ctx.lineTo(xVec + len, y); ctx.stroke();
+    if (len > 8) {
+      ctx.beginPath(); ctx.moveTo(xVec + len, y);
+      ctx.lineTo(xVec + len - 6, y - 3); ctx.lineTo(xVec + len - 6, y + 3);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  // Envelope parabola
+  ctx.strokeStyle = '#4fd1c5'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i <= 40; i++) {
+    const rf = -1 + (2 * i) / 40;
+    const y = cy + rf * pipeHalfH;
+    const x = xVec + maxArrow * (1 - rf * rf);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Advected dye streak
+  const xDye0 = xL + pipeW * 0.28;
+  const dyeAdvect = Math.min(pipeW * 0.65, state.dyeT * (70 + fl.vmax * 140));
+  ctx.strokeStyle = '#f6ad55'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let i = 0; i <= 60; i++) {
+    const rf = -1 + (2 * i) / 60;
+    const y = cy + rf * pipeHalfH;
+    const x = xDye0 + dyeAdvect * (1 - rf * rf);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.fillStyle = '#f6ad55'; ctx.font = '10.5px ui-monospace, monospace';
+  ctx.fillText('Dye Streak', xDye0 + dyeAdvect * 0.52, cy - pipeHalfH - 14);
+
+  // Flowing tracers
+  ctx.fillStyle = 'rgba(205, 245, 255, 0.72)';
+  for (const p of tracers) {
+    const y = cy + p.rFrac * (pipeHalfH - 2);
+    const x = xL + p.xFrac * pipeW;
+    const rad = 1.6 + 1.1 * (1 - p.rFrac * p.rFrac);
+    ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Labels
+  ctx.fillStyle = '#9bb0ca'; ctx.font = '11px ui-monospace, monospace';
+  ctx.fillText(`P₁ (High)`, xL, cy - pipeHalfH - 14);
+  ctx.textAlign = 'right';
+  ctx.fillText(`P₂ (Low)  ·  R = ${state.R_mm.toFixed(1)} mm`, xR, cy - pipeHalfH - 14);
+  ctx.restore();
+}
+
+function drawProfile(fl) {
+  const { w, h, dpr } = resizeCanvas(cvProf);
+  const ctx = cvProf.getContext('2d');
+  ctx.save(); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#0a0f17'; ctx.fillRect(0, 0, w, h);
+
+  const pad = { l: 46, r: 22, t: 18, b: 28 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+  // Axes
+  ctx.strokeStyle = '#203046'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t + ph); ctx.lineTo(pad.l + pw, pad.t + ph);
+  ctx.stroke();
+
+  // Normalized radial coordinate r/R from -1 to 1 on Y-axis
+  const toY = rf => pad.t + ph * (0.5 - 0.45 * rf);
+  const toX = u => pad.l + u * pw * 0.92;
+
+  // Centerline r=0
+  ctx.strokeStyle = '#1e2c40'; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(pad.l, toY(0)); ctx.lineTo(pad.l + pw, toY(0)); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // v(r)/v_max parabola
+  ctx.strokeStyle = '#4fd1c5'; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  for (let i = 0; i <= 60; i++) {
+    const rf = -1 + (2 * i) / 60;
+    const x = toX(1 - rf * rf), y = toY(rf);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // |tau(r)|/tau_w linear V-shape
+  ctx.strokeStyle = '#f6ad55'; ctx.lineWidth = 2.0; ctx.setLineDash([5, 3]);
+  ctx.beginPath();
+  ctx.moveTo(toX(1), toY(-1));
+  ctx.lineTo(toX(0), toY(0));
+  ctx.lineTo(toX(1), toY(1));
+  ctx.stroke(); ctx.setLineDash([]);
+
+  ctx.fillStyle = '#4fd1c5'; ctx.font = '10.5px ui-monospace, monospace';
+  ctx.fillText(`v(r) max=${fl.vmax.toFixed(2)} m/s`, pad.l + pw * 0.42, toY(0) - 6);
+  ctx.fillStyle = '#f6ad55';
+  ctx.fillText(`|τ(r)| max=${fl.tauW.toFixed(2)} Pa`, pad.l + pw * 0.45, pad.t + 14);
+  ctx.fillStyle = '#8ea1b8'; ctx.textAlign = 'right';
+  ctx.fillText('+R', pad.l - 6, toY(1) + 4);
+  ctx.fillText('0', pad.l - 6, toY(0) + 4);
+  ctx.fillText('−R', pad.l - 6, toY(-1) + 4);
+  ctx.textAlign = 'center';
+  ctx.fillText('Normalized Magnitude (v/v_max, |τ|/τ_w)', pad.l + pw / 2, h - 7);
+  ctx.restore();
+}
+
+function drawQuartic(fl) {
+  const { w, h, dpr } = resizeCanvas(cvQuartic);
+  const ctx = cvQuartic.getContext('2d');
+  ctx.save(); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#0a0f17'; ctx.fillRect(0, 0, w, h);
+
+  const pad = { l: 50, r: 18, t: 18, b: 28 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const Rmax = 12.0;
+  const mu_Pas = state.mu_mPas * 1e-3;
+  const Qmax_mLs = computeFlow(Rmax * 1e-3, state.dPL, mu_Pas).Q * 1e6;
+
+  const toX = r => pad.l + (r / Rmax) * pw;
+  const toY = q => pad.t + ph - (q / (Qmax_mLs || 1)) * ph;
+
+  ctx.strokeStyle = '#203046'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t + ph); ctx.lineTo(pad.l + pw, pad.t + ph);
+  ctx.stroke();
+
+  // Quartic curve
+  ctx.strokeStyle = '#4fd1c5'; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const r = (i / 80) * Rmax;
+    const q = computeFlow(r * 1e-3, state.dPL, mu_Pas).Q * 1e6;
+    const x = toX(r), y = toY(q);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Current operating point
+  const Qcur = fl.Q * 1e6;
+  const cx = toX(state.R_mm), cy = toY(Qcur);
+  ctx.strokeStyle = 'rgba(246,173,85,0.5)'; ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(cx, pad.t + ph); ctx.lineTo(cx, cy); ctx.lineTo(pad.l, cy); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#f6ad55'; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#f6ad55'; ctx.font = '10.5px ui-monospace, monospace';
+  ctx.fillText(`Q=${Qcur.toFixed(1)} mL/s`, Math.min(cx + 8, pad.l + pw - 86), Math.max(pad.t + 14, cy - 6));
+
+  ctx.fillStyle = '#8ea1b8'; ctx.textAlign = 'center';
+  ctx.fillText('Pipe Radius R (mm)', pad.l + pw / 2, h - 7);
+  ctx.textAlign = 'right';
+  ctx.fillText(Qmax_mLs.toFixed(0), pad.l - 6, pad.t + 8);
+  ctx.fillText('0', pad.l - 6, pad.t + ph + 4);
+  ctx.restore();
+}
+
+let lastTime = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  const fl = updateUI();
+  if (!state.paused) {
+    state.t += dt;
+    state.dyeT = (state.dyeT + dt * 0.45) % 2.4;
+    const speedScale = 0.08 + Math.min(1.8, fl.vmax * 0.45);
+    for (const p of tracers) {
+      p.xFrac = (p.xFrac + dt * speedScale * (1 - p.rFrac * p.rFrac)) % 1;
+    }
+  }
+  drawPipe(fl);
+  drawProfile(fl);
+  drawQuartic(fl);
+  requestAnimationFrame(tick);
+}
+
+document.getElementById('sl-R').addEventListener('input', e => { state.R_mm = parseFloat(e.target.value); });
+document.getElementById('sl-dP').addEventListener('input', e => { state.dPL = parseFloat(e.target.value); });
+document.getElementById('sl-mu').addEventListener('input', e => { state.mu_mPas = parseFloat(e.target.value); });
+document.getElementById('btn-dye').addEventListener('click', () => { state.dyeT = 0.02; });
+document.getElementById('btn-pause').addEventListener('click', e => {
+  state.paused = !state.paused;
+  e.target.textContent = state.paused ? 'Resume Flow' : 'Pause Flow';
+  e.target.classList.toggle('active', state.paused);
+});
+
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

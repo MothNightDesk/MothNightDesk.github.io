@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Langmuir &amp; BET Adsorption Isotherm — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0c1017;
+    --panel: #121823;
+    --border: #233044;
+    --text: #e7eef7;
+    --muted: #8ea0b7;
+    --accent: #e8a856;
+    --cyan: #5ec4e8;
+    --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 13px;
+  }
+  .app { display: grid; grid-template-rows: 46px 1fr; height: 100vh; width: 100vw; overflow: hidden; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; background: #0f1520; border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 12px; }
+  header h1 { font-size: 16px; font-weight: 600; color: #f6efe2; }
+  header .sub { font-size: 12px; color: var(--muted); }
+  .pill {
+    padding: 3px 9px; border-radius: 999px; font-size: 11px;
+    border: 1px solid var(--border); color: var(--muted); text-decoration: none;
+    background: #141d2b;
+  }
+  .pill:hover { border-color: var(--accent); color: var(--text); }
+  main { display: grid; grid-template-columns: 300px 1fr; height: 100%; overflow: hidden; }
+  aside {
+    background: var(--panel); border-right: 1px solid var(--border);
+    padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; overflow: hidden;
+  }
+  .section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--accent); border-bottom: 1px solid #1e2a3d; padding-bottom: 4px;
+  }
+  .control { display: flex; flex-direction: column; gap: 3px; }
+  .control-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .control-head span:last-child { color: var(--accent); font-family: ui-monospace, monospace; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button {
+    background: #1a2435; color: var(--text); border: 1px solid var(--border);
+    padding: 5px 8px; border-radius: 5px; font-size: 11.5px; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.active { background: #2d2316; border-color: var(--accent); color: var(--accent); }
+  .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .card {
+    background: #0d131d; border: 1px solid #1d293d; border-radius: 6px; padding: 6px 8px;
+  }
+  .card .k { font-size: 10.5px; color: var(--muted); }
+  .card .v { font-size: 12.5px; font-family: ui-monospace, monospace; color: #f6efe2; margin-top: 2px; }
+  .formula {
+    background: #0c121b; border: 1px solid #1d293d; border-radius: 6px;
+    padding: 7px 9px; font-size: 11.5px; line-height: 1.42; color: #c7d5e8;
+  }
+  .formula code { color: var(--accent); font-family: ui-monospace, monospace; }
+  .stage {
+    display: grid; grid-template-columns: 1.12fr 0.88fr;
+    grid-template-rows: 1.05fr 0.95fr;
+    gap: 10px; padding: 10px; overflow: hidden; height: 100%;
+  }
+  .pane {
+    background: #0d131d; border: 1px solid var(--border); border-radius: 8px;
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .pane-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 10px; border-bottom: 1px solid #1c283b; background: #101723;
+    font-size: 11.5px; color: var(--muted);
+  }
+  .pane-head strong { color: #f6efe2; font-weight: 600; }
+  .pane canvas { width: 100%; height: 100%; display: block; flex: 1; }
+  .span-2 { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-group">
+      <h1>173 · Langmuir &amp; BET Surface Adsorption</h1>
+      <span class="sub">Dynamic Monolayer Lattice · Arrhenius Affinity K(T) · Linearized Scatchard &amp; BET Multilayer</span>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <a class="pill" href="../index.html">← Studio Index</a>
+      <span class="pill">Exhibit 173 / 175</span>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <div class="section-title">Gas &amp; Surface Controls</div>
+      <div class="control">
+        <div class="control-head"><span>Gas Pressure P / P₀</span><span id="val-P">0.35</span></div>
+        <input id="sl-P" type="range" min="0.02" max="0.90" step="0.01" value="0.35">
+      </div>
+      <div class="control">
+        <div class="control-head"><span>Temperature T (K)</span><span id="val-T">300</span></div>
+        <input id="sl-T" type="range" min="220" max="460" step="5" value="300">
+      </div>
+      <div class="control">
+        <div class="control-head"><span>Binding Enthalpy ΔH_ads (kJ/mol)</span><span id="val-H">24.0</span></div>
+        <input id="sl-H" type="range" min="10.0" max="40.0" step="0.5" value="24.0">
+      </div>
+      <div class="control">
+        <div class="control-head"><span>Isotherm Model</span><span id="val-mode">Langmuir + BET</span></div>
+        <div class="btn-row">
+          <button id="btn-both" class="active">Langmuir + BET</button>
+          <button id="btn-mono">Monolayer Only</button>
+        </div>
+      </div>
+
+      <div class="section-title">Equilibrium Readouts</div>
+      <div class="readout-grid">
+        <div class="card"><div class="k">Affinity K(T)</div><div class="v" id="ro-K">0.00</div></div>
+        <div class="card"><div class="k">Half-Press P₁/₂ = 1/K</div><div class="v" id="ro-Phalf">0.000</div></div>
+        <div class="card"><div class="k">Langmuir θ_L</div><div class="v" id="ro-thetaL">0.000</div></div>
+        <div class="card"><div class="k">Lattice Empirical θ</div><div class="v" id="ro-thetaEmp">0.000</div></div>
+        <div class="card"><div class="k">BET Uptake v/v_m</div><div class="v" id="ro-bet">0.000</div></div>
+        <div class="card"><div class="k">Henry Slope K·P</div><div class="v" id="ro-henry">0.000</div></div>
+      </div>
+
+      <div class="formula">
+        <strong>Langmuir Monolayer:</strong><br>
+        <code>θ(P) = K P / (1 + K P)</code><br>
+        <strong>Arrhenius Affinity:</strong><br>
+        <code>K(T) = K₀ exp(ΔH_ads / R T)</code><br>
+        <strong>BET Multilayer (x = P/P₀):</strong><br>
+        <code>v/v_m = c x / [(1−x)(1+(c−1)x)]</code>
+      </div>
+    </aside>
+
+    <section class="stage">
+      <div class="pane">
+        <div class="pane-head">
+          <strong>Adsorption Isotherm Curves θ(P/P₀)</strong>
+          <span>Gold: Langmuir · Violet: BET · Dashed: Henry</span>
+        </div>
+        <canvas id="cv-iso"></canvas>
+      </div>
+
+      <div class="pane">
+        <div class="pane-head">
+          <strong>Stochastic 12×12 Crystal Surface Lattice</strong>
+          <span id="lbl-sites">0 / 144 sites occupied</span>
+        </div>
+        <canvas id="cv-lat"></canvas>
+      </div>
+
+      <div class="pane span-2">
+        <div class="pane-head">
+          <strong>Linearized Langmuir Diagnostic (P/θ vs P) &amp; Kinetic Rate Balance (r_ads = r_des)</strong>
+          <span>Slope = 1/θ_max = 1 · Intercept = 1/K = P₁/₂</span>
+        </div>
+        <canvas id="cv-lin"></canvas>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const R_GAS = 8.314462618e-3; // kJ/(mol·K)
+const K0_REF = 4.0e-4;        // dimensionless pre-exponential scaled to P/P0
+
+function computeK(T, dH_kJ) {
+  return K0_REF * Math.exp(dH_kJ / (R_GAS * T));
+}
+function langmuirTheta(P, K) {
+  return (K * P) / (1 + K * P);
+}
+function betUptake(x, c) {
+  if (x <= 0) return 0;
+  if (x >= 0.999) return 999;
+  return (c * x) / ((1 - x) * (1 + (c - 1) * x));
+}
+
+const state = {
+  P: 0.35,
+  T: 300,
+  dH: 24.0,
+  showBET: true
+};
+
+const NGRID = 12;
+const sites = new Uint8Array(NGRID * NGRID);
+// Initialize sites near equilibrium
+function seedLattice() {
+  const K = computeK(state.T, state.dH);
+  const th = langmuirTheta(state.P, K);
+  for (let i = 0; i < sites.length; i++) sites[i] = Math.random() < th ? 1 : 0;
+}
+seedLattice();
+
+const cvIso = document.getElementById('cv-iso');
+const cvLat = document.getElementById('cv-lat');
+const cvLin = document.getElementById('cv-lin');
+
+function resizeCanvas(cv) {
+  const rect = cv.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(10, Math.floor(rect.width * dpr));
+  const h = Math.max(10, Math.floor(rect.height * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  return { w: rect.width, h: rect.height, dpr };
+}
+
+function stepLattice() {
+  const K = computeK(state.T, state.dH);
+  const pAds = Math.min(0.95, (K * state.P) / (1 + K * state.P) * 0.28);
+  const pDes = Math.min(0.95, (1 / (1 + K * state.P)) * 0.28);
+  for (let k = 0; k < 28; k++) {
+    const idx = Math.floor(Math.random() * sites.length);
+    if (sites[idx] === 0) {
+      if (Math.random() < pAds) sites[idx] = 1;
+    } else {
+      if (Math.random() < pDes) sites[idx] = 0;
+    }
+  }
+}
+
+function updateReadouts() {
+  const K = computeK(state.T, state.dH);
+  const thL = langmuirTheta(state.P, K);
+  const cBET = Math.max(1.2, K);
+  const betV = betUptake(state.P, cBET);
+  let occ = 0;
+  for (let i = 0; i < sites.length; i++) occ += sites[i];
+  const thEmp = occ / sites.length;
+
+  document.getElementById('val-P').textContent = state.P.toFixed(2);
+  document.getElementById('val-T').textContent = state.T.toFixed(0);
+  document.getElementById('val-H').textContent = state.dH.toFixed(1);
+  document.getElementById('val-mode').textContent = state.showBET ? 'Langmuir + BET' : 'Monolayer Only';
+
+  document.getElementById('ro-K').textContent = K < 100 ? K.toFixed(2) : K.toExponential(2);
+  document.getElementById('ro-Phalf').textContent = (1 / K).toFixed(3);
+  document.getElementById('ro-thetaL').textContent = thL.toFixed(3);
+  document.getElementById('ro-thetaEmp').textContent = thEmp.toFixed(3);
+  document.getElementById('ro-bet').textContent = betV.toFixed(2) + ' ML';
+  document.getElementById('ro-henry').textContent = (K * state.P).toFixed(2);
+  document.getElementById('lbl-sites').textContent = `${occ} / ${sites.length} sites (${(thEmp * 100).toFixed(1)}%)`;
+
+  return { K, thL, cBET, betV, thEmp };
+}
+
+function drawIsotherm(m) {
+  const { w, h, dpr } = resizeCanvas(cvIso);
+  const ctx = cvIso.getContext('2d');
+  ctx.save(); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#0a0f17'; ctx.fillRect(0, 0, w, h);
+
+  const pad = { l: 46, r: 18, t: 16, b: 30 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const yMax = state.showBET ? 2.6 : 1.15;
+  const toX = p => pad.l + p * pw;
+  const toY = v => pad.t + ph - (Math.min(yMax, v) / yMax) * ph;
+
+  // Grid
+  ctx.strokeStyle = '#1b273a'; ctx.lineWidth = 1;
+  for (let p = 0; p <= 1.001; p += 0.2) {
+    const x = toX(p);
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+    ctx.fillStyle = '#7f93ad'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(p.toFixed(1), x, pad.t + ph + 15);
+  }
+  const yStep = state.showBET ? 0.5 : 0.25;
+  for (let v = 0; v <= yMax + 1e-6; v += yStep) {
+    const y = toY(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+    ctx.fillStyle = '#7f93ad'; ctx.textAlign = 'right';
+    ctx.fillText(v.toFixed(1), pad.l - 6, y + 4);
+  }
+
+  // Monolayer asymptote theta = 1
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(pad.l, toY(1.0)); ctx.lineTo(pad.l + pw, toY(1.0)); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Henry's law tangent
+  ctx.strokeStyle = 'rgba(94,196,232,0.55)'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(toX(0), toY(0));
+  const pHenEnd = Math.min(1.0, yMax / Math.max(0.01, m.K));
+  ctx.lineTo(toX(pHenEnd), toY(m.K * pHenEnd));
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // BET multilayer curve
+  if (state.showBET) {
+    ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const p = (i / 120) * 0.92;
+      const v = betUptake(p, m.cBET);
+      const x = toX(p), y = toY(v);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Langmuir curve
+  ctx.strokeStyle = '#e8a856'; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const p = i / 120;
+    const x = toX(p), y = toY(langmuirTheta(p, m.K));
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Half-coverage marker P_1/2
+  const pHalf = 1 / m.K;
+  if (pHalf <= 1.0) {
+    ctx.fillStyle = '#5ec4e8';
+    ctx.beginPath(); ctx.arc(toX(pHalf), toY(0.5), 4, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Current operating point
+  const cx = toX(state.P), cy = toY(m.thL);
+  ctx.fillStyle = '#f6efe2';
+  ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#e8a856'; ctx.lineWidth = 2; ctx.stroke();
+
+  ctx.fillStyle = '#9bb0ca'; ctx.font = '10.5px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Relative Pressure P / P₀', pad.l + pw / 2, h - 5);
+  ctx.restore();
+}
+
+function drawLattice() {
+  const { w, h, dpr } = resizeCanvas(cvLat);
+  const ctx = cvLat.getContext('2d');
+  ctx.save(); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#090d15'; ctx.fillRect(0, 0, w, h);
+
+  const sz = Math.min(w - 24, h - 22);
+  const ox = (w - sz) / 2, oy = (h - sz) / 2;
+  const cell = sz / NGRID;
+
+  // Substrate plate
+  ctx.fillStyle = '#121b29';
+  ctx.fillRect(ox - 4, oy - 4, sz + 8, sz + 8);
+  ctx.strokeStyle = '#25354c'; ctx.strokeRect(ox - 4, oy - 4, sz + 8, sz + 8);
+
+  for (let iy = 0; iy < NGRID; iy++) {
+    for (let ix = 0; ix < NGRID; ix++) {
+      const cx = ox + (ix + 0.5) * cell;
+      const cy = oy + (iy + 0.5) * cell;
+      const occ = sites[iy * NGRID + ix] === 1;
+      ctx.strokeStyle = '#1f2e44'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, cell * 0.34, 0, Math.PI * 2); ctx.stroke();
+      if (occ) {
+        const g = ctx.createRadialGradient(cx - 2, cy - 2, 1, cx, cy, cell * 0.36);
+        g.addColorStop(0, '#ffe3a8');
+        g.addColorStop(0.55, '#e8a856');
+        g.addColorStop(1, '#8c5319');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(cx, cy, cell * 0.35, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawLinearized(m) {
+  const { w, h, dpr } = resizeCanvas(cvLin);
+  const ctx = cvLin.getContext('2d');
+  ctx.save(); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#0a0f17'; ctx.fillRect(0, 0, w, h);
+
+  // Split into left (P/theta vs P) and right (adsorption vs desorption rates)
+  const mid = w * 0.52;
+  const padL = { l: 48, r: 20, t: 18, b: 28 };
+  const pw1 = mid - padL.l - padL.r, ph = h - padL.t - padL.b;
+
+  // Left: P/theta = 1/K + P (exact straight line of slope 1!)
+  const yMax1 = 1 / m.K + 1.05;
+  const toX1 = p => padL.l + p * pw1;
+  const toY1 = y => padL.t + ph - (y / yMax1) * ph;
+
+  ctx.strokeStyle = '#203046'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL.l, padL.t); ctx.lineTo(padL.l, padL.t + ph); ctx.lineTo(padL.l + pw1, padL.t + ph);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#5ec4e8'; ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(toX1(0), toY1(1 / m.K));
+  ctx.lineTo(toX1(1), toY1(1 / m.K + 1));
+  ctx.stroke();
+
+  const curY1 = state.P / m.thL;
+  ctx.fillStyle = '#e8a856';
+  ctx.beginPath(); ctx.arc(toX1(state.P), toY1(curY1), 5, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#c8d7eb'; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'left';
+  ctx.fillText(`P/θ = 1/K + P  (intercept = ${(1 / m.K).toFixed(3)})`, padL.l + 8, padL.t + 14);
+  ctx.fillStyle = '#8ea0b7'; ctx.textAlign = 'center';
+  ctx.fillText('Pressure P / P₀ (Linearized Langmuir)', padL.l + pw1 / 2, h - 7);
+
+  // Right: Kinetic balance r_ads(θ) = K P (1 - θ) vs r_des(θ) = θ
+  const rL = mid + 38, pw2 = w - rL - 22;
+  const maxRate = Math.max(1.1, m.K * state.P * 1.05);
+  const toX2 = th => rL + th * pw2;
+  const toY2 = r => padL.t + ph - (Math.min(maxRate, r) / maxRate) * ph;
+
+  ctx.strokeStyle = '#203046'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(rL, padL.t); ctx.lineTo(rL, padL.t + ph); ctx.lineTo(rL + pw2, padL.t + ph);
+  ctx.stroke();
+
+  // r_ads = K P (1 - theta)
+  ctx.strokeStyle = '#e8a856'; ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(toX2(0), toY2(m.K * state.P));
+  ctx.lineTo(toX2(1), toY2(0));
+  ctx.stroke();
+
+  // r_des = theta
+  ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(toX2(0), toY2(0));
+  ctx.lineTo(toX2(1), toY2(1));
+  ctx.stroke();
+
+  // Intersection at theta_L
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(toX2(m.thL), toY2(m.thL), 5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#e8a856'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'left';
+  ctx.fillText(`r_ads = r_des at θ = ${m.thL.toFixed(3)}`, rL + 8, padL.t + 14);
+  ctx.fillStyle = '#8ea0b7'; ctx.textAlign = 'center';
+  ctx.fillText('Surface Coverage θ (Kinetic Equilibrium)', rL + pw2 / 2, h - 7);
+
+  ctx.restore();
+}
+
+function tick() {
+  stepLattice();
+  const m = updateReadouts();
+  drawIsotherm(m);
+  drawLattice();
+  drawLinearized(m);
+  requestAnimationFrame(tick);
+}
+
+document.getElementById('sl-P').addEventListener('input', e => { state.P = parseFloat(e.target.value); });
+document.getElementById('sl-T').addEventListener('input', e => { state.T = parseFloat(e.target.value); });
+document.getElementById('sl-H').addEventListener('input', e => { state.dH = parseFloat(e.target.value); });
+document.getElementById('btn-both').addEventListener('click', () => {
+  state.showBET = true;
+  document.getElementById('btn-both').classList.add('active');
+  document.getElementById('btn-mono').classList.remove('active');
+});
+document.getElementById('btn-mono').addEventListener('click', () => {
+  state.showBET = false;
+  document.getElementById('btn-mono').classList.add('active');
+  document.getElementById('btn-both').classList.remove('active');
+});
+
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

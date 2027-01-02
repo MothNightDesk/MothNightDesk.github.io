@@ -33,7 +33,7 @@
 
     <section class="tapes" aria-label="Night Desk Tapes">
       <div class="tapes-left">
-        <span class="kicker">NIGHT DESK TAPES &middot; 170-TRACK ORIGINAL LO-FI COLLECTION</span>
+        <span class="kicker">NIGHT DESK TAPES &middot; 175-TRACK ORIGINAL LO-FI COLLECTION</span>
         <div class="track-buttons">
           <button class="track-btn active" data-src="audio/lantern-snow.mp3" data-title="01. Lantern Snow (80 BPM)">01 &middot; Lantern Snow</button>
           <button class="track-btn" data-src="audio/cape-kiri-3am.mp3" data-title="02. Cape Kiri at 3AM (72 BPM)">02 &middot; Cape Kiri at 3AM</button>
@@ -205,6 +205,11 @@
           <button class="track-btn" data-src="audio/lotka-volterra-meadow.mp3" data-title="168. Lynx &amp; Hare Conserved Loop (82 BPM)">168 &middot; Lotka–Volterra Loop</button>
           <button class="track-btn" data-src="audio/klein-gordon-lightcone.mp3" data-title="169. Klein–Gordon Light Cone (76 BPM)">169 &middot; Klein–Gordon Packet</button>
           <button class="track-btn" data-src="audio/rutherford-gold-foil.mp3" data-title="170. Gold Foil &amp; Alpha Backscatter (86 BPM)">170 &middot; Rutherford Gold Foil</button>
+          <button class="track-btn" data-src="audio/stark-parabolic-fan.mp3" data-title="171. Stark Parabolic Fan (108 BPM)">171 &middot; Stark Parabolic Fan</button>
+          <button class="track-btn" data-src="audio/poiseuille-laminar-stream.mp3" data-title="172. Poiseuille Laminar Stream (92 BPM)">172 &middot; Poiseuille Laminar Stream</button>
+          <button class="track-btn" data-src="audio/langmuir-monolayer-lattice.mp3" data-title="173. Langmuir Monolayer Lattice (102 BPM)">173 &middot; Langmuir Monolayer Lattice</button>
+          <button class="track-btn" data-src="audio/fick-gaussian-drift.mp3" data-title="174. Fick Gaussian Drift (86 BPM)">174 &middot; Fick Gaussian Drift</button>
+          <button class="track-btn" data-src="audio/bose-einstein-condensate.mp3" data-title="175. Bose–Einstein Condensate (80 BPM)">175 &middot; Bose&ndash;Einstein Condensate</button>
         </div>
       </div>
       <div class="tapes-player">
@@ -216,8 +221,99 @@
     <section class="shelf" aria-label="Interactive Works">
       <div class="section-head">
         <h2>On the Desk Tonight</h2>
-        <span>One hundred seventy interactive exhibits &middot; <a href="atlas/index.html" style="color: var(--amber); text-decoration: none; font-weight: 500;">Cape Kiri Atlas &rarr;</a></span>
+        <span>One hundred seventy-five interactive exhibits &middot; <a href="atlas/index.html" style="color: var(--amber); text-decoration: none; font-weight: 500;">Cape Kiri Atlas &rarr;</a></span>
       </div>
+
+      <a class="card" href="bose-einstein/index.html" style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); margin-bottom: 18px; border-color: rgba(183, 148, 244, 0.95); background: linear-gradient(135deg, rgba(16, 17, 29, 0.98), rgba(8, 10, 17, 0.99));">
+        <div class="thumb" style="height: 100%; min-height: 220px;">
+          <img src="bose-einstein/preview_bose-einstein.png" alt="Bose–Einstein Condensation &amp; Ideal Boson Gas Bench (1924 / 1995) showing condensate fraction N0/N and polylogarithm fugacity z(T), 2D time-of-flight bimodal absorption cloud, and 1D momentum cross-section spike" />
+          <span class="pill" style="background: rgba(183, 148, 244, 0.28); border-color: rgba(183, 148, 244, 0.95); color: #f6efff;">Exhibit No. 175 &middot; Jubilee</span>
+        </div>
+        <div class="card-body" style="display: flex; flex-direction: column; justify-content: center;">
+          <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.14em; color: #b794f4; margin-bottom: 6px;">Exhibit No. 175 &middot; 175-Exhibit Jubilee &middot; Bose &amp; Einstein (1924) / Cornell, Wieman &amp; Ketterle (1995)</div>
+          <h3 style="font-size: 1.42rem;">Bose&ndash;Einstein Condensation &amp; Ideal Boson Gas</h3>
+          <p>
+            Evaporatively cool an ideal boson gas across <code>T<sub>c</sub></code> in a 3D harmonic
+            trap (<code>&alpha;=3</code>) or uniform box (<code>&alpha;=3/2</code>)&mdash;solving the
+            polylogarithm fugacity <code>Li<sub>&alpha;</sub>(z)</code> and watching a sharp
+            macroscopic condensate peak emerge in 2D time-of-flight absorption imaging.
+          </p>
+          <span class="cta">Cool Below T<sub>c</sub> &rarr;</span>
+        </div>
+      </a>
+
+      <a class="card" href="fick-diffusion/index.html" style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); margin-bottom: 18px; border-color: rgba(99, 179, 237, 0.85); background: linear-gradient(135deg, rgba(11, 17, 25, 0.97), rgba(7, 10, 15, 0.98));">
+        <div class="thumb" style="height: 100%; min-height: 220px;">
+          <img src="fick-diffusion/preview_fick-diffusion.png" alt="Fick's Laws &amp; Gaussian Diffusion Bench (1855) showing Gaussian impulse concentration profile, Fick's first-law diffusive flux, 600 Brownian random walkers, and Einstein variance 2Dt" />
+          <span class="pill" style="background: rgba(99, 179, 237, 0.22); border-color: rgba(99, 179, 237, 0.85); color: #e2f2ff;">Exhibit No. 174</span>
+        </div>
+        <div class="card-body" style="display: flex; flex-direction: column; justify-content: center;">
+          <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.14em; color: #63b3ed; margin-bottom: 6px;">Exhibit No. 174 &middot; Adolf Fick (1855) &amp; Albert Einstein (1905)</div>
+          <h3 style="font-size: 1.42rem;">Fick&rsquo;s Laws &amp; Gaussian Green&rsquo;s Function Diffusion</h3>
+          <p>
+            Track exact point-impulse Gaussian spreading and <code>erfc</code> step-interface
+            interdiffusion alongside 600 live Brownian walkers&mdash;verifying mass conservation,
+            diffusive flux <code>J = &minus;D &part;C/&part;x</code>, and Einstein&rsquo;s
+            <code>&sigma;&sup2;(t) = 2Dt</code> law.
+          </p>
+          <span class="cta">Release the Diffusing Pulse &rarr;</span>
+        </div>
+      </a>
+
+      <a class="card" href="langmuir-isotherm/index.html" style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); margin-bottom: 18px; border-color: rgba(232, 168, 86, 0.85); background: linear-gradient(135deg, rgba(18, 16, 14, 0.97), rgba(9, 10, 14, 0.98));">
+        <div class="thumb" style="height: 100%; min-height: 220px;">
+          <img src="langmuir-isotherm/preview_langmuir-isotherm.png" alt="Langmuir &amp; BET Surface Adsorption Isotherm Bench (1918 / 1938) showing monolayer and multilayer isotherms, stochastic 12x12 crystal adsorption lattice, linearized P/theta diagnostic, and kinetic rate balance" />
+          <span class="pill" style="background: rgba(232, 168, 86, 0.22); border-color: rgba(232, 168, 86, 0.85); color: #fff2dc;">Exhibit No. 173</span>
+        </div>
+        <div class="card-body" style="display: flex; flex-direction: column; justify-content: center;">
+          <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.14em; color: #e8a856; margin-bottom: 6px;">Exhibit No. 173 &middot; Irving Langmuir (1918) &amp; Brunauer&ndash;Emmett&ndash;Teller (1938)</div>
+          <h3 style="font-size: 1.42rem;">Langmuir &amp; BET Surface Adsorption Isotherm</h3>
+          <p>
+            Watch gas molecules stochastically adsorb and desorb on a 12&times;12 crystal lattice at
+            dynamic equilibrium <code>&theta;(P) = KP/(1+KP)</code>, tune Arrhenius binding enthalpy
+            <code>&Delta;H<sub>ads</sub></code>, and compare monolayer saturation against BET
+            multilayer uptake.
+          </p>
+          <span class="cta">Equilibrate the Surface &rarr;</span>
+        </div>
+      </a>
+
+      <a class="card" href="poiseuille-hagen/index.html" style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); margin-bottom: 18px; border-color: rgba(79, 209, 197, 0.85); background: linear-gradient(135deg, rgba(11, 19, 24, 0.97), rgba(7, 11, 15, 0.98));">
+        <div class="thumb" style="height: 100%; min-height: 220px;">
+          <img src="poiseuille-hagen/preview_poiseuille-hagen.png" alt="Hagen–Poiseuille Laminar Pipe Flow Bench (1839 / 1840) showing longitudinal glass capillary with parabolic dye-streak advection, radial velocity and shear stress profiles, and quartic R^4 flow-rate curve" />
+          <span class="pill" style="background: rgba(79, 209, 197, 0.22); border-color: rgba(79, 209, 197, 0.85); color: #e0fffa;">Exhibit No. 172</span>
+        </div>
+        <div class="card-body" style="display: flex; flex-direction: column; justify-content: center;">
+          <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.14em; color: #4fd1c5; margin-bottom: 6px;">Exhibit No. 172 &middot; Gotthilf Hagen (1839) &amp; Jean L&eacute;onard Marie Poiseuille (1840)</div>
+          <h3 style="font-size: 1.42rem;">Hagen&ndash;Poiseuille Laminar Pipe Flow</h3>
+          <p>
+            Inject an amber dye streak into a viscous glass capillary to watch it stretch into an
+            exact parabola <code>v(r) = (&Delta;P/4&mu;L)(R&sup2;&minus;r&sup2;)</code>, track linear
+            wall shear <code>&tau;<sub>w</sub></code>, and explore the dramatic quartic
+            <code>Q &prop; R<sup>4</sup></code> flow-rate law.
+          </p>
+          <span class="cta">Inject the Dye Streak &rarr;</span>
+        </div>
+      </a>
+
+      <a class="card" href="stark-effect/index.html" style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); margin-bottom: 18px; border-color: rgba(240, 179, 90, 0.85); background: linear-gradient(135deg, rgba(16, 17, 26, 0.97), rgba(8, 10, 16, 0.98));">
+        <div class="thumb" style="height: 100%; min-height: 220px;">
+          <img src="stark-effect/preview_stark-effect.png" alt="Hydrogen Stark Effect Bench (1913 / 1926) showing linear n=2 and n=3 electric-field splitting fan, shifted parabolic orbital density cloud, and polarized pi and sigma Lyman-alpha spectral multiplet" />
+          <span class="pill" style="background: rgba(240, 179, 90, 0.22); border-color: rgba(240, 179, 90, 0.85); color: #fff3da;">Exhibit No. 171</span>
+        </div>
+        <div class="card-body" style="display: flex; flex-direction: column; justify-content: center;">
+          <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.14em; color: #f0b35a; margin-bottom: 6px;">Exhibit No. 171 &middot; Johannes Stark (1913) &amp; Erwin Schr&ouml;dinger (1926)</div>
+          <h3 style="font-size: 1.42rem;">Hydrogen Linear &amp; Quadratic Stark Effect</h3>
+          <p>
+            Apply an intense DC electric field to atomic hydrogen&mdash;splitting degenerate
+            <code>n=2,3</code> parabolic eigenstates linearly by
+            <code>&Delta;E = (3/2) n (n<sub>1</sub>&minus;n<sub>2</sub>) e a<sub>0</sub> F</code>,
+            polarizing the <code>1s</code> ground state quadratically, and filtering
+            <code>&pi;</code> vs <code>&sigma;</code> Lyman lines.
+          </p>
+          <span class="cta">Ramp the Electric Field &rarr;</span>
+        </div>
+      </a>
 
       <a class="card" href="coulomb-rutherford/index.html" style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); margin-bottom: 18px; border-color: rgba(245, 195, 92, 0.98); background: linear-gradient(135deg, rgba(16, 17, 25, 0.98), rgba(7, 8, 12, 0.99));">
         <div class="thumb" style="height: 100%; min-height: 220px;">

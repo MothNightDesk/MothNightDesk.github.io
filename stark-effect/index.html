@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hydrogen Stark Effect — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0c1018;
+    --panel: #121824;
+    --border: #233046;
+    --text: #e6ecf5;
+    --muted: #8ea0b8;
+    --accent: #f0b35a;
+    --pi: #5ec4ff;
+    --sigma: #ff7b9c;
+    --quad: #9d8cff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+  }
+  .app {
+    display: grid;
+    grid-template-rows: 46px 1fr;
+    height: 100vh; width: 100vw; overflow: hidden;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; background: #0f1520; border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 12px; }
+  header h1 { font-size: 16px; font-weight: 600; letter-spacing: 0.02em; color: #f6efe2; }
+  header .sub { font-size: 12px; color: var(--muted); }
+  .header-links { display: flex; gap: 10px; align-items: center; }
+  .pill {
+    padding: 3px 9px; border-radius: 999px; font-size: 11px;
+    border: 1px solid var(--border); color: var(--muted); text-decoration: none;
+    background: #141c2a;
+  }
+  .pill:hover { border-color: var(--accent); color: var(--text); }
+  main {
+    display: grid; grid-template-columns: 300px 1fr;
+    height: 100%; overflow: hidden;
+  }
+  aside {
+    background: var(--panel); border-right: 1px solid var(--border);
+    padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+    overflow: hidden;
+  }
+  .section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--accent); border-bottom: 1px solid #1d283b; padding-bottom: 4px;
+  }
+  .control { display: flex; flex-direction: column; gap: 4px; }
+  .control-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .control-head span:last-child { color: var(--accent); font-family: ui-monospace, monospace; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .btn-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button {
+    background: #1a2436; color: var(--text); border: 1px solid var(--border);
+    padding: 5px 8px; border-radius: 5px; font-size: 11.5px; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.active { background: #2a2417; border-color: var(--accent); color: var(--accent); }
+  .readout-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  .card {
+    background: #0e1420; border: 1px solid #1e2a3f; border-radius: 6px;
+    padding: 7px 8px;
+  }
+  .card .k { font-size: 10.5px; color: var(--muted); }
+  .card .v { font-size: 13px; font-family: ui-monospace, monospace; color: #f6efe2; margin-top: 2px; }
+  .formula {
+    background: #0d121c; border: 1px solid #1e2a3f; border-radius: 6px;
+    padding: 8px 9px; font-size: 11.5px; line-height: 1.45; color: #c7d5e8;
+  }
+  .formula code { color: var(--accent); font-family: ui-monospace, monospace; }
+  .stage {
+    display: grid; grid-template-columns: 1.15fr 0.85fr;
+    grid-template-rows: 1fr 205px;
+    gap: 10px; padding: 10px; overflow: hidden; height: 100%;
+  }
+  .pane {
+    position: relative; background: #0e141f; border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden; display: flex; flex-direction: column;
+  }
+  .pane-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 10px; border-bottom: 1px solid #1b2638; background: #111826;
+    font-size: 11.5px; color: var(--muted);
+  }
+  .pane-head strong { color: #f2eadc; font-weight: 600; }
+  .pane canvas { width: 100%; height: 100%; display: block; flex: 1; }
+  .span-2 { grid-column: 1 / -1; }
+  .legend { display: flex; gap: 10px; font-size: 11px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-group">
+      <h1>171 · Hydrogen Stark Effect</h1>
+      <span class="sub">Linear n=2,3 Parabolic Splitting · Quadratic 1s Polarizability · Polarized Lyman-α Spectrum</span>
+    </div>
+    <div class="header-links">
+      <a class="pill" href="../index.html">← Studio Index</a>
+      <span class="pill">Exhibit 171 / 175</span>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <div class="section-title">Electric Field Controls</div>
+      <div class="control">
+        <div class="control-head"><span>Electric Field F (kV/cm)</span><span id="val-F">80.0</span></div>
+        <input id="sl-F" type="range" min="0" max="250" step="1" value="80">
+      </div>
+      <div class="control">
+        <div class="control-head"><span>Principal Manifold</span><span id="val-n">n = 2</span></div>
+        <div class="btn-row-2">
+          <button id="btn-n2" class="active">n = 2 (3 levels)</button>
+          <button id="btn-n3">n = 3 (5 levels)</button>
+        </div>
+      </div>
+      <div class="control">
+        <div class="control-head"><span>Parabolic State |n₁, n₂, m⟩</span><span id="val-state">|1,0,0⟩ (+z)</span></div>
+        <div class="btn-row">
+          <button id="btn-st-plus" class="active">k = +1 (↑)</button>
+          <button id="btn-st-zero">k = 0 (m=±1)</button>
+          <button id="btn-st-minus">k = −1 (↓)</button>
+        </div>
+      </div>
+      <div class="control">
+        <div class="control-head"><span>Polarization Filter</span><span id="val-pol">All (π + σ)</span></div>
+        <div class="btn-row">
+          <button id="btn-pol-all" class="active">All</button>
+          <button id="btn-pol-pi">π (Δm=0)</button>
+          <button id="btn-pol-sig">σ (Δm=±1)</button>
+        </div>
+      </div>
+
+      <div class="section-title">Exact Quantum Readouts</div>
+      <div class="readout-grid">
+        <div class="card"><div class="k">Linear Shift ΔE (n=2)</div><div class="v" id="ro-dE2">0.000 meV</div></div>
+        <div class="card"><div class="k">Linear Shift ΔE (n=3)</div><div class="v" id="ro-dE3">0.000 meV</div></div>
+        <div class="card"><div class="k">1s Quadratic Shift</div><div class="v" id="ro-dE1">0.000 neV</div></div>
+        <div class="card"><div class="k">Dipole ⟨d_z⟩ (n=2)</div><div class="v" id="ro-dip">±3 ea₀</div></div>
+        <div class="card"><div class="k">Lyman-α Split Δλ</div><div class="v" id="ro-dlam">0.000 pm</div></div>
+        <div class="card"><div class="k">Field / Atomic F₀</div><div class="v" id="ro-fau">0.00e-5</div></div>
+      </div>
+
+      <div class="formula">
+        <strong>Linear Stark (n ≥ 2):</strong><br>
+        <code>ΔE^(1) = (3/2) n (n₁ − n₂) e a₀ F</code><br>
+        <strong>Quadratic Ground State (1s):</strong><br>
+        <code>ΔE^(2)_1s = −(9/4) (4πε₀ a₀³) F²</code><br>
+        Hybridized <code>|2s⟩ ± |2p₀⟩</code> carry permanent dipoles <code>∓3 e a₀</code> along the field axis <strong>z</strong>.
+      </div>
+    </aside>
+
+    <section class="stage">
+      <div class="pane">
+        <div class="pane-head">
+          <strong>Energy Level Splitting Fan ΔE(F)</strong>
+          <div class="legend">
+            <span><i class="dot" style="background:var(--pi)"></i>m = 0 (π)</span>
+            <span><i class="dot" style="background:var(--sigma)"></i>|m| ≥ 1 (σ)</span>
+            <span><i class="dot" style="background:var(--quad)"></i>1s Quad (×10⁶)</span>
+          </div>
+        </div>
+        <canvas id="cv-fan"></canvas>
+      </div>
+
+      <div class="pane">
+        <div class="pane-head">
+          <strong>Parabolic Eigenstate Density |ψ(ρ, z)|²</strong>
+          <span id="lbl-cloud">|2s⟩ − |2p₀⟩ · k = +1</span>
+        </div>
+        <canvas id="cv-cloud"></canvas>
+      </div>
+
+      <div class="pane span-2">
+        <div class="pane-head">
+          <strong>Polarized Lyman-α (n=2 → 1s) &amp; Lyman-β (n=3 → 1s) Stark Multiplet</strong>
+          <span id="lbl-spec">Electric field F = 80 kV/cm · Selection rules: π (Δm=0), σ (Δm=±1)</span>
+        </div>
+        <canvas id="cv-spec"></canvas>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+// Exact atomic constants (SI & eV)
+const A0 = 5.29177210903e-11;     // Bohr radius (m)
+const E_CHG = 1.602176634e-19;    // Elementary charge (C)
+const EPS0 = 8.8541878128e-12;    // Vacuum permittivity (F/m)
+const H_EVS = 4.135667696e-15;    // Planck constant (eV*s)
+const C_LIGHT = 2.99792458e8;     // m/s
+const F_ATOMIC = 5.14220674763e11; // Atomic unit of electric field (V/m)
+const RY_EV = 13.605693122994;    // Rydberg energy (eV)
+
+// Linear Stark energy shift in eV for principal n, parabolic difference k = n1 - n2, F in V/m
+function linearStarkShiftEv(n, k, F_Vm) {
+  return 1.5 * n * k * A0 * F_Vm; // since ΔE = (3/2) n k e a0 F in J, divide by e -> (3/2) n k a0 F in eV
+}
+
+// Ground state 1s quadratic Stark shift in eV: ΔE = -(9/4) (4 pi eps0 a0^3) F^2 / e
+function quadratic1sShiftEv(F_Vm) {
+  const alpha_SI = 4.5 * 4 * Math.PI * EPS0 * Math.pow(A0, 3); // polarizability 9/2 * 4pi eps0 a0^3
+  const dE_J = -0.5 * alpha_SI * F_Vm * F_Vm;
+  return dE_J / E_CHG;
+}
+
+// Hydrogenic wavefunctions (in units of a0) for n=2 parabolic eigenstates
+function psi2Parabolic(rho, z, k) {
+  const r = Math.hypot(rho, z);
+  const expTerm = Math.exp(-r / 2);
+  const norm2s = 1 / (4 * Math.sqrt(2 * Math.PI));
+  const psi2s = norm2s * (2 - r) * expTerm;
+  const psi2p0 = norm2s * z * expTerm;
+  const psi2p1 = norm2s * (rho / Math.sqrt(2)) * expTerm;
+  if (k === 1) return (psi2s - psi2p0) / Math.SQRT2;   // shifts UP (+3 e a0 F), electron density shifted toward -z? Wait: V = +e F z -> <z> > 0 for k=+1!
+  // Let's check exact sign: H_S = +e F z (electron charge -e, potential U = -(-e) F z = +e F z).
+  // For psi_- = (2s - 2p0)/sqrt(2), <2s|z|2p0> = -3 a0 (since 2-r is negative for large r where z*e^(-r/2) peaks!).
+  // Specifically: integral_0^inf r^2 dr (2-r) r e^{-r} = 2*3! - 4! = 12 - 24 = -12 < 0!
+  // Therefore <psi_-|z|psi_-> = -<2s|z|2p0> = +3 a0 > 0, so ΔE = +e F <z> = +3 e a0 F > 0!
+  if (k === -1) return (psi2s + psi2p0) / Math.SQRT2;  // <z> = -3 a0, ΔE = -3 e a0 F
+  return psi2p1;                                        // m = ±1, <z> = 0, ΔE = 0
+}
+
+const state = {
+  F_kVcm: 80,
+  n: 2,
+  kSel: 1,
+  pol: 'all',
+  phase: 0
+};
+
+const cvFan = document.getElementById('cv-fan');
+const cvCloud = document.getElementById('cv-cloud');
+const cvSpec = document.getElementById('cv-spec');
+
+function resizeCanvas(cv) {
+  const rect = cv.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(10, Math.floor(rect.width * dpr));
+  const h = Math.max(10, Math.floor(rect.height * dpr));
+  if (cv.width !== w || cv.height !== h) {
+    cv.width = w; cv.height = h;
+  }
+  return { w: rect.width, h: rect.height, dpr };
+}
+
+function updateReadouts() {
+  const F_Vm = state.F_kVcm * 1e5; // 1 kV/cm = 1e5 V/m
+  const dE2_meV = linearStarkShiftEv(2, 1, F_Vm) * 1e3;
+  const dE3_meV = linearStarkShiftEv(3, 2, F_Vm) * 1e3;
+  const dE1_neV = quadratic1sShiftEv(F_Vm) * 1e9;
+  const E_lya = RY_EV * (1 - 1 / 4); // 10.204 eV
+  const lam_lya_m = (H_EVS * C_LIGHT) / E_lya;
+  const dlam_pm = (lam_lya_m * (2 * linearStarkShiftEv(2, 1, F_Vm) / E_lya)) * 1e12;
+
+  document.getElementById('val-F').textContent = state.F_kVcm.toFixed(1);
+  document.getElementById('val-n').textContent = `n = ${state.n}`;
+  const stLabel = state.kSel === 1 ? '|1,0,0⟩ (+z)' : state.kSel === -1 ? '|0,1,0⟩ (−z)' : '|0,0,±1⟩ (m=±1)';
+  document.getElementById('val-state').textContent = stLabel;
+  document.getElementById('val-pol').textContent = state.pol === 'all' ? 'All (π + σ)' : state.pol === 'pi' ? 'π (Δm=0)' : 'σ (Δm=±1)';
+
+  document.getElementById('ro-dE2').textContent = `±${dE2_meV.toFixed(3)} meV`;
+  document.getElementById('ro-dE3').textContent = `±${dE3_meV.toFixed(3)} meV`;
+  document.getElementById('ro-dE1').textContent = `${dE1_neV.toFixed(3)} neV`;
+  document.getElementById('ro-dip').textContent = state.kSel === 0 ? '0 ea₀' : (state.kSel > 0 ? '−3 ea₀' : '+3 ea₀');
+  document.getElementById('ro-dlam').textContent = `${dlam_pm.toFixed(3)} pm`;
+  document.getElementById('ro-fau').textContent = `${(F_Vm / F_ATOMIC * 1e5).toFixed(2)}e-5`;
+
+  document.getElementById('lbl-cloud').textContent =
+    state.kSel === 1 ? '(2s − 2p₀)/√2 · ⟨z⟩ = +3 a₀' :
+    state.kSel === -1 ? '(2s + 2p₀)/√2 · ⟨z⟩ = −3 a₀' :
+    '2p_{±1} · ⟨z⟩ = 0 (unshifted)';
+  document.getElementById('lbl-spec').textContent =
+    `Electric field F = ${state.F_kVcm.toFixed(0)} kV/cm · Showing n=${state.n} → 1s · Filter: ${state.pol.toUpperCase()}`;
+}
+
+function drawFan() {
+  const { w, h, dpr } = resizeCanvas(cvFan);
+  const ctx = cvFan.getContext('2d');
+  ctx.save(); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#0c111b'; ctx.fillRect(0, 0, w, h);
+
+  const pad = { l: 54, r: 22, t: 18, b: 32 };
+  const pw = w - pad.l - pad.r;
+  const ph = h - pad.t - pad.b;
+  const Fmax = 250; // kV/cm
+  const maxShift_meV = linearStarkShiftEv(state.n, state.n - 1, Fmax * 1e5) * 1e3 * 1.15;
+
+  const toX = f => pad.l + (f / Fmax) * pw;
+  const toY = e => pad.t + ph * 0.5 - (e / maxShift_meV) * (ph * 0.45);
+
+  // Grid
+  ctx.strokeStyle = '#1b2638'; ctx.lineWidth = 1;
+  for (let f = 0; f <= Fmax; f += 50) {
+    const x = toX(f);
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+    ctx.fillStyle = '#7f93ad'; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(`${f}`, x, pad.t + ph + 16);
+  }
+  const eStep = state.n === 2 ? 2 : 5;
+  for (let e = -eStep * 3; e <= eStep * 3; e += eStep) {
+    const y = toY(e);
+    if (y < pad.t || y > pad.t + ph) continue;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+    ctx.fillStyle = '#7f93ad'; ctx.textAlign = 'right';
+    ctx.fillText(`${e > 0 ? '+' : ''}${e}`, pad.l - 7, y + 4);
+  }
+  ctx.fillStyle = '#9bb0ca'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Electric Field F (kV/cm)', pad.l + pw / 2, h - 4);
+  ctx.save(); ctx.translate(14, pad.t + ph / 2); ctx.rotate(-Math.PI / 2);
+  ctx.fillText('Energy Shift ΔE (meV)', 0, 0); ctx.restore();
+
+  // Zero line
+  ctx.strokeStyle = '#2c3d57'; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(pad.l, toY(0)); ctx.lineTo(pad.l + pw, toY(0)); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Quadratic 1s curve (magnified x10^6 so visible for comparison)
+  ctx.strokeStyle = '#9d8cff'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 3]);
+  ctx.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const f = (i / 80) * Fmax;
+    const e_meV = quadratic1sShiftEv(f * 1e5) * 1e3 * 1e6;
+    const x = toX(f), y = toY(e_meV);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // Linear Stark levels for n=2 or n=3
+  const levels = state.n === 2
+    ? [
+        { k: 1, m: 0, label: 'k=+1 (m=0)' },
+        { k: 0, m: 1, label: 'k=0 (m=±1)' },
+        { k: -1, m: 0, label: 'k=−1 (m=0)' }
+      ]
+    : [
+        { k: 2, m: 0, label: 'k=+2 (m=0)' },
+        { k: 1, m: 1, label: 'k=+1 (m=±1)' },
+        { k: 0, m: 0, label: 'k=0 (m=0,±2)' },
+        { k: -1, m: 1, label: 'k=−1 (m=±1)' },
+        { k: -2, m: 0, label: 'k=−2 (m=0)' }
+      ];
+
+  for (const lv of levels) {
+    const isSel = (state.n === 2 && lv.k === state.kSel);
+    ctx.strokeStyle = lv.m === 0 ? '#5ec4ff' : '#ff7b9c';
+    ctx.lineWidth = isSel ? 3.2 : 2.0;
+    const y0 = toY(0);
+    const y1 = toY(linearStarkShiftEv(state.n, lv.k, Fmax * 1e5) * 1e3);
+    ctx.beginPath(); ctx.moveTo(toX(0), y0); ctx.lineTo(toX(Fmax), y1); ctx.stroke();
+
+    // Marker at current F
+    const eCur = linearStarkShiftEv(state.n, lv.k, state.F_kVcm * 1e5) * 1e3;
+    const xCur = toX(state.F_kVcm), yCur = toY(eCur);
+    ctx.fillStyle = isSel ? '#f0b35a' : ctx.strokeStyle;
+    ctx.beginPath(); ctx.arc(xCur, yCur, isSel ? 5.5 : 3.8, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = isSel ? '#f0b35a' : '#cfdced';
+    ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+    ctx.fillText(lv.label, pad.l + pw - 4, y1 - 5);
+  }
+
+  // Vertical cursor at current F
+  const xF = toX(state.F_kVcm);
+  ctx.strokeStyle = 'rgba(240,179,90,0.65)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(xF, pad.t); ctx.lineTo(xF, pad.t + ph); ctx.stroke();
+  ctx.fillStyle = '#f0b35a'; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'left';
+  ctx.fillText(`F=${state.F_kVcm} kV/cm`, Math.min(xF + 6, pad.l + pw - 95), pad.t + 14);
+
+  ctx.restore();
+}
+
+function drawCloud() {
+  const { w, h, dpr } = resizeCanvas(cvCloud);
+  const ctx = cvCloud.getContext('2d');
+  ctx.save(); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, w, h);
+
+  // Offscreen density grid
+  const gw = 120, gh = 120;
+  const off = document.createElement('canvas');
+  off.width = gw; off.height = gh;
+  const octx = off.getContext('2d');
+  const img = octx.createImageData(gw, gh);
+  const span = 14.0; // ±14 a0
+  let maxVal = 0;
+  const vals = new Float32Array(gw * gh);
+  for (let iy = 0; iy < gh; iy++) {
+    const z = (0.5 - iy / (gh - 1)) * 2 * span; // +z upward
+    for (let ix = 0; ix < gw; ix++) {
+      const rho = Math.abs((ix / (gw - 1) - 0.5) * 2 * span);
+      const psi = psi2Parabolic(rho, z, state.kSel);
+      const p = psi * psi;
+      vals[iy * gw + ix] = p;
+      if (p > maxVal) maxVal = p;
+    }
+  }
+  for (let i = 0; i < vals.length; i++) {
+    const t = Math.pow(vals[i] / (maxVal || 1), 0.45);
+    const idx = i * 4;
+    if (state.kSel === 1) {
+      img.data[idx] = Math.min(255, Math.floor(35 + 220 * t));
+      img.data[idx + 1] = Math.min(255, Math.floor(110 + 135 * t));
+      img.data[idx + 2] = Math.min(255, Math.floor(175 + 80 * t));
+    } else if (state.kSel === -1) {
+      img.data[idx] = Math.min(255, Math.floor(195 + 60 * t));
+      img.data[idx + 1] = Math.min(255, Math.floor(95 + 140 * t));
+      img.data[idx + 2] = Math.min(255, Math.floor(45 + 90 * t));
+    } else {
+      img.data[idx] = Math.min(255, Math.floor(190 + 65 * t));
+      img.data[idx + 1] = Math.min(255, Math.floor(70 + 120 * t));
+      img.data[idx + 2] = Math.min(255, Math.floor(130 + 125 * t));
+    }
+    img.data[idx + 3] = Math.floor(255 * Math.min(1, t * 1.15));
+  }
+  octx.putImageData(img, 0, 0);
+
+  const sz = Math.min(w, h) - 26;
+  const ox = (w - sz) / 2, oy = (h - sz) / 2;
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(off, ox, oy, sz, sz);
+
+  // Nucleus crosshair
+  const cx = w / 2, cy = h / 2;
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(ox, cy); ctx.lineTo(ox + sz, cy); ctx.moveTo(cx, oy); ctx.lineTo(cx, oy + sz); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+
+  // Electric field vector arrow on right
+  const ax = w - 26;
+  ctx.strokeStyle = '#f0b35a'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(ax, h - 28); ctx.lineTo(ax, 24); ctx.stroke();
+  ctx.fillStyle = '#f0b35a';
+  ctx.beginPath(); ctx.moveTo(ax, 18); ctx.lineTo(ax - 5, 29); ctx.lineTo(ax + 5, 29); ctx.closePath(); ctx.fill();
+  ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'center';
+  ctx.fillText('F (+z)', ax - 4, h - 12);
+
+  // Expectation value <z> marker
+  const zExp = state.kSel * 3.0; // in a0
+  const yExp = cy - (zExp / span) * (sz / 2);
+  ctx.strokeStyle = '#f0b35a'; ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(cx - 32, yExp); ctx.lineTo(cx + 32, yExp); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#f0b35a'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'left';
+  ctx.fillText(`⟨z⟩=${zExp > 0 ? '+' : ''}${zExp}a₀`, cx + 36, yExp + 4);
+
+  ctx.restore();
+}
+
+function drawSpectrum() {
+  const { w, h, dpr } = resizeCanvas(cvSpec);
+  const ctx = cvSpec.getContext('2d');
+  ctx.save(); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#0a0f18'; ctx.fillRect(0, 0, w, h);
+
+  const pad = { l: 48, r: 28, t: 18, b: 30 };
+  const pw = w - pad.l - pad.r;
+  const ph = h - pad.t - pad.b;
+
+  const F_Vm = state.F_kVcm * 1e5;
+  const lines = state.n === 2
+    ? [
+        { k: -1, pol: 'pi', inten: 0.5, name: 'π₁ (−3ea₀F)' },
+        { k: 0, pol: 'sigma', inten: 1.0, name: 'σ₀ (0)' },
+        { k: 1, pol: 'pi', inten: 0.5, name: 'π₂ (+3ea₀F)' }
+      ]
+    : [
+        { k: -2, pol: 'pi', inten: 0.35, name: 'π (−9ea₀F)' },
+        { k: -1, pol: 'sigma', inten: 0.72, name: 'σ (−4.5ea₀F)' },
+        { k: 0, pol: 'pi', inten: 0.55, name: 'π/σ (0)' },
+        { k: 1, pol: 'sigma', inten: 0.72, name: 'σ (+4.5ea₀F)' },
+        { k: 2, pol: 'pi', inten: 0.35, name: 'π (+9ea₀F)' }
+      ];
+
+  const maxSpan = linearStarkShiftEv(state.n, state.n - 1, 250e5) * 1e3 * 1.15;
+  const toX = e => pad.l + pw * 0.5 + (e / maxSpan) * (pw * 0.46);
+
+  // Baseline & ticks
+  ctx.strokeStyle = '#1f2d42'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t + ph); ctx.lineTo(pad.l + pw, pad.t + ph); ctx.stroke();
+  const step = state.n === 2 ? 2 : 5;
+  for (let e = -step * 3; e <= step * 3; e += step) {
+    const x = toX(e);
+    if (x < pad.l || x > pad.l + pw) continue;
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+    ctx.fillStyle = '#7f93ad'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(`${e > 0 ? '+' : ''}${e} meV`, x, pad.t + ph + 16);
+  }
+
+  // Lorentzian spectral envelope
+  const gamma = Math.max(0.18, maxSpan * 0.022);
+  const drawCurve = (polType, color) => {
+    ctx.strokeStyle = color; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 260; i++) {
+      const e = -maxSpan + (2 * maxSpan * i) / 260;
+      let yv = 0;
+      for (const ln of lines) {
+        if (ln.pol !== polType) continue;
+        const ec = linearStarkShiftEv(state.n, ln.k, F_Vm) * 1e3;
+        yv += ln.inten * (gamma * gamma) / ((e - ec) * (e - ec) + gamma * gamma);
+      }
+      const x = toX(e), y = pad.t + ph - yv * (ph * 0.78);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  };
+
+  if (state.pol === 'all' || state.pol === 'pi') drawCurve('pi', '#5ec4ff');
+  if (state.pol === 'all' || state.pol === 'sigma') drawCurve('sigma', '#ff7b9c');
+
+  // Stick spectrum & labels
+  for (const ln of lines) {
+    if (state.pol !== 'all' && state.pol !== ln.pol) continue;
+    const ec = linearStarkShiftEv(state.n, ln.k, F_Vm) * 1e3;
+    const x = toX(ec);
+    const top = pad.t + ph - ln.inten * (ph * 0.78);
+    ctx.strokeStyle = ln.pol === 'pi' ? '#5ec4ff' : '#ff7b9c';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(x, pad.t + ph); ctx.lineTo(x, top); ctx.stroke();
+    ctx.fillStyle = '#e7effa'; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(ln.name, x, top - 6);
+  }
+
+  ctx.restore();
+}
+
+function renderAll() {
+  updateReadouts();
+  drawFan();
+  drawCloud();
+  drawSpectrum();
+}
+
+document.getElementById('sl-F').addEventListener('input', e => { state.F_kVcm = parseFloat(e.target.value); renderAll(); });
+document.getElementById('btn-n2').addEventListener('click', () => {
+  state.n = 2;
+  document.getElementById('btn-n2').classList.add('active');
+  document.getElementById('btn-n3').classList.remove('active');
+  renderAll();
+});
+document.getElementById('btn-n3').addEventListener('click', () => {
+  state.n = 3;
+  document.getElementById('btn-n3').classList.add('active');
+  document.getElementById('btn-n2').classList.remove('active');
+  renderAll();
+});
+const setSt = (k, id) => {
+  state.kSel = k;
+  ['btn-st-plus', 'btn-st-zero', 'btn-st-minus'].forEach(b => document.getElementById(b).classList.toggle('active', b === id));
+  renderAll();
+};
+document.getElementById('btn-st-plus').addEventListener('click', () => setSt(1, 'btn-st-plus'));
+document.getElementById('btn-st-zero').addEventListener('click', () => setSt(0, 'btn-st-zero'));
+document.getElementById('btn-st-minus').addEventListener('click', () => setSt(-1, 'btn-st-minus'));
+
+const setPol = (p, id) => {
+  state.pol = p;
+  ['btn-pol-all', 'btn-pol-pi', 'btn-pol-sig'].forEach(b => document.getElementById(b).classList.toggle('active', b === id));
+  renderAll();
+};
+document.getElementById('btn-pol-all').addEventListener('click', () => setPol('all', 'btn-pol-all'));
+document.getElementById('btn-pol-pi').addEventListener('click', () => setPol('pi', 'btn-pol-pi'));
+document.getElementById('btn-pol-sig').addEventListener('click', () => setPol('sigma', 'btn-pol-sig'));
+
+window.addEventListener('resize', renderAll);
+renderAll();
+</script>
+</body>
+</html>
