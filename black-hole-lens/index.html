@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Schwarzschild Black Hole Photon-Ring &amp; Geodesic Lens — Exhibit 100 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2307060a'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23000' stroke='%23f5b84b' stroke-width='2.5'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #07060b;
+      --panel: #110e17;
+      --border: #2e243d;
+      --text: #f7f0e6;
+      --muted: #a695b5;
+      --accent: #f5b84b;
+      --cyan: #5ce1e6;
+      --crimson: #ff5c77;
+      --violet: #b68cff;
+    }
+    body.theme-darkroom {
+      --bg: #050507; --panel: #0e0e12; --border: #24242f;
+      --accent: #ffbf59; --cyan: #72e6ff;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #ffd479; --cyan: #8cf2ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 318px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(14, 11, 20, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 9px;
+      padding: 10px 12px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(7, 6, 11, 0.60); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 7px; font-size: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active { background: rgba(245, 184, 75, 0.20); border-color: var(--accent); color: #fff4dd; font-weight: 600; }
+    .note { font-size: 10.5px; line-height: 1.38; color: var(--muted); margin-top: 6px; }
+    .ctrl { margin-bottom: 6px; }
+    .ctrl:last-child { margin-bottom: 0; }
+    .ctrl-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px; }
+    .ctrl-val { font-family: 'JetBrains Mono', Consolas, monospace; color: var(--accent); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); height: 4px; cursor: pointer; }
+    .btn-row { display: flex; gap: 6px; margin-top: 5px; }
+    .btn-row button { flex: 1; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .metric { background: rgba(0, 0, 0, 0.30); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 5px; padding: 5px 7px; }
+    .metric-label { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .metric-val { font-size: 12px; font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 700; color: var(--text); margin-top: 1px; }
+    .metric-val.gold { color: var(--accent); }
+    .metric-val.cyan { color: var(--cyan); }
+    .metric-val.crimson { color: var(--crimson); }
+    .theme-row { display: flex; gap: 5px; margin-top: 5px; }
+    .theme-row button { flex: 1; font-size: 10.5px; padding: 4px 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">EXHIBIT NO. 100 &middot; CENTENNIAL</span>
+          <h1>Schwarzschild Black Hole Photon-Ring &amp; Geodesic Lens</h1>
+          <span class="sub">Karl Schwarzschild (1916) &amp; Event Horizon Telescope (2019)</span>
+        </div>
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      </header>
+      <div class="canvas-wrap"><canvas id="stage"></canvas></div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>CENTENNIAL TRIALS</span><span>1916 / 2019</span></div>
+        <div class="preset-grid" id="trial-btns"></div>
+        <p class="note" id="trial-note"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>NULL GEODESIC BENCH</span><span id="status-badge">ESCAPES</span></div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Probe Impact b / r_s</span><span class="ctrl-val" id="val-b">2.75 r_s</span></div>
+          <input type="range" id="sl-b" min="1.0" max="6.5" step="0.005" value="2.75" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Ray Bundle Density</span><span class="ctrl-val" id="val-rays">18 rays</span></div>
+          <input type="range" id="sl-rays" min="8" max="28" step="2" value="18" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Black Hole Mass log₁₀(M/M☉)</span><span class="ctrl-val" id="val-mass">6.5e9 M☉</span></div>
+          <input type="range" id="sl-mass" min="1.0" max="10.0" step="0.05" value="9.813" />
+        </div>
+        <div class="btn-row">
+          <button id="btn-doppler" class="active">Doppler Beaming: On</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>SPACETIME TELEMETRY</span><span>b_crit = 2.598 r_s</span></div>
+        <div class="readout-grid">
+          <div class="metric"><div class="metric-label">DEFLECTION Δφ</div><div class="metric-val gold" id="m-defl">118.4°</div></div>
+          <div class="metric"><div class="metric-label">CLOSEST r_min</div><div class="metric-val cyan" id="m-rmin">1.89 r_s</div></div>
+          <div class="metric"><div class="metric-label">REDSHIFT (1+z)</div><div class="metric-val" id="m-z">1.456</div></div>
+          <div class="metric"><div class="metric-label">HORIZON r_s</div><div class="metric-val gold" id="m-rs">128 AU</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>OBSERVATORY &amp; PLATE</span><span>TOOLS</span></div>
+        <div class="btn-row">
+          <button id="btn-audio">Audio: Off</button>
+          <button id="btn-export">Export PNG</button>
+        </div>
+        <div class="theme-row">
+          <button class="active" data-theme="">Event Horizon</button>
+          <button data-theme="theme-darkroom">Darkroom</button>
+          <button data-theme="theme-blueprint">Blueprint</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      R_S, R_PHOTON, R_ISCO, B_CRIT, TRIALS,
+      schwarzschildRadiusKm, gravitationalRedshift, traceNullGeodesic
+    } from './black_hole.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      probeB: 2.75,
+      rayCount: 18,
+      logMass: 9.813,
+      doppler: true,
+      trialId: 'm87-eht',
+      probeRay: null,
+      bundle: [],
+      audioOn: false,
+      audioCtx: null,
+      osc: null,
+      gain: null,
+      phase: 0
+    };
+
+    const slB = document.getElementById('sl-b');
+    const slRays = document.getElementById('sl-rays');
+    const slMass = document.getElementById('sl-mass');
+    const btnDoppler = document.getElementById('btn-doppler');
+    const btnAudio = document.getElementById('btn-audio');
+    const trialBtns = document.getElementById('trial-btns');
+    const trialNote = document.getElementById('trial-note');
+
+    function formatRs(massSolar) {
+      const km = schwarzschildRadiusKm(massSolar);
+      if (km >= 1.496e8) return `${(km / 1.496e8).toFixed(1)} AU`;
+      if (km >= 1e6) return `${(km / 1e6).toFixed(2)} M km`;
+      return `${km.toFixed(0)} km`;
+    }
+
+    function formatMass(logM) {
+      const m = Math.pow(10, logM);
+      if (m >= 1e9) return `${(m / 1e9).toFixed(1)}B M☉`;
+      if (m >= 1e6) return `${(m / 1e6).toFixed(1)}M M☉`;
+      if (m >= 1e3) return `${(m / 1e3).toFixed(1)}k M☉`;
+      return `${m.toFixed(0)} M☉`;
+    }
+
+    function recompute() {
+      state.probeRay = traceNullGeodesic(state.probeB, 14.0, 2200, 0.008);
+      state.bundle = [];
+      const half = Math.floor(state.rayCount / 2);
+      for (let i = -half; i <= half; i++) {
+        if (i === 0) continue;
+        const b = (i / half) * 5.6;
+        state.bundle.push(traceNullGeodesic(b, 14.0, 1400, 0.012));
+      }
+
+      document.getElementById('val-b').textContent = `${state.probeB.toFixed(3)} r_s`;
+      document.getElementById('val-rays').textContent = `${state.rayCount} rays`;
+      document.getElementById('val-mass').textContent = formatMass(state.logMass);
+
+      const badge = document.getElementById('status-badge');
+      const mDefl = document.getElementById('m-defl');
+      if (state.probeRay.captured) {
+        badge.textContent = 'CAPTURED';
+        badge.style.color = '#ff5c77';
+        mDefl.textContent = 'CAPTURED';
+        mDefl.className = 'metric-val crimson';
+      } else {
+        badge.textContent = state.probeRay.deflectionDeg > 180 ? 'PHOTON RING' : 'ESCAPES';
+        badge.style.color = '#f5b84b';
+        mDefl.textContent = `${state.probeRay.deflectionDeg.toFixed(1)}°`;
+        mDefl.className = 'metric-val gold';
+      }
+      document.getElementById('m-rmin').textContent = `${state.probeRay.rMin.toFixed(2)} r_s`;
+      document.getElementById('m-z').textContent = state.probeRay.captured
+        ? '∞ (HORIZON)'
+        : gravitationalRedshift(state.probeRay.rMin).toFixed(3);
+      document.getElementById('m-rs').textContent = formatRs(Math.pow(10, state.logMass));
+
+      if (state.audioOn && state.osc && state.gain) {
+        const freq = state.probeRay.captured ? 62 : Math.min(340, 110 + state.probeRay.deflectionDeg * 0.75);
+        state.osc.frequency.setTargetAtTime(freq, state.audioCtx.currentTime, 0.06);
+      }
+    }
+
+    TRIALS.forEach((tr) => {
+      const b = document.createElement('button');
+      b.textContent = tr.name;
+      if (tr.id === state.trialId) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state.trialId = tr.id;
+        state.probeB = tr.probeB;
+        state.logMass = tr.logMass;
+        state.rayCount = tr.rayCount;
+        slB.value = tr.probeB;
+        slMass.value = tr.logMass;
+        slRays.value = tr.rayCount;
+        trialBtns.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        trialNote.textContent = tr.note;
+        recompute();
+      });
+      trialBtns.appendChild(b);
+    });
+    trialNote.textContent = TRIALS[0].note;
+
+    slB.addEventListener('input', () => { state.probeB = parseFloat(slB.value); recompute(); });
+    slRays.addEventListener('input', () => { state.rayCount = parseInt(slRays.value, 10); recompute(); });
+    slMass.addEventListener('input', () => { state.logMass = parseFloat(slMass.value); recompute(); });
+    btnDoppler.addEventListener('click', () => {
+      state.doppler = !state.doppler;
+      btnDoppler.classList.toggle('active', state.doppler);
+      btnDoppler.textContent = state.doppler ? 'Doppler Beaming: On' : 'Doppler Beaming: Off';
+    });
+
+    btnAudio.addEventListener('click', () => {
+      if (!state.audioOn) {
+        state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        state.osc = state.audioCtx.createOscillator();
+        state.gain = state.audioCtx.createGain();
+        state.osc.type = 'sine';
+        state.osc.frequency.value = 148;
+        state.gain.gain.value = 0.045;
+        state.osc.connect(state.gain);
+        state.gain.connect(state.audioCtx.destination);
+        state.osc.start();
+        state.audioOn = true;
+        btnAudio.classList.add('active');
+        btnAudio.textContent = 'Audio: On';
+        recompute();
+      } else {
+        if (state.osc) state.osc.stop();
+        if (state.audioCtx) state.audioCtx.close();
+        state.audioOn = false;
+        btnAudio.classList.remove('active');
+        btnAudio.textContent = 'Audio: Off';
+      }
+    });
+
+    document.querySelectorAll('.theme-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.body.className = btn.dataset.theme;
+        document.querySelectorAll('.theme-row button').forEach((x) => x.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = 1600; off.height = 1000;
+      drawScene(off.getContext('2d'), 1600, 1000);
+      const a = document.createElement('a');
+      a.download = 'exhibit-100-schwarzschild-black-hole.png';
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    function drawScene(c, W, H) {
+      const cs = getComputedStyle(document.body);
+      const bg = cs.getPropertyValue('--bg').trim() || '#07060b';
+      const accent = cs.getPropertyValue('--accent').trim() || '#f5b84b';
+      const cyan = cs.getPropertyValue('--cyan').trim() || '#5ce1e6';
+      const crimson = cs.getPropertyValue('--crimson').trim() || '#ff5c77';
+      const violet = cs.getPropertyValue('--violet').trim() || '#b68cff';
+
+      c.fillStyle = bg;
+      c.fillRect(0, 0, W, H);
+
+      // Subtle starfield + coordinate grid
+      c.strokeStyle = 'rgba(255,255,255,0.028)';
+      c.lineWidth = 1;
+      for (let x = 0; x < W; x += 44) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+      for (let y = 0; y < H; y += 44) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+
+      // === LEFT PANEL: Schwarzschild Null Geodesic Plane (62% width) ===
+      const leftW = W * 0.62;
+      const cx = leftW * 0.54;
+      const cy = H * 0.50;
+      const scale = Math.min(leftW * 0.068, H * 0.072); // pixels per r_s
+
+      c.fillStyle = '#f7f0e6';
+      c.font = `600 ${Math.round(H * 0.022)}px Georgia, serif`;
+      c.fillText('Schwarzschild Null Geodesics  (d²u/dφ² + u = ³⁄₂ r_s u²)', W * 0.025, H * 0.055);
+
+      // Faint accretion disk plane glow
+      const diskGrad = c.createRadialGradient(cx, cy, R_S * scale, cx, cy, 6.0 * scale);
+      diskGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      diskGrad.addColorStop(0.25, 'rgba(245, 184, 75, 0.14)');
+      diskGrad.addColorStop(0.55, 'rgba(182, 140, 255, 0.06)');
+      diskGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = diskGrad;
+      c.beginPath(); c.arc(cx, cy, 6.0 * scale, 0, Math.PI * 2); c.fill();
+
+      // ISCO (3.0 r_s)
+      c.strokeStyle = 'rgba(245, 184, 75, 0.25)';
+      c.setLineDash([4, 4]);
+      c.lineWidth = 1.2;
+      c.beginPath(); c.arc(cx, cy, R_ISCO * scale, 0, Math.PI * 2); c.stroke();
+
+      // Critical Shadow Boundary (b_crit = 2.598 r_s)
+      c.strokeStyle = 'rgba(182, 140, 255, 0.45)';
+      c.setLineDash([3, 3]);
+      c.beginPath(); c.arc(cx, cy, B_CRIT * scale, 0, Math.PI * 2); c.stroke();
+      c.setLineDash([]);
+
+      // Photon Sphere (1.5 r_s)
+      c.save();
+      c.strokeStyle = accent;
+      c.shadowColor = accent;
+      c.shadowBlur = 10;
+      c.lineWidth = 1.8;
+      c.beginPath(); c.arc(cx, cy, R_PHOTON * scale, 0, Math.PI * 2); c.stroke();
+      c.restore();
+
+      // Draw parallel bundle of null geodesics
+      c.save();
+      c.beginPath(); c.rect(0, 0, leftW, H); c.clip();
+      state.bundle.forEach((ray) => {
+        c.strokeStyle = ray.captured ? 'rgba(255, 92, 119, 0.48)' : 'rgba(92, 225, 230, 0.46)';
+        c.lineWidth = 1.3;
+        c.beginPath();
+        ray.points.forEach((pt, idx) => {
+          const px = cx + pt.x * scale;
+          const py = cy - pt.y * scale;
+          if (idx === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        });
+        c.stroke();
+      });
+
+      // Highlighted Probe Ray (gold)
+      if (state.probeRay) {
+        c.save();
+        c.strokeStyle = state.probeRay.captured ? crimson : accent;
+        c.shadowColor = state.probeRay.captured ? crimson : accent;
+        c.shadowBlur = 10;
+        c.lineWidth = 2.6;
+        c.beginPath();
+        state.probeRay.points.forEach((pt, idx) => {
+          const px = cx + pt.x * scale;
+          const py = cy - pt.y * scale;
+          if (idx === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        });
+        c.stroke();
+
+        // Animated photon packet riding the probe geodesic
+        const pIdx = Math.floor(((state.phase * 0.55) % 1.0) * (state.probeRay.points.length - 1));
+        const pp = state.probeRay.points[pIdx];
+        if (pp) {
+          c.fillStyle = '#fff8e8';
+          c.beginPath(); c.arc(cx + pp.x * scale, cy - pp.y * scale, 4.5, 0, Math.PI * 2); c.fill();
+        }
+        c.restore();
+      }
+      c.restore();
+
+      // Event Horizon (r_s = 1.0) pure black disk
+      c.fillStyle = '#000000';
+      c.strokeStyle = 'rgba(255, 255, 255, 0.30)';
+      c.lineWidth = 1.5;
+      c.beginPath(); c.arc(cx, cy, R_S * scale, 0, Math.PI * 2); c.fill(); c.stroke();
+
+      // Landmark annotations
+      c.fillStyle = '#d6c8e4';
+      c.font = '600 9.5px monospace';
+      c.fillText('r_s', cx - 8, cy + 3);
+      c.fillStyle = accent;
+      c.fillText('r_ph = 1.5 r_s', cx + R_PHOTON * scale + 5, cy - 4);
+      c.fillStyle = violet;
+      c.fillText('b_crit = 2.598 r_s', cx + B_CRIT * scale * 0.72, cy + B_CRIT * scale * 0.78);
+      c.fillStyle = 'rgba(245,184,75,0.75)';
+      c.fillText('ISCO = 3.0 r_s', cx + R_ISCO * scale * 0.70, cy - R_ISCO * scale * 0.75);
+
+      // Divider between geodesic plane and EHT Shadow Viewer
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.lineWidth = 1;
+      c.beginPath(); c.moveTo(leftW, 18); c.lineTo(leftW, H - 18); c.stroke();
+
+      // === RIGHT PANEL: Event Horizon Telescope (EHT) Relativistic Shadow & Photon Ring ===
+      const ex = leftW + (W - leftW) * 0.50;
+      const ey = H * 0.48;
+      const eR = Math.min((W - leftW) * 0.34, H * 0.28); // visual radius of b_crit shadow
+
+      c.fillStyle = '#f7f0e6';
+      c.font = `600 ${Math.round(H * 0.019)}px Georgia, serif`;
+      c.textAlign = 'center';
+      c.fillText('EHT Relativistic Shadow & Photon Ring', ex, H * 0.09);
+
+      // Swirling Doppler-beamed accretion glow (rendered via angular sectors)
+      const sectors = 72;
+      for (let s = 0; s < sectors; s++) {
+        const a0 = (s / sectors) * Math.PI * 2;
+        const a1 = ((s + 1.15) / sectors) * Math.PI * 2;
+        // Bottom/left approaching side is Doppler-boosted brighter (like M87*!)
+        const dopplerBoost = state.doppler ? (0.42 + 0.58 * Math.pow(0.5 + 0.5 * Math.sin(a0 - 0.55), 1.6)) : 0.72;
+        const shimmer = 0.92 + 0.08 * Math.sin(a0 * 3.0 - state.phase * 1.4);
+        const alpha = dopplerBoost * shimmer;
+
+        const rGrad = c.createRadialGradient(ex, ey, eR * 0.96, ex, ey, eR * 1.92);
+        rGrad.addColorStop(0.0, `rgba(255, 240, 200, ${0.88 * alpha})`);
+        rGrad.addColorStop(0.14, `rgba(255, 178, 56, ${0.78 * alpha})`);
+        rGrad.addColorStop(0.45, `rgba(218, 86, 28, ${0.42 * alpha})`);
+        rGrad.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+
+        c.fillStyle = rGrad;
+        c.beginPath();
+        c.moveTo(ex, ey);
+        c.arc(ex, ey, eR * 1.92, a0, a1);
+        c.closePath();
+        c.fill();
+      }
+
+      // Crisp secondary photon ring right at b_crit
+      c.save();
+      c.strokeStyle = 'rgba(255, 245, 215, 0.92)';
+      c.shadowColor = '#ffb84d';
+      c.shadowBlur = 12;
+      c.lineWidth = 2.0;
+      c.beginPath(); c.arc(ex, ey, eR, 0, Math.PI * 2); c.stroke();
+      c.restore();
+
+      // Central pitch-black Shadow (r = b_crit = 2.598 r_s)
+      c.fillStyle = '#000000';
+      c.beginPath(); c.arc(ex, ey, eR * 0.97, 0, Math.PI * 2); c.fill();
+
+      // Probe b indicator circle on EHT view
+      const probeFrac = state.probeB / B_CRIT;
+      if (probeFrac <= 2.1) {
+        c.strokeStyle = state.probeRay && state.probeRay.captured ? 'rgba(255,92,119,0.75)' : 'rgba(92,225,230,0.75)';
+        c.setLineDash([4, 4]);
+        c.lineWidth = 1.4;
+        c.beginPath(); c.arc(ex, ey, eR * probeFrac, 0, Math.PI * 2); c.stroke();
+        c.setLineDash([]);
+      }
+
+      c.fillStyle = '#c4b5d4';
+      c.font = '600 10px monospace';
+      c.fillText(`SHADOW DIAMETER = 2 b_crit = 5.196 r_s`, ex, ey + eR * 1.92 + 24);
+      c.fillStyle = accent;
+      c.fillText(state.doppler ? 'DOPPLER BEAMING: APPROACHING SIDE BOOSTED' : 'ISOTROPIC ACCRETION RING', ex, ey + eR * 1.92 + 42);
+      c.textAlign = 'left';
+
+      // Centennial footer plaque
+      c.fillStyle = 'rgba(245, 184, 75, 0.08)';
+      c.strokeStyle = 'rgba(245, 184, 75, 0.30)';
+      c.beginPath(); c.roundRect(W * 0.025, H - 30, W * 0.57, 22, 5); c.fill(); c.stroke();
+      c.fillStyle = '#f5d9a6';
+      c.font = '10.5px sans-serif';
+      c.fillText(
+        'Centennial Exhibit No. 100 · Cyan = Escaping Geodesics · Crimson = Captured (b < 2.598 r_s) · Gold = Probe Ray',
+        W * 0.035, H - 15
+      );
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    recompute();
+
+    let lastT = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      state.phase += dt;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawScene(ctx, rect.width, rect.height);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
