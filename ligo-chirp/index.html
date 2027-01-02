@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LIGO Gravitational-Wave Chirp Interferometer — Hanford, 2015 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23070d14'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%2338e8ff' stroke-width='2'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070d14;
+      --panel: #0d1724;
+      --border: #1e334a;
+      --text: #eaf3fa;
+      --muted: #88a4bc;
+      --accent: #38e8ff;
+      --gold: #f5c35c;
+      --emerald: #4ef2a8;
+      --crimson: #ff6b81;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #252534;
+      --accent: #68f0ff; --gold: #f0b868;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #8cf2ff; --gold: #ffd479;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(10, 18, 28, 0.92); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 9px;
+      padding: 10px 12px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(7, 13, 20, 0.56); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 7px; font-size: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active { background: rgba(56, 232, 255, 0.18); border-color: var(--accent); color: #e2fcff; font-weight: 600; }
+    .note { font-size: 10.5px; line-height: 1.38; color: var(--muted); margin-top: 6px; }
+    .ctrl { margin-bottom: 6px; }
+    .ctrl:last-child { margin-bottom: 0; }
+    .ctrl-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px; }
+    .ctrl-val { font-family: 'JetBrains Mono', Consolas, monospace; color: var(--accent); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); height: 4px; cursor: pointer; }
+    .btn-row { display: flex; gap: 6px; margin-top: 5px; }
+    .btn-row button { flex: 1; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .metric { background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 5px; padding: 5px 7px; }
+    .metric-label { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .metric-val { font-size: 12px; font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 700; color: var(--text); margin-top: 1px; }
+    .metric-val.cyan { color: var(--accent); }
+    .metric-val.gold { color: var(--gold); }
+    .metric-val.emerald { color: var(--emerald); }
+    .theme-row { display: flex; gap: 5px; margin-top: 5px; }
+    .theme-row button { flex: 1; font-size: 10.5px; padding: 4px 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">EXHIBIT NO. 99</span>
+          <h1>LIGO Gravitational-Wave Chirp Interferometer</h1>
+          <span class="sub">Hanford &amp; Livingston &middot; LIGO Scientific Collaboration &middot; Sept 14, 2015</span>
+        </div>
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      </header>
+      <div class="canvas-wrap"><canvas id="stage"></canvas></div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>LIGO EVENTS</span><span>4 KM ARMS</span></div>
+        <div class="preset-grid" id="trial-btns"></div>
+        <p class="note" id="trial-note"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>BINARY PARAMETERS</span><span id="mass-badge">65 M☉</span></div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Primary Mass m₁</span><span class="ctrl-val" id="val-m1">36.0 M☉</span></div>
+          <input type="range" id="sl-m1" min="1.2" max="90" step="0.2" value="36" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Secondary Mass m₂</span><span class="ctrl-val" id="val-m2">29.0 M☉</span></div>
+          <input type="range" id="sl-m2" min="1.2" max="80" step="0.2" value="29" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Distance D_L</span><span class="ctrl-val" id="val-dist">410 Mpc</span></div>
+          <input type="range" id="sl-dist" min="30" max="2000" step="10" value="410" />
+        </div>
+        <div class="btn-row">
+          <button id="btn-replay" class="active">Replay Merger</button>
+          <button id="btn-chirp">Play GW Chirp</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>STRAIN TELEMETRY</span><span>QUADRUPOLE h(t)</span></div>
+        <div class="readout-grid">
+          <div class="metric"><div class="metric-label">CHIRP MASS M_c</div><div class="metric-val gold" id="m-mc">28.1 M☉</div></div>
+          <div class="metric"><div class="metric-label">PEAK STRAIN h</div><div class="metric-val cyan" id="m-h">1.05e-21</div></div>
+          <div class="metric"><div class="metric-label">ARM SHIFT ΔL</div><div class="metric-val emerald" id="m-dl">4.20 am</div></div>
+          <div class="metric"><div class="metric-label">MERGER FREQ</div><div class="metric-val" id="m-f">250 Hz</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>OBSERVATORY &amp; PLATE</span><span>TOOLS</span></div>
+        <div class="btn-row">
+          <button id="btn-export">Export 1600&times;1000 PNG</button>
+        </div>
+        <div class="theme-row">
+          <button class="active" data-theme="">Hanford</button>
+          <button data-theme="theme-darkroom">Darkroom</button>
+          <button data-theme="theme-blueprint">Blueprint</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import { TRIALS, simulateChirp } from './ligo.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      m1: 36,
+      m2: 29,
+      distanceMpc: 410,
+      trialId: 'gw150914',
+      sim: null,
+      playhead: 0.72,
+      playing: true,
+      audioCtx: null
+    };
+
+    const slM1 = document.getElementById('sl-m1');
+    const slM2 = document.getElementById('sl-m2');
+    const slDist = document.getElementById('sl-dist');
+    const trialBtns = document.getElementById('trial-btns');
+    const trialNote = document.getElementById('trial-note');
+
+    function recompute() {
+      state.sim = simulateChirp(state.m1, state.m2, state.distanceMpc, 900);
+      document.getElementById('val-m1').textContent = `${state.m1.toFixed(1)} M☉`;
+      document.getElementById('val-m2').textContent = `${state.m2.toFixed(1)} M☉`;
+      document.getElementById('val-dist').textContent = `${Math.round(state.distanceMpc)} Mpc`;
+      document.getElementById('mass-badge').textContent = `${(state.m1 + state.m2).toFixed(1)} M☉`;
+      document.getElementById('m-mc').textContent = `${state.sim.chirpMass.toFixed(1)} M☉`;
+      document.getElementById('m-h').textContent = state.sim.peakStrain.toExponential(2);
+      document.getElementById('m-dl').textContent = `${(state.sim.deltaL * 1e18).toFixed(2)} am`;
+      document.getElementById('m-f').textContent = `${Math.round(state.sim.fMerge)} Hz`;
+    }
+
+    TRIALS.forEach((tr) => {
+      const b = document.createElement('button');
+      b.textContent = tr.name.split(' ')[0];
+      b.title = tr.name;
+      if (tr.id === state.trialId) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state.trialId = tr.id;
+        state.m1 = tr.m1;
+        state.m2 = tr.m2;
+        state.distanceMpc = tr.distanceMpc;
+        slM1.value = tr.m1;
+        slM2.value = tr.m2;
+        slDist.value = tr.distanceMpc;
+        state.playhead = 0;
+        state.playing = true;
+        trialBtns.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        trialNote.textContent = tr.note;
+        recompute();
+      });
+      trialBtns.appendChild(b);
+    });
+    trialNote.textContent = TRIALS[0].note;
+
+    slM1.addEventListener('input', () => { state.m1 = parseFloat(slM1.value); recompute(); });
+    slM2.addEventListener('input', () => { state.m2 = parseFloat(slM2.value); recompute(); });
+    slDist.addEventListener('input', () => { state.distanceMpc = parseFloat(slDist.value); recompute(); });
+
+    document.getElementById('btn-replay').addEventListener('click', () => {
+      state.playhead = 0;
+      state.playing = true;
+    });
+
+    function playAudibleChirp() {
+      if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+      const ac = state.audioCtx;
+      const now = ac.currentTime;
+      const dur = 0.65;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'sine';
+      const fStart = Math.max(35, state.sim.trace[0].f);
+      const fEnd = Math.min(1200, state.sim.fMerge);
+      osc.frequency.setValueAtTime(fStart, now);
+      osc.frequency.exponentialRampToValueAtTime(fEnd, now + dur * 0.85);
+      gain.gain.setValueAtTime(0.01, now);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + dur * 0.84);
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+      state.playhead = 0;
+      state.playing = true;
+    }
+
+    document.getElementById('btn-chirp').addEventListener('click', playAudibleChirp);
+
+    document.querySelectorAll('.theme-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.body.className = btn.dataset.theme;
+        document.querySelectorAll('.theme-row button').forEach((x) => x.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = 1600; off.height = 1000;
+      drawScene(off.getContext('2d'), 1600, 1000);
+      const a = document.createElement('a');
+      a.download = 'exhibit-99-ligo-gravitational-wave.png';
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    function drawScene(c, W, H) {
+      const cs = getComputedStyle(document.body);
+      const bg = cs.getPropertyValue('--bg').trim() || '#070d14';
+      const accent = cs.getPropertyValue('--accent').trim() || '#38e8ff';
+      const gold = cs.getPropertyValue('--gold').trim() || '#f5c35c';
+      const emerald = cs.getPropertyValue('--emerald').trim() || '#4ef2a8';
+
+      c.fillStyle = bg;
+      c.fillRect(0, 0, W, H);
+
+      // Subtle coordinate grid
+      c.strokeStyle = 'rgba(255,255,255,0.03)';
+      c.lineWidth = 1;
+      for (let x = 0; x < W; x += 40) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+      for (let y = 0; y < H; y += 40) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+
+      const sim = state.sim;
+      const idx = Math.min(sim.trace.length - 1, Math.floor(state.playhead * (sim.trace.length - 1)));
+      const cur = sim.trace[idx];
+      const normH = sim.peakStrain > 0 ? cur.h / sim.peakStrain : 0; // [-1, 1]
+
+      // --- TOP HALF: LIGO 4 km L-Shaped Fabry-Perot Interferometer + Binary Black Holes ---
+      const topH = H * 0.50;
+      c.fillStyle = '#eaf3fa';
+      c.font = `600 ${Math.round(H * 0.022)}px Georgia, serif`;
+      c.fillText('LIGO 4 km Fabry–Pérot Michelson Interferometer (Hanford / Livingston)', W * 0.03, H * 0.06);
+
+      // Beamsplitter origin
+      const bsX = W * 0.14;
+      const bsY = topH * 0.78;
+      const baseArmX = W * 0.36;
+      const baseArmY = topH * 0.54;
+      const strainPx = normH * 14.0; // exaggerated quadrupole stretch/squeeze
+
+      const armXLen = baseArmX + strainPx;
+      const armYLen = baseArmY - strainPx;
+
+      // Vacuum arm tubes
+      c.strokeStyle = 'rgba(120, 175, 220, 0.25)';
+      c.lineWidth = 14;
+      c.beginPath(); c.moveTo(bsX, bsY); c.lineTo(bsX + armXLen, bsY); c.stroke();
+      c.beginPath(); c.moveTo(bsX, bsY); c.lineTo(bsX, bsY - armYLen); c.stroke();
+
+      // Glowing 1064 nm laser cavity beams
+      c.save();
+      c.strokeStyle = accent;
+      c.shadowColor = accent;
+      c.shadowBlur = 12;
+      c.lineWidth = 3.0;
+      c.beginPath(); c.moveTo(bsX - 62, bsY); c.lineTo(bsX + armXLen, bsY); c.stroke();
+      c.beginPath(); c.moveTo(bsX, bsY); c.lineTo(bsX, bsY - armYLen); c.stroke();
+
+      // Dark-port interference beam to photodiode
+      const pdIntensity = Math.abs(normH);
+      c.strokeStyle = `rgba(78, 242, 168, ${0.22 + pdIntensity * 0.78})`;
+      c.shadowColor = emerald;
+      c.lineWidth = 2.0 + pdIntensity * 3.0;
+      c.beginPath(); c.moveTo(bsX, bsY); c.lineTo(bsX, bsY + 46); c.stroke();
+      c.restore();
+
+      // Laser source box
+      c.fillStyle = '#182b3e';
+      c.strokeStyle = '#5d88b0';
+      c.lineWidth = 1.5;
+      c.fillRect(bsX - 96, bsY - 12, 36, 24);
+      c.strokeRect(bsX - 96, bsY - 12, 36, 24);
+      c.fillStyle = '#a4c4de';
+      c.font = '600 9px monospace';
+      c.fillText('LASER', bsX - 92, bsY + 3);
+
+      // 45-degree Beamsplitter
+      c.strokeStyle = '#d8f3ff';
+      c.lineWidth = 3.5;
+      c.beginPath(); c.moveTo(bsX - 13, bsY + 13); c.lineTo(bsX + 13, bsY - 13); c.stroke();
+
+      // End Test Mass Mirrors (X and Y)
+      c.fillStyle = '#cde8ff';
+      c.fillRect(bsX + armXLen, bsY - 16, 7, 32);
+      c.fillRect(bsX - 16, bsY - armYLen - 7, 32, 7);
+
+      // Photodiode detector
+      c.fillStyle = pdIntensity > 0.35 ? emerald : '#1e334a';
+      c.beginPath(); c.arc(bsX, bsY + 50, 9, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#9db7cf';
+      c.font = '600 10px monospace';
+      c.fillText('DARK-PORT PHOTODIODE', bsX + 16, bsY + 54);
+      c.fillText(`X-ARM: 4.000 km (${normH >= 0 ? '+' : ''}${(normH * sim.deltaL * 1e18).toFixed(2)} am)`, bsX + armXLen * 0.32, bsY + 24);
+      c.fillText(`Y-ARM: 4.000 km (${normH <= 0 ? '+' : ''}${(-normH * sim.deltaL * 1e18).toFixed(2)} am)`, bsX + 16, bsY - armYLen + 10);
+
+      // --- RIGHT INSET: Inspiraling Binary Black Holes & Spacetime Ripple ---
+      const bhX = W * 0.78;
+      const bhY = topH * 0.54;
+      const bhR = Math.min(W * 0.14, topH * 0.36);
+
+      // Concentric gravitational wave ripples
+      for (let k = 1; k <= 5; k++) {
+        const rr = ((k * 0.20 + state.playhead * 1.4) % 1.0) * bhR * 1.35;
+        c.strokeStyle = `rgba(56, 232, 255, ${(1 - rr / (bhR * 1.35)) * (0.25 + cur.env * 0.45)})`;
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.ellipse(bhX, bhY, rr * (1 + 0.12 * normH), rr * (1 - 0.12 * normH), 0, 0, Math.PI * 2);
+        c.stroke();
+      }
+
+      if (cur.t <= 0) {
+        const sep = bhR * 0.58 * Math.pow(Math.max(0.01, -cur.t / 0.22), 0.32);
+        const angle = state.playhead * 28.0;
+        const r1 = 7 + Math.min(11, state.m1 * 0.12);
+        const r2 = 6 + Math.min(10, state.m2 * 0.12);
+        const x1 = bhX + Math.cos(angle) * sep * (state.m2 / (state.m1 + state.m2));
+        const y1 = bhY + Math.sin(angle) * sep * (state.m2 / (state.m1 + state.m2));
+        const x2 = bhX - Math.cos(angle) * sep * (state.m1 / (state.m1 + state.m2));
+        const y2 = bhY - Math.sin(angle) * sep * (state.m1 / (state.m1 + state.m2));
+
+        [[x1, y1, r1], [x2, y2, r2]].forEach(([bx, by, br]) => {
+          c.save();
+          c.shadowColor = gold;
+          c.shadowBlur = 14;
+          c.fillStyle = '#04060a';
+          c.strokeStyle = gold;
+          c.lineWidth = 2;
+          c.beginPath(); c.arc(bx, by, br, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.restore();
+        });
+      } else {
+        // Merged remnant ringing down
+        const rRem = 11 + Math.min(13, (state.m1 + state.m2) * 0.10);
+        c.save();
+        c.shadowColor = accent;
+        c.shadowBlur = 22 * cur.env;
+        c.fillStyle = '#04060a';
+        c.strokeStyle = accent;
+        c.lineWidth = 2.5;
+        c.beginPath();
+        c.ellipse(bhX, bhY, rRem * (1 + 0.18 * normH), rRem * (1 - 0.18 * normH), 0, 0, Math.PI * 2);
+        c.fill(); c.stroke();
+        c.restore();
+      }
+      c.fillStyle = '#9db7cf';
+      c.font = '600 10px monospace';
+      c.textAlign = 'center';
+      c.fillText(cur.t <= 0 ? 'INSPIRAL & MERGER' : 'QUASI-NORMAL RINGDOWN', bhX, bhY + bhR + 22);
+      c.textAlign = 'left';
+
+      // --- BOTTOM HALF: Strain h(t) & Chirp Frequency f(t) Oscilloscope ---
+      const gx = W * 0.05;
+      const gy = H * 0.54;
+      const gw = W * 0.90;
+      const gh = H * 0.37;
+
+      c.fillStyle = 'rgba(0, 0, 0, 0.32)';
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.lineWidth = 1;
+      c.beginPath(); c.roundRect(gx - 12, gy - 22, gw + 24, gh + 44, 8); c.fill(); c.stroke();
+
+      c.fillStyle = '#eaf3fa';
+      c.font = '700 10.5px monospace';
+      c.fillText('GRAVITATIONAL-WAVE STRAIN h(t) [CYAN] & CHIRP FREQUENCY f(t) [GOLD]', gx, gy - 8);
+
+      // Zero line
+      const yMid = gy + gh * 0.52;
+      c.strokeStyle = 'rgba(255,255,255,0.12)';
+      c.setLineDash([4, 4]);
+      c.beginPath(); c.moveTo(gx, yMid); c.lineTo(gx + gw, yMid); c.stroke();
+      c.setLineDash([]);
+
+      // Merger t = 0 vertical marker
+      const mergerX = gx + ((0 - (-0.22)) / 0.26) * gw;
+      c.strokeStyle = 'rgba(255, 107, 129, 0.45)';
+      c.setLineDash([3, 3]);
+      c.beginPath(); c.moveTo(mergerX, gy); c.lineTo(mergerX, gy + gh); c.stroke();
+      c.setLineDash([]);
+      c.fillStyle = '#ff6b81';
+      c.font = '600 9.5px monospace';
+      c.fillText('t = 0 MERGER', mergerX + 5, gy + 12);
+
+      // Plot f(t) gold curve
+      c.strokeStyle = gold;
+      c.lineWidth = 1.6;
+      c.beginPath();
+      sim.trace.forEach((pt, i) => {
+        const px = gx + (i / (sim.trace.length - 1)) * gw;
+        const py = gy + gh - (pt.f / (sim.fMerge * 1.12)) * gh * 0.85;
+        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      });
+      c.stroke();
+
+      // Plot h(t) cyan strain waveform
+      c.save();
+      c.strokeStyle = accent;
+      c.shadowColor = accent;
+      c.shadowBlur = 6;
+      c.lineWidth = 2.0;
+      c.beginPath();
+      sim.trace.forEach((pt, i) => {
+        const px = gx + (i / (sim.trace.length - 1)) * gw;
+        const py = yMid - (pt.h / (sim.peakStrain * 1.15)) * (gh * 0.44);
+        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      });
+      c.stroke();
+      c.restore();
+
+      // Live playhead cursor
+      const curX = gx + state.playhead * gw;
+      c.strokeStyle = emerald;
+      c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(curX, gy); c.lineTo(curX, gy + gh); c.stroke();
+
+      // Time axis labels
+      c.fillStyle = '#88a4bc';
+      c.font = '10px monospace';
+      ['-0.22s', '-0.15s', '-0.08s', '0.00s', '+0.04s'].forEach((lbl, k) => {
+        const frac = [0, 0.07 / 0.26, 0.14 / 0.26, 0.22 / 0.26, 1][k];
+        c.fillText(lbl, gx + frac * gw - 14, gy + gh + 16);
+      });
+
+      // Footer badge
+      c.fillStyle = 'rgba(255,255,255,0.06)';
+      c.strokeStyle = 'rgba(255,255,255,0.12)';
+      c.beginPath(); c.roundRect(W * 0.03, H - 30, W * 0.60, 22, 5); c.fill(); c.stroke();
+      c.fillStyle = '#b9d1e6';
+      c.font = '10.5px sans-serif';
+      c.fillText(
+        `ΔL = h · L = ${(sim.deltaL * 1e18).toFixed(2)}×10⁻¹⁸ m (${(sim.protonRatio * 100).toFixed(2)}% of a proton diameter) · Radiated E ≈ ${sim.radiatedSolar.toFixed(1)} M☉c²`,
+        W * 0.04, H - 15
+      );
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    recompute();
+
+    let lastT = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      if (state.playing) {
+        state.playhead += dt * 0.34;
+        if (state.playhead >= 1.0) state.playhead = 0.0;
+      }
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawScene(ctx, rect.width, rect.height);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
