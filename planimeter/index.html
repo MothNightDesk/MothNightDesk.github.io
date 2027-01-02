@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amsler Polar Planimeter (1854) — Exhibit No. 64 · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23141826'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23e0b362'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0f0d0a;
+      --panel: #16130f;
+      --panel-2: #201b15;
+      --border: rgba(224, 179, 98, 0.25);
+      --brass: #e0b362;
+      --brass-dim: #9c7a3e;
+      --text: #f3eadb;
+      --muted: #a89985;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 318px;
+      width: 100vw; height: 100vh;
+    }
+    .stage-wrap {
+      position: relative; display: flex; flex-direction: column;
+      background: #0f0d0a; overflow: hidden;
+    }
+    .topbar {
+      position: absolute; top: 10px; left: 14px; right: 14px; z-index: 5;
+      display: flex; align-items: center; justify-content: space-between;
+      pointer-events: none;
+    }
+    .topbar > * { pointer-events: auto; }
+    .back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 999px;
+      background: rgba(18, 15, 11, 0.86); border: 1px solid var(--border);
+      color: var(--brass); text-decoration: none; font-size: 12px; letter-spacing: 0.04em;
+      backdrop-filter: blur(6px);
+    }
+    .back-link:hover { border-color: var(--brass); color: #fff5df; }
+    .title-pill {
+      padding: 5px 13px; border-radius: 999px;
+      background: rgba(18, 15, 11, 0.86); border: 1px solid var(--border);
+      font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--muted); backdrop-filter: blur(6px);
+    }
+    .title-pill strong { color: var(--brass); font-weight: 600; }
+    canvas#stage { width: 100%; height: 100%; display: block; cursor: crosshair; }
+    .hint-bar {
+      position: absolute; bottom: 10px; left: 14px; right: 14px; z-index: 5;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; color: var(--muted); pointer-events: none;
+    }
+    .hint-chip {
+      padding: 4px 10px; border-radius: 6px;
+      background: rgba(16, 13, 10, 0.84); border: 1px solid rgba(224, 179, 98, 0.22);
+      color: #e6dac6;
+    }
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex; flex-direction: column; gap: 8px;
+      overflow: hidden;
+    }
+    .sb-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      border-bottom: 1px solid var(--border); padding-bottom: 6px;
+    }
+    .sb-head h1 { font-size: 14.5px; font-weight: 600; color: #fbf2e1; }
+    .sb-head span { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass); }
+    .telemetry { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .stat {
+      background: var(--panel-2); border: 1px solid rgba(224, 179, 98, 0.16);
+      border-radius: 7px; padding: 5px 6px; text-align: center;
+    }
+    .stat .lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .stat .val { font-size: 12.5px; font-weight: 600; color: #fff4df; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .stat .val.hi { color: var(--brass); }
+    .sec-title {
+      font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.12em;
+      color: var(--brass-dim); margin-bottom: 4px;
+    }
+    .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .btn {
+      appearance: none; background: var(--panel-2); color: var(--text);
+      border: 1px solid rgba(224, 179, 98, 0.22); border-radius: 6px;
+      padding: 5.5px 7.5px; font-size: 10.8px; cursor: pointer; text-align: left;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .btn:hover { border-color: var(--brass); background: #29221a; }
+    .btn.active { border-color: var(--brass); background: rgba(224, 179, 98, 0.16); color: #fff8e8; }
+    .btn small { display: block; font-size: 9px; color: var(--muted); margin-top: 1px; }
+    .btn.center { text-align: center; font-weight: 500; padding: 6px 6px; }
+    .btn.on { border-color: #7dd2ce; background: rgba(125, 210, 206, 0.16); color: #e4faf8; }
+    .ctrl-group { display: flex; flex-direction: column; gap: 5px; }
+    .slider-row { display: flex; flex-direction: column; gap: 2px; }
+    .slider-top { display: flex; justify-content: space-between; font-size: 10.8px; color: #e2d5c1; }
+    .slider-top span:last-child { color: var(--brass); font-variant-numeric: tabular-nums; font-weight: 500; }
+    input[type="range"] { width: 100%; accent-color: var(--brass); height: 4px; cursor: pointer; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .finish-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .info-box {
+      background: #100d0a; border: 1px solid rgba(224, 179, 98, 0.16);
+      border-radius: 7px; padding: 6px 8px; font-size: 10px; line-height: 1.4;
+      color: var(--muted); flex: 1;
+    }
+    .info-box strong { color: #f5dfb0; }
+    .btn.export-btn {
+      text-align: center; font-weight: 600; color: #19120b;
+      background: linear-gradient(135deg, #e7be73, #c89643);
+      border-color: #f3d28f; padding: 7px 10px;
+    }
+    .btn.export-btn:hover { filter: brightness(1.07); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage-wrap">
+      <div class="topbar">
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+        <div class="title-pill"><strong>Exhibit No. 64</strong> &middot; Amsler Polar Planimeter &middot; Schaffhausen 1854</div>
+      </div>
+      <canvas id="stage"></canvas>
+      <div class="hint-bar">
+        <span class="hint-chip">Drag Brass Pole to test invariance &middot; Sketch any closed loop on the chart to measure it &middot; <b>Space</b> re-traces</span>
+        <span class="hint-chip" id="status-chip">Integrating contour via Green&rsquo;s Theorem&hellip;</span>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sb-head">
+        <h1>Amsler Planimeter</h1>
+        <span>Swiss &middot; 1854</span>
+      </div>
+
+      <div class="telemetry">
+        <div class="stat">
+          <div class="lbl">Wheel Area</div>
+          <div class="val hi" id="val-meas">0.00 cm&sup2;</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">Exact Area</div>
+          <div class="val" id="val-exact">0.00 cm&sup2;</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">Wheel Revs</div>
+          <div class="val" id="val-revs">0.00</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Chart &amp; Specimen Contours</div>
+        <div class="presets">
+          <button class="btn active" data-shape="capeKiri">Cape Kiri Isle<small>Coastal chart</small></button>
+          <button class="btn" data-shape="ginkgo">Ginkgo Leaf<small>Botanical curve</small></button>
+          <button class="btn" data-shape="proof">24 cm&sup2; Proof<small>6.0 &times; 4.0 cm block</small></button>
+          <button class="btn" data-shape="harbor">Lantern Cove<small>Concave basin</small></button>
+          <button class="btn" data-shape="circle">3.0 cm Circle<small>&pi;r&sup2; = 28.27 cm&sup2;</small></button>
+          <button class="btn center" id="btn-draw-mode">Sketch Custom<small>Draw on chart</small></button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="slider-row">
+          <div class="slider-top"><span>Auto-Trace Speed</span><span id="lbl-spd">52 pts/s</span></div>
+          <input id="sl-spd" type="range" min="18" max="120" step="2" value="52" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-top"><span>Wheel Offset on Arm (b)</span><span id="lbl-off">68 px</span></div>
+          <input id="sl-off" type="range" min="36" max="140" step="2" value="68" />
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Instrument Controls</div>
+        <div class="two-col">
+          <button class="btn center on" id="btn-trace">Re-Trace Loop</button>
+          <button class="btn center" id="btn-zero">Zero Vernier</button>
+          <button class="btn center on" id="btn-sound">Vernier Tick: ON</button>
+          <button class="btn center" id="btn-instant">Instant Finish</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Drafting Table Finish</div>
+        <div class="finish-row">
+          <button class="btn center active" data-finish="vellum">Vellum</button>
+          <button class="btn center" data-finish="slate">Admiralty</button>
+          <button class="btn center" data-finish="blueprint">Blueprint</button>
+        </div>
+      </div>
+
+      <div class="info-box" id="shape-desc">
+        <strong>Green&rsquo;s Theorem:</strong> Area = L<sub>2</sub>&thinsp;&oint;&thinsp;ds = &frac12;&oint;(x&thinsp;dy &minus; y&thinsp;dx).
+        Move the brass pole or wheel offset <em>b</em> &mdash; the closed-loop area remains invariant!
+      </div>
+
+      <button class="btn export-btn" id="btn-export">Export 1600&times;1000 Archival Plate PNG</button>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      AmslerPlanimeter,
+      SHAPES,
+      PX_PER_CM,
+    } from './planimeter.js';
+
+    const THEMES = {
+      vellum: {
+        bg: '#efe5ce', bgEdge: '#dfcfa9',
+        gridFine: 'rgba(110, 86, 54, 0.14)', gridMajor: 'rgba(92, 68, 38, 0.28)',
+        shapeFill: 'rgba(72, 128, 124, 0.22)', shapeStroke: '#2b5856',
+        tracedStroke: '#b53a28',
+        brassHi: '#f4d38a', brassMid: '#c69342', brassDark: '#6b4918',
+        steel: '#c4cdd6',
+        ink: '#2a2016', muted: '#6b5a44',
+        insetBg: 'rgba(24, 19, 14, 0.90)', insetText: '#f4ead8',
+      },
+      slate: {
+        bg: '#151920', bgEdge: '#0b0e13',
+        gridFine: 'rgba(160, 185, 215, 0.08)', gridMajor: 'rgba(160, 185, 215, 0.18)',
+        shapeFill: 'rgba(108, 188, 182, 0.20)', shapeStroke: '#7fd6cf',
+        tracedStroke: '#f0b860',
+        brassHi: '#f4d38a', brassMid: '#cf9e4c', brassDark: '#6b4c1d',
+        steel: '#d4dce6',
+        ink: '#eae2d2', muted: '#95a1b2',
+        insetBg: 'rgba(14, 18, 24, 0.92)', insetText: '#f2e8d6',
+      },
+      blueprint: {
+        bg: '#102d4e', bgEdge: '#081b32',
+        gridFine: 'rgba(160, 210, 255, 0.10)', gridMajor: 'rgba(160, 210, 255, 0.24)',
+        shapeFill: 'rgba(160, 216, 255, 0.18)', shapeStroke: '#d6eeff',
+        tracedStroke: '#ffd37d',
+        brassHi: '#f2f8ff', brassMid: '#9ac6f0', brassDark: '#3f6fa1',
+        steel: '#dceeff',
+        ink: '#eaf5ff', muted: '#92bce2',
+        insetBg: 'rgba(8, 23, 43, 0.92)', insetText: '#eaf5ff',
+      },
+    };
+
+    const plan = new AmslerPlanimeter();
+    let finish = 'vellum';
+    let soundOn = true;
+    let interactionMode = 'normal'; // 'normal' | 'dragPole' | 'sketch'
+    let sketchPts = [];
+    let lastTickStep = 0;
+
+    // WebAudio vernier ticks & completion chime
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
+    function playVernierTick() {
+      if (!soundOn || !audioCtx || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(1650, now);
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.018, now);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + 0.018);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.02);
+    }
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function getOrigin(w, h) {
+      // Shift shape origin slightly right so Pole Anchor sits comfortably on left of drafting sheet
+      return { ox: w * 0.57, oy: h * 0.52, scale: Math.min(w / 960, h / 700) };
+    }
+
+    function brassGrad(g, x0, y0, x1, y1, T) {
+      const gr = g.createLinearGradient(x0, y0, x1, y1);
+      gr.addColorStop(0, T.brassDark);
+      gr.addColorStop(0.38, T.brassHi);
+      gr.addColorStop(0.68, T.brassMid);
+      gr.addColorStop(1, T.brassDark);
+      return gr;
+    }
+
+    function drawTable(g, w, h, T, isPlate = false) {
+      const { ox, oy, scale } = getOrigin(w, h);
+      const S = (p) => ({ x: ox + p.x * scale, y: oy + p.y * scale });
+
+      // 1. Archival Drafting Sheet Background
+      const bg = g.createRadialGradient(ox, oy, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      bg.addColorStop(0, T.bg);
+      bg.addColorStop(1, T.bgEdge);
+      g.fillStyle = bg;
+      g.fillRect(0, 0, w, h);
+
+      // 1-cm ruled cartographic grid (PX_PER_CM * scale)
+      const cmPx = PX_PER_CM * scale;
+      g.lineWidth = 1;
+      for (let x = ox % cmPx; x < w; x += cmPx) {
+        const major = Math.abs(Math.round((x - ox) / cmPx)) % 5 === 0;
+        g.strokeStyle = major ? T.gridMajor : T.gridFine;
+        g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
+      }
+      for (let y = oy % cmPx; y < h; y += cmPx) {
+        const major = Math.abs(Math.round((y - oy) / cmPx)) % 5 === 0;
+        g.strokeStyle = major ? T.gridMajor : T.gridFine;
+        g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+      }
+
+      // 2. Active Target Contour (filled region)
+      if (plan.contour.length >= 3) {
+        g.beginPath();
+        for (let i = 0; i < plan.contour.length; i++) {
+          const p = S(plan.contour[i]);
+          if (i === 0) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y);
+        }
+        g.closePath();
+        g.fillStyle = T.shapeFill;
+        g.fill();
+        g.strokeStyle = T.shapeStroke;
+        g.lineWidth = 2.2 * scale;
+        g.stroke();
+
+        // Subtle inner bathymetric/topographic ring for Cape Kiri Isle
+        if (plan.shapeId === 'capeKiri') {
+          g.save();
+          g.translate(ox, oy);
+          g.scale(0.68, 0.68);
+          g.beginPath();
+          for (let i = 0; i < plan.contour.length; i++) {
+            const px = plan.contour[i].x * scale;
+            const py = plan.contour[i].y * scale;
+            if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+          }
+          g.closePath();
+          g.setLineDash([5, 5]);
+          g.strokeStyle = T.shapeStroke;
+          g.globalAlpha = 0.45;
+          g.lineWidth = 1.2;
+          g.stroke();
+          g.restore();
+        }
+      }
+
+      // Live custom sketch preview while user draws
+      if (sketchPts.length > 1) {
+        g.beginPath();
+        for (let i = 0; i < sketchPts.length; i++) {
+          const p = S(sketchPts[i]);
+          if (i === 0) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y);
+        }
+        g.strokeStyle = T.tracedStroke;
+        g.lineWidth = 2.5 * scale;
+        g.stroke();
+      }
+
+      // 3. Traced Crimson/Gold Ink Boundary Path
+      if (plan.tracedPath.length > 1) {
+        g.beginPath();
+        for (let i = 0; i < plan.tracedPath.length; i++) {
+          const p = S(plan.tracedPath[i]);
+          if (i === 0) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y);
+        }
+        g.strokeStyle = T.tracedStroke;
+        g.lineWidth = 3.2 * scale;
+        g.lineCap = 'round';
+        g.stroke();
+      }
+
+      // Start/Closure Pin Marker on contour[0]
+      if (plan.contour.length > 0) {
+        const st = S(plan.contour[0]);
+        g.fillStyle = T.tracedStroke;
+        g.beginPath();
+        g.arc(st.x, st.y, 4.5 * scale, 0, Math.PI * 2);
+        g.fill();
+      }
+
+      // 4. Amsler Polar Planimeter Mechanical Brass Arms
+      const P = S(plan.pole);
+      const E = S(plan.elbow);
+      const Tr = S(plan.tracer);
+      const Wpos = S(plan.lastWheelPos);
+
+      // Soft drop shadow beneath arms
+      g.save();
+      g.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+      g.lineWidth = 9 * scale;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(P.x + 5, P.y + 7);
+      g.lineTo(E.x + 5, E.y + 7);
+      g.lineTo(Tr.x + 5, Tr.y + 7);
+      g.stroke();
+      g.restore();
+
+      // Pole Arm (P -> E)
+      g.strokeStyle = brassGrad(g, P.x, P.y, E.x, E.y, T);
+      g.lineWidth = 7.5 * scale;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(P.x, P.y);
+      g.lineTo(E.x, E.y);
+      g.stroke();
+
+      // Tracer Arm (E -> T)
+      g.strokeStyle = brassGrad(g, E.x, E.y, Tr.x, Tr.y, T);
+      g.lineWidth = 8.5 * scale;
+      g.beginPath();
+      g.moveTo(E.x, E.y);
+      g.lineTo(Tr.x, Tr.y);
+      g.stroke();
+
+      // Hardened-Steel Integrating Measuring Wheel Carriage mounted along Tracer Arm
+      const armAng = Math.atan2(Tr.y - E.y, Tr.x - E.x);
+      g.save();
+      g.translate(Wpos.x, Wpos.y);
+      g.rotate(armAng);
+      // Brass carriage yoke
+      g.fillStyle = T.brassMid;
+      g.strokeStyle = T.brassDark;
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.roundRect(-18 * scale, -14 * scale, 36 * scale, 28 * scale, 5);
+      g.fill();
+      g.stroke();
+      // Steel integrating wheel rim (axis parallel to arm -> rolls perpendicular)
+      g.fillStyle = T.steel;
+      g.strokeStyle = '#2c3440';
+      g.lineWidth = 1.4;
+      g.fillRect(-12 * scale, -5 * scale, 24 * scale, 10 * scale);
+      g.strokeRect(-12 * scale, -5 * scale, 24 * scale, 10 * scale);
+      // Animated wheel spoke ticks showing live rolling motion
+      const phase = ((plan.wheelAngleRad % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      g.strokeStyle = '#1e242c';
+      g.lineWidth = 1.4;
+      for (let k = -2; k <= 2; k++) {
+        const yy = Math.sin(phase + k * 0.65) * 4.5 * scale;
+        g.beginPath();
+        g.moveTo(-10 * scale, yy);
+        g.lineTo(10 * scale, yy);
+        g.stroke();
+      }
+      g.restore();
+
+      // Heavy Knurled Brass Pole Weight Anchor at P
+      const poleR = 20 * scale;
+      const pg = g.createRadialGradient(P.x - 5 * scale, P.y - 5 * scale, 2, P.x, P.y, poleR);
+      pg.addColorStop(0, '#fff7df');
+      pg.addColorStop(0.42, T.brassHi);
+      pg.addColorStop(0.75, T.brassMid);
+      pg.addColorStop(1, T.brassDark);
+      g.fillStyle = pg;
+      g.beginPath();
+      g.arc(P.x, P.y, poleR, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = T.brassDark;
+      g.lineWidth = 2;
+      g.stroke();
+      g.fillStyle = '#22180c';
+      g.font = `700 ${Math.round(9 * scale)}px system-ui, sans-serif`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('POLE', P.x, P.y);
+
+      // Hinged Brass Elbow Joint at E
+      g.fillStyle = T.brassHi;
+      g.beginPath();
+      g.arc(E.x, E.y, 9 * scale, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = T.brassDark;
+      g.lineWidth = 2;
+      g.stroke();
+
+      // Optical Magnifier Brass Tracing Stylus at Tr
+      g.save();
+      g.fillStyle = 'rgba(255, 250, 236, 0.28)';
+      g.strokeStyle = T.brassHi;
+      g.lineWidth = 3.2 * scale;
+      g.beginPath();
+      g.arc(Tr.x, Tr.y, 13 * scale, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      // Crosshair inside tracing magnifier
+      g.strokeStyle = T.tracedStroke;
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(Tr.x - 8 * scale, Tr.y); g.lineTo(Tr.x + 8 * scale, Tr.y);
+      g.moveTo(Tr.x, Tr.y - 8 * scale); g.lineTo(Tr.x, Tr.y + 8 * scale);
+      g.stroke();
+      g.restore();
+
+      // 5. Upper-Left Brass Vernier Measuring Wheel Dial Inset
+      const boxW = 192 * scale;
+      const boxH = 122 * scale;
+      const boxX = isPlate ? 56 : 18;
+      const boxY = isPlate ? 102 : 54;
+      g.fillStyle = T.insetBg;
+      g.strokeStyle = T.brassMid;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.roundRect(boxX, boxY, boxW, boxH, 8);
+      g.fill();
+      g.stroke();
+
+      g.fillStyle = T.brassHi;
+      g.font = `600 ${Math.round(9.5 * scale)}px system-ui, sans-serif`;
+      g.textAlign = 'left';
+      g.textBaseline = 'alphabetic';
+      g.fillText('VERNIER INTEGRATING DRUM', boxX + 12 * scale, boxY + 19 * scale);
+
+      // Rotating 100-division silvered drum dial
+      const dCx = boxX + 54 * scale;
+      const dCy = boxY + 72 * scale;
+      const dR = 36 * scale;
+      g.fillStyle = '#e7e2d4';
+      g.strokeStyle = T.brassMid;
+      g.lineWidth = 2.4;
+      g.beginPath();
+      g.arc(dCx, dCy, dR, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+
+      g.save();
+      g.translate(dCx, dCy);
+      g.rotate(plan.wheelAngleRad);
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * Math.PI * 2;
+        const maj = i % 5 === 0;
+        g.strokeStyle = '#1f1912';
+        g.lineWidth = maj ? 1.8 : 1;
+        g.beginPath();
+        g.moveTo(Math.cos(a) * (maj ? dR * 0.62 : dR * 0.74), Math.sin(a) * (maj ? dR * 0.62 : dR * 0.74));
+        g.lineTo(Math.cos(a) * dR * 0.94, Math.sin(a) * dR * 0.94);
+        g.stroke();
+      }
+      g.fillStyle = '#b53a28';
+      g.beginPath();
+      g.arc(0, -dR * 0.45, 3 * scale, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+
+      // Fixed top vernier index arrow
+      g.fillStyle = '#b53a28';
+      g.beginPath();
+      g.moveTo(dCx, dCy - dR - 2);
+      g.lineTo(dCx - 4 * scale, dCy - dR - 9 * scale);
+      g.lineTo(dCx + 4 * scale, dCy - dR - 9 * scale);
+      g.closePath();
+      g.fill();
+
+      // Digital-style engraved vernier readout next to drum
+      g.fillStyle = T.insetText;
+      g.font = `700 ${Math.round(15 * scale)}px Georgia, serif`;
+      g.fillText(`${Math.abs(plan.measuredAreaCm2).toFixed(2)}`, boxX + 104 * scale, boxY + 62 * scale);
+      g.font = `500 ${Math.round(10 * scale)}px system-ui, sans-serif`;
+      g.fillStyle = T.brassHi;
+      g.fillText('cm² (∫ L₂ ds)', boxX + 104 * scale, boxY + 78 * scale);
+      g.fillStyle = '#b9ad99';
+      g.fillText(`Revs: ${Math.abs(plan.wheelRevolutions).toFixed(2)}`, boxX + 104 * scale, boxY + 97 * scale);
+    }
+
+    // Pointer interaction: drag Pole Anchor OR sketch custom closed loop
+    function canvasToModel(e) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = canvas.width / rect.width;
+      const mx = (e.clientX - rect.left) * dpr;
+      const my = (e.clientY - rect.top) * dpr;
+      const { ox, oy, scale } = getOrigin(canvas.width, canvas.height);
+      return { x: (mx - ox) / scale, y: (my - oy) / scale };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      ensureAudio();
+      const pt = canvasToModel(e);
+      if (Math.hypot(pt.x - plan.pole.x, pt.y - plan.pole.y) < 28) {
+        interactionMode = 'dragPole';
+        canvas.setPointerCapture(e.pointerId);
+        return;
+      }
+      interactionMode = 'sketch';
+      sketchPts = [pt];
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (interactionMode === 'normal') return;
+      const pt = canvasToModel(e);
+      if (interactionMode === 'dragPole') {
+        plan.pole.x = Math.max(-390, Math.min(-120, pt.x));
+        plan.pole.y = Math.max(-240, Math.min(240, pt.y));
+        plan.resetToContourStart();
+        plan.autoTracing = true;
+      } else if (interactionMode === 'sketch') {
+        const prev = sketchPts[sketchPts.length - 1];
+        if (Math.hypot(pt.x - prev.x, pt.y - prev.y) >= 8) {
+          sketchPts.push(pt);
+        }
+      }
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      if (interactionMode === 'sketch' && sketchPts.length >= 6) {
+        plan.setCustomContour(sketchPts);
+        document.querySelectorAll('[data-shape]').forEach((x) => x.classList.remove('active'));
+        document.getElementById('btn-draw-mode').classList.add('active');
+        syncUI();
+      }
+      sketchPts = [];
+      interactionMode = 'normal';
+    });
+
+    // Sidebar Controls
+    const slSpd = document.getElementById('sl-spd');
+    const slOff = document.getElementById('sl-off');
+    const lblSpd = document.getElementById('lbl-spd');
+    const lblOff = document.getElementById('lbl-off');
+    const btnSound = document.getElementById('btn-sound');
+    const elDesc = document.getElementById('shape-desc');
+
+    function syncUI() {
+      lblSpd.textContent = `${plan.traceSpeed} pts/s`;
+      lblOff.textContent = `${plan.wheelOffset} px`;
+      btnSound.textContent = `Vernier Tick: ${soundOn ? 'ON' : 'OFF'}`;
+      btnSound.classList.toggle('on', soundOn);
+      const sp = SHAPES[plan.shapeId];
+      if (sp) {
+        elDesc.innerHTML = `<strong>${sp.name}:</strong> ${sp.description}`;
+      } else {
+        elDesc.innerHTML = `<strong>Custom Sketched Loop:</strong> Your freehand closed boundary integrated mechanically by Green&rsquo;s Theorem (L<sub>2</sub>&thinsp;&oint;&thinsp;ds).`;
+      }
+    }
+
+    slSpd.addEventListener('input', () => { plan.traceSpeed = Number(slSpd.value); syncUI(); });
+    slOff.addEventListener('input', () => {
+      plan.wheelOffset = Number(slOff.value);
+      plan.resetToContourStart();
+      plan.autoTracing = true;
+      syncUI();
+    });
+
+    document.getElementById('btn-trace').addEventListener('click', () => {
+      ensureAudio();
+      plan.resetToContourStart();
+      plan.autoTracing = true;
+    });
+    document.getElementById('btn-zero').addEventListener('click', () => { plan.zeroVernier(); });
+    document.getElementById('btn-instant').addEventListener('click', () => { ensureAudio(); plan.traceFullContour(); });
+    btnSound.addEventListener('click', () => { ensureAudio(); soundOn = !soundOn; syncUI(); });
+    document.getElementById('btn-draw-mode').addEventListener('click', () => {
+      document.getElementById('status-chip').textContent = 'Drag anywhere on the drafting chart to sketch a closed loop!';
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        ensureAudio();
+        plan.resetToContourStart();
+        plan.autoTracing = true;
+      }
+    });
+
+    document.querySelectorAll('[data-shape]').forEach((b) => {
+      b.addEventListener('click', () => {
+        ensureAudio();
+        document.querySelectorAll('[data-shape], #btn-draw-mode').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        plan.selectShape(b.dataset.shape);
+        syncUI();
+      });
+    });
+
+    document.querySelectorAll('[data-finish]').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('[data-finish]').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        finish = b.dataset.finish;
+      });
+    });
+
+    // Export 1600x1000 Archival Plate PNG
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const oc = document.createElement('canvas');
+      oc.width = 1600; oc.height = 1000;
+      const og = oc.getContext('2d');
+      const T = THEMES[finish];
+      drawTable(og, 1600, 1000, T, true);
+
+      og.strokeStyle = T.brassMid;
+      og.lineWidth = 3;
+      og.strokeRect(24, 24, 1552, 952);
+      og.strokeStyle = 'rgba(224, 179, 98, 0.35)';
+      og.lineWidth = 1;
+      og.strokeRect(32, 32, 1536, 936);
+
+      og.fillStyle = T.ink;
+      og.font = '600 22px Georgia, serif';
+      og.textAlign = 'left';
+      og.fillText('PLATE LXIV · AMSLER POLAR PLANIMETER (SCHAFFHAUSEN 1854)', 56, 68);
+      og.fillStyle = T.muted;
+      og.font = '500 14px system-ui, sans-serif';
+      og.fillText(
+        `Contour: ${SHAPES[plan.shapeId]?.name ?? 'Custom Loop'}  ·  Wheel Integral: ${Math.abs(plan.measuredAreaCm2).toFixed(2)} cm²  ·  Exact Shoelace: ${plan.exactAreaCm2.toFixed(2)} cm²  ·  Revs: ${Math.abs(plan.wheelRevolutions).toFixed(2)}`,
+        56, 956
+      );
+      og.textAlign = 'right';
+      og.fillText("Moth's Night Desk · Cape Kiri", 1544, 956);
+
+      const link = document.createElement('a');
+      link.download = `planimeter-plate-64-${plan.shapeId}.png`;
+      link.href = oc.toDataURL('image/png');
+      link.click();
+    });
+
+    const elMeas = document.getElementById('val-meas');
+    const elExact = document.getElementById('val-exact');
+    const elRevs = document.getElementById('val-revs');
+    const elStatus = document.getElementById('status-chip');
+    syncUI();
+
+    // Advance 65% around Cape Kiri Isle on first paint so the opening view immediately shows active integration
+    for (let i = 0; i < 145; i++) plan.step(1 / 60);
+
+    let lastTs = performance.now();
+    function frame(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      plan.step(dt);
+
+      const curTick = Math.floor(Math.abs(plan.measuredAreaCm2) * 1.4);
+      if (curTick !== lastTickStep) {
+        lastTickStep = curTick;
+        if (plan.autoTracing) playVernierTick();
+      }
+
+      drawTable(ctx, canvas.width, canvas.height, THEMES[finish], false);
+
+      const meas = Math.abs(plan.measuredAreaCm2);
+      elMeas.textContent = `${meas.toFixed(2)} cm²`;
+      elExact.textContent = `${plan.exactAreaCm2.toFixed(2)} cm²`;
+      elRevs.textContent = Math.abs(plan.wheelRevolutions).toFixed(2);
+      if (plan.autoTracing) {
+        const pct = Math.min(100, Math.round((plan.traceProgress / plan.contour.length) * 100));
+        elStatus.textContent = `Tracing contour clockwise (${pct}%) · Live L₂∫ds = ${meas.toFixed(2)} cm²`;
+      } else {
+        const err = Math.abs(meas - plan.exactAreaCm2);
+        elStatus.textContent = `Loop closed · Wheel ${meas.toFixed(2)} cm² vs Exact ${plan.exactAreaCm2.toFixed(2)} cm² (Δ ${err.toFixed(2)})`;
+      }
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    window.__planimeter = plan;
+  </script>
+</body>
+</html>
