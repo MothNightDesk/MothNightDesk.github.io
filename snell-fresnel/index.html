@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Snell–Fresnel Optical Prism &amp; Total Internal Reflection Bench — 1621 / 1823 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070c14'/%3E%3Cpolygon points='16,5 5,26 27,26' fill='none' stroke='%235ce1e6' stroke-width='2'/%3E%3Cline x1='3' y1='17' x2='11' y2='15' stroke='%23fff' stroke-width='2'/%3E%3Cline x1='21' y1='15' x2='29' y2='19' stroke='%23f5c35c' stroke-width='2'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070c14;
+      --panel: #0f1724;
+      --border: #20344d;
+      --text: #edf4fa;
+      --muted: #8aa4be;
+      --accent: #f5c35c;
+      --cyan: #5ce1e6;
+      --mint: #4ef2a8;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #262636;
+      --accent: #f0b868; --cyan: #82d8e8;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #ffd479; --cyan: #8cf2ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(11, 18, 29, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; cursor: ew-resize; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 6px;
+      padding: 8px 10px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(7, 12, 20, 0.58); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 8px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 9.5px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 5px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 4px 6px; font-size: 10.5px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: rgba(245, 195, 92, 0.18);
+      border-color: var(--accent); color: #fff; font-weight: 600;
+    }
+    .slider-row { margin-bottom: 5px; }
+    .slider-row:last-child { margin-bottom: 0; }
+    .slider-label {
+      display: flex; justify-content: space-between; font-size: 10.5px;
+      color: var(--muted); margin-bottom: 2px;
+    }
+    .slider-label span:last-child { color: var(--text); font-family: monospace; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .metric {
+      background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 5px; padding: 4px 6px;
+    }
+    .metric .mlabel { font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .metric .mval { font-size: 12px; font-family: monospace; font-weight: 700; color: var(--cyan); margin-top: 1px; }
+    .metric .mval.gold { color: var(--accent); }
+    .metric .mval.mint { color: var(--mint); }
+    .btn-row { display: flex; gap: 4px; }
+    .btn-row button { flex: 1; }
+    .formula-box {
+      font-family: Georgia, serif; font-size: 10px; line-height: 1.38;
+      color: var(--muted);
+    }
+    .formula-box b { color: var(--text); }
+    .theme-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">Exhibit 122</span>
+          <h1>Snell&ndash;Fresnel Optical Prism &amp; TIR Bench</h1>
+          <span class="sub">Leiden, 1621 &middot; Paris, 1823 &middot; Drag beam angle across Brewster &amp; Critical limits</span>
+        </div>
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      </header>
+      <div class="canvas-wrap">
+        <canvas id="stage"></canvas>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>Bench Presets</span><span id="modeTag">60° Prism</span></div>
+        <div class="preset-grid" id="presetBtns">
+          <button data-preset="prism" class="active">60° Flint Prism</button>
+          <button data-preset="crown">Air &rarr; Crown Glass</button>
+          <button data-preset="tir">Glass &rarr; Air (TIR)</button>
+          <button data-preset="diamond">Air &rarr; Diamond</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Apparatus Mode</span></div>
+        <div class="btn-row" id="modeBtns">
+          <button data-mode="prism" class="active">60° Dispersive Prism</button>
+          <button data-mode="interface">Planar Interface</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Optical Parameters</span></div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Incidence Angle &theta;<sub>1</sub></span><span id="valT1">62.0°</span></div>
+          <input type="range" id="slT1" min="2" max="88" step="0.2" value="62.0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Upper Index n<sub>1</sub></span><span id="valN1">1.000</span></div>
+          <input type="range" id="slN1" min="1.00" max="2.42" step="0.01" value="1.00" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Lower / Prism n<sub>2</sub></span><span id="valN2">1.785</span></div>
+          <input type="range" id="slN2" min="1.00" max="2.42" step="0.01" value="1.78" />
+        </div>
+        <div class="btn-row" style="margin-top:4px;">
+          <button id="btnBrewster">Jump &theta;<sub>B</sub></button>
+          <button id="btnCritical">Jump &theta;<sub>c</sub></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Fresnel &amp; Snell Readout</span><span id="statusTag">DISPERSION</span></div>
+        <div class="metrics-grid">
+          <div class="metric"><div class="mlabel">Refracted &theta;<sub>2</sub></div><div class="mval" id="mT2">—</div></div>
+          <div class="metric"><div class="mlabel">Brewster &theta;<sub>B</sub></div><div class="mval gold" id="mBrew">—</div></div>
+          <div class="metric"><div class="mlabel">R<sub>s</sub> / R<sub>p</sub></div><div class="mval mint" id="mRefl">—</div></div>
+          <div class="metric"><div class="mlabel">Critical &theta;<sub>c</sub> / &Delta;&delta;</div><div class="mval" id="mCrit">—</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Snell &amp; Fresnel Laws</span></div>
+        <div class="formula-box">
+          <b>n<sub>1</sub> sin &theta;<sub>1</sub> = n<sub>2</sub> sin &theta;<sub>2</sub></b> &middot;
+          <b>&theta;<sub>B</sub> = arctan(n<sub>2</sub>/n<sub>1</sub>)</b><br/>
+          At Brewster&rsquo;s angle <b>R<sub>p</sub> = 0</b>; beyond <b>&theta;<sub>c</sub> = arcsin(n<sub>2</sub>/n<sub>1</sub>)</b>, Total Internal Reflection traps 100% of the beam with an evanescent field.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Desk Surface</span></div>
+        <div class="theme-row" id="themeBtns">
+          <button data-theme="default" class="active">Observatory</button>
+          <button data-theme="darkroom">Darkroom</button>
+          <button data-theme="blueprint">Blueprint</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      DEG, RAD, MATERIALS, solveInterface, sampleFresnelCurve, solvePrismSpectrum
+    } from './optics_engine.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      mode: 'prism', // 'prism' | 'interface'
+      prismMat: 'flint',
+      theta1: 62.0,
+      n1: 1.00,
+      n2: 1.78,
+      dragging: false,
+    };
+
+    const slT1 = document.getElementById('slT1');
+    const slN1 = document.getElementById('slN1');
+    const slN2 = document.getElementById('slN2');
+
+    function syncSliders() {
+      slT1.value = state.theta1.toFixed(1);
+      slN1.value = state.n1.toFixed(2);
+      slN2.value = state.n2.toFixed(2);
+      document.getElementById('valT1').textContent = `${state.theta1.toFixed(1)}°`;
+      document.getElementById('valN1').textContent = state.n1.toFixed(3);
+      document.getElementById('valN2').textContent = state.n2.toFixed(3);
+      document.getElementById('modeTag').textContent = state.mode === 'prism' ? '60° Prism' : 'Planar Slab';
+      updateReadout();
+    }
+
+    function updateReadout() {
+      const s = solveInterface(state.n1, state.n2, state.theta1, 532);
+      document.getElementById('mT2').textContent = s.isTIR ? 'TIR (None)' : `${s.theta2Deg.toFixed(2)}°`;
+      document.getElementById('mBrew').textContent = `${s.brewsterDeg.toFixed(2)}°`;
+      document.getElementById('mRefl').textContent = `${(s.Rs * 100).toFixed(1)}% / ${(s.Rp * 100).toFixed(1)}%`;
+
+      const status = document.getElementById('statusTag');
+      if (state.mode === 'prism') {
+        const spec = solvePrismSpectrum(state.prismMat, state.theta1, 60);
+        const red = spec[0], vio = spec[spec.length - 1];
+        if (red.exited && vio.exited) {
+          const spread = vio.deviationDeg - red.deviationDeg;
+          document.getElementById('mCrit').textContent = `Δδ = ${spread.toFixed(2)}°`;
+          status.textContent = 'SPECTRUM';
+          status.style.color = '#4ef2a8';
+        } else {
+          document.getElementById('mCrit').textContent = 'Internal TIR';
+          status.textContent = 'PRISM TIR';
+          status.style.color = '#f5c35c';
+        }
+      } else {
+        document.getElementById('mCrit').textContent = s.criticalDeg !== null ? `${s.criticalDeg.toFixed(2)}°` : 'None (n₁≤n₂)';
+        if (s.isTIR) {
+          status.textContent = `TIR · dp=${s.evanescentDepthNm.toFixed(0)}nm`;
+          status.style.color = '#f5c35c';
+        } else if (Math.abs(state.theta1 - s.brewsterDeg) < 0.8) {
+          status.textContent = 'BREWSTER (Rp≈0)';
+          status.style.color = '#4ef2a8';
+        } else {
+          status.textContent = 'REFRACTION';
+          status.style.color = '#5ce1e6';
+        }
+      }
+    }
+
+    function applyPreset(name) {
+      if (name === 'prism') {
+        state.mode = 'prism';
+        state.prismMat = 'flint';
+        state.n1 = 1.00;
+        state.n2 = 1.78;
+        state.theta1 = 62.0;
+      } else if (name === 'crown') {
+        state.mode = 'interface';
+        state.n1 = 1.00;
+        state.n2 = 1.52;
+        state.theta1 = 56.6;
+      } else if (name === 'tir') {
+        state.mode = 'interface';
+        state.n1 = 1.52;
+        state.n2 = 1.00;
+        state.theta1 = 46.0;
+      } else if (name === 'diamond') {
+        state.mode = 'interface';
+        state.n1 = 1.00;
+        state.n2 = 2.42;
+        state.theta1 = 67.5;
+      }
+      document.querySelectorAll('#modeBtns button').forEach(b => {
+        b.classList.toggle('active', b.dataset.mode === state.mode);
+      });
+      syncSliders();
+    }
+
+    let W = 900, H = 660;
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      W = rect.width;
+      H = rect.height;
+      canvas.width = Math.max(1, Math.floor(W * dpr));
+      canvas.height = Math.max(1, Math.floor(H * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawFresnelGraph(x0, y0, gw, gh) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(10, 17, 28, 0.88)';
+      ctx.strokeStyle = 'rgba(32, 52, 77, 0.85)';
+      ctx.lineWidth = 1;
+      ctx.fillRect(x0, y0, gw, gh);
+      ctx.strokeRect(x0 + 0.5, y0 + 0.5, gw - 1, gh - 1);
+
+      const padL = 44, padR = 16, padT = 22, padB = 22;
+      const pw = gw - padL - padR;
+      const ph = gh - padT - padB;
+      const gx = x0 + padL;
+      const gy = y0 + padT;
+
+      // Grid lines
+      ctx.strokeStyle = 'rgba(138, 164, 190, 0.14)';
+      ctx.lineWidth = 0.8;
+      for (const f of [0, 0.25, 0.5, 0.75, 1.0]) {
+        const yy = gy + ph * (1 - f);
+        ctx.beginPath(); ctx.moveTo(gx, yy); ctx.lineTo(gx + pw, yy); ctx.stroke();
+      }
+      for (const d of [0, 15, 30, 45, 60, 75, 90]) {
+        const xx = gx + (d / 90) * pw;
+        ctx.beginPath(); ctx.moveTo(xx, gy); ctx.lineTo(xx, gy + ph); ctx.stroke();
+      }
+
+      const curve = sampleFresnelCurve(state.n1, state.n2, 180);
+      const plotLine = (key, color, width, dash = []) => {
+        ctx.save();
+        ctx.beginPath();
+        curve.forEach((pt, i) => {
+          const px = gx + (pt.deg / 90) * pw;
+          const py = gy + ph * (1 - pt[key]);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.setLineDash(dash);
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      plotLine('Rs', '#5ce1e6', 2.0);
+      plotLine('Rp', '#4ef2a8', 2.0);
+      plotLine('Ravg', 'rgba(245, 195, 92, 0.75)', 1.3, [4, 3]);
+
+      // Brewster & Critical vertical markers
+      const cur = solveInterface(state.n1, state.n2, state.theta1);
+      const bx = gx + (cur.brewsterDeg / 90) * pw;
+      ctx.strokeStyle = 'rgba(78, 242, 168, 0.55)';
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(bx, gy); ctx.lineTo(bx, gy + ph); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#4ef2a8';
+      ctx.font = '600 9.5px monospace';
+      ctx.fillText(`θB ${cur.brewsterDeg.toFixed(1)}°`, Math.min(gx + pw - 58, bx + 4), gy + ph - 5);
+
+      if (cur.criticalDeg !== null) {
+        const cx = gx + (cur.criticalDeg / 90) * pw;
+        ctx.strokeStyle = 'rgba(245, 195, 92, 0.75)';
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(cx, gy); ctx.lineTo(cx, gy + ph); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#f5c35c';
+        ctx.fillText(`θc ${cur.criticalDeg.toFixed(1)}°`, cx + 4, gy + 11);
+      }
+
+      // Live theta1 crosshair
+      const tx = gx + (state.theta1 / 90) * pw;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(tx, gy); ctx.lineTo(tx, gy + ph); ctx.stroke();
+      for (const [val, col] of [[cur.Rs, '#5ce1e6'], [cur.Rp, '#4ef2a8']]) {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(tx, gy + ph * (1 - val), 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Axis labels & legend
+      ctx.fillStyle = '#8aa4be';
+      ctx.font = '600 10px monospace';
+      ctx.fillText('FRESNEL REFLECTANCE R(θ₁)', gx, y0 + 14);
+      ctx.fillStyle = '#5ce1e6'; ctx.fillText('— Rs (s-pol)', gx + pw - 210, y0 + 14);
+      ctx.fillStyle = '#4ef2a8'; ctx.fillText('— Rp (p-pol)', gx + pw - 125, y0 + 14);
+      ctx.fillStyle = '#f5c35c'; ctx.fillText('-- Avg', gx + pw - 42, y0 + 14);
+
+      ctx.fillStyle = '#8aa4be';
+      ctx.font = '9px monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('1.0', gx - 6, gy + 4);
+      ctx.fillText('0.5', gx - 6, gy + ph * 0.5 + 3);
+      ctx.fillText('0.0', gx - 6, gy + ph + 3);
+      ctx.textAlign = 'center';
+      for (const d of [0, 30, 60, 90]) {
+        ctx.fillText(`${d}°`, gx + (d / 90) * pw, gy + ph + 14);
+      }
+      ctx.restore();
+    }
+
+    function drawInterfaceBench(bh) {
+      const cx = W * 0.5;
+      const cy = bh * 0.52;
+      const s = solveInterface(state.n1, state.n2, state.theta1, 532);
+
+      // Media backgrounds
+      const n1Alpha = Math.min(0.28, (state.n1 - 1.0) * 0.22);
+      const n2Alpha = Math.min(0.32, (state.n2 - 1.0) * 0.24);
+      ctx.fillStyle = `rgba(92, 180, 230, ${n1Alpha.toFixed(3)})`;
+      ctx.fillRect(0, 0, W, cy);
+      ctx.fillStyle = `rgba(92, 225, 230, ${(0.06 + n2Alpha).toFixed(3)})`;
+      ctx.fillRect(0, cy, W, bh - cy);
+
+      // Interface line & normal
+      ctx.strokeStyle = 'rgba(92, 225, 230, 0.72)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(24, cy); ctx.lineTo(W - 24, cy); ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(138, 164, 190, 0.42)';
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx, 20); ctx.lineTo(cx, bh - 16); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Protractor circle
+      const pr = Math.min(W * 0.26, bh * 0.40);
+      ctx.strokeStyle = 'rgba(138, 164, 190, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, pr, 0, Math.PI * 2); ctx.stroke();
+
+      // Critical angle cone if n1 > n2
+      if (s.criticalDeg !== null) {
+        const cr = s.criticalDeg * DEG;
+        ctx.strokeStyle = 'rgba(245, 195, 92, 0.35)';
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx - Math.sin(cr) * pr * 1.15, cy - Math.cos(cr) * pr * 1.15);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      const len = Math.min(W * 0.46, bh * 0.48) * 1.25;
+      const t1 = state.theta1 * DEG;
+
+      // Incident beam (from upper-left to (cx, cy))
+      const ix = cx - Math.sin(t1) * len;
+      const iy = cy - Math.cos(t1) * len;
+      const drawBeam = (x1, y1, x2, y2, color, alpha, width = 3) => {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = Math.max(0.08, alpha);
+        ctx.lineCap = 'round';
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 14 * alpha;
+        ctx.lineWidth = width;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.restore();
+      };
+
+      drawBeam(ix, iy, cx, cy, '#ffffff', 0.95, 3.2);
+      // Laser emitter brass housing
+      ctx.fillStyle = '#f5c35c';
+      ctx.beginPath(); ctx.arc(ix, iy, 5.5, 0, Math.PI * 2); ctx.fill();
+
+      // Reflected beam (upper-right)
+      const rx = cx + Math.sin(t1) * len;
+      const ry = cy - Math.cos(t1) * len;
+      drawBeam(cx, cy, rx, ry, '#f5c35c', 0.16 + 0.84 * s.Ravg, 2.2 + 1.8 * s.Ravg);
+
+      // Transmitted beam OR Evanescent glow
+      if (!s.isTIR) {
+        const t2 = s.theta2Deg * DEG;
+        const tx = cx + Math.sin(t2) * len;
+        const ty = cy + Math.cos(t2) * len;
+        drawBeam(cx, cy, tx, ty, '#5ce1e6', 0.16 + 0.84 * s.Tavg, 2.2 + 1.8 * s.Tavg);
+      } else {
+        // Evanescent decay wave along interface
+        const grad = ctx.createRadialGradient(cx, cy + 4, 2, cx, cy + 4, 58);
+        grad.addColorStop(0, 'rgba(92, 225, 230, 0.55)');
+        grad.addColorStop(1, 'rgba(92, 225, 230, 0.0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 12, 74, 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#f5c35c';
+        ctx.font = '700 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('TOTAL INTERNAL REFLECTION (100%) + EVANESCENT FIELD', cx, cy + 42);
+      }
+
+      // Medium labels
+      ctx.fillStyle = '#edf4fa';
+      ctx.font = '600 11px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`MEDIUM 1  n₁ = ${state.n1.toFixed(3)}`, 28, 28);
+      ctx.fillText(`MEDIUM 2  n₂ = ${state.n2.toFixed(3)}`, 28, cy + 22);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#f5c35c';
+      ctx.fillText(`R = ${(s.Ravg * 100).toFixed(1)}%`, W - 28, 28);
+      ctx.fillStyle = '#5ce1e6';
+      ctx.fillText(`T = ${(s.Tavg * 100).toFixed(1)}%`, W - 28, cy + 22);
+    }
+
+    function drawPrismBench(bh) {
+      const cx = W * 0.48;
+      const cy = bh * 0.56;
+      const side = Math.min(W * 0.34, bh * 0.70);
+      const hTri = side * Math.sqrt(3) / 2;
+
+      // Equilateral prism vertices: top apex A, bottom-left B, bottom-right C
+      const A = { x: cx, y: cy - hTri * 0.58 };
+      const B = { x: cx - side * 0.5, y: cy + hTri * 0.42 };
+      const C = { x: cx + side * 0.5, y: cy + hTri * 0.42 };
+
+      // Draw glass prism body
+      const pGrad = ctx.createLinearGradient(A.x, A.y, C.x, C.y);
+      pGrad.addColorStop(0, 'rgba(92, 225, 230, 0.20)');
+      pGrad.addColorStop(0.5, 'rgba(130, 200, 240, 0.11)');
+      pGrad.addColorStop(1, 'rgba(92, 225, 230, 0.24)');
+      ctx.fillStyle = pGrad;
+      ctx.beginPath();
+      ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.lineTo(C.x, C.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(140, 235, 255, 0.80)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Entry point P1 halfway up left face AB
+      const P1 = { x: (A.x + B.x) * 0.52, y: (A.y + B.y) * 0.52 };
+      // Outward normal of left face AB points at angle -150 deg (up-left: (-cos30, -sin30))
+      const nLeftAngle = -150 * DEG;
+      const t1 = state.theta1 * DEG;
+
+      // Draw left-face normal
+      ctx.strokeStyle = 'rgba(138, 164, 190, 0.38)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(P1.x + Math.cos(nLeftAngle) * 58, P1.y + Math.sin(nLeftAngle) * 58);
+      ctx.lineTo(P1.x - Math.cos(nLeftAngle) * 48, P1.y - Math.sin(nLeftAngle) * 48);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Incident white ray coming from lower-left at angle nLeftAngle - t1 (below outward normal)
+      const incFromAngle = nLeftAngle - t1;
+      const incLen = Math.min(W * 0.34, 240);
+      const src = { x: P1.x + Math.cos(incFromAngle) * incLen, y: P1.y + Math.sin(incFromAngle) * incLen };
+
+      ctx.save();
+      ctx.strokeStyle = '#ffffff';
+      ctx.shadowColor = '#ffffff';
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(src.x, src.y); ctx.lineTo(P1.x, P1.y); ctx.stroke();
+      ctx.restore();
+
+      // Reflected faint white ray off left face
+      const reflAngle = nLeftAngle + t1;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(P1.x, P1.y);
+      ctx.lineTo(P1.x + Math.cos(reflAngle) * 110, P1.y + Math.sin(reflAngle) * 110);
+      ctx.stroke();
+
+      // Intersect internal ray with right face AC
+      const intersectRaySeg = (ox, oy, dx, dy, p, q) => {
+        const sx = q.x - p.x, sy = q.y - p.y;
+        const denom = dx * sy - dy * sx;
+        if (Math.abs(denom) < 1e-9) return null;
+        const t = ((p.x - ox) * sy - (p.y - oy) * sx) / denom;
+        const u = ((p.x - ox) * dy - (p.y - oy) * dx) / denom;
+        if (t > 0 && u >= -0.02 && u <= 1.02) return { x: ox + dx * t, y: oy + dy * t };
+        return null;
+      };
+
+      const spec = solvePrismSpectrum(state.prismMat, state.theta1, 60);
+      // Inward normal of left face is +30 deg. Refracted ray bends toward inward normal by t2 (upward from inward normal? No: incident comes from below normal, so ray travels up-right; refracted angle = 30deg - t2)
+      const inNormalAngle = 30 * DEG;
+      const rightOutNormal = -30 * DEG; // outward normal of right face AC points up-right at -30 deg
+
+      spec.forEach((band) => {
+        const t2 = band.theta2Deg * DEG;
+        const intAngle = inNormalAngle - t2; // direction inside prism
+        const dx = Math.cos(intAngle), dy = Math.sin(intAngle);
+        const hit = intersectRaySeg(P1.x, P1.y, dx, dy, A, C);
+        if (!hit) return;
+
+        // Internal spectral ray
+        ctx.save();
+        ctx.strokeStyle = band.color;
+        ctx.globalAlpha = 0.72;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.moveTo(P1.x, P1.y); ctx.lineTo(hit.x, hit.y); ctx.stroke();
+
+        if (band.exited) {
+          const t4 = band.theta4Deg * DEG;
+          const outAngle = rightOutNormal + t4; // bends away from normal (downward)
+          const outLen = W * 0.44;
+          ctx.globalAlpha = 0.92;
+          ctx.shadowColor = band.color;
+          ctx.shadowBlur = 10;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(hit.x, hit.y);
+          ctx.lineTo(hit.x + Math.cos(outAngle) * outLen, hit.y + Math.sin(outAngle) * outLen);
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+
+      // Labels
+      ctx.fillStyle = '#edf4fa';
+      ctx.font = '600 11px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`60° EQUILATERAL PRISM  (${MATERIALS[state.prismMat].name}, Cauchy Dispersion)`, 26, 26);
+      ctx.fillStyle = '#8aa4be';
+      ctx.font = '10px monospace';
+      ctx.fillText(`θ₁ = ${state.theta1.toFixed(1)}°`, src.x - 16, src.y + 18);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      const benchH = Math.floor(H * 0.64);
+      const graphY = benchH + 8;
+      const graphH = H - graphY - 10;
+
+      if (state.mode === 'prism') {
+        drawPrismBench(benchH);
+      } else {
+        drawInterfaceBench(benchH);
+      }
+      drawFresnelGraph(16, graphY, W - 32, graphH);
+      requestAnimationFrame(draw);
+    }
+
+    // Drag horizontally on canvas to sweep incidence angle
+    canvas.addEventListener('pointerdown', (e) => {
+      state.dragging = true;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!state.dragging) return;
+      const rect = canvas.getBoundingClientRect();
+      const frac = Math.max(0.02, Math.min(0.98, (e.clientX - rect.left) / rect.width));
+      state.theta1 = 2 + frac * 86;
+      syncSliders();
+    });
+    window.addEventListener('pointerup', () => { state.dragging = false; });
+
+    // Bind sidebar controls
+    document.querySelectorAll('#presetBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#presetBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        applyPreset(btn.dataset.preset);
+      });
+    });
+
+    document.querySelectorAll('#modeBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#modeBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.mode = btn.dataset.mode;
+        syncSliders();
+      });
+    });
+
+    slT1.addEventListener('input', () => { state.theta1 = parseFloat(slT1.value); syncSliders(); });
+    slN1.addEventListener('input', () => { state.n1 = parseFloat(slN1.value); syncSliders(); });
+    slN2.addEventListener('input', () => { state.n2 = parseFloat(slN2.value); syncSliders(); });
+
+    document.getElementById('btnBrewster').addEventListener('click', () => {
+      state.theta1 = Math.atan(state.n2 / state.n1) * RAD;
+      syncSliders();
+    });
+    document.getElementById('btnCritical').addEventListener('click', () => {
+      if (state.n1 <= state.n2) {
+        const tmp = state.n1; state.n1 = state.n2; state.n2 = tmp;
+        state.mode = 'interface';
+        document.querySelectorAll('#modeBtns button').forEach(b => b.classList.toggle('active', b.dataset.mode === 'interface'));
+      }
+      state.theta1 = Math.min(88, Math.asin(state.n2 / state.n1) * RAD + 1.5);
+      syncSliders();
+    });
+
+    document.querySelectorAll('#themeBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#themeBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.body.className = btn.dataset.theme === 'default' ? '' : `theme-${btn.dataset.theme}`;
+      });
+    });
+
+    window.addEventListener('resize', resize);
+    resize();
+    syncSliders();
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>
