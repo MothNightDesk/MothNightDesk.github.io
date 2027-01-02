@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Penzias–Wilson Holmdel Horn &amp; 2.725 K CMB — Holmdel, 1964 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23080b14'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23f5b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #080b14;
+      --panel: #101524;
+      --border: #24304d;
+      --text: #f2eee6;
+      --muted: #93a0bc;
+      --accent: #f5b84b;
+      --cyan: #5ce1e6;
+      --crimson: #ff6b81;
+      --emerald: #4ef2a8;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #252534;
+      --accent: #ffc259; --cyan: #72e6ff;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #ffd479; --cyan: #8cf2ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(12, 16, 28, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 9px;
+      padding: 10px 12px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(8, 11, 20, 0.58); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 7px; font-size: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active { background: rgba(245, 184, 75, 0.20); border-color: var(--accent); color: #fff4dd; font-weight: 600; }
+    .note { font-size: 10.5px; line-height: 1.38; color: var(--muted); margin-top: 6px; }
+    .ctrl { margin-bottom: 6px; }
+    .ctrl:last-child { margin-bottom: 0; }
+    .ctrl-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px; }
+    .ctrl-val { font-family: 'JetBrains Mono', Consolas, monospace; color: var(--accent); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); height: 4px; cursor: pointer; }
+    .btn-row { display: flex; gap: 6px; margin-top: 5px; }
+    .btn-row button { flex: 1; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .metric { background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 5px; padding: 5px 7px; }
+    .metric-label { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .metric-val { font-size: 12px; font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 700; color: var(--text); margin-top: 1px; }
+    .metric-val.gold { color: var(--accent); }
+    .metric-val.cyan { color: var(--cyan); }
+    .metric-val.emerald { color: var(--emerald); }
+    .theme-row { display: flex; gap: 5px; margin-top: 5px; }
+    .theme-row button { flex: 1; font-size: 10.5px; padding: 4px 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">EXHIBIT NO. 103</span>
+          <h1>Penzias–Wilson Holmdel Horn &amp; 2.725 K CMB</h1>
+          <span class="sub">Bell Labs, Crawford Hill, NJ &middot; Arno Penzias &amp; Robert Wilson &middot; May 1964</span>
+        </div>
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      </header>
+      <div class="canvas-wrap"><canvas id="stage"></canvas></div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>CMB OBSERVATIONS</span><span>1964 / 1990</span></div>
+        <div class="preset-grid" id="trial-btns"></div>
+        <p class="note" id="trial-note"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>MICROWAVE RECEIVER</span><span>1–600 GHZ</span></div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Receiver Freq ν</span><span class="ctrl-val" id="val-freq">160.2 GHz</span></div>
+          <input type="range" id="sl-freq" min="2" max="550" step="1" value="160" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Blackbody Temp T</span><span class="ctrl-val" id="val-temp">2.725 K</span></div>
+          <input type="range" id="sl-temp" min="1.5" max="6.0" step="0.025" value="2.7255" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Sky Angle θ (Leo Dipole)</span><span class="ctrl-val" id="val-ang">90°</span></div>
+          <input type="range" id="sl-ang" min="0" max="180" step="1" value="90" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>BLACKBODY TELEMETRY</span><span>COBE / FIRAS</span></div>
+        <div class="readout-grid">
+          <div class="metric"><div class="metric-label">BRIGHTNESS B_ν</div><div class="metric-val gold" id="m-b">385.4 MJy/sr</div></div>
+          <div class="metric"><div class="metric-label">PEAK FREQ ν_pk</div><div class="metric-val cyan" id="m-pk">160.2 GHz</div></div>
+          <div class="metric"><div class="metric-label">DIPOLE ΔT</div><div class="metric-val emerald" id="m-dip">0.00 mK</div></div>
+          <div class="metric"><div class="metric-label">PHOTONS n_γ</div><div class="metric-val" id="m-ng">411 /cm³</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>HORN &amp; PLATE</span><span>TOOLS</span></div>
+        <div class="btn-row">
+          <button id="btn-audio">Cosmic Hiss: Off</button>
+          <button id="btn-export">Export PNG</button>
+        </div>
+        <div class="theme-row">
+          <button class="active" data-theme="">Holmdel</button>
+          <button data-theme="theme-darkroom">Darkroom</button>
+          <button data-theme="theme-blueprint">Blueprint</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      TRIALS, planckBrightnessMJySr, peakFrequencyGHz, dipoleDeltaTMk, photonDensityCm3
+    } from './cmb.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      freqGHz: 160.23,
+      tempK: 2.7255,
+      skyAngleDeg: 90,
+      trialId: 'cobe-peak',
+      phase: 0,
+      audioOn: false,
+      audioCtx: null,
+      noiseNode: null
+    };
+
+    const slFreq = document.getElementById('sl-freq');
+    const slTemp = document.getElementById('sl-temp');
+    const slAng = document.getElementById('sl-ang');
+    const btnAudio = document.getElementById('btn-audio');
+    const trialBtns = document.getElementById('trial-btns');
+    const trialNote = document.getElementById('trial-note');
+
+    function recompute() {
+      const b = planckBrightnessMJySr(state.freqGHz, state.tempK);
+      const pk = peakFrequencyGHz(state.tempK);
+      const dip = dipoleDeltaTMk(state.skyAngleDeg, state.tempK);
+      const ng = photonDensityCm3(state.tempK);
+
+      document.getElementById('val-freq').textContent = `${state.freqGHz.toFixed(1)} GHz`;
+      document.getElementById('val-temp').textContent = `${state.tempK.toFixed(3)} K`;
+      document.getElementById('val-ang').textContent = `${Math.round(state.skyAngleDeg)}°`;
+      document.getElementById('m-b').textContent = `${b.toFixed(1)} MJy/sr`;
+      document.getElementById('m-pk').textContent = `${pk.toFixed(1)} GHz`;
+      document.getElementById('m-dip').textContent = `${dip >= 0 ? '+' : ''}${dip.toFixed(2)} mK`;
+      document.getElementById('m-ng').textContent = `${Math.round(ng).toLocaleString()} /cm³`;
+    }
+
+    TRIALS.forEach((tr) => {
+      const b = document.createElement('button');
+      b.textContent = tr.name.split(' (')[0];
+      b.title = tr.name;
+      if (tr.id === state.trialId) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state.trialId = tr.id;
+        state.freqGHz = tr.freqGHz;
+        state.tempK = tr.tempK;
+        state.skyAngleDeg = tr.skyAngleDeg;
+        slFreq.value = tr.freqGHz;
+        slTemp.value = tr.tempK;
+        slAng.value = tr.skyAngleDeg;
+        trialBtns.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        trialNote.textContent = tr.note;
+        recompute();
+      });
+      trialBtns.appendChild(b);
+    });
+    trialNote.textContent = TRIALS[1].note;
+
+    slFreq.addEventListener('input', () => { state.freqGHz = parseFloat(slFreq.value); recompute(); });
+    slTemp.addEventListener('input', () => { state.tempK = parseFloat(slTemp.value); recompute(); });
+    slAng.addEventListener('input', () => { state.skyAngleDeg = parseFloat(slAng.value); recompute(); });
+
+    btnAudio.addEventListener('click', () => {
+      if (!state.audioOn) {
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+        const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.25;
+        const src = ac.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        const filt = ac.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.frequency.value = 950;
+        filt.Q.value = 1.2;
+        const gain = ac.createGain();
+        gain.gain.value = 0.08;
+        src.connect(filt); filt.connect(gain); gain.connect(ac.destination);
+        src.start();
+        state.audioCtx = ac;
+        state.noiseNode = src;
+        state.audioOn = true;
+        btnAudio.classList.add('active');
+        btnAudio.textContent = 'Cosmic Hiss: On';
+      } else {
+        if (state.noiseNode) state.noiseNode.stop();
+        if (state.audioCtx) state.audioCtx.close();
+        state.audioOn = false;
+        btnAudio.classList.remove('active');
+        btnAudio.textContent = 'Cosmic Hiss: Off';
+      }
+    });
+
+    document.querySelectorAll('.theme-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.body.className = btn.dataset.theme;
+        document.querySelectorAll('.theme-row button').forEach((x) => x.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = 1600; off.height = 1000;
+      drawScene(off.getContext('2d'), 1600, 1000);
+      const a = document.createElement('a');
+      a.download = 'exhibit-103-cmb-holmdel-horn.png';
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    function drawScene(c, W, H) {
+      const cs = getComputedStyle(document.body);
+      const bg = cs.getPropertyValue('--bg').trim() || '#080b14';
+      const accent = cs.getPropertyValue('--accent').trim() || '#f5b84b';
+      const cyan = cs.getPropertyValue('--cyan').trim() || '#5ce1e6';
+      const crimson = cs.getPropertyValue('--crimson').trim() || '#ff6b81';
+
+      c.fillStyle = bg;
+      c.fillRect(0, 0, W, H);
+
+      c.strokeStyle = 'rgba(255,255,255,0.028)';
+      c.lineWidth = 1;
+      for (let x = 0; x < W; x += 44) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+      for (let y = 0; y < H; y += 44) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+
+      const topH = H * 0.48;
+
+      // === TOP LEFT: 20-Foot Holmdel Horn-Reflector Antenna ===
+      c.fillStyle = '#f2eee6';
+      c.font = `600 ${Math.round(H * 0.021)}px Georgia, serif`;
+      c.fillText('20-Foot Crawford Hill Horn-Reflector Antenna', W * 0.03, H * 0.058);
+
+      const hx = W * 0.22;
+      const hy = topH * 0.72;
+      const elevRad = ((180 - state.skyAngleDeg) * 0.5 * Math.PI) / 180;
+
+      // Incoming isotropic microwave wavefronts
+      for (let k = 0; k < 5; k++) {
+        const d = ((k * 28 + state.phase * 42) % 140);
+        c.strokeStyle = `rgba(245, 184, 75, ${0.42 * (1 - d / 140)})`;
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.arc(hx + 35, hy - 35, 145 - d, -Math.PI * 0.72, -Math.PI * 0.18);
+        c.stroke();
+      }
+
+      // Base cab & concrete turntable
+      c.fillStyle = '#1b2436';
+      c.strokeStyle = '#4e6386';
+      c.lineWidth = 1.5;
+      c.fillRect(hx - 62, hy + 18, 130, 14);
+      c.strokeRect(hx - 62, hy + 18, 130, 14);
+      c.fillRect(hx - 46, hy - 26, 44, 44);
+      c.strokeRect(hx - 46, hy - 26, 44, 44);
+
+      // Iconic aluminum conical horn + parabolic reflector scoop
+      c.save();
+      c.translate(hx - 6, hy - 8);
+      c.rotate(-0.22 + (state.skyAngleDeg - 90) * 0.004);
+      const hGrad = c.createLinearGradient(0, -45, 110, 20);
+      hGrad.addColorStop(0, '#7c8ca8');
+      hGrad.addColorStop(0.5, '#c7d2e4');
+      hGrad.addColorStop(1, '#6a7a96');
+      c.fillStyle = hGrad;
+      c.strokeStyle = '#e5edf7';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(0, -6);
+      c.lineTo(92, -48);
+      c.quadraticCurveTo(126, -32, 112, 18);
+      c.lineTo(0, 10);
+      c.closePath();
+      c.fill(); c.stroke();
+      c.restore();
+
+      c.fillStyle = '#9db0cc';
+      c.font = '600 9.5px monospace';
+      c.fillText('LIQUID-HELIUM COLD LOAD (4.2 K) · 4.08 GHz MASER', W * 0.04, topH - 6);
+
+      // === TOP RIGHT: All-Sky CMB Dipole & Primordial Anisotropy Oval ===
+      const mx = W * 0.72;
+      const my = topH * 0.54;
+      const rx = W * 0.21;
+      const ry = topH * 0.34;
+
+      c.fillStyle = '#f2eee6';
+      c.font = '700 10px monospace';
+      c.textAlign = 'center';
+      c.fillText('ALL-SKY CMB DIPOLE (±3.36 mK) & PRIMORDIAL FLUCTUATIONS', mx, my - ry - 12);
+
+      c.save();
+      c.beginPath(); c.ellipse(mx, my, rx, ry, 0, 0, Math.PI * 2); c.clip();
+      const dipGrad = c.createLinearGradient(mx - rx, my - ry * 0.4, mx + rx, my + ry * 0.4);
+      dipGrad.addColorStop(0.0, '#ff5c5c');
+      dipGrad.addColorStop(0.32, '#f5b84b');
+      dipGrad.addColorStop(0.50, '#2a4a6e');
+      dipGrad.addColorStop(0.72, '#1d6f9e');
+      dipGrad.addColorStop(1.0, '#0f2854');
+      c.fillStyle = dipGrad;
+      c.fillRect(mx - rx, my - ry, rx * 2, ry * 2);
+
+      // Subtle mottled primordial acoustic speckles
+      for (let i = 0; i < 45; i++) {
+        const sx = mx + Math.sin(i * 12.7) * rx * 0.85;
+        const sy = my + Math.cos(i * 9.3) * ry * 0.80;
+        c.fillStyle = i % 2 === 0 ? 'rgba(255,230,160,0.16)' : 'rgba(60,180,255,0.16)';
+        c.beginPath(); c.arc(sx, sy, 6 + (i % 7), 0, Math.PI * 2); c.fill();
+      }
+      c.restore();
+
+      c.strokeStyle = 'rgba(255,255,255,0.28)';
+      c.lineWidth = 1.5;
+      c.beginPath(); c.ellipse(mx, my, rx, ry, 0, 0, Math.PI * 2); c.stroke();
+
+      // Current horn pointing reticle on sky oval
+      const pX = mx - rx * 0.82 * Math.cos((state.skyAngleDeg * Math.PI) / 180);
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = 2;
+      c.beginPath(); c.arc(pX, my, 7, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = '#d4dfee';
+      c.font = '600 9.5px monospace';
+      c.fillText('HOT POLE (LEO +3.36 mK)', mx - rx * 0.45, my + ry + 16);
+      c.fillText('COLD POLE (−3.36 mK)', mx + rx * 0.48, my + ry + 16);
+      c.textAlign = 'left';
+
+      // === BOTTOM HALF: COBE/FIRAS Exact Blackbody Spectrum B_nu(nu, T) ===
+      const gx = W * 0.05;
+      const gy = H * 0.54;
+      const gw = W * 0.90;
+      const gh = H * 0.37;
+
+      c.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.beginPath(); c.roundRect(gx - 10, gy - 22, gw + 20, gh + 42, 8); c.fill(); c.stroke();
+
+      c.fillStyle = '#f2eee6';
+      c.font = '700 10.5px monospace';
+      c.fillText(`COBE / FIRAS PLANCK BLACKBODY SPECTRUM B_ν(ν, T = ${state.tempK.toFixed(3)} K) [1–600 GHz]`, gx, gy - 8);
+
+      const maxF = 600.0;
+      const pkF = peakFrequencyGHz(state.tempK);
+      const pkB = Math.max(400, planckBrightnessMJySr(pkF, state.tempK) * 1.12);
+
+      const xOfF = (f) => gx + (f / maxF) * gw;
+      const yOfB = (b) => gy + gh - (b / pkB) * (gh - 12);
+
+      // Filled curve
+      c.beginPath();
+      c.moveTo(xOfF(1), yOfB(0));
+      for (let f = 1; f <= maxF; f += 2) {
+        c.lineTo(xOfF(f), yOfB(planckBrightnessMJySr(f, state.tempK)));
+      }
+      c.lineTo(xOfF(maxF), yOfB(0));
+      c.closePath();
+      const fillG = c.createLinearGradient(0, gy, 0, gy + gh);
+      fillG.addColorStop(0, 'rgba(245, 184, 75, 0.32)');
+      fillG.addColorStop(1, 'rgba(245, 184, 75, 0.02)');
+      c.fillStyle = fillG;
+      c.fill();
+
+      c.save();
+      c.strokeStyle = accent;
+      c.shadowColor = accent;
+      c.shadowBlur = 8;
+      c.lineWidth = 2.4;
+      c.beginPath();
+      for (let f = 1; f <= maxF; f += 2) {
+        const px = xOfF(f);
+        const py = yOfB(planckBrightnessMJySr(f, state.tempK));
+        if (f === 1) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      c.stroke();
+      c.restore();
+
+      // Tuned receiver cursor
+      const curX = xOfF(state.freqGHz);
+      const curY = yOfB(planckBrightnessMJySr(state.freqGHz, state.tempK));
+      c.strokeStyle = cyan;
+      c.setLineDash([4, 4]);
+      c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(curX, gy); c.lineTo(curX, gy + gh); c.stroke();
+      c.setLineDash([]);
+      c.fillStyle = cyan;
+      c.beginPath(); c.arc(curX, curY, 5.5, 0, Math.PI * 2); c.fill();
+
+      // Frequency ticks
+      c.fillStyle = '#93a0bc';
+      c.font = '10px monospace';
+      [0, 100, 200, 300, 400, 500, 600].forEach((f) => {
+        c.fillText(`${f} GHz`, xOfF(f) - 16, gy + gh + 16);
+      });
+
+      // Footer plaque
+      c.fillStyle = 'rgba(255,255,255,0.06)';
+      c.strokeStyle = 'rgba(255,255,255,0.12)';
+      c.beginPath(); c.roundRect(W * 0.03, H - 30, W * 0.68, 22, 5); c.fill(); c.stroke();
+      c.fillStyle = '#d8d0c0';
+      c.font = '10.5px sans-serif';
+      c.fillText(
+        `λ = ${(299.79 / state.freqGHz).toFixed(2)} mm · Recombination era (z = 1089): T = 2971 K · 411 relic photons in every cubic centimeter of space`,
+        W * 0.04, H - 15
+      );
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    recompute();
+
+    let lastT = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      state.phase += dt;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawScene(ctx, rect.width, rect.height);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
