@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bell Burnell–Hewish Rotating Pulsar Radio Telescope — Cambridge, 1967 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23070b14'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%235ce1e6'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0e1524;
+      --border: #1f304d;
+      --text: #eaf3fa;
+      --muted: #8aa3bf;
+      --accent: #5ce1e6;
+      --violet: #b68cff;
+      --gold: #f5c35c;
+      --emerald: #4ef2a8;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #252534;
+      --accent: #72ecff; --gold: #f0b868;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #8cf2ff; --gold: #ffd479;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(11, 17, 29, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 9px;
+      padding: 10px 12px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(7, 11, 20, 0.58); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 7px; font-size: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active { background: rgba(92, 225, 230, 0.20); border-color: var(--accent); color: #e2fcff; font-weight: 600; }
+    .note { font-size: 10.5px; line-height: 1.38; color: var(--muted); margin-top: 6px; }
+    .ctrl { margin-bottom: 6px; }
+    .ctrl:last-child { margin-bottom: 0; }
+    .ctrl-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px; }
+    .ctrl-val { font-family: 'JetBrains Mono', Consolas, monospace; color: var(--accent); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); height: 4px; cursor: pointer; }
+    .btn-row { display: flex; gap: 6px; margin-top: 5px; }
+    .btn-row button { flex: 1; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .metric { background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 5px; padding: 5px 7px; }
+    .metric-label { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .metric-val { font-size: 12px; font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 700; color: var(--text); margin-top: 1px; }
+    .metric-val.cyan { color: var(--accent); }
+    .metric-val.gold { color: var(--gold); }
+    .metric-val.violet { color: var(--violet); }
+    .theme-row { display: flex; gap: 5px; margin-top: 5px; }
+    .theme-row button { flex: 1; font-size: 10.5px; padding: 4px 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">EXHIBIT NO. 102</span>
+          <h1>Bell Burnell–Hewish Rotating Pulsar Radio Telescope</h1>
+          <span class="sub">Mullard Radio Astronomy Observatory, Cambridge &middot; Jocelyn Bell Burnell &middot; Nov 1967</span>
+        </div>
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      </header>
+      <div class="canvas-wrap"><canvas id="stage"></canvas></div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>RADIO PULSARS</span><span>1967 MULLARD</span></div>
+        <div class="preset-grid" id="trial-btns"></div>
+        <p class="note" id="trial-note"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>INTERSTELLAR PLASMA</span><span>300–600 MHZ</span></div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Dispersion Measure (DM)</span><span class="ctrl-val" id="val-dm">12.4 pc/cm³</span></div>
+          <input type="range" id="sl-dm" min="0" max="100" step="0.5" value="12.44" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Magnetic Tilt α</span><span class="ctrl-val" id="val-tilt">34°</span></div>
+          <input type="range" id="sl-tilt" min="10" max="75" step="1" value="34" />
+        </div>
+        <div class="btn-row">
+          <button id="btn-dedisp">De-Disperse: Off</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>NEUTRON STAR TELEMETRY</span><span>DIPOLE MODEL</span></div>
+        <div class="readout-grid">
+          <div class="metric"><div class="metric-label">PERIOD P</div><div class="metric-val cyan" id="m-p">1.337 s</div></div>
+          <div class="metric"><div class="metric-label">SWEEP Δt</div><div class="metric-val gold" id="m-dt">430 ms</div></div>
+          <div class="metric"><div class="metric-label">SURFACE B</div><div class="metric-val violet" id="m-b">1.36e12 G</div></div>
+          <div class="metric"><div class="metric-label">CHAR. AGE τ_c</div><div class="metric-val" id="m-age">15.7 Myr</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>RECEIVER &amp; PLATE</span><span>TOOLS</span></div>
+        <div class="btn-row">
+          <button id="btn-audio">Radio Click: Off</button>
+          <button id="btn-export">Export PNG</button>
+        </div>
+        <div class="theme-row">
+          <button class="active" data-theme="">Mullard</button>
+          <button data-theme="theme-darkroom">Darkroom</button>
+          <button data-theme="theme-blueprint">Blueprint</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      PULSARS, characteristicAgeYears, surfaceMagneticFieldG, simulateWaterfall
+    } from './pulsar.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      pulsar: PULSARS[0],
+      dm: PULSARS[0].dm,
+      tiltDeg: PULSARS[0].tiltDeg,
+      dedisperse: false,
+      wf: null,
+      phase: 0,
+      lastPulseIdx: -1,
+      audioOn: false,
+      audioCtx: null
+    };
+
+    const slDm = document.getElementById('sl-dm');
+    const slTilt = document.getElementById('sl-tilt');
+    const btnDedisp = document.getElementById('btn-dedisp');
+    const btnAudio = document.getElementById('btn-audio');
+    const trialBtns = document.getElementById('trial-btns');
+    const trialNote = document.getElementById('trial-note');
+
+    function fmtAge(yr) {
+      if (yr >= 1e6) return `${(yr / 1e6).toFixed(1)} Myr`;
+      if (yr >= 1e3) return `${(yr / 1e3).toFixed(1)} kyr`;
+      return `${yr.toFixed(0)} yr`;
+    }
+
+    function fmtPeriod(p) {
+      if (p < 0.01) return `${(p * 1000).toFixed(2)} ms`;
+      if (p < 0.5) return `${(p * 1000).toFixed(1)} ms`;
+      return `${p.toFixed(4)} s`;
+    }
+
+    function recompute() {
+      state.wf = simulateWaterfall(state.dm, state.dedisperse, 16, 120);
+      const p = state.pulsar;
+      document.getElementById('val-dm').textContent = `${state.dm.toFixed(1)} pc/cm³`;
+      document.getElementById('val-tilt').textContent = `${Math.round(state.tiltDeg)}°`;
+      document.getElementById('m-p').textContent = fmtPeriod(p.periodSec);
+      document.getElementById('m-dt').textContent = `${state.wf.totalSweepMs.toFixed(0)} ms`;
+      document.getElementById('m-b').textContent = `${surfaceMagneticFieldG(p.periodSec, p.pDot).toExponential(2)} G`;
+      document.getElementById('m-age').textContent = fmtAge(characteristicAgeYears(p.periodSec, p.pDot));
+    }
+
+    PULSARS.forEach((ps) => {
+      const b = document.createElement('button');
+      b.textContent = ps.name;
+      if (ps.id === state.pulsar.id) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state.pulsar = ps;
+        state.dm = ps.dm;
+        state.tiltDeg = ps.tiltDeg;
+        slDm.value = ps.dm;
+        slTilt.value = ps.tiltDeg;
+        trialBtns.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        trialNote.textContent = ps.note;
+        recompute();
+      });
+      trialBtns.appendChild(b);
+    });
+    trialNote.textContent = PULSARS[0].note;
+
+    slDm.addEventListener('input', () => { state.dm = parseFloat(slDm.value); recompute(); });
+    slTilt.addEventListener('input', () => { state.tiltDeg = parseFloat(slTilt.value); });
+    btnDedisp.addEventListener('click', () => {
+      state.dedisperse = !state.dedisperse;
+      btnDedisp.classList.toggle('active', state.dedisperse);
+      btnDedisp.textContent = state.dedisperse ? 'De-Disperse: On' : 'De-Disperse: Off';
+      recompute();
+    });
+
+    function playRadioPulse() {
+      if (!state.audioOn || !state.audioCtx) return;
+      const ac = state.audioCtx;
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(state.dedisperse ? 680 : 420, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.045);
+      gain.gain.setValueAtTime(0.10, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + 0.055);
+    }
+
+    btnAudio.addEventListener('click', () => {
+      if (!state.audioOn) {
+        state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        state.audioOn = true;
+        btnAudio.classList.add('active');
+        btnAudio.textContent = 'Radio Click: On';
+      } else {
+        if (state.audioCtx) state.audioCtx.close();
+        state.audioOn = false;
+        btnAudio.classList.remove('active');
+        btnAudio.textContent = 'Radio Click: Off';
+      }
+    });
+
+    document.querySelectorAll('.theme-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.body.className = btn.dataset.theme;
+        document.querySelectorAll('.theme-row button').forEach((x) => x.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = 1600; off.height = 1000;
+      drawScene(off.getContext('2d'), 1600, 1000);
+      const a = document.createElement('a');
+      a.download = 'exhibit-102-pulsar-radio-telescope.png';
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    function drawScene(c, W, H) {
+      const cs = getComputedStyle(document.body);
+      const bg = cs.getPropertyValue('--bg').trim() || '#070b14';
+      const accent = cs.getPropertyValue('--accent').trim() || '#5ce1e6';
+      const violet = cs.getPropertyValue('--violet').trim() || '#b68cff';
+      const gold = cs.getPropertyValue('--gold').trim() || '#f5c35c';
+      const emerald = cs.getPropertyValue('--emerald').trim() || '#4ef2a8';
+
+      c.fillStyle = bg;
+      c.fillRect(0, 0, W, H);
+
+      // Subtle grid
+      c.strokeStyle = 'rgba(255,255,255,0.028)';
+      c.lineWidth = 1;
+      for (let x = 0; x < W; x += 44) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+      for (let y = 0; y < H; y += 44) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+
+      // === TOP LEFT: Rotating Magnetized Neutron Star Lighthouse ===
+      const topH = H * 0.48;
+      const cx = W * 0.24;
+      const cy = topH * 0.56;
+      c.fillStyle = '#eaf3fa';
+      c.font = `600 ${Math.round(H * 0.021)}px Georgia, serif`;
+      c.fillText('Magnetized Neutron Star Lighthouse & Radio Beam', W * 0.03, H * 0.058);
+
+      // Spin axis (vertical dashed)
+      c.strokeStyle = 'rgba(255,255,255,0.22)';
+      c.setLineDash([4, 4]);
+      c.beginPath(); c.moveTo(cx, cy - 115); c.lineTo(cx, cy + 115); c.stroke();
+      c.setLineDash([]);
+
+      // Magnetic dipole axis precessing around spin axis
+      const tilt = (state.tiltDeg * Math.PI) / 180;
+      const rot = state.phase * 2.0 * Math.PI;
+      const magAngle = Math.sin(rot) * tilt;
+
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(magAngle);
+
+      // Dipole magnetic field loops
+      c.strokeStyle = 'rgba(182, 140, 255, 0.34)';
+      c.lineWidth = 1.4;
+      for (const rx of [42, 70]) {
+        c.beginPath(); c.ellipse(rx, 0, rx, rx * 0.72, 0, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); c.ellipse(-rx, 0, rx, rx * 0.72, 0, 0, Math.PI * 2); c.stroke();
+      }
+
+      // Twin synchrotron radio beams
+      for (const dir of [-1, 1]) {
+        const bgBeam = c.createLinearGradient(0, 0, 0, dir * 130);
+        bgBeam.addColorStop(0.0, 'rgba(92, 225, 230, 0.78)');
+        bgBeam.addColorStop(1.0, 'rgba(92, 225, 230, 0.0)');
+        c.fillStyle = bgBeam;
+        c.beginPath();
+        c.moveTo(-4, dir * 14);
+        c.lineTo(4, dir * 14);
+        c.lineTo(28, dir * 130);
+        c.lineTo(-28, dir * 130);
+        c.closePath();
+        c.fill();
+      }
+
+      // Neutron star core (20 km diameter!)
+      c.shadowColor = accent;
+      c.shadowBlur = 18;
+      c.fillStyle = '#dffaff';
+      c.beginPath(); c.arc(0, 0, 14, 0, Math.PI * 2); c.fill();
+      c.restore();
+
+      c.fillStyle = '#9bb4ce';
+      c.font = '600 9.5px monospace';
+      c.fillText('R ≈ 10 km · M ≈ 1.4 M☉', cx - 64, cy + 128);
+
+      // === TOP RIGHT: Folded Pulse Profile (Mullard Chart Recorder) ===
+      const px0 = W * 0.50;
+      const py0 = H * 0.10;
+      const pw = W * 0.46;
+      const ph = topH - H * 0.13;
+
+      c.fillStyle = 'rgba(0, 0, 0, 0.30)';
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.beginPath(); c.roundRect(px0 - 8, py0 - 20, pw + 16, ph + 34, 8); c.fill(); c.stroke();
+      c.fillStyle = '#eaf3fa';
+      c.font = '700 10px monospace';
+      c.fillText(
+        state.dedisperse
+          ? 'STACKED PULSE PROFILE [EMERALD = DE-DISPERSED · HIGH SNR]'
+          : 'STACKED PULSE PROFILE [GOLD = RAW DISPERSED · SMEARED]',
+        px0, py0 - 6
+      );
+
+      const wf = state.wf;
+      const arr = state.dedisperse ? wf.dedispStack : wf.rawStack;
+      const col = state.dedisperse ? emerald : gold;
+      c.save();
+      c.strokeStyle = col;
+      c.shadowColor = col;
+      c.shadowBlur = 8;
+      c.lineWidth = 2.2;
+      c.beginPath();
+      arr.forEach((v, i) => {
+        const x = px0 + (i / (arr.length - 1)) * pw;
+        const y = py0 + ph - 10 - v * (ph - 26);
+        if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      });
+      c.stroke();
+      c.restore();
+
+      // === BOTTOM HALF: 16-Channel Radio Waterfall (300–600 MHz Dispersion Sweep) ===
+      const wx = W * 0.05;
+      const wy = H * 0.54;
+      const ww = W * 0.91;
+      const wh = H * 0.37;
+
+      c.fillStyle = 'rgba(0, 0, 0, 0.36)';
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.beginPath(); c.roundRect(wx - 10, wy - 22, ww + 20, wh + 42, 8); c.fill(); c.stroke();
+
+      c.fillStyle = '#eaf3fa';
+      c.font = '700 10.5px monospace';
+      c.fillText('MULTI-CHANNEL RADIO WATERFALL (600 MHz → 300 MHz): PLASMA DISPERSION Δt ∝ DM · ν⁻²', wx, wy - 8);
+
+      const nCh = wf.channels.length;
+      const nBins = wf.channels[0].row.length;
+      const cellW = ww / nBins;
+      const cellH = wh / nCh;
+
+      for (let r = 0; r < nCh; r++) {
+        const row = wf.channels[r].row;
+        for (let b = 0; b < nBins; b++) {
+          const v = row[b];
+          if (v > 0.04) {
+            const alpha = Math.min(1, v * 0.95);
+            c.fillStyle = state.dedisperse
+              ? `rgba(78, 242, 168, ${alpha})`
+              : `rgba(92, 225, 230, ${alpha})`;
+            c.fillRect(wx + b * cellW, wy + r * cellH, cellW + 0.6, cellH - 1.2);
+          }
+        }
+      }
+
+      // Frequency labels
+      c.fillStyle = '#8aa3bf';
+      c.font = '9.5px monospace';
+      c.fillText('600 MHz', wx - 42, wy + 11);
+      c.fillText('450 MHz', wx - 42, wy + wh * 0.5 + 4);
+      c.fillText('300 MHz', wx - 42, wy + wh - 2);
+
+      // Phase sweep cursor
+      const sweepX = wx + (state.phase % 1.0) * ww;
+      c.strokeStyle = 'rgba(245, 195, 92, 0.55)';
+      c.lineWidth = 1.4;
+      c.beginPath(); c.moveTo(sweepX, wy); c.lineTo(sweepX, wy + wh); c.stroke();
+
+      // Footer plaque
+      c.fillStyle = 'rgba(255,255,255,0.06)';
+      c.strokeStyle = 'rgba(255,255,255,0.12)';
+      c.beginPath(); c.roundRect(W * 0.03, H - 30, W * 0.66, 22, 5); c.fill(); c.stroke();
+      c.fillStyle = '#bdd2e8';
+      c.font = '10.5px sans-serif';
+      c.fillText(
+        `Δt(300–600 MHz) = ${wf.totalSweepMs.toFixed(1)} ms · De-dispersed SNR boost = ${(wf.dedispPeak / Math.max(0.01, wf.rawPeak)).toFixed(1)}×`,
+        W * 0.04, H - 15
+      );
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    recompute();
+
+    let lastT = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      // Visual spin rate scaled comfortably for human perception (CP 1919 exact 1.337s, fast pulsars slowed visually)
+      const visualPeriod = Math.max(0.32, state.pulsar.periodSec);
+      state.phase += dt / visualPeriod;
+      const curCycle = Math.floor(state.phase - 0.25);
+      if (curCycle !== state.lastPulseIdx) {
+        state.lastPulseIdx = curCycle;
+        playRadioPulse();
+      }
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawScene(ctx, rect.width, rect.height);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
