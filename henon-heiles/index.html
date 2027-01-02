@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hénon–Heiles Chaotic Star Orbit &amp; Poincaré Section Observatory — Moth's Night Desk</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230c1018'/><circle cx='16' cy='16' r='10' fill='none' stroke='%23d4a054' stroke-width='2'/><circle cx='16' cy='16' r='3' fill='%2356d4c8'/></svg>" />
+<style>
+  :root {
+    --bg: #0a0e16;
+    --panel: #111826;
+    --panel2: #161f30;
+    --border: #25334a;
+    --text: #e6ecf5;
+    --muted: #8ea1bc;
+    --gold: #d8a556;
+    --teal: #56d4c8;
+    --coral: #e87a70;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  .app {
+    display: grid;
+    grid-template-rows: 46px 1fr;
+    height: 100vh;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    background: linear-gradient(90deg, #0d131f, #131c2c);
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+  .title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+  }
+  .kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  h1 {
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .back-link {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 12px;
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .back-link:hover { color: var(--gold); border-color: var(--gold); }
+
+  main {
+    display: grid;
+    grid-template-columns: 1fr 292px;
+    min-height: 0;
+    height: 100%;
+  }
+  .stage-wrap {
+    position: relative;
+    background: radial-gradient(circle at 30% 40%, #10192b 0%, #090d14 100%);
+    min-height: 0;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+  .hint-pill {
+    position: absolute;
+    bottom: 10px;
+    left: 14px;
+    font-size: 11px;
+    color: #9cb2cf;
+    background: rgba(10, 14, 22, 0.78);
+    border: 1px solid rgba(56, 78, 110, 0.55);
+    padding: 4px 10px;
+    border-radius: 999px;
+    pointer-events: none;
+  }
+
+  aside {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+  }
+  .card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 8px;
+  }
+  .card h2 {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    margin-bottom: 5px;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 4px;
+    font-size: 11.5px;
+  }
+  .row:last-child { margin-bottom: 0; }
+  .val {
+    font-family: 'Consolas', monospace;
+    color: var(--teal);
+    font-size: 11.5px;
+  }
+  select, input[type="range"] {
+    width: 100%;
+    accent-color: var(--gold);
+  }
+  select {
+    background: #0d1421;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 4px 6px;
+    font-size: 11.5px;
+  }
+  .btn-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    margin-top: 4px;
+  }
+  button {
+    background: #1a2538;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 5px 7px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover { background: #22324c; border-color: var(--gold); }
+  button.primary {
+    background: rgba(216, 165, 86, 0.16);
+    border-color: var(--gold);
+    color: #f6d59b;
+  }
+  .telemetry-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 8px;
+  }
+  .metric {
+    background: #0d1421;
+    border: 1px solid #1e2a3f;
+    border-radius: 5px;
+    padding: 4px 6px;
+  }
+  .metric .lbl {
+    font-size: 9.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .metric .num {
+    font-family: 'Consolas', monospace;
+    font-size: 12px;
+    color: var(--text);
+    margin-top: 1px;
+  }
+  .note {
+    font-size: 10.8px;
+    line-height: 1.38;
+    color: var(--muted);
+  }
+  .note strong { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-group">
+      <span class="kicker">Exhibit 131 · Princeton 1964</span>
+      <h1>Hénon–Heiles Chaotic Star Orbit &amp; Poincaré Section Observatory</h1>
+    </div>
+    <a class="back-link" href="../">← Studio</a>
+  </header>
+
+  <main>
+    <div class="stage-wrap">
+      <canvas id="canvas"></canvas>
+      <div class="hint-pill">Click Poincaré Section (right) or Galactic Well (left) to launch a new star orbit</div>
+    </div>
+
+    <aside>
+      <div class="card">
+        <h2>Energy Regime</h2>
+        <select id="presetSelect">
+          <option value="kam">Integrable KAM Tori (E = 1/12)</option>
+          <option value="resonant">Resonant Islands (E = 1/10)</option>
+          <option value="mixed" selected>Mixed Phase Space (E = 1/8)</option>
+          <option value="chaos">Escape Threshold (E = 1/6)</option>
+          <option value="escape">Super-Critical Escape (E = 0.175)</option>
+        </select>
+        <div class="row" style="margin-top:6px;">
+          <span>Hamiltonian E</span>
+          <span class="val" id="energyVal">0.1250</span>
+        </div>
+        <input id="energySlider" type="range" min="0.020" max="0.185" step="0.001" value="0.125" />
+        <div class="row" style="margin-top:4px;">
+          <span>Integration Speed</span>
+          <span class="val" id="speedVal">24×</span>
+        </div>
+        <input id="speedSlider" type="range" min="4" max="80" step="2" value="24" />
+        <div class="btn-grid">
+          <button id="playBtn" class="primary">Pause</button>
+          <button id="atlasBtn">Seed 9-Orbit Atlas</button>
+          <button id="burstBtn">Fast-Forward +500</button>
+          <button id="clearBtn">Clear Orbits</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Symplectic Telemetry</h2>
+        <div class="telemetry-grid">
+          <div class="metric">
+            <div class="lbl">Energy Ratio E/E_esc</div>
+            <div class="num" id="mRatio">0.750</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">Yoshida |ΔH|</div>
+            <div class="num" id="mDrift">0.00e+0</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">Active Orbits</div>
+            <div class="num" id="mOrbits">9</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">Section Crossings</div>
+            <div class="num" id="mCross">0</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">Regime</div>
+            <div class="num" id="mRegime">Mixed KAM</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">Escaped Stars</div>
+            <div class="num" id="mEscaped">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Galactic Potential</h2>
+        <div class="note">
+          <strong>H = ½(pₓ² + pᵧ² + x² + y²) + x²y − ⅓y³</strong><br />
+          Michel Hénon &amp; Carl Heiles (1964) modeled a star orbiting an axisymmetric galaxy. Below <strong>E = 1/12</strong>, orbits stay on smooth invariant <strong>KAM tori</strong>. By <strong>E = 1/8</strong>, islands float in a chaotic sea; at <strong>E = 1/6</strong>, three saddle portals open at the triangle vertices.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Reading the Panels</h2>
+        <div class="note">
+          <strong>Left:</strong> Real-space star orbit inside the equipotential contour <em>V(x,y) = E</em>.<br />
+          <strong>Right:</strong> <strong>Poincaré Surface of Section</strong> (<em>x = 0, pₓ &gt; 0</em>). Closed loops reveal quasi-periodic KAM tori; scattered dust reveals Hamiltonian chaos.
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script src="henon_heiles_engine.js"></script>
+<script>
+(() => {
+  const Eng = window.HenonHeilesEngine;
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  const PALETTE = [
+    '#f2c166', '#56d4c8', '#e87a70', '#a78bfa',
+    '#6ee7b7', '#60a5fa', '#f472b6', '#fbbf24', '#38bdf8'
+  ];
+
+  let energy = 0.125;
+  let speed = 24;
+  let running = true;
+  let orbits = [];
+  let activeOrbitIdx = 0;
+  let maxDriftSeen = 0;
+  let totalCrossings = 0;
+  let escapedCount = 0;
+
+  // Layout rects updated on resize
+  let leftBox = { x: 0, y: 0, w: 0, h: 0, cx: 0, cy: 0, scale: 1 };
+  let rightBox = { x: 0, y: 0, w: 0, h: 0, cx: 0, cy: 0, sx: 1, sy: 1 };
+  let contourCache = null;
+  let contourCacheKey = '';
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.round(rect.width * dpr));
+    canvas.height = Math.max(1, Math.round(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const W = rect.width, H = rect.height;
+    const pad = 18;
+    const mid = Math.floor(W * 0.48);
+    leftBox = {
+      x: pad, y: pad + 18, w: mid - pad * 1.5, h: H - pad * 2 - 36
+    };
+    leftBox.cx = leftBox.x + leftBox.w * 0.5;
+    leftBox.cy = leftBox.y + leftBox.h * 0.52;
+    leftBox.scale = Math.min(leftBox.w, leftBox.h) * 0.40;
+
+    rightBox = {
+      x: mid + pad * 0.5, y: pad + 18, w: W - mid - pad * 1.5, h: H - pad * 2 - 36
+    };
+    rightBox.cx = rightBox.x + rightBox.w * 0.46;
+    rightBox.cy = rightBox.y + rightBox.h * 0.5;
+    rightBox.sx = Math.min(rightBox.w * 0.46, rightBox.h * 0.55);
+    rightBox.sy = Math.min(rightBox.h * 0.44, rightBox.w * 0.42);
+    contourCacheKey = '';
+  }
+
+  function addOrbitFromPoincare(y, py, colorIdx) {
+    const st = Eng.poincareInitialState(energy, y, py);
+    if (!st) return false;
+    const col = PALETTE[(colorIdx != null ? colorIdx : orbits.length) % PALETTE.length];
+    orbits.push({
+      state: st,
+      H0: Eng.hamiltonian(st),
+      color: col,
+      trail: [{ x: st.x, y: st.y }],
+      crossings: [{ y: st.y, py: st.py }],
+      escaped: false
+    });
+    activeOrbitIdx = orbits.length - 1;
+    totalCrossings++;
+    return true;
+  }
+
+  function addOrbitFromRealSpace(x, y) {
+    const V = Eng.potential(x, y);
+    if (V >= energy) return false;
+    const vMag = Math.sqrt(2 * (energy - V));
+    const angle = Math.atan2(-x, y) + 0.35;
+    const st = { x, y, px: vMag * Math.cos(angle), py: vMag * Math.sin(angle), t: 0 };
+    const col = PALETTE[orbits.length % PALETTE.length];
+    orbits.push({
+      state: st,
+      H0: Eng.hamiltonian(st),
+      color: col,
+      trail: [{ x, y }],
+      crossings: [],
+      escaped: false
+    });
+    activeOrbitIdx = orbits.length - 1;
+    return true;
+  }
+
+  function seedAtlas(presetId) {
+    const p = Eng.PRESETS[presetId] || Eng.PRESETS.mixed;
+    orbits = [];
+    maxDriftSeen = 0;
+    totalCrossings = 0;
+    escapedCount = 0;
+    const bounds = Eng.poincareYBounds(energy);
+    const span = bounds.yMax - bounds.yMin;
+    if (presetId && Eng.PRESETS[presetId] && Math.abs(energy - p.E) < 0.002) {
+      p.seeds.forEach((sd, i) => addOrbitFromPoincare(sd.y, sd.py, i));
+    } else {
+      const fracs = [0.15, 0.28, 0.40, 0.50, 0.62, 0.74, 0.85];
+      fracs.forEach((f, i) => {
+        const y = bounds.yMin + f * span;
+        addOrbitFromPoincare(y, 0, i);
+      });
+      const yMid = 0.5 * (bounds.yMin + bounds.yMax);
+      const maxPy = Eng.poincareMaxPy(energy, yMid);
+      addOrbitFromPoincare(yMid, 0.55 * maxPy, 7);
+      addOrbitFromPoincare(yMid, -0.55 * maxPy, 8);
+    }
+    // Pre-integrate so the Poincare section is immediately rich on first paint!
+    stepAllOrbits(360);
+    updateTelemetry();
+  }
+
+  function stepAllOrbits(numSteps) {
+    const dt = energy > 0.16 ? 0.018 : 0.02;
+    for (let i = 0; i < orbits.length; i++) {
+      const orb = orbits[i];
+      if (orb.escaped) continue;
+      const res = Eng.advanceOrbit(orb.state, numSteps, dt);
+      orb.state = res.state;
+      const drift = Math.abs(Eng.hamiltonian(orb.state) - orb.H0);
+      if (drift > maxDriftSeen) maxDriftSeen = drift;
+      if (res.crossings.length) {
+        for (const c of res.crossings) {
+          orb.crossings.push({ y: c.y, py: c.py });
+          totalCrossings++;
+        }
+        if (orb.crossings.length > 2600) orb.crossings.splice(0, orb.crossings.length - 2600);
+      }
+      if (i === activeOrbitIdx) {
+        for (const pt of res.trail) orb.trail.push(pt);
+        if (orb.trail.length > 420) orb.trail.splice(0, orb.trail.length - 420);
+      }
+      if (res.escaped) {
+        orb.escaped = true;
+        escapedCount++;
+      }
+    }
+  }
+
+  function buildContourCache() {
+    const key = `${Math.round(leftBox.w)}x${Math.round(leftBox.h)}_${energy.toFixed(4)}`;
+    if (contourCacheKey === key && contourCache) return contourCache;
+
+    const w = Math.max(1, Math.round(leftBox.w));
+    const h = Math.max(1, Math.round(leftBox.h));
+    const off = document.createElement('canvas');
+    off.width = w;
+    off.height = h;
+    const octx = off.getContext('2d');
+    const img = octx.createImageData(w, h);
+    const data = img.data;
+
+    const cx = leftBox.cx - leftBox.x;
+    const cy = leftBox.cy - leftBox.y;
+    const invS = 1 / leftBox.scale;
+
+    for (let py = 0; py < h; py++) {
+      const wy = -(py - cy) * invS;
+      for (let px = 0; px < w; px++) {
+        const wx = (px - cx) * invS;
+        const V = Eng.potential(wx, wy);
+        const idx = (py * w + px) * 4;
+        if (V <= energy) {
+          // Inside energetically allowed well
+          const norm = Math.max(0, Math.min(1, V / Math.max(0.01, energy)));
+          const ring = Math.abs((V * 36) % 1);
+          const isLine = ring < 0.045 || Math.abs(V - energy) < 0.0022;
+          if (Math.abs(V - energy) < 0.0022) {
+            data[idx] = 216; data[idx + 1] = 165; data[idx + 2] = 86; data[idx + 3] = 220;
+          } else if (isLine) {
+            data[idx] = 48; data[idx + 1] = 74; data[idx + 2] = 108; data[idx + 3] = 115;
+          } else {
+            data[idx] = Math.round(14 + 14 * norm);
+            data[idx + 1] = Math.round(24 + 18 * norm);
+            data[idx + 2] = Math.round(42 + 24 * norm);
+            data[idx + 3] = 210;
+          }
+        } else {
+          // Forbidden hill
+          data[idx] = 9; data[idx + 1] = 13; data[idx + 2] = 21; data[idx + 3] = 255;
+        }
+      }
+    }
+    octx.putImageData(img, 0, 0);
+    contourCache = off;
+    contourCacheKey = key;
+    return off;
+  }
+
+  function draw() {
+    const rect = canvas.getBoundingClientRect();
+    ctx.clearRect(0, 0, rect.width, rect.height);
+
+    // Panel frames
+    const drawFrame = (box, title, sub) => {
+      ctx.fillStyle = '#0b101b';
+      ctx.strokeStyle = '#24334b';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(box.x, box.y, box.w, box.h, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#d8a556';
+      ctx.font = '600 11px Segoe UI, sans-serif';
+      ctx.fillText(title, box.x + 10, box.y - 6);
+      ctx.fillStyle = '#7e93b0';
+      ctx.font = '11px Consolas, monospace';
+      ctx.fillText(sub, box.x + box.w - ctx.measureText(sub).width - 8, box.y - 6);
+    };
+
+    drawFrame(leftBox, 'GALACTIC POTENTIAL WELL (x, y)', `V(x,y) ≤ ${energy.toFixed(4)}`);
+    drawFrame(rightBox, 'POINCARÉ SURFACE OF SECTION (y, pᵧ)', 'x = 0, pₓ > 0');
+
+    // --- LEFT PANEL: Real-space well & active star trajectory ---
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(leftBox.x + 1, leftBox.y + 1, leftBox.w - 2, leftBox.h - 2, 7);
+    ctx.clip();
+
+    const bgImg = buildContourCache();
+    ctx.drawImage(bgImg, leftBox.x, leftBox.y);
+
+    // Subtle axes + escape triangle dashed lines
+    ctx.strokeStyle = 'rgba(142, 161, 188, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(leftBox.x, leftBox.cy); ctx.lineTo(leftBox.x + leftBox.w, leftBox.cy);
+    ctx.moveTo(leftBox.cx, leftBox.y); ctx.lineTo(leftBox.cx, leftBox.y + leftBox.h);
+    ctx.stroke();
+
+    // Saddle points
+    for (const sp of Eng.SADDLE_POINTS) {
+      const sx = leftBox.cx + sp.x * leftBox.scale;
+      const sy = leftBox.cy - sp.y * leftBox.scale;
+      ctx.strokeStyle = 'rgba(232, 122, 112, 0.65)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(sx - 4, sy - 4); ctx.lineTo(sx + 4, sy + 4);
+      ctx.moveTo(sx + 4, sy - 4); ctx.lineTo(sx - 4, sy + 4);
+      ctx.stroke();
+    }
+
+    // Active orbit trail
+    const active = orbits[activeOrbitIdx];
+    if (active && active.trail.length > 1) {
+      ctx.lineWidth = 1.6;
+      for (let i = 1; i < active.trail.length; i++) {
+        const a = i / active.trail.length;
+        ctx.strokeStyle = active.color;
+        ctx.globalAlpha = 0.12 + 0.82 * a * a;
+        ctx.beginPath();
+        ctx.moveTo(leftBox.cx + active.trail[i - 1].x * leftBox.scale, leftBox.cy - active.trail[i - 1].y * leftBox.scale);
+        ctx.lineTo(leftBox.cx + active.trail[i].x * leftBox.scale, leftBox.cy - active.trail[i].y * leftBox.scale);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      const last = active.trail[active.trail.length - 1];
+      const lx = leftBox.cx + last.x * leftBox.scale;
+      const ly = leftBox.cy - last.y * leftBox.scale;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(lx, ly, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = active.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 6.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // --- RIGHT PANEL: Poincare Surface of Section (y, py) ---
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(rightBox.x + 1, rightBox.y + 1, rightBox.w - 2, rightBox.h - 2, 7);
+    ctx.clip();
+
+    // Axes
+    ctx.strokeStyle = 'rgba(142, 161, 188, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(rightBox.x, rightBox.cy); ctx.lineTo(rightBox.x + rightBox.w, rightBox.cy);
+    ctx.moveTo(rightBox.cx, rightBox.y); ctx.lineTo(rightBox.cx, rightBox.y + rightBox.h);
+    ctx.stroke();
+
+    // Exact energetically allowed boundary envelope |py| <= sqrt(2E - y^2 + 2y^3/3)
+    const bounds = Eng.poincareYBounds(energy);
+    ctx.strokeStyle = 'rgba(216, 165, 86, 0.55)';
+    ctx.fillStyle = 'rgba(20, 32, 52, 0.42)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    const N = 160;
+    for (let i = 0; i <= N; i++) {
+      const y = bounds.yMin + (i / N) * (bounds.yMax - bounds.yMin);
+      const py = Eng.poincareMaxPy(energy, y);
+      const px = rightBox.cx + y * rightBox.sx;
+      const pY = rightBox.cy - py * rightBox.sy;
+      if (i === 0) ctx.moveTo(px, pY); else ctx.lineTo(px, pY);
+    }
+    for (let i = N; i >= 0; i--) {
+      const y = bounds.yMin + (i / N) * (bounds.yMax - bounds.yMin);
+      const py = -Eng.poincareMaxPy(energy, y);
+      const px = rightBox.cx + y * rightBox.sx;
+      const pY = rightBox.cy - py * rightBox.sy;
+      ctx.lineTo(px, pY);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Plot all Poincare crossings
+    for (let o = 0; o < orbits.length; o++) {
+      const orb = orbits[o];
+      ctx.fillStyle = orb.color;
+      ctx.globalAlpha = o === activeOrbitIdx ? 0.95 : 0.78;
+      for (let i = 0; i < orb.crossings.length; i++) {
+        const c = orb.crossings[i];
+        const px = rightBox.cx + c.y * rightBox.sx;
+        const pY = rightBox.cy - c.py * rightBox.sy;
+        ctx.fillRect(px - 1.1, pY - 1.1, 2.2, 2.2);
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // Axis labels
+    ctx.fillStyle = '#8ea1bc';
+    ctx.font = '11px Consolas, monospace';
+    ctx.fillText('y', rightBox.x + rightBox.w - 16, rightBox.cy - 6);
+    ctx.fillText('pᵧ', rightBox.cx + 7, rightBox.y + 15);
+    ctx.restore();
+  }
+
+  function updateTelemetry() {
+    document.getElementById('energyVal').textContent = energy.toFixed(4);
+    document.getElementById('speedVal').textContent = `${speed}×`;
+    document.getElementById('mRatio').textContent = (energy / Eng.E_ESCAPE).toFixed(3);
+    document.getElementById('mDrift').textContent = maxDriftSeen.toExponential(1);
+    document.getElementById('mOrbits').textContent = String(orbits.length);
+    document.getElementById('mCross').textContent = totalCrossings.toLocaleString();
+    document.getElementById('mEscaped').textContent = String(escapedCount);
+    const reg = energy < 0.095 ? 'KAM Tori'
+      : energy < 0.145 ? 'Mixed KAM'
+      : energy <= Eng.E_ESCAPE + 0.001 ? 'Chaotic Sea'
+      : 'Portal Escape';
+    document.getElementById('mRegime').textContent = reg;
+  }
+
+  // Event bindings
+  const presetSelect = document.getElementById('presetSelect');
+  const energySlider = document.getElementById('energySlider');
+  const speedSlider = document.getElementById('speedSlider');
+  const playBtn = document.getElementById('playBtn');
+
+  presetSelect.addEventListener('change', () => {
+    const p = Eng.PRESETS[presetSelect.value];
+    if (!p) return;
+    energy = p.E;
+    energySlider.value = energy.toFixed(3);
+    contourCacheKey = '';
+    seedAtlas(presetSelect.value);
+  });
+
+  energySlider.addEventListener('input', () => {
+    energy = parseFloat(energySlider.value);
+    contourCacheKey = '';
+    seedAtlas(null);
+  });
+
+  speedSlider.addEventListener('input', () => {
+    speed = parseInt(speedSlider.value, 10);
+    updateTelemetry();
+  });
+
+  playBtn.addEventListener('click', () => {
+    running = !running;
+    playBtn.textContent = running ? 'Pause' : 'Resume';
+    playBtn.classList.toggle('primary', running);
+  });
+
+  document.getElementById('atlasBtn').addEventListener('click', () => seedAtlas(presetSelect.value));
+  document.getElementById('burstBtn').addEventListener('click', () => {
+    stepAllOrbits(500);
+    updateTelemetry();
+  });
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    orbits = [];
+    maxDriftSeen = 0;
+    totalCrossings = 0;
+    escapedCount = 0;
+    updateTelemetry();
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    if (mx >= rightBox.x && mx <= rightBox.x + rightBox.w && my >= rightBox.y && my <= rightBox.y + rightBox.h) {
+      const y = (mx - rightBox.cx) / rightBox.sx;
+      const py = -(my - rightBox.cy) / rightBox.sy;
+      if (addOrbitFromPoincare(y, py)) {
+        stepAllOrbits(240);
+        updateTelemetry();
+      }
+    } else if (mx >= leftBox.x && mx <= leftBox.x + leftBox.w && my >= leftBox.y && my <= leftBox.y + leftBox.h) {
+      const x = (mx - leftBox.cx) / leftBox.scale;
+      const y = -(my - leftBox.cy) / leftBox.scale;
+      if (addOrbitFromRealSpace(x, y)) {
+        stepAllOrbits(120);
+        updateTelemetry();
+      }
+    }
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+  seedAtlas('mixed');
+
+  let frame = 0;
+  function tick() {
+    if (running && orbits.length > 0) {
+      stepAllOrbits(speed);
+      if (++frame % 6 === 0) updateTelemetry();
+    }
+    draw();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nyquist–Shannon Sampling Theorem &amp; Aliasing Wagon-Wheel Bench — Moth's Night Desk</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230c1018'/><path d='M4 16 Q10 4 16 16 T28 16' fill='none' stroke='%2356d4c8' stroke-width='2.4'/><circle cx='16' cy='16' r='3' fill='%23d8a556'/></svg>" />
+<style>
+  :root {
+    --bg: #0a0e16;
+    --panel: #111826;
+    --panel2: #161f30;
+    --border: #25334a;
+    --text: #e6ecf5;
+    --muted: #8ea1bc;
+    --gold: #d8a556;
+    --teal: #56d4c8;
+    --coral: #e87a70;
+    --emerald: #6ee7b7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  .app { display: grid; grid-template-rows: 46px 1fr; height: 100vh; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px;
+    background: linear-gradient(90deg, #0d131f, #131c2c);
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .kicker {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--gold); white-space: nowrap; flex-shrink: 0;
+  }
+  h1 { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .back-link {
+    color: var(--muted); text-decoration: none; font-size: 12px;
+    border: 1px solid var(--border); padding: 4px 10px; border-radius: 5px;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .back-link:hover { color: var(--gold); border-color: var(--gold); }
+
+  main { display: grid; grid-template-columns: 1fr 296px; min-height: 0; height: 100%; }
+  .stage-wrap { position: relative; background: #090d14; min-height: 0; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  aside {
+    background: var(--panel); border-left: 1px solid var(--border);
+    padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
+  }
+  .card {
+    background: var(--panel2); border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 8px;
+  }
+  .card h2 {
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--gold); margin-bottom: 4px;
+  }
+  .row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 6px; margin-bottom: 3px; font-size: 11.5px;
+  }
+  .val { font-family: 'Consolas', monospace; color: var(--teal); font-size: 11.5px; }
+  select, input[type="range"] { width: 100%; accent-color: var(--gold); }
+  select {
+    background: #0d1421; color: var(--text); border: 1px solid var(--border);
+    border-radius: 5px; padding: 4px 6px; font-size: 11.5px; margin-bottom: 5px;
+  }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 4px; }
+  button {
+    background: #1a2538; color: var(--text); border: 1px solid var(--border);
+    border-radius: 5px; padding: 5px 7px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  button:hover { background: #22324c; border-color: var(--gold); }
+  button.primary { background: rgba(216,165,86,0.16); border-color: var(--gold); color: #f6d59b; }
+
+  .telemetry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+  .metric { background: #0d1421; border: 1px solid #1e2a3f; border-radius: 5px; padding: 4px 6px; }
+  .metric .lbl { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .metric .num { font-family: 'Consolas', monospace; font-size: 12px; color: var(--text); margin-top: 1px; }
+  .note { font-size: 10.6px; line-height: 1.36; color: var(--muted); }
+  .note strong { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-group">
+      <span class="kicker">Exhibit 132 · Bell Labs 1928 / 1949</span>
+      <h1>Nyquist–Shannon Sampling Theorem &amp; Aliasing Wagon-Wheel Bench</h1>
+    </div>
+    <a class="back-link" href="../">← Studio</a>
+  </header>
+
+  <main>
+    <div class="stage-wrap">
+      <canvas id="canvas"></canvas>
+    </div>
+
+    <aside>
+      <div class="card">
+        <h2>Sampling Setup</h2>
+        <select id="presetSelect">
+          <option value="faithful">Nyquist Faithful (f = 3.0 Hz, fs = 12 Hz)</option>
+          <option value="critical">Critical Nyquist Wall (f = 6.0 Hz, fs = 12 Hz)</option>
+          <option value="wagon" selected>Backward Wagon-Wheel (f = 9.5 Hz, fs = 12 Hz)</option>
+          <option value="strobe">Frozen Strobe Lock (f = 12.0 Hz, fs = 12 Hz)</option>
+          <option value="chord">Dual-Tone Alias Fold (2.5 + 9.2 Hz)</option>
+        </select>
+
+        <div class="row"><span>Signal Freq f₁</span><span class="val" id="f1Val">9.5 Hz</span></div>
+        <input id="f1Slider" type="range" min="0.5" max="20.0" step="0.1" value="9.5" />
+
+        <div class="row"><span>Sample Rate fₛ</span><span class="val" id="fsVal">12.0 Hz</span></div>
+        <input id="fsSlider" type="range" min="4.0" max="28.0" step="0.5" value="12.0" />
+
+        <div class="row"><span>Phase φ₁</span><span class="val" id="phi1Val">0.00 rad</span></div>
+        <input id="phi1Slider" type="range" min="-3.14" max="3.14" step="0.05" value="0.0" />
+
+        <div class="row"><span>2nd Tone Amp A₂</span><span class="val" id="a2Val">0.00</span></div>
+        <input id="a2Slider" type="range" min="0" max="0.8" step="0.05" value="0" />
+
+        <div class="btn-row">
+          <button id="playBtn" class="primary">Pause Strobe</button>
+          <button id="sincBtn">Hide Sinc Sum</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Nyquist Telemetry</h2>
+        <div class="telemetry-grid">
+          <div class="metric"><div class="lbl">Nyquist Limit fₙ</div><div class="num" id="mNyq">6.00 Hz</div></div>
+          <div class="metric"><div class="lbl">Aliased f_alias</div><div class="num" id="mAlias">-2.50 Hz</div></div>
+          <div class="metric"><div class="lbl">Ratio f₁ / fₙ</div><div class="num" id="mRatio">1.58×</div></div>
+          <div class="metric"><div class="lbl">Wheel Direction</div><div class="num" id="mWheel">Backward ↺</div></div>
+          <div class="metric"><div class="lbl">Sinc RMS Error</div><div class="num" id="mRms">0.000</div></div>
+          <div class="metric"><div class="lbl">Status</div><div class="num" id="mStatus">Aliased</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Whittaker–Shannon Theorem</h2>
+        <div class="note">
+          <strong>x̂(t) = Σ x[n] · sinc(fₛt − n)</strong><br />
+          A signal band-limited below the <strong>Nyquist frequency fₙ = fₛ / 2</strong> is reconstructed <em>exactly</em> from its discrete samples. Above fₙ, frequencies fold into <strong>[−fₙ, +fₙ]</strong>, creating phantom lower tones and backward-spinning wheels!
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script src="nyquist_engine.js"></script>
+<script>
+(() => {
+  const Eng = window.NyquistEngine;
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  const state = {
+    f1: 9.5, a1: 1.0, phi1: 0.0,
+    f2: 9.2, a2: 0.0, phi2: 0.4,
+    fs: 12.0,
+    running: true,
+    showSinc: true,
+    simTime: 0,
+    lastSampleStep: -1,
+    strobeAngle: 0,
+    flashAlpha: 0
+  };
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.round(rect.width * dpr));
+    canvas.height = Math.max(1, Math.round(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function applyPreset(key) {
+    const p = Eng.PRESETS[key];
+    if (!p) return;
+    state.f1 = p.f1;
+    state.a1 = p.a1;
+    state.phi1 = p.phi1;
+    state.f2 = p.f2 || 9.2;
+    state.a2 = p.a2;
+    state.phi2 = p.phi2 || 0.4;
+    state.fs = p.fs;
+    document.getElementById('f1Slider').value = state.f1;
+    document.getElementById('fsSlider').value = state.fs;
+    document.getElementById('phi1Slider').value = state.phi1;
+    document.getElementById('a2Slider').value = state.a2;
+    updateTelemetry();
+  }
+
+  function updateTelemetry() {
+    const fN = state.fs / 2;
+    const fAl = Eng.aliasedFrequency(state.f1, state.fs);
+    const isAliased = state.f1 > fN + 1e-6 || (state.a2 > 0 && state.f2 > fN + 1e-6);
+
+    // Compute RMS error between true signal and sinc reconstruction on [0, 0.5]
+    let sumSq = 0;
+    const M = 60;
+    for (let i = 0; i < M; i++) {
+      const t = (i / M) * 0.5;
+      const d = Eng.evalSignal(t, state) - Eng.sincReconstruct(t, state, state.fs, 48);
+      sumSq += d * d;
+    }
+    const rms = Math.sqrt(sumSq / M);
+
+    document.getElementById('f1Val').textContent = `${state.f1.toFixed(1)} Hz`;
+    document.getElementById('fsVal').textContent = `${state.fs.toFixed(1)} Hz`;
+    document.getElementById('phi1Val').textContent = `${state.phi1.toFixed(2)} rad`;
+    document.getElementById('a2Val').textContent = state.a2.toFixed(2);
+    document.getElementById('mNyq').textContent = `${fN.toFixed(2)} Hz`;
+    document.getElementById('mAlias').textContent = `${fAl >= 0 ? '+' : ''}${fAl.toFixed(2)} Hz`;
+    document.getElementById('mRatio').textContent = `${(state.f1 / fN).toFixed(2)}×`;
+    document.getElementById('mRms').textContent = rms.toFixed(3);
+
+    const wEl = document.getElementById('mWheel');
+    if (Math.abs(fAl) < 0.08) { wEl.textContent = 'Frozen ■'; wEl.style.color = '#fbbf24'; }
+    else if (fAl < 0) { wEl.textContent = 'Backward ↺'; wEl.style.color = '#e87a70'; }
+    else { wEl.textContent = 'Forward ↻'; wEl.style.color = '#6ee7b7'; }
+
+    const sEl = document.getElementById('mStatus');
+    if (Math.abs(state.f1 - fN) < 0.08) { sEl.textContent = 'At Nyquist'; sEl.style.color = '#fbbf24'; }
+    else if (isAliased) { sEl.textContent = 'Aliased'; sEl.style.color = '#e87a70'; }
+    else { sEl.textContent = 'Exact Sinc'; sEl.style.color = '#6ee7b7'; }
+  }
+
+  function drawPanel(x, y, w, h, title, rightLabel) {
+    ctx.fillStyle = '#0c121e';
+    ctx.strokeStyle = '#24334b';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#d8a556';
+    ctx.font = '600 11px Segoe UI, sans-serif';
+    ctx.fillText(title, x + 10, y - 6);
+    if (rightLabel) {
+      ctx.fillStyle = '#8ea1bc';
+      ctx.font = '11px Consolas, monospace';
+      ctx.fillText(rightLabel, x + w - ctx.measureText(rightLabel).width - 8, y - 6);
+    }
+  }
+
+  function draw() {
+    const rect = canvas.getBoundingClientRect();
+    const W = rect.width, H = rect.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const pad = 16;
+    const rightW = Math.min(285, Math.max(220, W * 0.29));
+    const leftW = W - rightW - pad * 3;
+    const topH = Math.floor((H - pad * 3 - 26) * 0.54);
+    const botH = H - topH - pad * 3 - 26;
+
+    const waveBox = { x: pad, y: pad + 16, w: leftW, h: topH };
+    const specBox = { x: pad, y: waveBox.y + topH + pad + 10, w: leftW, h: botH };
+    const wheelBox = { x: pad * 2 + leftW, y: pad + 16, w: rightW, h: H - pad * 2 - 16 };
+
+    const fN = state.fs / 2;
+    const fAl = Eng.aliasedFrequency(state.f1, state.fs);
+    const isAliased = state.f1 > fN + 1e-6 || (state.a2 > 0 && state.f2 > fN + 1e-6);
+
+    // --- 1. TIME-DOMAIN WAVEFORM & SINC RECONSTRUCTION ---
+    drawPanel(waveBox.x, waveBox.y, waveBox.w, waveBox.h,
+      'TIME DOMAIN: CONTINUOUS x(t) vs WHITTAKER–SHANNON SINC x̂(t)',
+      `T = 1.00 s · N = ${Math.round(state.fs)} samples`);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(waveBox.x + 1, waveBox.y + 1, waveBox.w - 2, waveBox.h - 2, 7);
+    ctx.clip();
+
+    const wMidY = waveBox.y + waveBox.h * 0.52;
+    const ampScale = (waveBox.h * 0.36) / (state.a1 + state.a2 || 1);
+    const tSpan = 1.0;
+    const t0 = 0;
+
+    // Grid
+    ctx.strokeStyle = 'rgba(142,161,188,0.16)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(waveBox.x, wMidY); ctx.lineTo(waveBox.x + waveBox.w, wMidY);
+    for (let i = 1; i < 5; i++) {
+      const gx = waveBox.x + (i / 5) * waveBox.w;
+      ctx.moveTo(gx, waveBox.y); ctx.lineTo(gx, waveBox.y + waveBox.h);
+    }
+    ctx.stroke();
+
+    // True continuous signal (gold)
+    ctx.strokeStyle = 'rgba(216, 165, 86, 0.85)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    const steps = 420;
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const t = t0 + u * tSpan;
+      const px = waveBox.x + 12 + u * (waveBox.w - 24);
+      const py = wMidY - Eng.evalSignal(t, state) * ampScale;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Sinc reconstructed signal (coral if aliased, emerald if exact)
+    if (state.showSinc) {
+      ctx.strokeStyle = isAliased ? '#e87a70' : '#6ee7b7';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let i = 0; i <= 260; i++) {
+        const u = i / 260;
+        const t = t0 + u * tSpan;
+        const px = waveBox.x + 12 + u * (waveBox.w - 24);
+        const py = wMidY - Eng.sincReconstruct(t, state, state.fs, 40) * ampScale;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    // Discrete sample stems & glowing teal dots
+    const samples = Eng.sampleSignal(state, state.fs, t0, t0 + tSpan);
+    for (const s of samples) {
+      const u = (s.t - t0) / tSpan;
+      const px = waveBox.x + 12 + u * (waveBox.w - 24);
+      const py = wMidY - s.y * ampScale;
+      ctx.strokeStyle = 'rgba(86, 212, 200, 0.42)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(px, wMidY); ctx.lineTo(px, py);
+      ctx.stroke();
+
+      ctx.fillStyle = '#56d4c8';
+      ctx.beginPath();
+      ctx.arc(px, py, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0c121e';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // Legend
+    ctx.font = '11px Segoe UI, sans-serif';
+    ctx.fillStyle = '#d8a556'; ctx.fillText('— True Signal x(t)', waveBox.x + 14, waveBox.y + 18);
+    ctx.fillStyle = '#56d4c8'; ctx.fillText('● Samples x[n]', waveBox.x + 135, waveBox.y + 18);
+    ctx.fillStyle = isAliased ? '#e87a70' : '#6ee7b7';
+    ctx.fillText(isAliased ? '— Aliased Reconstruction x̂(t)' : '— Exact Sinc Reconstruction x̂(t)', waveBox.x + 240, waveBox.y + 18);
+    ctx.restore();
+
+    // --- 2. FREQUENCY SPECTRUM & NYQUIST WALL ---
+    drawPanel(specBox.x, specBox.y, specBox.w, specBox.h,
+      'FREQUENCY SPECTRUM & NYQUIST FOLDING WALL',
+      `fₙ = fₛ/2 = ${fN.toFixed(1)} Hz`);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(specBox.x + 1, specBox.y + 1, specBox.w - 2, specBox.h - 2, 7);
+    ctx.clip();
+
+    const fMax = 22.0;
+    const baseY = specBox.y + specBox.h - 24;
+    const topY = specBox.y + 20;
+    const plotH = baseY - topY;
+    const xOfF = (f) => specBox.x + 18 + (f / fMax) * (specBox.w - 36);
+
+    // Baseband shaded zone [0, fN]
+    const xNyq = xOfF(Math.min(fN, fMax));
+    ctx.fillStyle = 'rgba(110, 231, 183, 0.06)';
+    ctx.fillRect(xOfF(0), topY, Math.max(0, xNyq - xOfF(0)), plotH);
+
+    // Aliasing zone [fN, fMax]
+    ctx.fillStyle = 'rgba(232, 122, 112, 0.05)';
+    ctx.fillRect(xNyq, topY, Math.max(0, xOfF(fMax) - xNyq), plotH);
+
+    // Baseline & ticks
+    ctx.strokeStyle = 'rgba(142,161,188,0.35)';
+    ctx.beginPath();
+    ctx.moveTo(xOfF(0), baseY); ctx.lineTo(xOfF(fMax), baseY);
+    ctx.stroke();
+
+    ctx.fillStyle = '#8ea1bc';
+    ctx.font = '10px Consolas, monospace';
+    for (let f = 0; f <= 20; f += 2) {
+      const fx = xOfF(f);
+      ctx.beginPath(); ctx.moveTo(fx, baseY); ctx.lineTo(fx, baseY + 4); ctx.stroke();
+      ctx.fillText(`${f}`, fx - 5, baseY + 15);
+    }
+    ctx.fillText('Hz', xOfF(fMax) - 10, baseY + 15);
+
+    // Nyquist Wall dashed line
+    ctx.strokeStyle = '#56d4c8';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(xNyq, topY); ctx.lineTo(xNyq, baseY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#56d4c8';
+    ctx.font = '600 10.5px Consolas, monospace';
+    ctx.fillText(`fₙ=${fN.toFixed(1)}`, xNyq + 5, topY + 12);
+
+    // Draw DFT spectrum curve (in [0, fN])
+    const bins = Eng.computeSpectrum(state, state.fs, 256);
+    ctx.strokeStyle = 'rgba(86, 212, 200, 0.72)';
+    ctx.fillStyle = 'rgba(86, 212, 200, 0.16)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(xOfF(0), baseY);
+    for (const b of bins) {
+      if (b.freq > fMax) break;
+      const bx = xOfF(b.freq);
+      const by = baseY - Math.min(1.05, b.mag) * (plotH * 0.85);
+      ctx.lineTo(bx, by);
+    }
+    ctx.lineTo(xOfF(Math.min(fN, fMax)), baseY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // True signal spike(s) in gold & folded alias spike(s) in coral
+    const drawSpike = (freq, amp, color, label) => {
+      if (amp <= 0 || freq > fMax) return;
+      const sx = xOfF(freq);
+      const sy = baseY - amp * (plotH * 0.85);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(sx, baseY); ctx.lineTo(sx, sy); ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '600 10px Consolas, monospace';
+      ctx.fillText(label, sx - 16, sy - 7);
+    };
+
+    drawSpike(state.f1, state.a1, '#d8a556', `f₁=${state.f1.toFixed(1)}`);
+    if (state.f1 > fN + 1e-6) {
+      const fFold = Math.abs(fAl);
+      drawSpike(fFold, state.a1, '#e87a70', `alias=${fFold.toFixed(1)}`);
+      // Folding arc arrow
+      ctx.strokeStyle = 'rgba(232, 122, 112, 0.6)';
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      const x1 = xOfF(state.f1), x2 = xOfF(fFold);
+      ctx.moveTo(x1, topY + 26);
+      ctx.quadraticCurveTo((x1 + x2) * 0.5, topY + 2, x2, topY + 26);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (state.a2 > 0) {
+      drawSpike(state.f2, state.a2, '#fbbf24', `f₂=${state.f2.toFixed(1)}`);
+      if (state.f2 > fN + 1e-6) {
+        const fFold2 = Math.abs(Eng.aliasedFrequency(state.f2, state.fs));
+        drawSpike(fFold2, state.a2, '#f472b6', `a₂=${fFold2.toFixed(1)}`);
+      }
+    }
+    ctx.restore();
+
+    // --- 3. STROBOSCOPIC WAGON-WHEEL ---
+    drawPanel(wheelBox.x, wheelBox.y, wheelBox.w, wheelBox.h,
+      'STROBOSCOPIC WAGON-WHEEL',
+      `fₛ = ${state.fs.toFixed(1)} Hz`);
+
+    const cx = wheelBox.x + wheelBox.w * 0.5;
+    const cy = wheelBox.y + wheelBox.h * 0.44;
+    const R = Math.min(wheelBox.w * 0.37, wheelBox.h * 0.28);
+
+    // Subtle strobe flash glow
+    if (state.flashAlpha > 0.01) {
+      const grd = ctx.createRadialGradient(cx, cy, 4, cx, cy, R * 1.35);
+      grd.addColorStop(0, `rgba(86, 212, 200, ${0.22 * state.flashAlpha})`);
+      grd.addColorStop(1, 'rgba(86, 212, 200, 0)');
+      ctx.fillStyle = grd;
+      ctx.beginPath(); ctx.arc(cx, cy, R * 1.35, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Outer brass rim
+    ctx.strokeStyle = '#d8a556';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#314461';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(cx, cy, R - 7, 0, Math.PI * 2); ctx.stroke();
+
+    // True continuous wheel ghost (slowed visually by 0.15x so eye can track)
+    const visualSpeed = 0.16;
+    const trueAngle = 2 * Math.PI * state.f1 * state.simTime * visualSpeed + state.phi1;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(trueAngle);
+    ctx.strokeStyle = 'rgba(216, 165, 86, 0.26)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(R - 8, 0);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(216, 165, 86, 0.35)';
+    ctx.beginPath(); ctx.arc(R - 12, 0, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // Sampled strobe wheel (8 spokes + bright teal index spoke)
+    const strobeAngle = state.strobeAngle;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(strobeAngle);
+    for (let s = 0; s < 8; s++) {
+      const a = (s * Math.PI) / 4;
+      ctx.strokeStyle = s === 0 ? '#56d4c8' : 'rgba(180, 198, 224, 0.52)';
+      ctx.lineWidth = s === 0 ? 3.5 : 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo((R - 7) * Math.cos(a), (R - 7) * Math.sin(a));
+      ctx.stroke();
+    }
+    // Bright marker bead on spoke 0
+    ctx.fillStyle = isAliased ? '#e87a70' : '#6ee7b7';
+    ctx.beginPath();
+    ctx.arc(R - 14, 0, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Center brass hub
+    ctx.fillStyle = '#d8a556';
+    ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0c121e';
+    ctx.beginPath(); ctx.arc(cx, cy, 3.2, 0, Math.PI * 2); ctx.fill();
+
+    // Readout card inside wheel panel
+    const infoY = cy + R + 34;
+    ctx.fillStyle = '#111a2b';
+    ctx.strokeStyle = '#24334b';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(wheelBox.x + 14, infoY, wheelBox.w - 28, wheelBox.y + wheelBox.h - infoY - 14, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#e6ecf5';
+    ctx.font = '600 11.5px Consolas, monospace';
+    ctx.fillText(`True Rot:  +${state.f1.toFixed(1)} rev/s`, wheelBox.x + 24, infoY + 24);
+    ctx.fillStyle = isAliased ? '#e87a70' : '#6ee7b7';
+    ctx.fillText(`Apparent:  ${fAl >= 0 ? '+' : ''}${fAl.toFixed(2)} rev/s`, wheelBox.x + 24, infoY + 44);
+    ctx.fillStyle = '#8ea1bc';
+    ctx.font = '11px Segoe UI, sans-serif';
+    const msg = Math.abs(fAl) < 0.08
+      ? 'Strobe locked: wheel freezes!'
+      : fAl < 0
+        ? 'Aliased: wheel spins backward!'
+        : 'Faithful: wheel spins forward.';
+    ctx.fillText(msg, wheelBox.x + 24, infoY + 68);
+  }
+
+  // Bind UI
+  document.getElementById('presetSelect').addEventListener('change', (e) => applyPreset(e.target.value));
+  document.getElementById('f1Slider').addEventListener('input', (e) => { state.f1 = parseFloat(e.target.value); updateTelemetry(); });
+  document.getElementById('fsSlider').addEventListener('input', (e) => { state.fs = parseFloat(e.target.value); updateTelemetry(); });
+  document.getElementById('phi1Slider').addEventListener('input', (e) => { state.phi1 = parseFloat(e.target.value); updateTelemetry(); });
+  document.getElementById('a2Slider').addEventListener('input', (e) => { state.a2 = parseFloat(e.target.value); updateTelemetry(); });
+
+  const playBtn = document.getElementById('playBtn');
+  playBtn.addEventListener('click', () => {
+    state.running = !state.running;
+    playBtn.textContent = state.running ? 'Pause Strobe' : 'Resume Strobe';
+    playBtn.classList.toggle('primary', state.running);
+  });
+  const sincBtn = document.getElementById('sincBtn');
+  sincBtn.addEventListener('click', () => {
+    state.showSinc = !state.showSinc;
+    sincBtn.textContent = state.showSinc ? 'Hide Sinc Sum' : 'Show Sinc Sum';
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+  applyPreset('wagon');
+
+  let lastTs = performance.now();
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    if (state.running) {
+      state.simTime += dt;
+      // Strobe ticks at fs * 0.16 visual rate so the aliased rotation is unmistakable
+      const visualRate = 0.16;
+      const sampleIdx = Math.floor(state.simTime * state.fs * visualRate);
+      if (sampleIdx !== state.lastSampleStep) {
+        state.lastSampleStep = sampleIdx;
+        const tSample = sampleIdx / state.fs;
+        state.strobeAngle = 2 * Math.PI * state.f1 * tSample + state.phi1;
+        state.flashAlpha = 1.0;
+      }
+      state.flashAlpha *= Math.pow(0.04, dt);
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

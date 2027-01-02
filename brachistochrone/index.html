@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Euler–Lagrange Brachistochrone &amp; Tautochrone Cycloid Race Track — Moth's Night Desk</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230c1018'/><path d='M4 6 Q10 26 28 22' fill='none' stroke='%23d8a556' stroke-width='2.6'/><circle cx='16' cy='21' r='3.5' fill='%2356d4c8'/></svg>" />
+<style>
+  :root {
+    --bg: #0a0e16; --panel: #111826; --panel2: #161f30; --border: #25334a;
+    --text: #e6ecf5; --muted: #8ea1bc; --gold: #d8a556; --teal: #56d4c8; --coral: #e87a70;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+  .app { display: grid; grid-template-rows: 46px 1fr; height: 100vh; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px; background: linear-gradient(90deg, #0d131f, #131c2c);
+    border-bottom: 1px solid var(--border); gap: 12px;
+  }
+  .title-group { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); white-space: nowrap; flex-shrink: 0; }
+  h1 { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .back-link { color: var(--muted); text-decoration: none; font-size: 12px; border: 1px solid var(--border); padding: 4px 10px; border-radius: 5px; white-space: nowrap; flex-shrink: 0; }
+  .back-link:hover { color: var(--gold); border-color: var(--gold); }
+
+  main { display: grid; grid-template-columns: 1fr 296px; min-height: 0; height: 100%; }
+  .stage-wrap { position: relative; background: #090d14; min-height: 0; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  .hint-pill {
+    position: absolute; bottom: 10px; left: 14px; font-size: 11px; color: #9cb2cf;
+    background: rgba(10,14,22,0.82); border: 1px solid rgba(56,78,110,0.55);
+    padding: 4px 10px; border-radius: 999px; pointer-events: none;
+  }
+
+  aside {
+    background: var(--panel); border-left: 1px solid var(--border);
+    padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
+  }
+  .card { background: var(--panel2); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; }
+  .card h2 { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold); margin-bottom: 4px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 3px; font-size: 11.5px; }
+  .val { font-family: 'Consolas', monospace; color: var(--teal); font-size: 11.5px; }
+  select, input[type="range"] { width: 100%; accent-color: var(--gold); }
+  select { background: #0d1421; color: var(--text); border: 1px solid var(--border); border-radius: 5px; padding: 4px 6px; font-size: 11.5px; margin-bottom: 5px; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 4px; }
+  button {
+    background: #1a2538; color: var(--text); border: 1px solid var(--border);
+    border-radius: 5px; padding: 5px 7px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  button:hover { background: #22324c; border-color: var(--gold); }
+  button.primary { background: rgba(216,165,86,0.16); border-color: var(--gold); color: #f6d59b; }
+
+  .telemetry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+  .metric { background: #0d1421; border: 1px solid #1e2a3f; border-radius: 5px; padding: 4px 6px; }
+  .metric .lbl { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .metric .num { font-family: 'Consolas', monospace; font-size: 11.8px; color: var(--text); margin-top: 1px; }
+  .note { font-size: 10.6px; line-height: 1.36; color: var(--muted); }
+  .note strong { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-group">
+      <span class="kicker">Exhibit 135 · Basel 1696</span>
+      <h1>Euler–Lagrange Brachistochrone &amp; Tautochrone Cycloid Race Track</h1>
+    </div>
+    <a class="back-link" href="../">← Studio</a>
+  </header>
+
+  <main>
+    <div class="stage-wrap">
+      <canvas id="canvas"></canvas>
+      <div class="hint-pill" id="hintPill">Drag the brass finish flag B(X, Y) to test steep drops &amp; dipping cycloids</div>
+    </div>
+
+    <aside>
+      <div class="card">
+        <h2>Experiment Mode</h2>
+        <select id="modeSelect">
+          <option value="race" selected>Brachistochrone 4-Curve Gravity Race</option>
+          <option value="tautochrone">Huygens Tautochrone (5-Bead Isochrony)</option>
+        </select>
+
+        <div class="row"><span>Horizontal Span X</span><span class="val" id="xVal">5.60 m</span></div>
+        <input id="xSlider" type="range" min="1.5" max="7.5" step="0.1" value="5.6" />
+
+        <div class="row"><span>Vertical Drop Y</span><span class="val" id="yVal">2.00 m</span></div>
+        <input id="ySlider" type="range" min="0.8" max="4.0" step="0.1" value="2.0" />
+
+        <div class="row"><span>Time Scale</span><span class="val" id="spdVal">0.65×</span></div>
+        <input id="spdSlider" type="range" min="0.2" max="1.5" step="0.05" value="0.65" />
+
+        <div class="btn-row">
+          <button id="replayBtn" class="primary">Release Beads</button>
+          <button id="wheelBtn">Rolling Circle: ON</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Race Stopwatches</h2>
+        <div class="telemetry-grid">
+          <div class="metric"><div class="lbl" style="color:#f2c166;">1. Cycloid ★</div><div class="num" id="tCyc">0.000 s</div></div>
+          <div class="metric"><div class="lbl" style="color:#56d4c8;">2. Circular Arc</div><div class="num" id="tCir">0.000 s</div></div>
+          <div class="metric"><div class="lbl" style="color:#a78bfa;">3. Parabola</div><div class="num" id="tPar">0.000 s</div></div>
+          <div class="metric"><div class="lbl" style="color:#e87a70;">4. Straight Line</div><div class="num" id="tLin">0.000 s</div></div>
+          <div class="metric"><div class="lbl">Cycloid Radius R</div><div class="num" id="mRad">0.00 m</div></div>
+          <div class="metric"><div class="lbl">Clock t</div><div class="num" id="mClock">0.000 s</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Bernoulli's 1696 Challenge</h2>
+        <div class="note">
+          In June 1696, <strong>Johann Bernoulli</strong> challenged Europe's mathematicians to find the curve of fastest descent under gravity. Newton, Leibniz, and L'Hôpital all found the <strong>inverted cycloid</strong>—which also doubles as Huygens' <strong>Tautochrone</strong>, where every release height reaches the bottom in the exact same time <strong>T = π√(R/g)</strong>!
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script src="brachistochrone_engine.js"></script>
+<script>
+(() => {
+  const Eng = window.BrachistochroneEngine;
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  const state = {
+    mode: 'race',
+    X: 5.6,
+    Y: 2.0,
+    speed: 0.65,
+    showWheel: true,
+    t: 0,
+    dragging: false,
+    cyc: null, cir: null, par: null, lin: null
+  };
+
+  let geom = { ox: 70, oy: 70, scale: 90 };
+
+  function recompute() {
+    state.cyc = Eng.solveCycloid(state.X, state.Y);
+    state.cir = Eng.solveCircle(state.X, state.Y);
+    state.par = Eng.solveParabola(state.X, state.Y);
+    state.lin = Eng.solveLine(state.X, state.Y);
+
+    document.getElementById('xVal').textContent = `${state.X.toFixed(2)} m`;
+    document.getElementById('yVal').textContent = `${state.Y.toFixed(2)} m`;
+    document.getElementById('spdVal').textContent = `${state.speed.toFixed(2)}×`;
+    document.getElementById('tCyc').textContent = `${state.cyc.T.toFixed(3)} s`;
+    document.getElementById('tCir').textContent = `${state.cir.T.toFixed(3)} s`;
+    document.getElementById('tPar').textContent = `${state.par.T.toFixed(3)} s`;
+    document.getElementById('tLin').textContent = `${state.lin.T.toFixed(3)} s`;
+    document.getElementById('mRad').textContent = `${state.cyc.R.toFixed(2)} m`;
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.round(rect.width * dpr));
+    canvas.height = Math.max(1, Math.round(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function draw() {
+    const rect = canvas.getBoundingClientRect();
+    const W = rect.width, H = rect.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Background grid
+    const padX = 76, padTop = 76, padBot = 78;
+    const maxWorldX = state.mode === 'tautochrone' ? Math.PI * 1.65 : Math.max(7.8, state.X + 0.6);
+    const maxWorldY = state.mode === 'tautochrone' ? 3.6 : Math.max(4.4, state.cyc.maxDepth + 0.5);
+    const scale = Math.min((W - padX * 2) / maxWorldX, (H - padTop - padBot) / maxWorldY);
+    const ox = padX;
+    const oy = padTop;
+    geom = { ox, oy, scale };
+
+    const toPx = (wx, wy) => ({ x: ox + wx * scale, y: oy + wy * scale });
+
+    // Subtle brass grid
+    ctx.strokeStyle = 'rgba(142, 161, 188, 0.12)';
+    ctx.lineWidth = 1;
+    for (let gx = 0; gx <= Math.ceil(maxWorldX); gx++) {
+      const p = toPx(gx, 0);
+      ctx.beginPath(); ctx.moveTo(p.x, padTop - 20); ctx.lineTo(p.x, H - padBot + 24); ctx.stroke();
+    }
+    for (let gy = 0; gy <= Math.ceil(maxWorldY); gy++) {
+      const p = toPx(0, gy);
+      ctx.beginPath(); ctx.moveTo(padX - 20, p.y); ctx.lineTo(W - padX + 20, p.y); ctx.stroke();
+    }
+
+    // Gravity indicator
+    ctx.fillStyle = '#8ea1bc';
+    ctx.font = '600 11px Consolas, monospace';
+    ctx.fillText('g = 9.81 m/s² ↓', W - 126, 30);
+
+    if (state.mode === 'race') {
+      const pA = toPx(0, 0);
+      const pB = toPx(state.X, state.Y);
+
+      // Horizontal finish-height reference line (highlights dipping cycloid!)
+      ctx.strokeStyle = 'rgba(216, 165, 86, 0.22)';
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(pA.x, pB.y); ctx.lineTo(pB.x + 28, pB.y); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Draw 4 tracks
+      // 1. Straight Line (coral)
+      ctx.strokeStyle = 'rgba(232, 122, 112, 0.72)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+
+      // 2. Parabola (violet)
+      ctx.strokeStyle = 'rgba(167, 139, 250, 0.78)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      state.par.table.pts.forEach((pt, i) => {
+        const p = toPx(pt.x, pt.y);
+        if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      });
+      ctx.stroke();
+
+      // 3. Circular Arc (teal)
+      ctx.strokeStyle = 'rgba(86, 212, 200, 0.85)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      state.cir.table.pts.forEach((pt, i) => {
+        const p = toPx(pt.x, pt.y);
+        if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      });
+      ctx.stroke();
+
+      // 4. Cycloid Brachistochrone (glowing gold)
+      ctx.strokeStyle = '#f2c166';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const th = (i / 140) * state.cyc.theta1;
+        const pt = Eng.cycloidPoint(state.cyc.R, th);
+        const p = toPx(pt.x, pt.y);
+        if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+
+      // Optional rolling generating circle!
+      const cycSt = Eng.cycloidAtTime(state.cyc, state.t);
+      if (state.showWheel) {
+        const wc = toPx(state.cyc.R * cycSt.theta, state.cyc.R);
+        const rPx = state.cyc.R * scale;
+        ctx.strokeStyle = 'rgba(242, 193, 102, 0.28)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(wc.x, wc.y, rPx, 0, Math.PI * 2); ctx.stroke();
+        // Spoke from center to cycloid bead
+        const bp = toPx(cycSt.x, cycSt.y);
+        ctx.beginPath(); ctx.moveTo(wc.x, wc.y); ctx.lineTo(bp.x, bp.y); ctx.stroke();
+      }
+
+      // Draw Start A and Finish Flag B
+      ctx.fillStyle = '#e6ecf5';
+      ctx.beginPath(); ctx.arc(pA.x, pA.y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '700 12px Consolas, monospace';
+      ctx.fillText('A (0,0)', pA.x - 18, pA.y - 12);
+
+      // Draggable target B
+      ctx.fillStyle = '#d8a556';
+      ctx.beginPath(); ctx.arc(pB.x, pB.y, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(pB.x, pB.y, 11, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#f2c166';
+      ctx.fillText(`B (${state.X.toFixed(1)}, ${state.Y.toFixed(1)})`, pB.x - 24, pB.y - 16);
+
+      // Beads!
+      const beads = [
+        { st: Eng.lineAtTime(state.lin, state.t), col: '#e87a70', label: 'Line' },
+        { st: Eng.evalTableAtTime(state.par.table, state.t), col: '#a78bfa', label: 'Parabola' },
+        { st: Eng.evalTableAtTime(state.cir.table, state.t), col: '#56d4c8', label: 'Circle' },
+        { st: cycSt, col: '#f2c166', label: 'Cycloid ★' }
+      ];
+      for (const b of beads) {
+        const bp = toPx(b.st.x, b.st.y);
+        ctx.fillStyle = b.col;
+        ctx.beginPath(); ctx.arc(bp.x, bp.y, 7.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#0a0e16'; ctx.lineWidth = 1.8; ctx.stroke();
+        // Specular brass highlight
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.beginPath(); ctx.arc(bp.x - 2.2, bp.y - 2.2, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Legend & dip notice
+      ctx.font = '600 11.5px Segoe UI, sans-serif';
+      ctx.fillStyle = '#f2c166'; ctx.fillText('● Cycloid (Optimal)', 20, 28);
+      ctx.fillStyle = '#56d4c8'; ctx.fillText('● Circular Arc', 155, 28);
+      ctx.fillStyle = '#a78bfa'; ctx.fillText('● Parabola', 265, 28);
+      ctx.fillStyle = '#e87a70'; ctx.fillText('● Straight Line', 355, 28);
+      if (state.cyc.theta1 > Math.PI) {
+        ctx.fillStyle = '#f2c166';
+        ctx.font = '600 11px Consolas, monospace';
+        ctx.fillText(`DIPPING CYCLOID: drops ${(state.cyc.maxDepth - state.Y).toFixed(2)}m below B, climbs back & STILL WINS!`, 20, 48);
+      }
+    } else {
+      // --- HUYGENS TAUTOCHRONE MODE: 5 beads from different heights! ---
+      const R = 1.55;
+      const Ttaut = Math.PI * Math.sqrt(R / Eng.G);
+      // Draw half-arch cycloid from theta = 0 to pi (and slightly past)
+      ctx.strokeStyle = '#f2c166';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      for (let i = 0; i <= 160; i++) {
+        const th = (i / 160) * Math.PI * 1.06;
+        const pt = Eng.cycloidPoint(R, th);
+        const p = toPx(pt.x, pt.y);
+        if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+
+      // Bottom target (theta = pi)
+      const pBot = toPx(Math.PI * R, 2 * R);
+      ctx.strokeStyle = '#6ee7b7'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(pBot.x, pBot.y, 12, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#6ee7b7'; ctx.font = '700 11.5px Consolas, monospace';
+      ctx.fillText(`ISOCHRONOUS FINISH (T = π√(R/g) = ${Ttaut.toFixed(3)} s)`, pBot.x - 150, pBot.y + 30);
+
+      const starts = [0.0, 0.55, 1.10, 1.65, 2.20];
+      const cols = ['#f2c166', '#56d4c8', '#a78bfa', '#e87a70', '#6ee7b7'];
+      starts.forEach((th0, idx) => {
+        const st0 = Eng.cycloidPoint(R, th0);
+        const p0 = toPx(st0.x, st0.y);
+        // Release ring
+        ctx.strokeStyle = cols[idx]; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.45;
+        ctx.beginPath(); ctx.arc(p0.x, p0.y, 9, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        const st = Eng.tautochroneAtTime(R, th0, state.t);
+        const bp = toPx(st.x, st.y);
+        ctx.fillStyle = cols[idx];
+        ctx.beginPath(); ctx.arc(bp.x, bp.y, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#0a0e16'; ctx.lineWidth = 1.8; ctx.stroke();
+      });
+
+      ctx.fillStyle = '#f2c166';
+      ctx.font = '600 12px Segoe UI, sans-serif';
+      ctx.fillText('HUYGENS TAUTOCHRONE: 5 beads released simultaneously from 5 heights — ALL 5 collide at the bottom at the exact same instant!', 20, 28);
+    }
+
+    document.getElementById('mClock').textContent = `${state.t.toFixed(3)} s`;
+  }
+
+  // Drag target B in race mode
+  function updateTargetFromPointer(e) {
+    if (state.mode !== 'race') return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const wx = Math.max(1.5, Math.min(7.5, (mx - geom.ox) / geom.scale));
+    const wy = Math.max(0.8, Math.min(4.0, (my - geom.oy) / geom.scale));
+    state.X = Math.round(wx * 10) / 10;
+    state.Y = Math.round(wy * 10) / 10;
+    document.getElementById('xSlider').value = state.X;
+    document.getElementById('ySlider').value = state.Y;
+    recompute();
+    state.t = 0;
+  }
+
+  canvas.addEventListener('pointerdown', (e) => { state.dragging = true; updateTargetFromPointer(e); });
+  window.addEventListener('pointermove', (e) => { if (state.dragging) updateTargetFromPointer(e); });
+  window.addEventListener('pointerup', () => { state.dragging = false; });
+
+  document.getElementById('modeSelect').addEventListener('change', (e) => {
+    state.mode = e.target.value;
+    state.t = 0;
+    document.getElementById('hintPill').textContent = state.mode === 'race'
+      ? 'Drag the brass finish flag B(X, Y) to test steep drops & dipping cycloids'
+      : 'Watch all 5 beads from different heights arrive at the bottom simultaneously!';
+  });
+  document.getElementById('xSlider').addEventListener('input', (e) => { state.X = parseFloat(e.target.value); recompute(); state.t = 0; });
+  document.getElementById('ySlider').addEventListener('input', (e) => { state.Y = parseFloat(e.target.value); recompute(); state.t = 0; });
+  document.getElementById('spdSlider').addEventListener('input', (e) => { state.speed = parseFloat(e.target.value); recompute(); });
+  document.getElementById('replayBtn').addEventListener('click', () => { state.t = 0; });
+  const wheelBtn = document.getElementById('wheelBtn');
+  wheelBtn.addEventListener('click', () => {
+    state.showWheel = !state.showWheel;
+    wheelBtn.textContent = state.showWheel ? 'Rolling Circle: ON' : 'Rolling Circle: OFF';
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+  recompute();
+  // Start mid-race on initial load so screenshot shows beads actively descending!
+  state.t = 0.58;
+
+  let lastTs = performance.now();
+  function loop(ts) {
+    const dt = Math.min(0.04, (ts - lastTs) / 1000);
+    lastTs = ts;
+    const maxT = state.mode === 'race' ? (state.lin.T + 0.75) : (Math.PI * Math.sqrt(1.55 / Eng.G) + 0.85);
+    state.t += dt * state.speed;
+    if (state.t > maxT) state.t = 0;
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
