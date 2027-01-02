@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Boyle's Brass Air-Pump &amp; Bell-Jar (1659) — Exhibit No. 65 · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23141826'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23e0b362'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0e0b09;
+      --panel: #16110e;
+      --panel-2: #1f1813;
+      --border: rgba(224, 179, 98, 0.25);
+      --brass: #e0b362;
+      --brass-dim: #9c7a3e;
+      --mercury: #c8d6e5;
+      --text: #f3eadb;
+      --muted: #a69782;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 318px;
+      width: 100vw; height: 100vh;
+    }
+    .stage-wrap {
+      position: relative; display: flex; flex-direction: column;
+      background: #0e0b09; overflow: hidden;
+    }
+    .topbar {
+      position: absolute; top: 10px; left: 14px; right: 14px; z-index: 5;
+      display: flex; align-items: center; justify-content: space-between;
+      pointer-events: none;
+    }
+    .topbar > * { pointer-events: auto; }
+    .back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 999px;
+      background: rgba(18, 14, 11, 0.84); border: 1px solid var(--border);
+      color: var(--brass); text-decoration: none; font-size: 12px; letter-spacing: 0.04em;
+      backdrop-filter: blur(6px);
+    }
+    .back-link:hover { border-color: var(--brass); color: #fff5df; }
+    .title-pill {
+      padding: 5px 13px; border-radius: 999px;
+      background: rgba(18, 14, 11, 0.84); border: 1px solid var(--border);
+      font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--muted); backdrop-filter: blur(6px);
+    }
+    .title-pill strong { color: var(--brass); font-weight: 600; }
+    canvas#stage { width: 100%; height: 100%; display: block; cursor: pointer; }
+    .hint-bar {
+      position: absolute; bottom: 10px; left: 14px; right: 14px; z-index: 5;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; color: var(--muted); pointer-events: none;
+    }
+    .hint-chip {
+      padding: 4px 10px; border-radius: 6px;
+      background: rgba(14, 11, 9, 0.80); border: 1px solid rgba(224, 179, 98, 0.16);
+    }
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex; flex-direction: column; gap: 8px;
+      overflow: hidden;
+    }
+    .sb-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      border-bottom: 1px solid var(--border); padding-bottom: 6px;
+    }
+    .sb-head h1 { font-size: 14.5px; font-weight: 600; color: #fbf2e1; }
+    .sb-head span { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass); }
+    .telemetry { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .stat {
+      background: var(--panel-2); border: 1px solid rgba(224, 179, 98, 0.16);
+      border-radius: 7px; padding: 5px 6px; text-align: center;
+    }
+    .stat .lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .stat .val { font-size: 12.5px; font-weight: 600; color: #fff4df; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .stat .val.hi { color: var(--mercury); }
+    .sec-title {
+      font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.12em;
+      color: var(--brass-dim); margin-bottom: 4px;
+    }
+    .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .btn {
+      appearance: none; background: var(--panel-2); color: var(--text);
+      border: 1px solid rgba(224, 179, 98, 0.22); border-radius: 6px;
+      padding: 6px 8px; font-size: 10.8px; cursor: pointer; text-align: left;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .btn:hover { border-color: var(--brass); background: #261d17; }
+    .btn.active { border-color: var(--brass); background: rgba(224, 179, 98, 0.16); color: #fff8e8; }
+    .btn small { display: block; font-size: 9px; color: var(--muted); margin-top: 1px; }
+    .btn.center { text-align: center; font-weight: 500; padding: 6px 6px; }
+    .btn.on { border-color: #9ac6f0; background: rgba(154, 198, 240, 0.16); color: #e8f4ff; }
+    .btn.action { border-color: var(--brass); background: rgba(224, 179, 98, 0.14); color: #fff4dd; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .finish-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .info-box {
+      background: #100c0a; border: 1px solid rgba(224, 179, 98, 0.16);
+      border-radius: 7px; padding: 7px 9px; font-size: 10.2px; line-height: 1.42;
+      color: var(--muted); flex: 1;
+    }
+    .info-box strong { color: #f5dfb0; }
+    .btn.export-btn {
+      text-align: center; font-weight: 600; color: #19120b;
+      background: linear-gradient(135deg, #e7be73, #c89643);
+      border-color: #f3d28f; padding: 7px 10px;
+    }
+    .btn.export-btn:hover { filter: brightness(1.07); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage-wrap">
+      <div class="topbar">
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+        <div class="title-pill"><strong>Exhibit No. 65</strong> &middot; Boyle&rsquo;s Brass Air-Pump &amp; Bell-Jar &middot; Oxford 1659</div>
+      </div>
+      <canvas id="stage"></canvas>
+      <div class="hint-bar">
+        <span class="hint-chip">Press <b>Space</b> to pump brass pistons &middot; Click Bell-Jar to drop Guinea &amp; Feather</span>
+        <span class="hint-chip" id="status-chip">Receiver evacuated · Watch Torricelli mercury column</span>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sb-head">
+        <h1>Boyle&rsquo;s Air-Pump</h1>
+        <span>Oxford &middot; 1659</span>
+      </div>
+
+      <div class="telemetry">
+        <div class="stat">
+          <div class="lbl">Pressure</div>
+          <div class="val hi" id="val-torr">760 Torr</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">Vacuum</div>
+          <div class="val" id="val-vac">0.0%</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">Strokes</div>
+          <div class="val" id="val-str">0</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Royal Society Bell-Jar Experiments</div>
+        <div class="presets">
+          <button class="btn active" data-exp="drop">Guinea &amp; Feather<small>Free-fall vs drag</small></button>
+          <button class="btn" data-exp="bell">Bell in Vacuo<small>Silence in vacuum</small></button>
+          <button class="btn" data-exp="bladder">Boyle&rsquo;s Bladder<small>P&middot;V = const</small></button>
+          <button class="btn" data-exp="boil">Cold-Water Boil<small>Vapor &lt; 20 Torr</small></button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Pneumatic Pump &amp; Stopcock</div>
+        <div class="two-col">
+          <button class="btn center action" id="btn-stroke">Pump Stroke</button>
+          <button class="btn center" id="btn-auto">Auto-Pump: OFF</button>
+          <button class="btn center" id="btn-vent">Open Stopcock</button>
+          <button class="btn center action" id="btn-drop">Drop Guinea/Feather</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Quick Evacuation &amp; Audio</div>
+        <div class="two-col">
+          <button class="btn center" id="btn-deepvac">Pull Deep Vacuum</button>
+          <button class="btn center on" id="btn-sound">Lab Audio: ON</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Cabinet Finish</div>
+        <div class="finish-row">
+          <button class="btn center active" data-finish="oxford">Oxford</button>
+          <button class="btn center" data-finish="slate">Slate</button>
+          <button class="btn center" data-finish="blueprint">Blueprint</button>
+        </div>
+      </div>
+
+      <div class="info-box" id="exp-desc">
+        <strong>Guinea &amp; Feather:</strong> Drop a gold guinea coin and a white feather together: at 760 Torr air drag slows the feather; below 20 Torr both hit the brass plate in unison.
+      </div>
+
+      <button class="btn export-btn" id="btn-export">Export 1600&times;1000 Archival Plate PNG</button>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      BoyleAirPump,
+      EXPERIMENTS,
+      P_ATM_TORR,
+      waterVaporPressureTorr,
+    } from './airpump.js';
+
+    const THEMES = {
+      oxford: {
+        bgTop: '#211710', bgBot: '#090706',
+        woodTop: '#5c331e', woodMid: '#3a1f12', woodDark: '#1f0f08',
+        brassHi: '#f4d38a', brassMid: '#cf9e4c', brassDark: '#6e4e1e',
+        glassRim: 'rgba(222, 238, 245, 0.52)', glassFill: 'rgba(180, 215, 226, 0.10)',
+        mercury: '#d0dde8',
+        textCol: '#f2e6d0', mutedCol: '#a7957d',
+      },
+      slate: {
+        bgTop: '#161b22', bgBot: '#080a0d',
+        woodTop: '#323a45', woodMid: '#21262e', woodDark: '#111419',
+        brassHi: '#ebd090', brassMid: '#bc9652', brassDark: '#5d4720',
+        glassRim: 'rgba(198, 222, 242, 0.48)', glassFill: 'rgba(165, 204, 235, 0.10)',
+        mercury: '#d8e4f0',
+        textCol: '#e9eef6', mutedCol: '#8b99ad',
+      },
+      blueprint: {
+        bgTop: '#102845', bgBot: '#08172b',
+        woodTop: '#1a426e', woodMid: '#112f52', woodDark: '#091b33',
+        brassHi: '#eef7ff', brassMid: '#9ac6f0', brassDark: '#3f6fa1',
+        glassRim: 'rgba(210, 235, 255, 0.60)', glassFill: 'rgba(160, 212, 255, 0.10)',
+        mercury: '#e4f2ff',
+        textCol: '#eaf5ff', mutedCol: '#8bb3da',
+      },
+    };
+
+    const pump = new BoyleAirPump();
+    let finish = 'oxford';
+    let soundOn = true;
+
+    // WebAudio synthesizer: pneumatic stroke, stopcock hiss, guinea clink, and pressure-scaled bell chime
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
+
+    function playNoiseBurst(freq, dur, amp) {
+      if (!soundOn || !audioCtx || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+      const len = Math.floor(audioCtx.sampleRate * dur);
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+      }
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(freq, now);
+      bp.Q.value = 1.6;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(amp, now);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+      src.connect(bp).connect(g).connect(audioCtx.destination);
+      src.start(now);
+    }
+
+    function playBellChime(gainScale) {
+      if (!soundOn || !audioCtx || audioCtx.state !== 'running' || gainScale < 0.015) return;
+      const now = audioCtx.currentTime;
+      for (const [f, w] of [[1046, 1.0], [2093, 0.35], [3136, 0.14]]) {
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now);
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.09 * gainScale * w, now);
+        g.gain.exponentialRampToValueAtTime(0.0005, now + 0.65);
+        osc.connect(g).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.68);
+      }
+    }
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function brassGrad(g, x0, y0, x1, y1, T) {
+      const gr = g.createLinearGradient(x0, y0, x1, y1);
+      gr.addColorStop(0, T.brassDark);
+      gr.addColorStop(0.38, T.brassHi);
+      gr.addColorStop(0.68, T.brassMid);
+      gr.addColorStop(1, T.brassDark);
+      return gr;
+    }
+
+    function drawLab(g, w, h, T, isPlate = false) {
+      const scale = Math.min(w / 960, h / 700);
+      const cx = w * 0.54;
+      const plateY = h * 0.61;
+      const jarR = 128 * scale;
+      const jarH = 268 * scale;
+      const jarTopY = plateY - jarH;
+
+      // Background
+      const bg = g.createRadialGradient(cx, plateY - jarH * 0.45, 30, cx, h * 0.5, Math.max(w, h) * 0.78);
+      bg.addColorStop(0, T.bgTop);
+      bg.addColorStop(1, T.bgBot);
+      g.fillStyle = bg;
+      g.fillRect(0, 0, w, h);
+
+      if (finish === 'blueprint') {
+        g.strokeStyle = 'rgba(154, 198, 240, 0.08)';
+        g.lineWidth = 1;
+        for (let x = 0; x < w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+        for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+      }
+
+      // 1. Mahogany Workbench Base
+      const benchY = h * 0.855;
+      const wg = g.createLinearGradient(0, benchY, 0, h);
+      wg.addColorStop(0, T.woodTop);
+      wg.addColorStop(0.45, T.woodMid);
+      wg.addColorStop(1, T.woodDark);
+      g.fillStyle = wg;
+      g.fillRect(w * 0.05, benchY, w * 0.90, 28 * scale);
+      g.strokeStyle = 'rgba(255, 224, 170, 0.18)';
+      g.lineWidth = 1.4;
+      g.strokeRect(w * 0.05, benchY, w * 0.90, 28 * scale);
+
+      // 2. Torricelli Mercury U-Tube Manometer (Left of Bell-Jar)
+      const manX = w * 0.205;
+      const manTopY = h * 0.20;
+      const manBotY = benchY - 12 * scale;
+      const manH = manBotY - manTopY;
+
+      // Mahogany backboard for manometer
+      g.fillStyle = T.woodMid;
+      g.strokeStyle = T.brassMid;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.roundRect(manX - 42 * scale, manTopY - 22 * scale, 84 * scale, manH + 34 * scale, 8);
+      g.fill();
+      g.stroke();
+
+      // Graduated Torr scale ticks (0..760 Torr)
+      g.fillStyle = T.textCol;
+      g.font = `600 ${Math.round(9.5 * scale)}px system-ui, sans-serif`;
+      g.textAlign = 'right';
+      for (let t = 0; t <= 760; t += 190) {
+        const ty = manBotY - 26 * scale - (t / 760) * (manH - 52 * scale);
+        g.strokeStyle = T.brassHi;
+        g.lineWidth = 1.2;
+        g.beginPath(); g.moveTo(manX - 10 * scale, ty); g.lineTo(manX - 3 * scale, ty); g.stroke();
+        g.fillText(`${t}`, manX - 14 * scale, ty + 3);
+      }
+      g.textAlign = 'center';
+      g.fillStyle = T.brassHi;
+      g.fillText('TORR Hg', manX, manTopY - 7 * scale);
+
+      // Glass tube & live Torricelli mercury column
+      const tubeX = manX + 12 * scale;
+      const tubeTop = manTopY + 12 * scale;
+      const tubeBot = manBotY - 24 * scale;
+      const tubeH = tubeBot - tubeTop;
+      g.strokeStyle = T.glassRim;
+      g.lineWidth = 11 * scale;
+      g.lineCap = 'round';
+      g.beginPath(); g.moveTo(tubeX, tubeTop); g.lineTo(tubeX, tubeBot); g.stroke();
+      g.strokeStyle = '#141210';
+      g.lineWidth = 7 * scale;
+      g.stroke();
+
+      const mercFrac = Math.max(0.01, pump.pressureTorr / P_ATM_TORR);
+      const mercY = tubeBot - mercFrac * tubeH;
+      g.strokeStyle = T.mercury;
+      g.lineWidth = 6.5 * scale;
+      g.beginPath(); g.moveTo(tubeX, tubeBot); g.lineTo(tubeX, mercY); g.stroke();
+
+      // Brass capillary pipe linking manometer to bell-jar vacuum plate
+      g.strokeStyle = T.brassMid;
+      g.lineWidth = 4.5 * scale;
+      g.beginPath();
+      g.moveTo(tubeX + 6 * scale, plateY + 14 * scale);
+      g.lineTo(cx - jarR * 0.85, plateY + 14 * scale);
+      g.stroke();
+
+      // 3. Twin-Cylinder Brass Reciprocating Air-Pump beneath Vacuum Plate
+      const cylTopY = plateY + 22 * scale;
+      const cylH = benchY - cylTopY - 6 * scale;
+      const cylW = 48 * scale;
+      for (const side of [-1, 1]) {
+        const bx = cx + side * 56 * scale;
+        // Brass cylinder barrel
+        g.fillStyle = brassGrad(g, bx - cylW * 0.5, 0, bx + cylW * 0.5, 0, T);
+        g.fillRect(bx - cylW * 0.5, cylTopY, cylW, cylH);
+        g.strokeStyle = T.brassDark;
+        g.lineWidth = 1.6;
+        g.strokeRect(bx - cylW * 0.5, cylTopY, cylW, cylH);
+
+        // Cutaway piston window showing oiled-leather plunger moving with pumpPhase
+        const pNorm = 0.5 + 0.42 * Math.sin(pump.pumpPhase + (side > 0 ? Math.PI : 0));
+        const py = cylTopY + 16 * scale + pNorm * (cylH - 42 * scale);
+        g.fillStyle = '#191410';
+        g.fillRect(bx - cylW * 0.28, cylTopY + 10 * scale, cylW * 0.56, cylH - 20 * scale);
+        // Piston rod
+        g.strokeStyle = T.brassHi;
+        g.lineWidth = 4 * scale;
+        g.beginPath(); g.moveTo(bx, cylTopY - 8 * scale); g.lineTo(bx, py); g.stroke();
+        // Leather-brass plunger head
+        g.fillStyle = T.brassHi;
+        g.fillRect(bx - cylW * 0.26, py - 6 * scale, cylW * 0.52, 12 * scale);
+      }
+
+      // Central brass crank gear wheel between the twin barrels
+      const gearY = cylTopY + cylH * 0.45;
+      g.save();
+      g.translate(cx, gearY);
+      g.rotate(pump.pumpPhase);
+      g.strokeStyle = T.brassHi;
+      g.lineWidth = 3.5 * scale;
+      g.beginPath(); g.arc(0, 0, 22 * scale, 0, Math.PI * 2); g.stroke();
+      for (let s = 0; s < 4; s++) {
+        const a = (s / 4) * Math.PI * 2;
+        g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 22 * scale, Math.sin(a) * 22 * scale); g.stroke();
+      }
+      g.restore();
+
+      // Brass Stopcock Valve on right side of vacuum plate
+      const scX = cx + jarR * 1.18;
+      const scY = plateY + 14 * scale;
+      g.strokeStyle = T.brassMid;
+      g.lineWidth = 5 * scale;
+      g.beginPath(); g.moveTo(cx + jarR * 0.78, scY); g.lineTo(scX + 16 * scale, scY); g.stroke();
+      g.save();
+      g.translate(scX, scY);
+      g.rotate(pump.stopcockOpen ? 0 : Math.PI * 0.5);
+      g.fillStyle = pump.stopcockOpen ? '#ff9d76' : T.brassHi;
+      g.fillRect(-12 * scale, -4 * scale, 24 * scale, 8 * scale);
+      g.restore();
+      g.fillStyle = T.mutedCol;
+      g.font = `600 ${Math.round(9.5 * scale)}px system-ui, sans-serif`;
+      g.textAlign = 'center';
+      g.fillText(pump.stopcockOpen ? 'VALVE OPEN' : 'STOPCOCK', scX, scY + 24 * scale);
+
+      // 4. Ground-Brass Vacuum Plate
+      g.fillStyle = brassGrad(g, cx - jarR * 1.18, plateY, cx + jarR * 1.18, plateY + 20 * scale, T);
+      g.beginPath();
+      g.roundRect(cx - jarR * 1.16, plateY, jarR * 2.32, 20 * scale, 5);
+      g.fill();
+      g.strokeStyle = T.brassDark;
+      g.lineWidth = 1.6;
+      g.stroke();
+
+      // 5. Interior Bell-Jar Experiment Rendering
+      g.save();
+      // Clip cleanly inside the blown-glass bell-jar dome
+      g.beginPath();
+      g.moveTo(cx - jarR, plateY);
+      g.lineTo(cx - jarR, jarTopY + jarR * 0.72);
+      g.arc(cx, jarTopY + jarR * 0.72, jarR, Math.PI, 0, false);
+      g.lineTo(cx + jarR, plateY);
+      g.closePath();
+      g.clip();
+
+      // Faint air haze inside bell-jar proportional to pressureTorr (clears in vacuum!)
+      const airAlpha = (pump.pressureTorr / P_ATM_TORR) * 0.11;
+      g.fillStyle = `rgba(186, 214, 232, ${airAlpha})`;
+      g.fillRect(cx - jarR, jarTopY - 20, jarR * 2, jarH + 30);
+
+      if (pump.experimentId === 'drop') {
+        const dropTop = jarTopY + 52 * scale;
+        const dropBot = plateY - 12 * scale;
+        const span = dropBot - dropTop;
+        // Overhead brass release trapdoor bar
+        g.strokeStyle = T.brassMid;
+        g.lineWidth = 3 * scale;
+        g.beginPath(); g.moveTo(cx - 58 * scale, dropTop - 12 * scale); g.lineTo(cx + 58 * scale, dropTop - 12 * scale); g.stroke();
+
+        // Gold Guinea Coin (left)
+        const gy = dropTop + (pump.guineaY / pump.dropHeightM) * span;
+        const gx = cx - 44 * scale;
+        const cg = g.createRadialGradient(gx - 4, gy - 4, 1, gx, gy, 14 * scale);
+        cg.addColorStop(0, '#fff7cc');
+        cg.addColorStop(0.5, '#f0be4f');
+        cg.addColorStop(1, '#9c6c18');
+        g.fillStyle = cg;
+        g.beginPath(); g.arc(gx, gy, 13 * scale, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#6e490c';
+        g.lineWidth = 1.4;
+        g.stroke();
+
+        // White Seagull Feather (right)
+        const fy = dropTop + (pump.featherY / pump.dropHeightM) * span;
+        const fx = cx + 44 * scale + (pump.dropping && pump.pressureTorr > 40 ? Math.sin(pump.dropElapsed * 7) * 9 * (pump.pressureTorr / 760) * scale : 0);
+        g.save();
+        g.translate(fx, fy);
+        g.rotate(pump.dropping && pump.pressureTorr > 40 ? Math.cos(pump.dropElapsed * 7) * 0.28 : -0.18);
+        g.fillStyle = '#f5f1e6';
+        g.beginPath();
+        g.ellipse(0, 0, 22 * scale, 7.5 * scale, 0, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = '#cfc7b6';
+        g.lineWidth = 1.4;
+        g.beginPath(); g.moveTo(-25 * scale, 0); g.lineTo(20 * scale, 0); g.stroke();
+        g.restore();
+
+        // Timing annotation inside dome
+        if (pump.guineaLandTime !== null || pump.featherLandTime !== null) {
+          g.fillStyle = T.textCol;
+          g.font = `600 ${Math.round(10.5 * scale)}px system-ui, sans-serif`;
+          g.textAlign = 'center';
+          const gStr = pump.guineaLandTime ? `Coin: ${pump.guineaLandTime.toFixed(2)}s` : 'Coin: falling';
+          const fStr = pump.featherLandTime ? `Feather: ${pump.featherLandTime.toFixed(2)}s` : 'Feather: falling';
+          g.fillText(`${gStr}  ·  ${fStr}`, cx, jarTopY + 30 * scale);
+        }
+      } else if (pump.experimentId === 'bell') {
+        const bellX = cx;
+        const bellY = plateY - 96 * scale;
+        // Acoustic sound wave rings (fade out completely in vacuum!)
+        for (const rip of pump.bellRingRipples) {
+          g.strokeStyle = `rgba(244, 211, 138, ${Math.max(0, rip.a * 0.78)})`;
+          g.lineWidth = 2.2;
+          g.beginPath();
+          g.arc(bellX, bellY, rip.r * scale, 0, Math.PI * 2);
+          g.stroke();
+        }
+        // Brass dome bell on insulated felt stand
+        g.fillStyle = T.woodMid;
+        g.fillRect(bellX - 30 * scale, plateY - 26 * scale, 60 * scale, 26 * scale);
+        g.fillStyle = brassGrad(g, bellX - 36 * scale, bellY - 36 * scale, bellX + 36 * scale, bellY + 12 * scale, T);
+        g.beginPath();
+        g.arc(bellX, bellY, 34 * scale, Math.PI, 0);
+        g.closePath();
+        g.fill();
+        // Swinging striker hammer
+        const swing = pump.bellStrikeFlash > 0.2 ? 0.05 : -0.38;
+        g.save();
+        g.translate(bellX + 46 * scale, plateY - 26 * scale);
+        g.rotate(swing);
+        g.strokeStyle = T.brassHi;
+        g.lineWidth = 3 * scale;
+        g.beginPath(); g.moveTo(0, 0); g.lineTo(-10 * scale, -72 * scale); g.stroke();
+        g.fillStyle = T.brassHi;
+        g.beginPath(); g.arc(-10 * scale, -72 * scale, 6 * scale, 0, Math.PI * 2); g.fill();
+        g.restore();
+
+        g.fillStyle = T.textCol;
+        g.font = `600 ${Math.round(11 * scale)}px system-ui, sans-serif`;
+        g.textAlign = 'center';
+        g.fillText(`Acoustic Transmission: ${Math.round(pump.acousticGain * 100)}%`, cx, jarTopY + 38 * scale);
+      } else if (pump.experimentId === 'bladder') {
+        const baseR = 46 * scale;
+        const rNow = Math.min(jarR * 0.88, baseR * pump.bladderScale);
+        const by = plateY - rNow - 8 * scale;
+        const bgGrad = g.createRadialGradient(cx - rNow * 0.3, by - rNow * 0.3, 4, cx, by, rNow);
+        bgGrad.addColorStop(0, '#f7e4bc');
+        bgGrad.addColorStop(0.65, '#cfa05c');
+        bgGrad.addColorStop(1, '#7a5424');
+        g.fillStyle = bgGrad;
+        g.beginPath();
+        g.arc(cx, by, rNow, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = '#5c3c16';
+        g.lineWidth = 1.8;
+        g.stroke();
+
+        g.fillStyle = T.textCol;
+        g.font = `600 ${Math.round(11 * scale)}px system-ui, sans-serif`;
+        g.textAlign = 'center';
+        g.fillText(`Boyle Volume Ratio: ${Math.pow(pump.bladderScale, 3).toFixed(2)}×`, cx, jarTopY + 38 * scale);
+      } else if (pump.experimentId === 'boil') {
+        // Glass beaker of 22°C water boiling cold below 19.8 Torr
+        const bkW = 112 * scale;
+        const bkH = 122 * scale;
+        const bkX = cx - bkW * 0.5;
+        const bkY = plateY - bkH - 2 * scale;
+        const waterH = bkH * 0.66;
+        const waterY = bkY + bkH - waterH;
+
+        g.fillStyle = 'rgba(116, 186, 224, 0.38)';
+        g.fillRect(bkX + 3, waterY, bkW - 6, waterH - 3);
+        // Boiling vapor bubbles
+        g.strokeStyle = 'rgba(240, 250, 255, 0.85)';
+        g.lineWidth = 1.5;
+        for (const b of pump.bubbles) {
+          const bx = cx + b.x * bkW * 0.5;
+          const by = waterY + b.y * waterH;
+          g.beginPath(); g.arc(bx, by, b.r * scale, 0, Math.PI * 2); g.stroke();
+        }
+        g.strokeStyle = T.glassRim;
+        g.lineWidth = 2.4;
+        g.strokeRect(bkX, bkY, bkW, bkH);
+
+        const vp = waterVaporPressureTorr(pump.waterTempC);
+        g.fillStyle = pump.isBoiling ? '#9cd8ff' : T.textCol;
+        g.font = `600 ${Math.round(10.5 * scale)}px system-ui, sans-serif`;
+        g.textAlign = 'center';
+        g.fillText(
+          pump.isBoiling
+            ? `BOILING AT ${pump.waterTempC.toFixed(1)}°C (P < ${vp.toFixed(1)} Torr!)`
+            : `Water ${pump.waterTempC.toFixed(1)}°C · Boils below ${vp.toFixed(1)} Torr`,
+          cx, jarTopY + 38 * scale
+        );
+      }
+      g.restore();
+
+      // 6. Blown-Glass Bell-Jar Dome Outline, Specular Glint & Brass Crown Knob
+      g.save();
+      g.beginPath();
+      g.moveTo(cx - jarR, plateY);
+      g.lineTo(cx - jarR, jarTopY + jarR * 0.72);
+      g.arc(cx, jarTopY + jarR * 0.72, jarR, Math.PI, 0, false);
+      g.lineTo(cx + jarR, plateY);
+      g.fillStyle = T.glassFill;
+      g.fill();
+      g.strokeStyle = T.glassRim;
+      g.lineWidth = 3 * scale;
+      g.stroke();
+
+      // Curved glass specular highlight along left shoulder
+      g.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+      g.lineWidth = 6 * scale;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.arc(cx, jarTopY + jarR * 0.72, jarR - 11 * scale, Math.PI * 1.08, Math.PI * 1.38);
+      g.stroke();
+
+      // Brass crown finial at top of bell jar
+      g.fillStyle = brassGrad(g, cx - 16 * scale, jarTopY - 24 * scale, cx + 16 * scale, jarTopY, T);
+      g.beginPath();
+      g.arc(cx, jarTopY - 12 * scale, 13 * scale, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+
+    // Click inside bell jar to drop Guinea & Feather or trigger a pump stroke
+    canvas.addEventListener('pointerdown', () => {
+      ensureAudio();
+      if (pump.experimentId === 'drop') {
+        pump.releaseDrop();
+      } else {
+        pump.pumpStroke();
+        playNoiseBurst(340, 0.09, 0.08);
+      }
+      syncUI();
+    });
+
+    // Sidebar Controls
+    const btnAuto = document.getElementById('btn-auto');
+    const btnSound = document.getElementById('btn-sound');
+    const elDesc = document.getElementById('exp-desc');
+
+    function syncUI() {
+      btnAuto.textContent = `Auto-Pump: ${pump.autoPump ? 'ON' : 'OFF'}`;
+      btnAuto.classList.toggle('on', pump.autoPump);
+      btnSound.textContent = `Lab Audio: ${soundOn ? 'ON' : 'OFF'}`;
+      btnSound.classList.toggle('on', soundOn);
+      const ex = EXPERIMENTS[pump.experimentId];
+      elDesc.innerHTML = `<strong>${ex.name}:</strong> ${ex.description}`;
+    }
+
+    document.getElementById('btn-stroke').addEventListener('click', () => {
+      ensureAudio();
+      pump.pumpStroke();
+      playNoiseBurst(340, 0.09, 0.08);
+      syncUI();
+    });
+    btnAuto.addEventListener('click', () => {
+      ensureAudio();
+      pump.autoPump = !pump.autoPump;
+      if (pump.autoPump) pump.closeStopcock();
+      syncUI();
+    });
+    document.getElementById('btn-vent').addEventListener('click', () => {
+      ensureAudio();
+      pump.openStopcock();
+      playNoiseBurst(1850, 0.35, 0.09);
+      syncUI();
+    });
+    document.getElementById('btn-drop').addEventListener('click', () => {
+      ensureAudio();
+      pump.selectExperiment('drop');
+      document.querySelectorAll('[data-exp]').forEach((x) => x.classList.toggle('active', x.dataset.exp === 'drop'));
+      pump.releaseDrop();
+      syncUI();
+    });
+    document.getElementById('btn-deepvac').addEventListener('click', () => {
+      ensureAudio();
+      for (let i = 0; i < 28; i++) pump.pumpStroke();
+      playNoiseBurst(300, 0.14, 0.08);
+      syncUI();
+    });
+    btnSound.addEventListener('click', () => { ensureAudio(); soundOn = !soundOn; syncUI(); });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        ensureAudio();
+        pump.pumpStroke();
+        playNoiseBurst(340, 0.08, 0.07);
+        syncUI();
+      }
+    });
+
+    document.querySelectorAll('[data-exp]').forEach((b) => {
+      b.addEventListener('click', () => {
+        ensureAudio();
+        document.querySelectorAll('[data-exp]').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        pump.selectExperiment(b.dataset.exp);
+        if (b.dataset.exp === 'drop') pump.releaseDrop();
+        syncUI();
+      });
+    });
+
+    document.querySelectorAll('[data-finish]').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('[data-finish]').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        finish = b.dataset.finish;
+      });
+    });
+
+    // Export 1600x1000 Archival Plate PNG
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const oc = document.createElement('canvas');
+      oc.width = 1600; oc.height = 1000;
+      const og = oc.getContext('2d');
+      const T = THEMES[finish];
+      drawLab(og, 1600, 1000, T, true);
+
+      og.strokeStyle = T.brassMid;
+      og.lineWidth = 3;
+      og.strokeRect(24, 24, 1552, 952);
+      og.strokeStyle = 'rgba(224, 179, 98, 0.35)';
+      og.lineWidth = 1;
+      og.strokeRect(32, 32, 1536, 936);
+
+      og.fillStyle = T.textCol;
+      og.font = '600 22px Georgia, serif';
+      og.textAlign = 'left';
+      og.fillText("PLATE LXV · BOYLE'S BRASS AIR-PUMP & BELL-JAR VACUUM CHAMBER (1659)", 56, 68);
+      og.fillStyle = T.mutedCol;
+      og.font = '500 14px system-ui, sans-serif';
+      og.fillText(
+        `Experiment: ${EXPERIMENTS[pump.experimentId].name}  ·  Pressure: ${pump.pressureTorr.toFixed(1)} Torr (${pump.pressureKpa.toFixed(1)} kPa)  ·  Vacuum: ${pump.vacuumPct.toFixed(1)}%  ·  Strokes: ${pump.strokeCount}`,
+        56, 956
+      );
+      og.textAlign = 'right';
+      og.fillText("Moth's Night Desk · Cape Kiri", 1544, 956);
+
+      const link = document.createElement('a');
+      link.download = `boyle-air-pump-plate-65-${pump.experimentId}.png`;
+      link.href = oc.toDataURL('image/png');
+      link.click();
+    });
+
+    // Pre-warm with a dramatic mid-evacuation Guinea & Feather demonstration
+    for (let i = 0; i < 6; i++) pump.pumpStroke();
+    pump.releaseDrop();
+    for (let i = 0; i < 14; i++) pump.step(1 / 60);
+    syncUI();
+
+    const elTorr = document.getElementById('val-torr');
+    const elVac = document.getElementById('val-vac');
+    const elStr = document.getElementById('val-str');
+    const elStatus = document.getElementById('status-chip');
+
+    let lastTs = performance.now();
+    function frame(ts) {
+      const dt = Math.min(0.04, (ts - lastTs) / 1000);
+      lastTs = ts;
+      const ev = pump.step(dt);
+      if (ev.stroke) playNoiseBurst(340, 0.08, 0.06);
+      if (ev.bellStrike) playBellChime(pump.acousticGain);
+      if (ev.guineaLand) playNoiseBurst(2600, 0.035, 0.06 * Math.max(0.15, pump.acousticGain));
+
+      drawLab(ctx, canvas.width, canvas.height, THEMES[finish], false);
+
+      elTorr.textContent = pump.pressureTorr >= 100
+        ? `${Math.round(pump.pressureTorr)} Torr`
+        : `${pump.pressureTorr.toFixed(1)} Torr`;
+      elVac.textContent = `${pump.vacuumPct.toFixed(1)}%`;
+      elStr.textContent = String(pump.strokeCount);
+      elStatus.textContent = `${pump.pressureKpa.toFixed(1)} kPa · ${EXPERIMENTS[pump.experimentId].name} · ${pump.isBoiling ? 'Below water vapor pressure!' : 'Torricelli Hg live'}`;
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    window.__airpump = pump;
+  </script>
+</body>
+</html>
