@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faraday's Induction Coil (1831) — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23141826'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0c0f17;
+      --panel: #131823;
+      --panel-2: #192030;
+      --border: rgba(235, 214, 170, 0.16);
+      --border-hi: rgba(242, 184, 75, 0.48);
+      --text: #f0e6d2;
+      --muted: rgba(240, 230, 210, 0.62);
+      --amber: #f2b84b;
+      --cyan: #5ce1e6;
+      --crimson: #e05248;
+      --copper: #d47a44;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      user-select: none;
+    }
+    .app {
+      display: flex;
+      width: 100vw;
+      height: 100vh;
+    }
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #0a0d14;
+    }
+    canvas#stage {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    canvas#stage.dragging { cursor: grabbing; }
+
+    .badge {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      pointer-events: none;
+      background: rgba(14, 18, 28, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 13px;
+      backdrop-filter: blur(6px);
+    }
+    .badge .kicker {
+      font-size: 0.64rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+    .badge h1 {
+      font-family: "Georgia", serif;
+      font-size: 1.12rem;
+      font-weight: 400;
+      color: #f7eedb;
+      margin-top: 1px;
+    }
+    .badge .hint {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .sidebar {
+      width: 296px;
+      flex-shrink: 0;
+      height: 100%;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 12px 14px 10px;
+      gap: 9px;
+      overflow-y: auto;
+    }
+    .sb-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+    }
+    .sb-top a {
+      color: var(--amber);
+      text-decoration: none;
+    }
+    .sb-top a:hover { text-decoration: underline; }
+    .sb-top .tag {
+      color: var(--muted);
+      font-size: 0.66rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .readout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .readout {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+    .readout .rl {
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .readout .rv {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.88rem;
+      color: #f6e7c4;
+      margin-top: 1px;
+    }
+    .readout .rv.cyan { color: var(--cyan); }
+    .readout .rv.amber { color: var(--amber); }
+
+    .sec {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .sec-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.68rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+    .sec-label .val {
+      font-family: "Consolas", monospace;
+      color: var(--amber);
+      font-size: 0.72rem;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+    .btn-row.three {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 7px;
+      font-size: 0.71rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    button:hover {
+      border-color: var(--border-hi);
+      background: rgba(242, 184, 75, 0.10);
+    }
+    button.active {
+      border-color: var(--amber);
+      background: rgba(242, 184, 75, 0.18);
+      color: #ffe3a3;
+      font-weight: 600;
+    }
+    button.primary {
+      background: rgba(242, 184, 75, 0.20);
+      border-color: rgba(242, 184, 75, 0.58);
+      color: #ffe6ae;
+      font-weight: 600;
+    }
+    button.primary:hover {
+      background: rgba(242, 184, 75, 0.30);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--amber);
+      height: 4px;
+      cursor: pointer;
+    }
+
+    .law-box {
+      background: rgba(12, 16, 26, 0.65);
+      border: 1px solid var(--border);
+      border-left: 2px solid var(--amber);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 0.68rem;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    .law-box strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+    .law-box code {
+      font-family: "Consolas", monospace;
+      color: var(--cyan);
+      font-size: 0.69rem;
+    }
+
+    .footer-btns {
+      margin-top: auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-wrap">
+      <canvas id="stage"></canvas>
+      <div class="badge">
+        <div class="kicker">Exhibit No. 76 &middot; Royal Institution 1831</div>
+        <h1>Faraday&rsquo;s Induction Coil</h1>
+        <div class="hint">Drag bar magnet horizontally &middot; Space: Plunge &middot; F: Flip Poles</div>
+      </div>
+    </div>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sb-top">
+        <a href="../index.html">&larr; Night Desk</a>
+        <span class="tag">Lenz &amp; Flux Bench</span>
+      </div>
+
+      <div class="readout-grid">
+        <div class="readout">
+          <div class="rl">Induced EMF (&#8496;)</div>
+          <div class="rv amber" id="rdEmf">+0.00 V</div>
+        </div>
+        <div class="readout">
+          <div class="rl">Coil Current (I)</div>
+          <div class="rv" id="rdCurr">+0.0 mA</div>
+        </div>
+        <div class="readout">
+          <div class="rl">Magnetic Flux (&Phi;<sub>B</sub>)</div>
+          <div class="rv cyan" id="rdFlux">0.000 mWb</div>
+        </div>
+        <div class="readout">
+          <div class="rl">Lenz Drag (F<sub>L</sub>)</div>
+          <div class="rv" id="rdLenz">0.00 mN</div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Royal Institution Trials</span><span class="val" id="modeBadge">Manual</span></div>
+        <div class="btn-row" id="presetBtns">
+          <button data-preset="manual" class="active">1831 Plunge</button>
+          <button data-preset="dynamo">AC Dynamo</button>
+          <button data-preset="reverse">Flipped Pole</button>
+          <button data-preset="ironFlash">Iron Flash</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="btn-row">
+          <button id="btnPlunge" class="primary">Plunge Magnet (Space)</button>
+          <button id="btnFlip">Flip N&harr;S (F)</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Coil Windings (N)</span><span class="val" id="valTurns">400 turns</span></div>
+        <input type="range" id="slTurns" min="100" max="800" step="50" value="400" />
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Magnet Strength (B<sub>0</sub>)</span><span class="val" id="valStrength">1.00&times;</span></div>
+        <input type="range" id="slStrength" min="0.4" max="2.0" step="0.05" value="1.0" />
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Dynamo Frequency (f)</span><span class="val" id="valFreq">0.75 Hz</span></div>
+        <input type="range" id="slFreq" min="0.25" max="1.8" step="0.05" value="0.75" />
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Solenoid Core Material</span><span class="val" id="valCore">&mu; = 1.0</span></div>
+        <div class="btn-row three" id="coreBtns">
+          <button data-core="air" class="active">Air</button>
+          <button data-core="iron">Soft Iron</button>
+          <button data-core="ferrite">Laminated</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Bench Finish</span><span></span></div>
+        <div class="btn-row three" id="finishBtns">
+          <button data-finish="brass" class="active">Royal Brass</button>
+          <button data-finish="obsidian">Obsidian</button>
+          <button data-finish="blueprint">Blueprint</button>
+        </div>
+      </div>
+
+      <div class="law-box">
+        <strong>Faraday&ndash;Lenz Law:</strong> <code>&#8496; = &minus;N&middot;d&Phi;<sub>B</sub>/dt</code><br />
+        Induced current creates an opposing magnetic pole that resists magnet motion (<code>F<sub>L</sub>&middot;v &le; 0</code>).
+      </div>
+
+      <div class="footer-btns">
+        <button id="btnAudio">Sound: Off</button>
+        <button id="btnExport">Export Plate PNG</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      CORE_MATERIALS,
+      FARADAY_PRESETS,
+      computeFaradayState,
+      stepGalvanometer,
+      magnetFieldAt,
+    } from './faraday.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const THEMES = {
+      brass: {
+        bgTop: '#131722', bgBot: '#090b12',
+        woodTop: '#4c2c1c', woodBot: '#29170e',
+        brassHi: '#f8df94', brassMid: '#cf9e4c', brassLo: '#6e4e1c',
+        copperHi: '#f2a26b', copperMid: '#c46b38', copperLo: '#6b3216',
+        dialBg: '#f1e7cc', dialInk: '#251d14',
+        fluxCol: '#5ce1e6', emfCol: '#f2b84b',
+        gridCol: 'rgba(242, 184, 75, 0.10)',
+      },
+      obsidian: {
+        bgTop: '#12151e', bgBot: '#07090e',
+        woodTop: '#262b36', woodBot: '#151820',
+        brassHi: '#d8e0ec', brassMid: '#8c99ad', brassLo: '#434b59',
+        copperHi: '#e69868', copperMid: '#b55e32', copperLo: '#5c2b14',
+        dialBg: '#1b212d', dialInk: '#e6ecf5',
+        fluxCol: '#58e3f0', emfCol: '#f7c152',
+        gridCol: 'rgba(130, 175, 220, 0.10)',
+      },
+      blueprint: {
+        bgTop: '#102845', bgBot: '#08182d',
+        woodTop: '#183b63', woodBot: '#0d2542',
+        brassHi: '#e6f4ff', brassMid: '#8cc4f0', brassLo: '#3e6f99',
+        copperHi: '#ffd38c', copperMid: '#d99e4e', copperLo: '#6e4f24',
+        dialBg: '#0c233d', dialInk: '#e6f4ff',
+        fluxCol: '#7ef5ff', emfCol: '#ffe07d',
+        gridCol: 'rgba(155, 215, 255, 0.14)',
+      },
+    };
+
+    const state = {
+      turns: 400,
+      strength: 1.0,
+      polarity: 1,
+      core: 'air',
+      finish: 'brass',
+      mode: 'manual', // 'manual' | 'oscillate'
+      freq: 0.75,
+      x: -0.115,      // m
+      v: 0,           // m/s
+      oscPhase: 0,
+      plunge: null,   // { startX, endX, t, dur }
+      dragging: false,
+      dragTargetX: -0.115,
+      galv: { angleDeg: 0, omegaDeg: 0, targetDeg: 0 },
+      bulbGlow: 0,
+      wirePhase: 0,
+      history: [],    // { fluxMwb, emfV }
+      audioOn: false,
+      lastTick: performance.now(),
+    };
+    const MAX_HIST = 220;
+    for (let i = 0; i < MAX_HIST; i++) state.history.push({ fluxMwb: 0, emfV: 0 });
+
+    // WebAudio subtle induction hum & peak chime
+    let audioCtx = null, humOsc = null, humGain = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+        humOsc = audioCtx.createOscillator();
+        humGain = audioCtx.createGain();
+        humOsc.type = 'triangle';
+        humOsc.frequency.value = 110;
+        humGain.gain.value = 0;
+        humOsc.connect(humGain).connect(audioCtx.destination);
+        humOsc.start();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function updateAudio(emfV) {
+      if (!state.audioOn || !audioCtx || !humGain) return;
+      const mag = Math.min(1, Math.abs(emfV) / 4.5);
+      const now = audioCtx.currentTime;
+      humOsc.frequency.setTargetAtTime(110 + mag * 210, now, 0.04);
+      humGain.gain.setTargetAtTime(mag * 0.055, now, 0.04);
+    }
+
+    // UI Elements
+    const rdEmf = document.getElementById('rdEmf');
+    const rdCurr = document.getElementById('rdCurr');
+    const rdFlux = document.getElementById('rdFlux');
+    const rdLenz = document.getElementById('rdLenz');
+    const modeBadge = document.getElementById('modeBadge');
+    const slTurns = document.getElementById('slTurns');
+    const slStrength = document.getElementById('slStrength');
+    const slFreq = document.getElementById('slFreq');
+    const valTurns = document.getElementById('valTurns');
+    const valStrength = document.getElementById('valStrength');
+    const valFreq = document.getElementById('valFreq');
+    const valCore = document.getElementById('valCore');
+
+    function syncUI() {
+      slTurns.value = state.turns;
+      slStrength.value = state.strength;
+      slFreq.value = state.freq;
+      valTurns.textContent = `${state.turns} turns`;
+      valStrength.textContent = `${state.strength.toFixed(2)}×`;
+      valFreq.textContent = `${state.freq.toFixed(2)} Hz`;
+      const cm = CORE_MATERIALS[state.core];
+      valCore.textContent = `μ = ${cm.muEff.toFixed(1)}`;
+      modeBadge.textContent = state.mode === 'oscillate' ? 'AC Dynamo' : 'Manual';
+
+      document.querySelectorAll('#coreBtns button').forEach(b => {
+        b.classList.toggle('active', b.dataset.core === state.core);
+      });
+      document.querySelectorAll('#finishBtns button').forEach(b => {
+        b.classList.toggle('active', b.dataset.finish === state.finish);
+      });
+    }
+
+    function applyPreset(key) {
+      const p = FARADAY_PRESETS[key];
+      if (!p) return;
+      state.mode = p.mode;
+      state.turns = p.turns;
+      state.core = p.core;
+      state.polarity = p.polarity;
+      state.strength = p.strength;
+      state.freq = p.freq;
+      state.plunge = null;
+      if (state.mode === 'manual') {
+        state.x = -0.125;
+        state.dragTargetX = -0.125;
+        state.v = 0;
+      }
+      document.querySelectorAll('#presetBtns button').forEach(b => {
+        b.classList.toggle('active', b.dataset.preset === key);
+      });
+      syncUI();
+    }
+
+    function triggerPlunge() {
+      state.mode = 'manual';
+      document.querySelectorAll('#presetBtns button').forEach(b => {
+        b.classList.toggle('active', b.dataset.preset === 'manual');
+      });
+      const startX = state.x <= 0 ? -0.145 : 0.145;
+      const endX = -startX;
+      state.plunge = { startX, endX, t: 0, dur: 0.72 };
+      syncUI();
+    }
+
+    document.getElementById('presetBtns').addEventListener('click', e => {
+      const b = e.target.closest('button[data-preset]');
+      if (b) applyPreset(b.dataset.preset);
+    });
+    document.getElementById('coreBtns').addEventListener('click', e => {
+      const b = e.target.closest('button[data-core]');
+      if (b) { state.core = b.dataset.core; syncUI(); }
+    });
+    document.getElementById('finishBtns').addEventListener('click', e => {
+      const b = e.target.closest('button[data-finish]');
+      if (b) { state.finish = b.dataset.finish; syncUI(); }
+    });
+    document.getElementById('btnPlunge').addEventListener('click', triggerPlunge);
+    document.getElementById('btnFlip').addEventListener('click', () => {
+      state.polarity *= -1;
+    });
+    slTurns.addEventListener('input', () => { state.turns = +slTurns.value; syncUI(); });
+    slStrength.addEventListener('input', () => { state.strength = +slStrength.value; syncUI(); });
+    slFreq.addEventListener('input', () => {
+      state.freq = +slFreq.value;
+      state.mode = 'oscillate';
+      syncUI();
+    });
+    document.getElementById('btnAudio').addEventListener('click', e => {
+      state.audioOn = !state.audioOn;
+      if (state.audioOn) ensureAudio();
+      else if (humGain && audioCtx) humGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.04);
+      e.target.textContent = state.audioOn ? 'Sound: On' : 'Sound: Off';
+      e.target.classList.toggle('active', state.audioOn);
+    });
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space') { e.preventDefault(); triggerPlunge(); }
+      if (e.key === 'f' || e.key === 'F') { state.polarity *= -1; }
+    });
+
+    // Coordinate mapping for bench
+    function getLayout(w, h) {
+      const cx = w * 0.50;
+      const coilY = h * 0.67;
+      const pxPerMeter = Math.min(w * 2.15, 2250);
+      return { cx, coilY, pxPerMeter };
+    }
+
+    // Pointer dragging for bar magnet
+    function pointerToMeterX(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const px = clientX - rect.left;
+      const { cx, pxPerMeter } = getLayout(rect.width, rect.height);
+      return Math.max(-0.165, Math.min(0.165, (px - cx) / pxPerMeter));
+    }
+    canvas.addEventListener('pointerdown', e => {
+      state.dragging = true;
+      state.mode = 'manual';
+      state.plunge = null;
+      canvas.classList.add('dragging');
+      canvas.setPointerCapture(e.pointerId);
+      state.dragTargetX = pointerToMeterX(e.clientX);
+      syncUI();
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!state.dragging) return;
+      state.dragTargetX = pointerToMeterX(e.clientX);
+    });
+    canvas.addEventListener('pointerup', e => {
+      state.dragging = false;
+      canvas.classList.remove('dragging');
+      try { canvas.releasePointerCapture(e.pointerId); } catch {}
+    });
+
+    // Main Render Function (supports both live viewport & 1600x1000 PNG export)
+    function renderScene(c, w, h, fState, isExport = false) {
+      const T = THEMES[state.finish] || THEMES.brass;
+      const { cx, coilY, pxPerMeter } = getLayout(w, h);
+
+      // Background
+      const bg = c.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, T.bgTop);
+      bg.addColorStop(1, T.bgBot);
+      c.fillStyle = bg;
+      c.fillRect(0, 0, w, h);
+
+      // Subtle blueprint/atelier grid
+      c.strokeStyle = T.gridCol;
+      c.lineWidth = 1;
+      const step = 40;
+      for (let gx = (w % step) * 0.5; gx < w; gx += step) {
+        c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, h); c.stroke();
+      }
+      for (let gy = (h % step) * 0.5; gy < h; gy += step) {
+        c.beginPath(); c.moveTo(0, gy); c.lineTo(w, gy); c.stroke();
+      }
+
+      // Upper instruments row: Galvanometer (left-center), Incandescent Bulb (center), Scope (right)
+      const galvX = w * 0.25, galvY = h * 0.27, galvR = Math.min(w * 0.105, h * 0.155);
+      const bulbX = w * 0.50, bulbY = h * 0.25;
+      const scopeW = Math.min(w * 0.30, 310), scopeH = Math.min(h * 0.24, 165);
+      const scopeX = w * 0.65, scopeY = h * 0.15;
+
+      // ---- 1. WIRES CONNECTING COIL TO GALVANOMETER & BULB ----
+      const coilHalfW = 0.045 * pxPerMeter;
+      const postL = { x: cx - coilHalfW * 0.78, y: coilY - 46 };
+      const postR = { x: cx + coilHalfW * 0.78, y: coilY - 46 };
+
+      const wirePaths = [
+        [postL, { x: postL.x, y: galvY + galvR + 28 }, { x: galvX, y: galvY + galvR + 28 }, { x: galvX, y: galvY + galvR }],
+        [{ x: galvX + galvR, y: galvY }, { x: bulbX - 36, y: galvY }, { x: bulbX - 24, y: bulbY + 42 }],
+        [{ x: bulbX + 24, y: bulbY + 42 }, { x: postR.x, y: bulbY + 42 }, postR],
+      ];
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      for (const pts of wirePaths) {
+        c.strokeStyle = 'rgba(0,0,0,0.45)';
+        c.lineWidth = 6.5;
+        c.beginPath();
+        pts.forEach((p, idx) => idx === 0 ? c.moveTo(p.x, p.y + 3) : c.lineTo(p.x, p.y + 3));
+        c.stroke();
+
+        c.strokeStyle = T.copperMid;
+        c.lineWidth = 4;
+        c.beginPath();
+        pts.forEach((p, idx) => idx === 0 ? c.moveTo(p.x, p.y) : c.lineTo(p.x, p.y));
+        c.stroke();
+
+        // Animated induced current flow beads
+        if (Math.abs(fState.currentA) > 0.004) {
+          c.save();
+          c.strokeStyle = fState.currentA > 0 ? '#ffe58a' : '#7ef5ff';
+          c.lineWidth = 2.4;
+          c.setLineDash([5, 16]);
+          c.lineDashOffset = -state.wirePhase * (fState.currentA > 0 ? 1 : -1);
+          c.beginPath();
+          pts.forEach((p, idx) => idx === 0 ? c.moveTo(p.x, p.y) : c.lineTo(p.x, p.y));
+          c.stroke();
+          c.restore();
+        }
+      }
+
+      // ---- 2. MOVING-COIL BRASS GALVANOMETER ----
+      c.save();
+      c.translate(galvX, galvY);
+      // Outer brass bezel
+      const bz = c.createLinearGradient(-galvR, -galvR, galvR, galvR);
+      bz.addColorStop(0, T.brassHi);
+      bz.addColorStop(0.5, T.brassMid);
+      bz.addColorStop(1, T.brassLo);
+      c.fillStyle = bz;
+      c.beginPath(); c.arc(0, 0, galvR + 8, 0, Math.PI * 2); c.fill();
+      c.fillStyle = T.dialBg;
+      c.beginPath(); c.arc(0, 0, galvR, 0, Math.PI * 2); c.fill();
+
+      // Mirror-scale arc (-48 deg to +48 deg around top)
+      c.strokeStyle = T.dialInk;
+      c.lineWidth = 1.4;
+      const arcR = galvR * 0.78;
+      c.beginPath();
+      c.arc(0, galvR * 0.22, arcR, -Math.PI * 0.5 - 0.85, -Math.PI * 0.5 + 0.85);
+      c.stroke();
+
+      for (let t = -4; t <= 4; t++) {
+        const ang = -Math.PI * 0.5 + (t / 4) * 0.80;
+        const r1 = arcR - (t === 0 ? 11 : 7);
+        const r2 = arcR + 2;
+        c.beginPath();
+        c.moveTo(Math.cos(ang) * r1, galvR * 0.22 + Math.sin(ang) * r1);
+        c.lineTo(Math.cos(ang) * r2, galvR * 0.22 + Math.sin(ang) * r2);
+        c.stroke();
+      }
+      c.fillStyle = T.dialInk;
+      c.font = 'bold 10px Georgia, serif';
+      c.textAlign = 'center';
+      c.fillText('GALVANOMETER', 0, -galvR * 0.12);
+      c.font = '10px Consolas, monospace';
+      c.fillText('−  0  +', 0, -galvR * 0.65);
+
+      // Polarity jewel
+      const jCol = Math.abs(fState.currentA) < 0.008 ? '#4a5568' : (fState.currentA > 0 ? '#f2b84b' : '#5ce1e6');
+      c.fillStyle = jCol;
+      c.beginPath(); c.arc(0, galvR * 0.55, 5, 0, Math.PI * 2); c.fill();
+
+      // Needle
+      const nAng = -Math.PI * 0.5 + (state.galv.angleDeg * Math.PI) / 180;
+      const pivY = galvR * 0.22;
+      c.strokeStyle = '#c83e36';
+      c.lineWidth = 2.4;
+      c.beginPath();
+      c.moveTo(0, pivY);
+      c.lineTo(Math.cos(nAng) * (arcR - 2), pivY + Math.sin(nAng) * (arcR - 2));
+      c.stroke();
+      c.fillStyle = T.brassMid;
+      c.beginPath(); c.arc(0, pivY, 6, 0, Math.PI * 2); c.fill();
+      c.restore();
+
+      // ---- 3. INCANDESCENT FILAMENT BULB ----
+      c.save();
+      c.translate(bulbX, bulbY);
+      const glow = state.bulbGlow;
+      if (glow > 0.01) {
+        const rg = c.createRadialGradient(0, -14, 4, 0, -14, 95 * (0.5 + glow * 0.8));
+        rg.addColorStop(0, `rgba(255, 240, 175, ${Math.min(0.88, glow * 0.9)})`);
+        rg.addColorStop(0.4, `rgba(255, 178, 62, ${Math.min(0.45, glow * 0.5)})`);
+        rg.addColorStop(1, 'rgba(255, 150, 40, 0)');
+        c.fillStyle = rg;
+        c.beginPath(); c.arc(0, -14, 120, 0, Math.PI * 2); c.fill();
+      }
+      // Glass globe
+      c.fillStyle = `rgba(220, 236, 250, ${0.10 + glow * 0.14})`;
+      c.strokeStyle = 'rgba(225, 238, 252, 0.42)';
+      c.lineWidth = 1.6;
+      c.beginPath(); c.arc(0, -16, 30, 0, Math.PI * 2); c.fill(); c.stroke();
+      // Hairpin filament
+      c.strokeStyle = glow > 0.04
+        ? `rgb(255, ${Math.round(165 + glow * 88)}, ${Math.round(60 + glow * 165)})`
+        : 'rgba(145, 138, 128, 0.7)';
+      c.lineWidth = 2.0 + glow * 1.4;
+      c.beginPath();
+      c.moveTo(-8, 16);
+      c.lineTo(-8, -16);
+      c.quadraticCurveTo(0, -34, 8, -16);
+      c.lineTo(8, 16);
+      c.stroke();
+      // Brass Edison screw base
+      c.fillStyle = T.brassMid;
+      c.fillRect(-14, 14, 28, 22);
+      c.fillStyle = T.woodTop;
+      c.fillRect(-26, 36, 52, 12);
+      c.fillStyle = 'rgba(240, 230, 210, 0.72)';
+      c.font = '10px system-ui, sans-serif';
+      c.textAlign = 'center';
+      c.fillText(`${(fState.bulbPowerW * 1e3).toFixed(0)} mW`, 0, 62);
+      c.restore();
+
+      // ---- 4. DUAL-TRACE OSCILLOSCOPE (Flux & EMF) ----
+      c.save();
+      c.fillStyle = 'rgba(10, 15, 24, 0.86)';
+      c.strokeStyle = T.brassMid;
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.roundRect(scopeX, scopeY, scopeW, scopeH, 8);
+      c.fill(); c.stroke();
+
+      // Center zero line
+      const midY = scopeY + scopeH * 0.54;
+      c.strokeStyle = 'rgba(240, 230, 210, 0.16)';
+      c.lineWidth = 1;
+      c.beginPath(); c.moveTo(scopeX + 8, midY); c.lineTo(scopeX + scopeW - 8, midY); c.stroke();
+
+      // Legend
+      c.font = '10px Consolas, monospace';
+      c.textAlign = 'left';
+      c.fillStyle = T.fluxCol;
+      c.fillText('— Φ_B(t) Flux', scopeX + 10, scopeY + 15);
+      c.fillStyle = T.emfCol;
+      c.fillText('— E(t) = −N dΦ/dt', scopeX + 118, scopeY + 15);
+
+      const drawTrace = (getVal, scale, color) => {
+        c.strokeStyle = color;
+        c.lineWidth = 1.8;
+        c.beginPath();
+        for (let i = 0; i < state.history.length; i++) {
+          const tx = scopeX + 8 + (i / (MAX_HIST - 1)) * (scopeW - 16);
+          const v = Math.max(-1, Math.min(1, getVal(state.history[i]) / scale));
+          const ty = midY - v * (scopeH * 0.36);
+          if (i === 0) c.moveTo(tx, ty);
+          else c.lineTo(tx, ty);
+        }
+        c.stroke();
+      };
+      drawTrace(hItem => hItem.fluxMwb, 1.5, T.fluxCol);
+      drawTrace(hItem => hItem.emfV, 4.5, T.emfCol);
+      c.restore();
+
+      // ---- 5. MAHOGANY BENCH & GRADUATED SLIDE RAIL ----
+      const benchY = coilY + 62;
+      const wg = c.createLinearGradient(0, benchY, 0, h);
+      wg.addColorStop(0, T.woodTop);
+      wg.addColorStop(1, T.woodBot);
+      c.fillStyle = wg;
+      c.fillRect(0, benchY, w, h - benchY);
+      c.fillStyle = T.brassMid;
+      c.fillRect(0, benchY, w, 3);
+
+      // Rail ruler ticks (-16 cm to +16 cm)
+      c.strokeStyle = 'rgba(240, 224, 180, 0.38)';
+      c.fillStyle = 'rgba(240, 224, 180, 0.65)';
+      c.font = '10px Consolas, monospace';
+      c.textAlign = 'center';
+      for (let cm = -16; cm <= 16; cm += 2) {
+        const tx = cx + (cm / 100) * pxPerMeter;
+        const th = cm % 4 === 0 ? 10 : 5;
+        c.beginPath(); c.moveTo(tx, benchY + 6); c.lineTo(tx, benchY + 6 + th); c.stroke();
+        if (cm % 4 === 0) c.fillText(`${cm > 0 ? '+' : ''}${cm} cm`, tx, benchY + 28);
+      }
+
+      // ---- 6. BACK HALF OF COPPER SOLENOID + CORE ----
+      const magX = cx + state.x * pxPerMeter;
+      const magHalfPx = 0.045 * pxPerMeter;
+      const magH = 38;
+      const coilR = 52;
+      const numCoilsDraw = Math.round(7 + (state.turns / 800) * 14);
+
+      // Core sleeve indicator (if Soft Iron or Laminated)
+      if (state.core !== 'air') {
+        c.fillStyle = state.core === 'iron' ? 'rgba(130, 142, 160, 0.22)' : 'rgba(108, 128, 152, 0.30)';
+        c.strokeStyle = 'rgba(190, 205, 225, 0.35)';
+        c.lineWidth = 1.2;
+        c.fillRect(cx - coilHalfW, coilY - coilR + 8, coilHalfW * 2, (coilR - 8) * 2);
+        c.strokeRect(cx - coilHalfW, coilY - coilR + 8, coilHalfW * 2, (coilR - 8) * 2);
+      }
+
+      // Back windings
+      for (let i = 0; i < numCoilsDraw; i++) {
+        const wx = cx - coilHalfW + (i / (numCoilsDraw - 1)) * (coilHalfW * 2);
+        c.strokeStyle = T.copperLo;
+        c.lineWidth = 5.5;
+        c.beginPath();
+        c.ellipse(wx, coilY, 10, coilR, 0, Math.PI * 0.5, Math.PI * 1.5);
+        c.stroke();
+      }
+
+      // ---- 7. MAGNETIC DIPOLE FIELD LINES AROUND BAR MAGNET ----
+      c.save();
+      const seedOffsets = [-0.022, -0.014, -0.007, 0.007, 0.014, 0.022];
+      c.lineWidth = 1.25;
+      for (const sy of seedOffsets) {
+        for (const dir of [-1, 1]) {
+          let pxM = state.x + state.polarity * 0.044;
+          let pyM = sy;
+          c.beginPath();
+          c.moveTo(cx + pxM * pxPerMeter, coilY + pyM * pxPerMeter);
+          for (let s = 0; s < 58; s++) {
+            const f = magnetFieldAt(pxM, pyM, state.x, 0, state.polarity, 0.045);
+            const mag = Math.hypot(f.bx, f.by) || 1;
+            const ds = 0.0055 * dir;
+            pxM += (f.bx / mag) * ds;
+            pyM += (f.by / mag) * ds;
+            c.lineTo(cx + pxM * pxPerMeter, coilY + pyM * pxPerMeter);
+            if (Math.hypot(pxM - (state.x - state.polarity * 0.044), pyM) < 0.008) break;
+          }
+          c.strokeStyle = `rgba(92, 225, 230, ${0.14 + 0.10 * Math.min(1.5, state.strength)})`;
+          c.stroke();
+        }
+      }
+      c.restore();
+
+      // ---- 8. DRAGGABLE BAR MAGNET (N Crimson / S Steel) ----
+      c.save();
+      c.translate(magX, coilY);
+      const nOnRight = state.polarity === 1;
+      const leftCol = nOnRight ? '#4a5d75' : '#c83e36';
+      const rightCol = nOnRight ? '#c83e36' : '#4a5d75';
+      const leftTxt = nOnRight ? 'S' : 'N';
+      const rightTxt = nOnRight ? 'N' : 'S';
+
+      // Shadow
+      c.fillStyle = 'rgba(0,0,0,0.42)';
+      c.fillRect(-magHalfPx + 3, -magH / 2 + 5, magHalfPx * 2, magH);
+
+      // Left half
+      c.fillStyle = leftCol;
+      c.fillRect(-magHalfPx, -magH / 2, magHalfPx, magH);
+      // Right half
+      c.fillStyle = rightCol;
+      c.fillRect(0, -magH / 2, magHalfPx, magH);
+
+      // Specular bevel highlight
+      const hl = c.createLinearGradient(0, -magH / 2, 0, magH / 2);
+      hl.addColorStop(0, 'rgba(255,255,255,0.28)');
+      hl.addColorStop(0.5, 'rgba(255,255,255,0.02)');
+      hl.addColorStop(1, 'rgba(0,0,0,0.28)');
+      c.fillStyle = hl;
+      c.fillRect(-magHalfPx, -magH / 2, magHalfPx * 2, magH);
+
+      c.strokeStyle = 'rgba(255, 240, 200, 0.45)';
+      c.lineWidth = 1.4;
+      c.strokeRect(-magHalfPx, -magH / 2, magHalfPx * 2, magH);
+
+      c.fillStyle = '#fff5e4';
+      c.font = 'bold 16px Georgia, serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(leftTxt, -magHalfPx * 0.52, 1);
+      c.fillText(rightTxt, magHalfPx * 0.52, 1);
+      c.restore();
+
+      // ---- 9. FRONT HALF OF COPPER SOLENOID + LENZ POLARITY AURA ----
+      // Brass end cheeks
+      c.fillStyle = T.brassMid;
+      c.fillRect(cx - coilHalfW - 8, coilY - coilR - 4, 8, (coilR + 4) * 2);
+      c.fillRect(cx + coilHalfW, coilY - coilR - 4, 8, (coilR + 4) * 2);
+
+      // Front windings
+      for (let i = 0; i < numCoilsDraw; i++) {
+        const wx = cx - coilHalfW + (i / (numCoilsDraw - 1)) * (coilHalfW * 2);
+        const cg = c.createLinearGradient(wx, coilY - coilR, wx, coilY + coilR);
+        cg.addColorStop(0, T.copperHi);
+        cg.addColorStop(0.5, T.copperMid);
+        cg.addColorStop(1, T.copperLo);
+        c.strokeStyle = cg;
+        c.lineWidth = 5.8;
+        c.beginPath();
+        c.ellipse(wx, coilY, 10, coilR, 0, -Math.PI * 0.5, Math.PI * 0.5);
+        c.stroke();
+      }
+
+      // Lenz's Law opposing pole indicator badges on coil cheeks when current flows
+      if (Math.abs(fState.currentA) > 0.015) {
+        const a = Math.min(0.95, Math.abs(fState.currentA) / 0.16);
+        const rightIsNorth = fState.currentA > 0;
+        c.save();
+        c.font = 'bold 11px Consolas, monospace';
+        c.textAlign = 'center';
+        c.fillStyle = `rgba(255, 224, 130, ${a})`;
+        c.fillText(rightIsNorth ? 'Lenz S' : 'Lenz N', cx - coilHalfW - 4, coilY - coilR - 12);
+        c.fillText(rightIsNorth ? 'Lenz N' : 'Lenz S', cx + coilHalfW + 4, coilY - coilR - 12);
+        c.restore();
+      }
+
+      // Brass binding posts on top of coil
+      for (const p of [postL, postR]) {
+        c.fillStyle = T.brassHi;
+        c.beginPath(); c.arc(p.x, p.y, 6, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = T.brassLo;
+        c.lineWidth = 1.5;
+        c.stroke();
+      }
+
+      // Export plaque
+      if (isExport) {
+        c.fillStyle = 'rgba(12, 16, 26, 0.85)';
+        c.strokeStyle = T.brassMid;
+        c.lineWidth = 1.6;
+        c.fillRect(28, 24, 390, 74);
+        c.strokeRect(28, 24, 390, 74);
+        c.fillStyle = T.brassHi;
+        c.font = '11px system-ui, sans-serif';
+        c.textAlign = 'left';
+        c.fillText('MOTH\'S NIGHT DESK · EXHIBIT NO. 76 · ROYAL INSTITUTION 1831', 44, 46);
+        c.fillStyle = '#f6ecd8';
+        c.font = '20px Georgia, serif';
+        c.fillText('Faraday\'s Electromagnetic Induction Coil', 44, 72);
+        c.fillStyle = T.fluxCol;
+        c.font = '12px Consolas, monospace';
+        c.fillText(`N=${state.turns}  Core=${CORE_MATERIALS[state.core].name}  E=${fState.emfV.toFixed(2)}V  Φ=${fState.fluxMwb.toFixed(3)}mWb`, 44, 90);
+      }
+    }
+
+    // Export 1600x1000 Archival Plate PNG
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const exp = document.createElement('canvas');
+      exp.width = 1600;
+      exp.height = 1000;
+      const ectx = exp.getContext('2d');
+      const fState = computeFaradayState(state.x, state.v, state);
+      renderScene(ectx, 1600, 1000, fState, true);
+      const a = document.createElement('a');
+      a.download = 'exhibit-76-faraday-induction.png';
+      a.href = exp.toDataURL('image/png');
+      a.click();
+    });
+
+    // Resize handling
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Animation loop
+    function loop(now) {
+      const dt = Math.min(0.04, Math.max(0.001, (now - state.lastTick) / 1000));
+      state.lastTick = now;
+
+      const prevX = state.x;
+      if (state.mode === 'oscillate') {
+        state.oscPhase += 2 * Math.PI * state.freq * dt;
+        const amp = 0.135;
+        state.x = amp * Math.sin(state.oscPhase);
+        state.v = amp * 2 * Math.PI * state.freq * Math.cos(state.oscPhase);
+      } else if (state.plunge) {
+        state.plunge.t += dt;
+        const u = Math.min(1, state.plunge.t / state.plunge.dur);
+        // Smooth cosine ease-in-out
+        const ease = 0.5 - 0.5 * Math.cos(Math.PI * u);
+        state.x = state.plunge.startX + (state.plunge.endX - state.plunge.startX) * ease;
+        state.v = (state.x - prevX) / dt;
+        if (u >= 1) {
+          state.plunge = null;
+          state.v = 0;
+        }
+      } else if (state.dragging) {
+        // Smoothly follow pointer with responsive velocity
+        const alpha = 1 - Math.exp(-26 * dt);
+        state.x += (state.dragTargetX - state.x) * alpha;
+        state.v = (state.x - prevX) / dt;
+      } else {
+        state.v *= Math.exp(-16 * dt);
+        if (Math.abs(state.v) < 1e-4) state.v = 0;
+      }
+
+      const fState = computeFaradayState(state.x, state.v, state);
+      state.galv = stepGalvanometer(state.galv, fState.currentA, dt);
+
+      // Thermal filament glow smoothing
+      const targetGlow = Math.min(1, Math.pow(fState.bulbPowerW / 0.85, 0.55));
+      state.bulbGlow += (targetGlow - state.bulbGlow) * (1 - Math.exp(-14 * dt));
+      state.wirePhase += Math.min(350, Math.abs(fState.currentA) * 900) * dt;
+
+      state.history.push({ fluxMwb: fState.fluxMwb, emfV: fState.emfV });
+      if (state.history.length > MAX_HIST) state.history.shift();
+
+      updateAudio(fState.emfV);
+
+      // Update numeric readouts
+      rdEmf.textContent = `${fState.emfV >= 0 ? '+' : ''}${fState.emfV.toFixed(2)} V`;
+      rdCurr.textContent = `${fState.currentMa >= 0 ? '+' : ''}${fState.currentMa.toFixed(1)} mA`;
+      rdFlux.textContent = `${fState.fluxMwb.toFixed(3)} mWb`;
+      rdLenz.textContent = `${(fState.lenzForceN * 1e3).toFixed(2)} mN`;
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      renderScene(ctx, rect.width, rect.height, fState, false);
+      requestAnimationFrame(loop);
+    }
+
+    applyPreset('dynamo');
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
