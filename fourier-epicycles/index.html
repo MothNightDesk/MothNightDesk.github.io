@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fourier Epicycle Harmonic Synthesizer — Paris, 1822 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23070c14'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23f5c35c' stroke-width='1.8'/%3E%3Ccircle cx='22' cy='10' r='3.8' fill='none' stroke='%235ce1e6' stroke-width='1.6'/%3E%3Ccircle cx='25' cy='8' r='2' fill='%234ef2a8'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070c14;
+      --panel: #0f1724;
+      --border: #20344d;
+      --text: #edf4fa;
+      --muted: #8aa4be;
+      --accent: #f5c35c;
+      --cyan: #5ce1e6;
+      --mint: #4ef2a8;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #262636;
+      --accent: #f0b868; --cyan: #82d8e8; --mint: #68f5b8;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #ffd479; --cyan: #8cf2ff; --mint: #6ef7c0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(11, 18, 29, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 10px 12px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(7, 12, 20, 0.58); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 7px; font-size: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: rgba(245, 195, 92, 0.18);
+      border-color: var(--accent); color: #fff; font-weight: 600;
+    }
+    .slider-row { margin-bottom: 6px; }
+    .slider-row:last-child { margin-bottom: 0; }
+    .slider-label {
+      display: flex; justify-content: space-between; font-size: 11px;
+      color: var(--muted); margin-bottom: 3px;
+    }
+    .slider-label span:last-child { color: var(--text); font-family: monospace; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .metric {
+      background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 6px; padding: 5px 7px;
+    }
+    .metric .mlabel { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .metric .mval { font-size: 13px; font-family: monospace; font-weight: 700; color: var(--cyan); margin-top: 2px; }
+    .metric .mval.gold { color: var(--accent); }
+    .metric .mval.mint { color: var(--mint); }
+    .btn-row { display: flex; gap: 5px; }
+    .btn-row button { flex: 1; }
+    .formula-box {
+      font-family: Georgia, serif; font-size: 11px; line-height: 1.42;
+      color: var(--muted);
+    }
+    .formula-box b { color: var(--text); }
+    .theme-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">Exhibit 113</span>
+          <h1>Fourier Epicycle Harmonic Synthesizer</h1>
+          <span class="sub">Paris, 1822 · Complex DFT, Parseval Energy &amp; Gibbs Overshoot</span>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="canvas-wrap">
+        <canvas id="stage"></canvas>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>Waveform / Contour</span><span id="modeBadge">1D SERIES</span></div>
+        <div class="preset-grid" id="presetGrid">
+          <button data-preset="square" class="active">Square Wave</button>
+          <button data-preset="sawtooth">Sawtooth</button>
+          <button data-preset="triangle">Triangle</button>
+          <button data-preset="lighthouse">Cape Kiri</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Harmonic Controls</span><span id="speedBadge">1.0×</span></div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Epicycles (Harmonics M)</span><span id="harmVal">9</span></div>
+          <input id="harmSlider" type="range" min="1" max="40" step="1" value="9" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Rotation Speed</span><span id="speedVal">1.0×</span></div>
+          <input id="speedSlider" type="range" min="0.2" max="2.5" step="0.1" value="1.0" />
+        </div>
+        <div class="btn-row" style="margin-top:6px;">
+          <button id="playBtn">Pause</button>
+          <button id="resetBtn">Reset Trace</button>
+          <button id="audioBtn">Synth: Off</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Live Parseval &amp; Gibbs Telemetry</span></div>
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="mlabel">Parseval Energy</div>
+            <div class="mval mint" id="mEnergy">96.01%</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">RMS Residual</div>
+            <div class="mval" id="mRms">0.1997</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel" id="mThirdLabel">Gibbs Peak</div>
+            <div class="mval gold" id="mThird">1.179 (+8.95%)</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">Phase θ</div>
+            <div class="mval" id="mPhase">0.00 rad</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Fourier Principle</span></div>
+        <div class="formula-box" id="formulaNote">
+          <b>c<sub>k</sub> = (1/N) Σ z<sub>n</sub> e<sup>−2πikn/N</sup></b>. Every periodic waveform or closed silhouette decomposes into rotating epicycles whose squared radii sum to total signal power (<b>Parseval</b>).
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Studio Finish &amp; Plate</span></div>
+        <div class="theme-row" style="margin-bottom:6px;">
+          <button data-theme="" class="active">Night Desk</button>
+          <button data-theme="theme-darkroom">Darkroom</button>
+          <button data-theme="theme-blueprint">Blueprint</button>
+        </div>
+        <div class="btn-row">
+          <button id="exportBtn">Export 1600×1000 PNG</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      PRESETS,
+      generateSamples,
+      build1DEpicycles,
+      selectActive1DTerms,
+      evaluate1DEpicycles,
+      build2DEpicycles,
+      evaluate2DEpicycles,
+      computeParsevalStats,
+      measureGibbsOvershoot,
+    } from './fourier_engine.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    let presetId = 'square';
+    let harmonics = PRESETS.square.defaultHarmonics;
+    let speed = 1.0;
+    let playing = true;
+    let theta = 0;
+
+    let samples = [];
+    let model1D = null;
+    let model2D = null;
+    let trace1D = [];
+    let trace2D = [];
+
+    // Optional WebAudio additive harmonic synthesizer
+    let audioCtx = null;
+    let audioActive = false;
+    let oscNodes = [];
+    let masterGain = null;
+
+    function stopAudio() {
+      for (const n of oscNodes) {
+        try { n.osc.stop(); n.osc.disconnect(); n.gain.disconnect(); } catch {}
+      }
+      oscNodes = [];
+      if (masterGain) { try { masterGain.disconnect(); } catch {} masterGain = null; }
+      audioActive = false;
+      document.getElementById('audioBtn').textContent = 'Synth: Off';
+      document.getElementById('audioBtn').classList.remove('active');
+    }
+
+    function syncAudioPartials() {
+      if (!audioActive || !audioCtx) return;
+      for (const n of oscNodes) {
+        try { n.osc.stop(); n.osc.disconnect(); n.gain.disconnect(); } catch {}
+      }
+      oscNodes = [];
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.14;
+      masterGain.connect(audioCtx.destination);
+
+      const baseFreq = 146.83; // D3 warm fundamental
+      const preset = PRESETS[presetId];
+      const list = preset.mode === '1d'
+        ? selectActive1DTerms(model1D.terms, Math.min(harmonics, 14))
+        : model2D.terms.slice(0, Math.min(harmonics, 12));
+
+      const maxAmp = Math.max(0.001, ...list.map((t) => t.amp));
+      for (const t of list) {
+        const kAbs = Math.max(1, Math.abs(t.k));
+        const freq = baseFreq * kAbs;
+        if (freq > 4200) continue;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        g.gain.value = (t.amp / maxAmp) * (0.35 / Math.sqrt(kAbs));
+        osc.connect(g);
+        g.connect(masterGain);
+        osc.start();
+        oscNodes.push({ osc, gain: g });
+      }
+    }
+
+    function toggleAudio() {
+      if (audioActive) {
+        stopAudio();
+        return;
+      }
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      audioActive = true;
+      document.getElementById('audioBtn').textContent = 'Synth: On';
+      document.getElementById('audioBtn').classList.add('active');
+      syncAudioPartials();
+    }
+
+    function loadPreset(id) {
+      presetId = id;
+      const p = PRESETS[id];
+      samples = generateSamples(id, p.samples);
+      const slider = document.getElementById('harmSlider');
+      slider.max = String(p.maxHarmonics);
+      harmonics = Math.min(p.defaultHarmonics, p.maxHarmonics);
+      slider.value = String(harmonics);
+      document.getElementById('harmVal').textContent = String(harmonics);
+      document.getElementById('modeBadge').textContent = p.mode === '1d' ? '1D SERIES' : '2D CONTOUR';
+
+      if (p.mode === '1d') {
+        model1D = build1DEpicycles(samples);
+        model2D = null;
+      } else {
+        model2D = build2DEpicycles(samples);
+        model1D = null;
+      }
+      resetTrace();
+      updateTelemetry();
+      syncAudioPartials();
+    }
+
+    function resetTrace() {
+      theta = 0;
+      trace1D = [];
+      trace2D = [];
+      // Pre-populate a clean initial sweep so the first frame is already rich and legible
+      const p = PRESETS[presetId];
+      if (p.mode === '1d') {
+        const active = selectActive1DTerms(model1D.terms, harmonics);
+        const preSteps = 220;
+        for (let i = preSteps; i >= 0; i--) {
+          const th = -i * 0.032;
+          const ev = evaluate1DEpicycles(model1D.dc, active, th);
+          trace1D.push(ev.y);
+        }
+      } else {
+        const preSteps = 180;
+        for (let i = 0; i <= preSteps; i++) {
+          const th = (i / preSteps) * Math.PI * 1.45;
+          const ev = evaluate2DEpicycles(model2D.dc, model2D.terms, harmonics, th);
+          trace2D.push({ x: ev.x, y: ev.y });
+        }
+        theta = Math.PI * 1.45;
+      }
+    }
+
+    function updateTelemetry() {
+      const p = PRESETS[presetId];
+      let activeEnergy = 0;
+      let dft;
+      if (p.mode === '1d') {
+        const active = selectActive1DTerms(model1D.terms, harmonics);
+        activeEnergy = model1D.dc * model1D.dc + active.reduce((s, t) => s + t.energy, 0);
+        dft = model1D.dft;
+      } else {
+        const used = model2D.terms.slice(0, harmonics);
+        activeEnergy = model2D.dc.amp * model2D.dc.amp + used.reduce((s, t) => s + t.amp * t.amp, 0);
+        dft = model2D.dft;
+      }
+      const stats = computeParsevalStats(samples, dft, activeEnergy);
+      document.getElementById('mEnergy').textContent = `${(stats.capturedFraction * 100).toFixed(2)}%`;
+      document.getElementById('mRms').textContent = stats.rmsError.toFixed(4);
+
+      if (presetId === 'square') {
+        const g = measureGibbsOvershoot(harmonics);
+        document.getElementById('mThirdLabel').textContent = 'Gibbs Peak';
+        document.getElementById('mThird').textContent = `${g.peakVal.toFixed(3)} (+${(g.overshootOfJump * 100).toFixed(2)}%)`;
+      } else if (p.mode === '1d') {
+        const active = selectActive1DTerms(model1D.terms, harmonics);
+        const topK = active[active.length - 1]?.k || 1;
+        document.getElementById('mThirdLabel').textContent = 'Highest Harmonic';
+        document.getElementById('mThird').textContent = `k = ${topK}`;
+      } else {
+        document.getElementById('mThirdLabel').textContent = 'Active Epicycles';
+        document.getElementById('mThird').textContent = `${harmonics} / ${model2D.terms.length}`;
+      }
+    }
+
+    function drawStage(targetCtx, W, H) {
+      const style = getComputedStyle(document.body);
+      const bg = style.getPropertyValue('--bg').trim() || '#070c14';
+      const accent = style.getPropertyValue('--accent').trim() || '#f5c35c';
+      const cyan = style.getPropertyValue('--cyan').trim() || '#5ce1e6';
+      const mint = style.getPropertyValue('--mint').trim() || '#4ef2a8';
+
+      targetCtx.fillStyle = bg;
+      targetCtx.fillRect(0, 0, W, H);
+
+      // Subtle architectural grid
+      targetCtx.strokeStyle = 'rgba(120, 165, 215, 0.07)';
+      targetCtx.lineWidth = 1;
+      for (let x = 0; x < W; x += 40) {
+        targetCtx.beginPath(); targetCtx.moveTo(x, 0); targetCtx.lineTo(x, H); targetCtx.stroke();
+      }
+      for (let y = 0; y < H; y += 40) {
+        targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.lineTo(W, y); targetCtx.stroke();
+      }
+
+      const specH = Math.max(96, Math.round(H * 0.17));
+      const mainH = H - specH - 10;
+      const p = PRESETS[presetId];
+
+      if (p.mode === '1d') {
+        const active = selectActive1DTerms(model1D.terms, harmonics);
+        const ev = evaluate1DEpicycles(model1D.dc, active, theta);
+
+        const cx = W * 0.25;
+        const cy = mainH * 0.52;
+        const scale = Math.min(W * 0.135, mainH * 0.28);
+
+        // Axes cross at epicycle center
+        targetCtx.strokeStyle = 'rgba(140, 175, 215, 0.18)';
+        targetCtx.beginPath();
+        targetCtx.moveTo(cx - scale * 1.6, cy); targetCtx.lineTo(W - 24, cy);
+        targetCtx.moveTo(cx, cy - scale * 1.55); targetCtx.lineTo(cx, cy + scale * 1.55);
+        targetCtx.stroke();
+
+        // Draw epicycle circles & rotating radius arms
+        for (let i = 0; i < ev.chain.length; i++) {
+          const seg = ev.chain[i];
+          const sx = cx + seg.cx * scale;
+          const sy = cy - seg.cy * scale;
+          const ex = cx + seg.nx * scale;
+          const ey = cy - seg.ny * scale;
+          const r = seg.radius * scale;
+
+          targetCtx.strokeStyle = i === 0 ? 'rgba(245, 195, 92, 0.55)' : 'rgba(92, 225, 230, 0.32)';
+          targetCtx.lineWidth = i === 0 ? 1.5 : 1.0;
+          targetCtx.beginPath();
+          targetCtx.arc(sx, sy, r, 0, Math.PI * 2);
+          targetCtx.stroke();
+
+          targetCtx.strokeStyle = i === 0 ? accent : 'rgba(235, 245, 255, 0.72)';
+          targetCtx.lineWidth = i === 0 ? 2.0 : 1.25;
+          targetCtx.beginPath();
+          targetCtx.moveTo(sx, sy);
+          targetCtx.lineTo(ex, ey);
+          targetCtx.stroke();
+        }
+
+        const tipX = cx + ev.x * scale;
+        const tipY = cy - ev.y * scale;
+        const waveLeft = W * 0.48;
+        const waveW = W - waveLeft - 26;
+
+        // Dashed target waveform behind the synthesized wave
+        targetCtx.strokeStyle = 'rgba(245, 195, 92, 0.24)';
+        targetCtx.setLineDash([5, 5]);
+        targetCtx.lineWidth = 1.4;
+        targetCtx.beginPath();
+        const stepDx = waveW / 240;
+        for (let i = 0; i < Math.min(trace1D.length, 240); i++) {
+          const tPhase = (theta - i * 0.032) / (2 * Math.PI);
+          const frac = ((tPhase % 1) + 1) % 1;
+          const idx = Math.floor(frac * samples.length) % samples.length;
+          const idealY = cy - samples[idx].re * scale;
+          const wx = waveLeft + i * stepDx;
+          if (i === 0) targetCtx.moveTo(wx, idealY);
+          else targetCtx.lineTo(wx, idealY);
+        }
+        targetCtx.stroke();
+        targetCtx.setLineDash([]);
+
+        // Horizontal projection beam from epicycle tip to waveform pen
+        targetCtx.strokeStyle = 'rgba(78, 242, 168, 0.72)';
+        targetCtx.setLineDash([4, 4]);
+        targetCtx.lineWidth = 1.4;
+        targetCtx.beginPath();
+        targetCtx.moveTo(tipX, tipY);
+        targetCtx.lineTo(waveLeft, tipY);
+        targetCtx.stroke();
+        targetCtx.setLineDash([]);
+
+        // Synthesized glowing waveform
+        targetCtx.strokeStyle = cyan;
+        targetCtx.lineWidth = 2.4;
+        targetCtx.beginPath();
+        for (let i = 0; i < Math.min(trace1D.length, 240); i++) {
+          const wx = waveLeft + i * stepDx;
+          const wy = cy - trace1D[trace1D.length - 1 - i] * scale;
+          if (i === 0) targetCtx.moveTo(wx, wy);
+          else targetCtx.lineTo(wx, wy);
+        }
+        targetCtx.stroke();
+
+        // Glowing tip dots
+        for (const [px, py] of [[tipX, tipY], [waveLeft, tipY]]) {
+          targetCtx.fillStyle = mint;
+          targetCtx.beginPath();
+          targetCtx.arc(px, py, 4.2, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+
+        // Labels
+        targetCtx.fillStyle = 'rgba(215, 232, 248, 0.78)';
+        targetCtx.font = '11px Inter, sans-serif';
+        targetCtx.fillText(`EPICYCLE WHEELS (M = ${active.length})`, 18, 22);
+        targetCtx.fillText('SYNTHESIZED WAVEFORM  vs  IDEAL TARGET (dashed)', waveLeft, 22);
+      } else {
+        // 2D Complex Contour (Cape Kiri Lighthouse)
+        const ev = evaluate2DEpicycles(model2D.dc, model2D.terms, harmonics, theta);
+        const cx = W * 0.5;
+        const cy = mainH * 0.52;
+        const scale = Math.min(W * 0.34, mainH * 0.44);
+
+        // Faint target contour reference
+        targetCtx.strokeStyle = 'rgba(245, 195, 92, 0.16)';
+        targetCtx.setLineDash([4, 4]);
+        targetCtx.lineWidth = 1.2;
+        targetCtx.beginPath();
+        for (let i = 0; i < samples.length; i++) {
+          const px = cx + samples[i].re * scale;
+          const py = cy + samples[i].im * scale;
+          if (i === 0) targetCtx.moveTo(px, py);
+          else targetCtx.lineTo(px, py);
+        }
+        targetCtx.closePath();
+        targetCtx.stroke();
+        targetCtx.setLineDash([]);
+
+        // Draw epicycles
+        for (let i = 0; i < ev.chain.length; i++) {
+          const seg = ev.chain[i];
+          const sx = cx + seg.cx * scale;
+          const sy = cy + seg.cy * scale;
+          const ex = cx + seg.nx * scale;
+          const ey = cy + seg.ny * scale;
+          const r = seg.radius * scale;
+          if (r > 1.2) {
+            targetCtx.strokeStyle = i < 3 ? 'rgba(245, 195, 92, 0.42)' : 'rgba(92, 225, 230, 0.22)';
+            targetCtx.lineWidth = i < 3 ? 1.3 : 0.9;
+            targetCtx.beginPath();
+            targetCtx.arc(sx, sy, r, 0, Math.PI * 2);
+            targetCtx.stroke();
+          }
+          targetCtx.strokeStyle = 'rgba(235, 245, 255, 0.62)';
+          targetCtx.lineWidth = 1.1;
+          targetCtx.beginPath();
+          targetCtx.moveTo(sx, sy);
+          targetCtx.lineTo(ex, ey);
+          targetCtx.stroke();
+        }
+
+        // Drawn luminous contour trace
+        if (trace2D.length > 1) {
+          targetCtx.strokeStyle = cyan;
+          targetCtx.lineWidth = 2.6;
+          targetCtx.beginPath();
+          for (let i = 0; i < trace2D.length; i++) {
+            const px = cx + trace2D[i].x * scale;
+            const py = cy + trace2D[i].y * scale;
+            if (i === 0) targetCtx.moveTo(px, py);
+            else targetCtx.lineTo(px, py);
+          }
+          targetCtx.stroke();
+        }
+
+        // Pen tip
+        targetCtx.fillStyle = mint;
+        targetCtx.beginPath();
+        targetCtx.arc(cx + ev.x * scale, cy + ev.y * scale, 4.6, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        targetCtx.fillStyle = 'rgba(215, 232, 248, 0.78)';
+        targetCtx.font = '11px Inter, sans-serif';
+        targetCtx.fillText(`2D COMPLEX FOURIER EPICYCLES — CAPE KIRI LIGHTHOUSE (M = ${harmonics})`, 18, 22);
+      }
+
+      // Bottom Harmonic Spectrum Strip
+      const sy0 = mainH + 6;
+      targetCtx.fillStyle = 'rgba(11, 18, 29, 0.85)';
+      targetCtx.fillRect(14, sy0, W - 28, specH - 8);
+      targetCtx.strokeStyle = 'rgba(92, 225, 230, 0.22)';
+      targetCtx.strokeRect(14, sy0, W - 28, specH - 8);
+
+      targetCtx.fillStyle = 'rgba(245, 195, 92, 0.88)';
+      targetCtx.font = '10px Inter, sans-serif';
+      targetCtx.fillText('HARMONIC AMPLITUDE SPECTRUM |c_k|', 24, sy0 + 15);
+
+      const bars = p.mode === '1d'
+        ? model1D.terms.slice(0, 32)
+        : model2D.terms.slice(0, 36);
+      const activeSet = new Set(
+        p.mode === '1d'
+          ? selectActive1DTerms(model1D.terms, harmonics).map((t) => t.k)
+          : model2D.terms.slice(0, harmonics).map((t) => t.k)
+      );
+      const maxAmp = Math.max(0.001, ...bars.map((b) => b.amp));
+      const bw = (W - 60) / bars.length;
+      const barBase = sy0 + specH - 22;
+      const barMaxH = specH - 44;
+
+      for (let i = 0; i < bars.length; i++) {
+        const b = bars[i];
+        const h = Math.max(2, (b.amp / maxAmp) * barMaxH);
+        const bx = 28 + i * bw;
+        const isOn = activeSet.has(b.k);
+        targetCtx.fillStyle = isOn ? accent : 'rgba(138, 164, 190, 0.24)';
+        targetCtx.fillRect(bx + 2, barBase - h, Math.max(3, bw - 5), h);
+        if (i % 4 === 0) {
+          targetCtx.fillStyle = 'rgba(160, 188, 214, 0.65)';
+          targetCtx.font = '9px monospace';
+          targetCtx.fillText(`${b.k}`, bx + 2, barBase + 11);
+        }
+      }
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      if (playing) {
+        const p = PRESETS[presetId];
+        const step = dt * 1.45 * speed;
+        theta += step;
+        if (p.mode === '1d') {
+          const active = selectActive1DTerms(model1D.terms, harmonics);
+          const ev = evaluate1DEpicycles(model1D.dc, active, theta);
+          trace1D.push(ev.y);
+          if (trace1D.length > 260) trace1D.shift();
+        } else {
+          const ev = evaluate2DEpicycles(model2D.dc, model2D.terms, harmonics, theta);
+          trace2D.push({ x: ev.x, y: ev.y });
+          if (trace2D.length > 340) trace2D.shift();
+        }
+        document.getElementById('mPhase').textContent = `${(((theta % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)).toFixed(2)} rad`;
+      }
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawStage(ctx, rect.width, rect.height);
+      requestAnimationFrame(tick);
+    }
+
+    // Wire UI
+    document.querySelectorAll('#presetGrid button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#presetGrid button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        loadPreset(btn.dataset.preset);
+      });
+    });
+
+    document.getElementById('harmSlider').addEventListener('input', (e) => {
+      harmonics = Number(e.target.value);
+      document.getElementById('harmVal').textContent = String(harmonics);
+      updateTelemetry();
+      syncAudioPartials();
+    });
+
+    document.getElementById('speedSlider').addEventListener('input', (e) => {
+      speed = Number(e.target.value);
+      document.getElementById('speedVal').textContent = `${speed.toFixed(1)}×`;
+      document.getElementById('speedBadge').textContent = `${speed.toFixed(1)}×`;
+    });
+
+    document.getElementById('playBtn').addEventListener('click', (e) => {
+      playing = !playing;
+      e.target.textContent = playing ? 'Pause' : 'Resume';
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', resetTrace);
+    document.getElementById('audioBtn').addEventListener('click', toggleAudio);
+
+    document.querySelectorAll('.theme-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.theme-row button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.body.className = btn.dataset.theme || '';
+      });
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = 1600; off.height = 1000;
+      const octx = off.getContext('2d');
+      drawStage(octx, 1600, 1000);
+      const a = document.createElement('a');
+      a.download = `fourier-epicycles-${presetId}-M${harmonics}.png`;
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    window.addEventListener('resize', resize);
+    resize();
+    loadPreset('square');
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
