@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minkowski Spacetime Light-Cone &amp; Twin-Paradox Observatory — 1908 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23080b15'/%3E%3Cline x1='6' y1='26' x2='26' y2='6' stroke='%23f5c35c' stroke-width='2'/%3E%3Cline x1='6' y1='6' x2='26' y2='26' stroke='%23f5c35c' stroke-width='2'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #080b15;
+      --panel: #101524;
+      --border: #24304d;
+      --text: #f0f3fa;
+      --muted: #8fa1bf;
+      --accent: #f5c35c;
+      --cyan: #5ce1e6;
+      --emerald: #4ef2a8;
+      --crimson: #ff6b81;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #252534;
+      --accent: #ffc864; --cyan: #72e6ff;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #ffd479; --cyan: #8cf2ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(12, 16, 28, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 9px;
+      padding: 10px 12px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(8, 11, 21, 0.58); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 7px; font-size: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active { background: rgba(245, 195, 92, 0.20); border-color: var(--accent); color: #fff5df; font-weight: 600; }
+    .note { font-size: 10.5px; line-height: 1.38; color: var(--muted); margin-top: 6px; }
+    .ctrl { margin-bottom: 6px; }
+    .ctrl:last-child { margin-bottom: 0; }
+    .ctrl-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px; }
+    .ctrl-val { font-family: 'JetBrains Mono', Consolas, monospace; color: var(--accent); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); height: 4px; cursor: pointer; }
+    .btn-row { display: flex; gap: 6px; margin-top: 5px; }
+    .btn-row button { flex: 1; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .metric { background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 5px; padding: 5px 7px; }
+    .metric-label { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .metric-val { font-size: 12px; font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 700; color: var(--text); margin-top: 1px; }
+    .metric-val.gold { color: var(--accent); }
+    .metric-val.cyan { color: var(--cyan); }
+    .metric-val.emerald { color: var(--emerald); }
+    .theme-row { display: flex; gap: 5px; margin-top: 5px; }
+    .theme-row button { flex: 1; font-size: 10.5px; padding: 4px 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">EXHIBIT NO. 111</span>
+          <h1>Minkowski Spacetime Light-Cone &amp; Twin-Paradox Observatory</h1>
+          <span class="sub">Göttingen &middot; Hermann Minkowski &middot; September 1908</span>
+        </div>
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      </header>
+      <div class="canvas-wrap"><canvas id="stage"></canvas></div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>RELATIVISTIC TRIALS</span><span>s² = (ct)² − x²</span></div>
+        <div class="preset-grid" id="trial-btns"></div>
+        <p class="note" id="trial-note"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>LORENTZ BOOST</span><span>γ = (1 − β²)⁻¹/²</span></div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Ship Velocity β = v / c</span><span class="ctrl-val" id="val-beta">0.80 c</span></div>
+          <input type="range" id="sl-beta" min="0.00" max="0.96" step="0.01" value="0.80" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Earth Round-Trip T</span><span class="ctrl-val" id="val-t">10.0 yr</span></div>
+          <input type="range" id="sl-t" min="4.0" max="14.0" step="0.5" value="10.0" />
+        </div>
+        <div class="btn-row">
+          <button id="btn-sim" class="active">Simultaneity Lines: On</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>TWIN PARADOX TELEMETRY</span><span>PROPER TIME τ</span></div>
+        <div class="readout-grid">
+          <div class="metric"><div class="metric-label">LORENTZ γ</div><div class="metric-val gold" id="m-gamma">1.667</div></div>
+          <div class="metric"><div class="metric-label">TRAVELER τ</div><div class="metric-val cyan" id="m-tau">6.00 yr</div></div>
+          <div class="metric"><div class="metric-label">TURNAROUND d</div><div class="metric-val emerald" id="m-dist">4.00 ly</div></div>
+          <div class="metric"><div class="metric-label">CLOCK JUMP</div><div class="metric-val" id="m-jump">6.40 yr</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>DIAGRAM &amp; PLATE</span><span>TOOLS</span></div>
+        <div class="btn-row">
+          <button id="btn-export">Export 1600&times;1000 PNG</button>
+        </div>
+        <div class="theme-row">
+          <button class="active" data-theme="">Göttingen</button>
+          <button data-theme="theme-darkroom">Darkroom</button>
+          <button data-theme="theme-blueprint">Blueprint</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import { TRIALS, twinParadox } from './minkowski.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      beta: 0.80,
+      earthYears: 10.0,
+      showSim: true,
+      trialId: 'twin-08c',
+      phase: 0
+    };
+
+    const slBeta = document.getElementById('sl-beta');
+    const slT = document.getElementById('sl-t');
+    const btnSim = document.getElementById('btn-sim');
+    const trialBtns = document.getElementById('trial-btns');
+    const trialNote = document.getElementById('trial-note');
+
+    function updateTelemetry() {
+      const tp = twinParadox(state.beta, state.earthYears);
+      document.getElementById('val-beta').textContent = `${state.beta.toFixed(2)} c`;
+      document.getElementById('val-t').textContent = `${state.earthYears.toFixed(1)} yr`;
+      document.getElementById('m-gamma').textContent = tp.gamma.toFixed(3);
+      document.getElementById('m-tau').textContent = `${tp.travelerYears.toFixed(2)} yr`;
+      document.getElementById('m-dist').textContent = `${tp.distLightYears.toFixed(2)} ly`;
+      document.getElementById('m-jump').textContent = `${tp.simultaneityJump.toFixed(2)} yr`;
+    }
+
+    TRIALS.forEach((tr) => {
+      const b = document.createElement('button');
+      b.textContent = tr.name;
+      if (tr.id === state.trialId) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state.trialId = tr.id;
+        state.beta = tr.beta;
+        state.earthYears = tr.earthYears;
+        slBeta.value = tr.beta;
+        slT.value = tr.earthYears;
+        trialBtns.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        trialNote.textContent = tr.note;
+        updateTelemetry();
+      });
+      trialBtns.appendChild(b);
+    });
+    trialNote.textContent = TRIALS[0].note;
+
+    slBeta.addEventListener('input', () => { state.beta = parseFloat(slBeta.value); updateTelemetry(); });
+    slT.addEventListener('input', () => { state.earthYears = parseFloat(slT.value); updateTelemetry(); });
+    btnSim.addEventListener('click', () => {
+      state.showSim = !state.showSim;
+      btnSim.classList.toggle('active', state.showSim);
+      btnSim.textContent = state.showSim ? 'Simultaneity Lines: On' : 'Simultaneity Lines: Off';
+    });
+
+    document.querySelectorAll('.theme-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.body.className = btn.dataset.theme;
+        document.querySelectorAll('.theme-row button').forEach((x) => x.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = 1600; off.height = 1000;
+      drawScene(off.getContext('2d'), 1600, 1000);
+      const a = document.createElement('a');
+      a.download = 'exhibit-111-minkowski-spacetime.png';
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    function drawScene(c, W, H) {
+      const cs = getComputedStyle(document.body);
+      const bg = cs.getPropertyValue('--bg').trim() || '#080b15';
+      const accent = cs.getPropertyValue('--accent').trim() || '#f5c35c';
+      const cyan = cs.getPropertyValue('--cyan').trim() || '#5ce1e6';
+      const emerald = cs.getPropertyValue('--emerald').trim() || '#4ef2a8';
+      const crimson = cs.getPropertyValue('--crimson').trim() || '#ff6b81';
+
+      c.fillStyle = bg;
+      c.fillRect(0, 0, W, H);
+
+      const tp = twinParadox(state.beta, state.earthYears);
+      const ox = W * 0.44;
+      const oy = H * 0.84;
+      const scale = Math.min(W * 0.052, H * 0.054); // pixels per light-year / year
+
+      const px = (x) => ox + x * scale;
+      const py = (ct) => oy - ct * scale;
+
+      c.fillStyle = '#f0f3fa';
+      c.font = `600 ${Math.round(H * 0.021)}px Georgia, serif`;
+      c.fillText('Minkowski (x, ct) Spacetime Diagram — Light Cone, Invariant Hyperbolas & Twin Worldlines', W * 0.03, H * 0.058);
+
+      // Rest-frame coordinate grid
+      c.strokeStyle = 'rgba(255,255,255,0.045)';
+      c.lineWidth = 1;
+      for (let g = -12; g <= 12; g++) {
+        c.beginPath(); c.moveTo(px(g), H * 0.09); c.lineTo(px(g), H - 40); c.stroke();
+        c.beginPath(); c.moveTo(W * 0.03, py(g)); c.lineTo(W * 0.97, py(g)); c.stroke();
+      }
+
+      // Shaded future light cone (|x| < ct)
+      c.fillStyle = 'rgba(245, 195, 92, 0.055)';
+      c.beginPath();
+      c.moveTo(px(0), py(0));
+      c.lineTo(px(14), py(14));
+      c.lineTo(px(-14), py(14));
+      c.closePath();
+      c.fill();
+
+      // 45-degree Light Cone lines x = +/- ct
+      c.strokeStyle = 'rgba(245, 195, 92, 0.72)';
+      c.setLineDash([6, 4]);
+      c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(px(-13), py(13)); c.lineTo(px(0), py(0)); c.lineTo(px(13), py(13)); c.stroke();
+      c.setLineDash([]);
+
+      // Invariant proper-time hyperbolas (ct)^2 - x^2 = tau^2 for tau = 2, 4, 6, 8, 10
+      c.strokeStyle = 'rgba(182, 140, 255, 0.25)';
+      c.lineWidth = 1.1;
+      for (const tau of [2, 4, 6, 8, 10, 12]) {
+        c.beginPath();
+        for (let i = -80; i <= 80; i++) {
+          const x = (i / 80) * 10.5;
+          const ct = Math.sqrt(tau * tau + x * x);
+          if (ct > 14.5) continue;
+          if (i === -80) c.moveTo(px(x), py(ct)); else c.lineTo(px(x), py(ct));
+        }
+        c.stroke();
+      }
+
+      // Rest axes (x and ct)
+      c.strokeStyle = 'rgba(255,255,255,0.34)';
+      c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(W * 0.04, py(0)); c.lineTo(W * 0.96, py(0)); c.stroke();
+      c.beginPath(); c.moveTo(px(0), H - 42); c.lineTo(px(0), H * 0.09); c.stroke();
+
+      // Tilted moving-frame axes (ct' = x/beta, x' => ct = beta*x)
+      if (state.beta > 0.01) {
+        c.strokeStyle = 'rgba(92, 225, 230, 0.35)';
+        c.lineWidth = 1.4;
+        c.beginPath(); c.moveTo(px(0), py(0)); c.lineTo(px(12), py(12 * state.beta)); c.stroke();
+        c.fillStyle = cyan;
+        c.font = '600 10px monospace';
+        c.fillText("x' (simultaneity)", px(7.8), py(7.8 * state.beta) - 6);
+      }
+
+      // Simultaneity lines from traveling twin back to Earth twin!
+      const halfT = state.earthYears * 0.5;
+      const xTurn = tp.distLightYears;
+      if (state.showSim && state.beta > 0.02) {
+        // Outbound simultaneity lines (slope +beta)
+        for (let k = 1; k <= 4; k++) {
+          const frac = k / 4;
+          const xS = xTurn * frac;
+          const tS = halfT * frac;
+          const tEarthSim = tS - state.beta * xS;
+          c.strokeStyle = 'rgba(78, 242, 168, 0.42)';
+          c.lineWidth = 1.1;
+          c.beginPath(); c.moveTo(px(0), py(tEarthSim)); c.lineTo(px(xS), py(tS)); c.stroke();
+        }
+        // Inbound simultaneity lines (slope -beta)
+        for (let k = 0; k <= 3; k++) {
+          const frac = k / 4;
+          const xS = xTurn * (1 - frac);
+          const tS = halfT + halfT * frac;
+          const tEarthSim = tS + state.beta * xS;
+          c.strokeStyle = 'rgba(255, 107, 129, 0.46)';
+          c.lineWidth = 1.1;
+          c.beginPath(); c.moveTo(px(0), py(tEarthSim)); c.lineTo(px(xS), py(tS)); c.stroke();
+        }
+      }
+
+      // Earth Twin Worldline (vertical from t=0 to T)
+      c.save();
+      c.strokeStyle = emerald;
+      c.lineWidth = 3.2;
+      c.beginPath(); c.moveTo(px(0), py(0)); c.lineTo(px(0), py(state.earthYears)); c.stroke();
+
+      // Traveling Twin Worldline (0,0) -> (xTurn, T/2) -> (0, T)
+      c.strokeStyle = cyan;
+      c.shadowColor = cyan;
+      c.shadowBlur = 10;
+      c.lineWidth = 3.0;
+      c.beginPath();
+      c.moveTo(px(0), py(0));
+      c.lineTo(px(xTurn), py(halfT));
+      c.lineTo(px(0), py(state.earthYears));
+      c.stroke();
+      c.restore();
+
+      // Animated twin beacons traveling along both worldlines
+      const uAnim = (state.phase * 0.22) % 1.0;
+      const eT = uAnim * state.earthYears;
+      const sX = uAnim < 0.5 ? (uAnim * 2) * xTurn : (1 - (uAnim - 0.5) * 2) * xTurn;
+      c.fillStyle = emerald;
+      c.beginPath(); c.arc(px(0), py(eT), 5.5, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ffffff';
+      c.beginPath(); c.arc(px(sX), py(eT), 5.5, 0, Math.PI * 2); c.fill();
+
+      // Turnaround & Reunion markers
+      c.fillStyle = accent;
+      c.beginPath(); c.arc(px(xTurn), py(halfT), 5, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(px(0), py(state.earthYears), 5, 0, Math.PI * 2); c.fill();
+
+      c.fillStyle = '#eef3fa';
+      c.font = '600 10px monospace';
+      c.fillText(`REUNION: Earth ${state.earthYears.toFixed(1)} yr vs Ship ${tp.travelerYears.toFixed(2)} yr`, px(0) + 12, py(state.earthYears) - 6);
+      c.fillStyle = accent;
+      c.fillText(`TURNAROUND (${xTurn.toFixed(1)} ly)`, px(xTurn) + 10, py(halfT) + 4);
+      c.fillText('LIGHT CONE (x = ct)', px(8.8), py(9.2));
+
+      // Footer plaque
+      c.fillStyle = 'rgba(255,255,255,0.06)';
+      c.strokeStyle = 'rgba(255,255,255,0.12)';
+      c.beginPath(); c.roundRect(W * 0.03, H - 30, W * 0.68, 22, 5); c.fill(); c.stroke();
+      c.fillStyle = '#d4dcef';
+      c.font = '10.5px sans-serif';
+      c.fillText(
+        'Green = Outbound simultaneity · Crimson = Inbound simultaneity · Gap on Earth axis = turnaround clock jump (β²T)',
+        W * 0.04, H - 15
+      );
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    updateTelemetry();
+
+    let lastT = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      state.phase += dt;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawScene(ctx, rect.width, rect.height);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
