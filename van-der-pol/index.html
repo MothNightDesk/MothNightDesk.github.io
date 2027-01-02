@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Van der Pol Relaxation Oscillator — Limit Cycle &amp; Liénard Bench — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #08080a; --panel: #141210; --border: #2c241e;
+    --brass: #d4a359; --brass-dim: #8a6936; --cream: #ece2d0;
+    --muted: #9a8d7d; --cyan: #58c4dc; --crimson: #e05a5a; --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%); border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #fff; background: linear-gradient(135deg, #b5843b, #7d5822);
+    border: 1px solid var(--brass); padding: 2px 9px; border-radius: 3px; font-weight: 700;
+  }
+  h1 { font-size: 16px; font-weight: 600; }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link { color: var(--brass); text-decoration: none; font-size: 12px; border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #07080a; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px; display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(14, 12, 10, 0.88); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  aside { background: var(--panel); border-left: 1px solid var(--border); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .section-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 6px; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { background: #1f1a17; color: var(--cream); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row button { flex: 1; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric { background: #110e0c; border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .formula-box { font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--muted); background: #100d0b; border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 159</span>
+      <h1>Van der Pol Relaxation Oscillator — Limit Cycle &amp; Liénard Bench</h1>
+      <span class="subtitle">Eindhoven 1920 · Self-Sustained Triode Limit Cycle, Inner/Outer Spirals &amp; Relaxation Spikes</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#58c4dc"></i>Inner Spiral (0.2, 0)</span>
+        <span><i class="dot" style="background:#e05a5a"></i>Outer Spiral (3.2, 0)</span>
+        <span><i class="dot" style="background:#d4a359"></i>Attractor Limit Cycle</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Nonlinearity Presets</div>
+        <div class="presets" id="presets">
+          <button data-mu="0.20">Harmonic (μ = 0.2)</button>
+          <button data-mu="1.50" class="active">Classic (μ = 1.5)</button>
+          <button data-mu="3.50">Relaxation (μ = 3.5)</button>
+          <button data-mu="5.50">Stiff Surge (μ = 5.5)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Oscillator Controls</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Nonlinearity μ</span>
+            <span class="ctrl-val" id="valMu">1.50</span>
+          </div>
+          <input type="range" id="sliderMu" min="0.05" max="6.00" step="0.05" value="1.50">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Simulation Speed</span>
+            <span class="ctrl-val" id="valSpeed">1.0×</span>
+          </div>
+          <input type="range" id="sliderSpeed" min="0.2" max="2.5" step="0.1" value="1.0">
+        </div>
+        <div class="btn-row">
+          <button id="btnToggle">Pause</button>
+          <button id="btnReset">Relaunch Spirals</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Limit Cycle Telemetry</div>
+        <div class="telemetry">
+          <div class="metric"><div class="metric-label">Cycle Amplitude A</div><div class="metric-val" id="mAmp">2.000</div></div>
+          <div class="metric"><div class="metric-label">Measured Period T</div><div class="metric-val" id="mPeriod">6.88 s</div></div>
+          <div class="metric"><div class="metric-label">Peak Velocity |ẋ|</div><div class="metric-val" id="mVMax">3.12</div></div>
+          <div class="metric"><div class="metric-label">Asymptotic T_relax</div><div class="metric-val" id="mTRelax">6.28 s</div></div>
+          <div class="metric"><div class="metric-label">Active Power P(t)</div><div class="metric-val" id="mPower">0.00</div></div>
+          <div class="metric"><div class="metric-label">Damping Zone</div><div class="metric-val" id="mZone">|x| &lt; 1 Gain</div></div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        ẍ − μ(1 − x²)ẋ + x = 0<br>
+        dE/dt = μ(1 − x²)ẋ² (&gt;0 for |x|&lt;1, &lt;0 for |x|&gt;1)<br>
+        μ→0: A→2, T→2π · μ≫1: T ≈ (3 − 2·ln2)·μ ≈ 1.614μ
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let mu = 1.50;
+let speed = 1.0;
+let running = true;
+
+let inner = { x: 0.2, v: 0 };
+let outer = { x: 3.1, v: 0 };
+let innerTrail = [];
+let outerTrail = [];
+let cyclePts = [];
+let waveHist = [];
+let cycleAmp = 2.0, cyclePeriod = 6.88, cycleVMax = 3.0;
+let lastTime = performance.now();
+
+function rk4Vdp(s, dt, m) {
+  const f = (x, v) => m * (1 - x * x) * v - x;
+  const k1x = s.v, k1v = f(s.x, s.v);
+  const k2x = s.v + 0.5 * dt * k1v, k2v = f(s.x + 0.5 * dt * k1x, s.v + 0.5 * dt * k1v);
+  const k3x = s.v + 0.5 * dt * k2v, k3v = f(s.x + 0.5 * dt * k2x, s.v + 0.5 * dt * k2v);
+  const k4x = s.v + dt * k3v, k4v = f(s.x + dt * k3x, s.v + dt * k3v);
+  return {
+    x: s.x + (dt / 6) * (k1x + 2 * k2x + 2 * k3x + k4x),
+    v: s.v + (dt / 6) * (k1v + 2 * k2v + 2 * k3v + k4v)
+  };
+}
+
+function precomputeLimitCycle() {
+  const dt = mu > 3 ? 0.004 : 0.008;
+  let s = { x: 2.0, v: 0 };
+  for (let i = 0; i < 6000; i++) s = rk4Vdp(s, dt, mu);
+  // Find two upward zero crossings of x
+  let prevX = s.x;
+  let t = 0, tStart = -1;
+  cyclePts = [];
+  let maxX = 0, maxV = 0;
+  for (let i = 0; i < 12000; i++) {
+    s = rk4Vdp(s, dt, mu);
+    t += dt;
+    if (prevX < 0 && s.x >= 0) {
+      if (tStart < 0) {
+        tStart = t;
+        cyclePts = [{ x: s.x, v: s.v }];
+        maxX = Math.abs(s.x); maxV = Math.abs(s.v);
+      } else {
+        cyclePeriod = t - tStart;
+        cycleAmp = maxX;
+        cycleVMax = maxV;
+        break;
+      }
+    } else if (tStart >= 0) {
+      if (i % 3 === 0) cyclePts.push({ x: s.x, v: s.v });
+      if (Math.abs(s.x) > maxX) maxX = Math.abs(s.x);
+      if (Math.abs(s.v) > maxV) maxV = Math.abs(s.v);
+    }
+    prevX = s.x;
+  }
+}
+
+function resetSim() {
+  precomputeLimitCycle();
+  inner = { x: 0.22, v: 0.0 };
+  outer = { x: 3.15, v: 0.0 };
+  innerTrail = [{ ...inner }];
+  outerTrail = [{ ...outer }];
+  waveHist = [];
+  // Seed a bit of initial motion
+  const subDt = 0.008;
+  for (let i = 0; i < 360; i++) {
+    inner = rk4Vdp(inner, subDt, mu);
+    outer = rk4Vdp(outer, subDt, mu);
+    if (i % 2 === 0) {
+      innerTrail.push({ ...inner });
+      outerTrail.push({ ...outer });
+      waveHist.push({ x: inner.x, p: mu * (1 - inner.x * inner.x) * inner.v * inner.v });
+    }
+  }
+  updateTelemetry();
+}
+
+function updateTelemetry() {
+  const pNow = mu * (1 - inner.x * inner.x) * inner.v * inner.v;
+  const tRelax = mu < 1 ? 2 * Math.PI : (3 - 2 * Math.LN2) * mu;
+  document.getElementById('mAmp').textContent = cycleAmp.toFixed(3);
+  document.getElementById('mPeriod').textContent = `${cyclePeriod.toFixed(2)} s`;
+  document.getElementById('mVMax').textContent = cycleVMax.toFixed(2);
+  document.getElementById('mTRelax').textContent = `${tRelax.toFixed(2)} s`;
+  document.getElementById('mPower').textContent = `${pNow >= 0 ? '+' : ''}${pNow.toFixed(2)}`;
+  document.getElementById('mZone').textContent = Math.abs(inner.x) < 1 ? '|x| < 1 Gain' : '|x| > 1 Loss';
+}
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const r = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.floor(r.width * dpr));
+  canvas.height = Math.max(1, Math.floor(r.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function draw() {
+  const W = canvas.parentElement.clientWidth;
+  const H = canvas.parentElement.clientHeight;
+  ctx.fillStyle = '#07080a';
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = 16, topY = 52;
+  const splitX = Math.floor(W * 0.58);
+
+  // 1. Left Panel: Phase Plane (x, v)
+  const px = pad, py = topY, pw = splitX - pad * 1.5, ph = H - topY - pad;
+  ctx.fillStyle = '#0e0f13';
+  ctx.fillRect(px, py, pw, ph);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(px, py, pw, ph);
+
+  const xLim = 3.6;
+  const vLim = Math.max(3.6, cycleVMax * 1.18);
+  const mx = xx => px + 34 + ((xx + xLim) / (2 * xLim)) * (pw - 52);
+  const my = vv => py + 28 + (1 - (vv + vLim) / (2 * vLim)) * (ph - 52);
+
+  // Energy gain strip |x| < 1
+  ctx.fillStyle = 'rgba(82, 196, 140, 0.06)';
+  ctx.fillRect(mx(-1), py + 28, mx(1) - mx(-1), ph - 52);
+
+  // Axes
+  ctx.strokeStyle = '#242228';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(mx(-xLim), my(0)); ctx.lineTo(mx(xLim), my(0));
+  ctx.moveTo(mx(0), my(-vLim)); ctx.lineTo(mx(0), my(vLim));
+  ctx.stroke();
+
+  // Subtle vector field arrows
+  ctx.strokeStyle = 'rgba(154, 141, 125, 0.22)';
+  ctx.lineWidth = 1;
+  for (let gx = -3; gx <= 3; gx += 0.75) {
+    for (let gy = -vLim * 0.8; gy <= vLim * 0.8; gy += vLim * 0.26) {
+      const dx = gy;
+      const dy = mu * (1 - gx * gx) * gy - gx;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = (dx / len) * 9, uy = -(dy / len) * 9;
+      const sx = mx(gx), sy = my(gy);
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + ux, sy + uy); ctx.stroke();
+    }
+  }
+
+  // Exact limit cycle
+  if (cyclePts.length > 2) {
+    ctx.strokeStyle = 'rgba(212, 163, 89, 0.75)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (let i = 0; i < cyclePts.length; i++) {
+      const sx = mx(cyclePts[i].x), sy = my(cyclePts[i].v);
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+
+  // Outer spiral
+  if (outerTrail.length > 1) {
+    ctx.strokeStyle = 'rgba(224, 90, 90, 0.85)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i = 0; i < outerTrail.length; i++) {
+      const sx = mx(outerTrail[i].x), sy = my(outerTrail[i].v);
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+  }
+
+  // Inner spiral
+  if (innerTrail.length > 1) {
+    ctx.strokeStyle = 'rgba(88, 196, 220, 0.9)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i = 0; i < innerTrail.length; i++) {
+      const sx = mx(innerTrail[i].x), sy = my(innerTrail[i].v);
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+  }
+
+  // Active beads
+  ctx.fillStyle = '#58c4dc';
+  ctx.beginPath(); ctx.arc(mx(inner.x), my(inner.v), 4.8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#e05a5a';
+  ctx.beginPath(); ctx.arc(mx(outer.x), my(outer.v), 4.8, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText(`PHASE PORTRAIT (x, ẋ) · GAIN ZONE |x| < 1 SHADED · μ = ${mu.toFixed(2)}`, px + 10, py + 17);
+
+  // 2. Right Top Inset: Waveform x(t)
+  const rx = splitX + 4, rw = W - rx - pad;
+  const rTopH = Math.floor((H - topY - pad * 2) * 0.50);
+  ctx.fillStyle = '#0e0f13';
+  ctx.fillRect(rx, topY, rw, rTopH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, topY, rw, rTopH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('RELAXATION WAVEFORM x(t)', rx + 10, topY + 17);
+
+  const wx0 = rx + 24, wy0 = topY + 26, ww = rw - 38, wh = rTopH - 42;
+  const wyMap = yy => wy0 + (1 - (yy + 2.6) / 5.2) * wh;
+  ctx.strokeStyle = '#242228';
+  ctx.beginPath(); ctx.moveTo(wx0, wyMap(0)); ctx.lineTo(wx0 + ww, wyMap(0)); ctx.stroke();
+
+  if (waveHist.length > 1) {
+    ctx.strokeStyle = '#58c4dc';
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    for (let i = 0; i < waveHist.length; i++) {
+      const sx = wx0 + (i / (waveHist.length - 1)) * ww;
+      const sy = wyMap(waveHist[i].x);
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+  }
+
+  // 3. Right Bottom Inset: Damping Power P(t)
+  const rBotY = topY + rTopH + pad;
+  const rBotH = H - rBotY - pad;
+  ctx.fillStyle = '#0e0f13';
+  ctx.fillRect(rx, rBotY, rw, rBotH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, rBotY, rw, rBotH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('ENERGY EXCHANGE P(t) = μ(1 − x²)ẋ²', rx + 10, rBotY + 17);
+
+  const px0 = rx + 24, py0 = rBotY + 28, pw2 = rw - 38, ph2 = rBotH - 44;
+  const pScale = Math.max(4, mu * cycleVMax * 1.1);
+  const pyMap = pp => py0 + (1 - (Math.max(-pScale, Math.min(pScale, pp)) + pScale) / (2 * pScale)) * ph2;
+
+  ctx.strokeStyle = '#242228';
+  ctx.beginPath(); ctx.moveTo(px0, pyMap(0)); ctx.lineTo(px0 + pw2, pyMap(0)); ctx.stroke();
+
+  if (waveHist.length > 1) {
+    const yZero = pyMap(0);
+    for (let i = 1; i < waveHist.length; i++) {
+      const sx = px0 + (i / (waveHist.length - 1)) * pw2;
+      const sy = pyMap(waveHist[i].p);
+      ctx.strokeStyle = waveHist[i].p >= 0 ? '#52c48c' : '#e05a5a';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(sx, yZero); ctx.lineTo(sx, sy); ctx.stroke();
+    }
+  }
+}
+
+function tick(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
+  lastTime = now;
+  if (running) {
+    const subSteps = mu > 3 ? 16 : 8;
+    const h = (dt * 2.2 * speed) / subSteps;
+    for (let i = 0; i < subSteps; i++) {
+      inner = rk4Vdp(inner, h, mu);
+      outer = rk4Vdp(outer, h, mu);
+    }
+    innerTrail.push({ ...inner });
+    outerTrail.push({ ...outer });
+    if (innerTrail.length > 650) innerTrail.shift();
+    if (outerTrail.length > 650) outerTrail.shift();
+    waveHist.push({ x: inner.x, p: mu * (1 - inner.x * inner.x) * inner.v * inner.v });
+    if (waveHist.length > 320) waveHist.shift();
+    updateTelemetry();
+  }
+  draw();
+  requestAnimationFrame(tick);
+}
+
+const sMu = document.getElementById('sliderMu');
+const sSpeed = document.getElementById('sliderSpeed');
+sMu.addEventListener('input', () => {
+  mu = parseFloat(sMu.value);
+  document.getElementById('valMu').textContent = mu.toFixed(2);
+  resetSim();
+});
+sSpeed.addEventListener('input', () => {
+  speed = parseFloat(sSpeed.value);
+  document.getElementById('valSpeed').textContent = `${speed.toFixed(1)}×`;
+});
+document.getElementById('btnToggle').addEventListener('click', (e) => {
+  running = !running;
+  e.target.textContent = running ? 'Pause' : 'Resume';
+});
+document.getElementById('btnReset').addEventListener('click', resetSim);
+document.getElementById('presets').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'BUTTON') return;
+  document.querySelectorAll('#presets button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  mu = parseFloat(e.target.dataset.mu);
+  sMu.value = mu.toFixed(2);
+  document.getElementById('valMu').textContent = mu.toFixed(2);
+  resetSim();
+});
+
+window.addEventListener('resize', resize);
+resize();
+resetSim();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buffon's Needle — Monte Carlo π Bench — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #08080a; --panel: #141210; --border: #2c241e;
+    --brass: #d4a359; --brass-dim: #8a6936; --cream: #ece2d0;
+    --muted: #9a8d7d; --cyan: #58c4dc; --crimson: #e05a5a; --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%); border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #fff; background: linear-gradient(135deg, #b5843b, #7d5822);
+    border: 1px solid var(--brass); padding: 2px 9px; border-radius: 3px; font-weight: 700;
+  }
+  h1 { font-size: 16px; font-weight: 600; }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link { color: var(--brass); text-decoration: none; font-size: 12px; border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #0a0908; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px; display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(14, 12, 10, 0.88); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  aside { background: var(--panel); border-left: 1px solid var(--border); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .section-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 6px; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { background: #1f1a17; color: var(--cream); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row button { flex: 1; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric { background: #110e0c; border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .formula-box { font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--muted); background: #100d0b; border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 156</span>
+      <h1>Buffon's Needle — Monte Carlo π Bench</h1>
+      <span class="subtitle">Paris 1777 · Geometric Probability, Short &amp; Long Needle Laws, Phase-Space Crossing Map</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#e05a5a"></i>Crossing Needle</span>
+        <span><i class="dot" style="background:#58c4dc"></i>Non-Crossing Needle</span>
+        <span><i class="dot" style="background:#d4a359"></i>Exact π / Crossing Boundary</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Needle Geometry Presets</div>
+        <div class="presets" id="presets">
+          <button data-r="0.75" class="active">Classic (L/d = 0.75)</button>
+          <button data-r="1.00">Optimal Unit (L = d)</button>
+          <button data-r="0.45">Short Needle (0.45)</button>
+          <button data-r="1.60">Long Needle (1.60)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Experiment Controls</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Needle Ratio L / d</span>
+            <span class="ctrl-val" id="valRatio">0.75</span>
+          </div>
+          <input type="range" id="sliderRatio" min="0.20" max="2.00" step="0.01" value="0.75">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Toss Rate (needles/s)</span>
+            <span class="ctrl-val" id="valRate">60 /s</span>
+          </div>
+          <input type="range" id="sliderRate" min="0" max="300" step="5" value="60">
+        </div>
+        <div class="btn-row" style="margin-bottom:6px;">
+          <button id="btnToggle">Pause</button>
+          <button id="btnDrop100">+100</button>
+          <button id="btnDrop1000">+1000</button>
+          <button id="btnReset">Reset</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Live Estimator Telemetry</div>
+        <div class="telemetry">
+          <div class="metric"><div class="metric-label">Total Tosses N</div><div class="metric-val" id="mTotal">0</div></div>
+          <div class="metric"><div class="metric-label">Crossings C</div><div class="metric-val" id="mCross">0</div></div>
+          <div class="metric"><div class="metric-label">Estimated π̂</div><div class="metric-val" id="mPiEst">—</div></div>
+          <div class="metric"><div class="metric-label">Exact P(cross)</div><div class="metric-val" id="mPExact">0.4775</div></div>
+          <div class="metric"><div class="metric-label">Empirical C / N</div><div class="metric-val" id="mPEmp">—</div></div>
+          <div class="metric"><div class="metric-label">|π̂ − π| Error</div><div class="metric-val" id="mErr">—</div></div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        Short (L ≤ d): P = 2L / (πd), π̂ = 2LN / (dC)<br>
+        Long (L &gt; d): P = (2/π)[(L/d)(1−√(1−(d/L)²)) + arccos(d/L)]<br>
+        Crossing iff y ≤ (L/2)·sin(θ), y ∈ [0, d/2]
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let ratio = 0.75; // L / d
+let tossRate = 60;
+let running = true;
+let total = 0;
+let crossings = 0;
+let needles = []; // last 500 for rendering
+let history = []; // {n, piEst}
+let phaseDots = []; // last 450 {theta, yNorm, cross}
+let accum = 0;
+let lastTime = performance.now();
+
+function exactP(r) {
+  if (r <= 1) return (2 * r) / Math.PI;
+  const u = 1 / r;
+  return (2 / Math.PI) * (r * (1 - Math.sqrt(1 - u * u)) + Math.acos(u));
+}
+
+function estimatePi(r, n, c) {
+  if (c <= 0 || n <= 0) return NaN;
+  const pHat = c / n;
+  if (r <= 1) return (2 * r) / pHat;
+  // Invert long-needle exactP: P(r) = (2/pi)*A(r) => pi = 2*A(r) / P
+  const u = 1 / r;
+  const A = r * (1 - Math.sqrt(1 - u * u)) + Math.acos(u);
+  return (2 * A) / pHat;
+}
+
+function dropNeedles(count) {
+  const planks = 6;
+  for (let i = 0; i < count; i++) {
+    const cx = 0.08 + Math.random() * 0.84; // normalized floor X
+    const cy = Math.random() * planks;       // in plank units (seam at integers)
+    const theta = Math.random() * Math.PI;   // [0, pi)
+    const halfSpan = 0.5 * ratio * Math.sin(theta);
+    const yFrac = cy - Math.floor(cy);
+    const distToSeam = Math.min(yFrac, 1 - yFrac); // in [0, 0.5]
+    const cross = distToSeam <= halfSpan;
+
+    total++;
+    if (cross) crossings++;
+
+    if (needles.length >= 480) needles.shift();
+    needles.push({ cx, cy, theta, cross });
+
+    const thetaFold = theta <= Math.PI / 2 ? theta : Math.PI - theta;
+    if (phaseDots.length >= 420) phaseDots.shift();
+    phaseDots.push({ theta: thetaFold, y: distToSeam, cross });
+
+    if (total <= 100 || total % 10 === 0 || i === count - 1) {
+      const piEst = estimatePi(ratio, total, crossings);
+      if (Number.isFinite(piEst) && piEst > 1.5 && piEst < 5.5) {
+        history.push({ n: total, piEst });
+        if (history.length > 260) history.shift();
+      }
+    }
+  }
+  updateTelemetry();
+}
+
+function resetSim(seedCount = 160) {
+  total = 0; crossings = 0;
+  needles = []; history = []; phaseDots = [];
+  dropNeedles(seedCount);
+}
+
+function updateTelemetry() {
+  const pEx = exactP(ratio);
+  const piEst = estimatePi(ratio, total, crossings);
+  document.getElementById('mTotal').textContent = total.toLocaleString();
+  document.getElementById('mCross').textContent = crossings.toLocaleString();
+  document.getElementById('mPExact').textContent = pEx.toFixed(4);
+  document.getElementById('mPEmp').textContent = total > 0 ? (crossings / total).toFixed(4) : '—';
+  document.getElementById('mPiEst').textContent = Number.isFinite(piEst) ? piEst.toFixed(5) : '—';
+  document.getElementById('mErr').textContent = Number.isFinite(piEst) ? Math.abs(piEst - Math.PI).toFixed(5) : '—';
+}
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const r = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.floor(r.width * dpr));
+  canvas.height = Math.max(1, Math.floor(r.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function draw() {
+  const W = canvas.parentElement.clientWidth;
+  const H = canvas.parentElement.clientHeight;
+  ctx.fillStyle = '#090807';
+  ctx.fillRect(0, 0, W, H);
+
+  const splitX = Math.floor(W * 0.60);
+  const pad = 16;
+
+  // 1. Left Floorboard Panel
+  const fx = pad, fy = 52, fw = splitX - pad * 1.5, fh = H - fy - pad;
+  const planks = 6;
+  const dPx = fh / planks;
+
+  // Warm plank shading
+  for (let p = 0; p < planks; p++) {
+    const py = fy + p * dPx;
+    ctx.fillStyle = p % 2 === 0 ? '#16120e' : '#13100c';
+    ctx.fillRect(fx, py, fw, dPx);
+  }
+  ctx.strokeStyle = '#2d251d';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(fx, fy, fw, fh);
+
+  // Parallel seams
+  for (let p = 0; p <= planks; p++) {
+    const py = fy + p * dPx;
+    ctx.strokeStyle = 'rgba(212, 163, 89, 0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(fx, py);
+    ctx.lineTo(fx + fw, py);
+    ctx.stroke();
+  }
+
+  // Draw needles
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(fx, fy, fw, fh);
+  ctx.clip();
+  const lenPx = ratio * dPx;
+  for (let i = 0; i < needles.length; i++) {
+    const nd = needles[i];
+    const alpha = 0.25 + 0.75 * (i / Math.max(1, needles.length));
+    const px = fx + nd.cx * fw;
+    const py = fy + nd.cy * dPx;
+    const dx = 0.5 * lenPx * Math.cos(nd.theta);
+    const dy = 0.5 * lenPx * Math.sin(nd.theta);
+    ctx.strokeStyle = nd.cross
+      ? `rgba(224, 90, 90, ${alpha.toFixed(2)})`
+      : `rgba(88, 196, 220, ${(alpha * 0.85).toFixed(2)})`;
+    ctx.lineWidth = nd.cross ? 1.8 : 1.25;
+    ctx.beginPath();
+    ctx.moveTo(px - dx, py - dy);
+    ctx.lineTo(px + dx, py + dy);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Floor caption
+  ctx.fillStyle = '#9a8d7d';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText(`OAK FLOORBOARD BENCH · 6 PLANKS (d) · L/d = ${ratio.toFixed(2)}`, fx + 8, fy - 7);
+
+  // 2. Right Top Inset: Running π̂ Convergence
+  const rx = splitX + 4, rw = W - rx - pad;
+  const topY = 52, topH = Math.floor((H - 52 - pad * 2) * 0.50);
+  ctx.fillStyle = '#110f0d';
+  ctx.fillRect(rx, topY, rw, topH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, topY, rw, topH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('RUNNING π̂ CONVERGENCE', rx + 10, topY + 18);
+
+  const pPadL = 42, pPadR = 14, pPadT = 28, pPadB = 24;
+  const gx = rx + pPadL, gy = topY + pPadT, gw = rw - pPadL - pPadR, gh = topH - pPadT - pPadB;
+  const piMin = 2.6, piMax = 3.7;
+  const yOfPi = v => gy + gh * (1 - (Math.max(piMin, Math.min(piMax, v)) - piMin) / (piMax - piMin));
+
+  // Grid & exact pi
+  ctx.strokeStyle = '#221d18';
+  ctx.lineWidth = 1;
+  for (const val of [2.8, 3.0, Math.PI, 3.4, 3.6]) {
+    const yy = yOfPi(val);
+    ctx.beginPath(); ctx.moveTo(gx, yy); ctx.lineTo(gx + gw, yy); ctx.stroke();
+    ctx.fillStyle = Math.abs(val - Math.PI) < 0.01 ? '#d4a359' : '#7b6f62';
+    ctx.font = '10px Consolas, monospace';
+    ctx.fillText(Math.abs(val - Math.PI) < 0.01 ? 'π' : val.toFixed(1), rx + 10, yy + 3);
+  }
+
+  // Exact pi dashed line
+  const yPi = yOfPi(Math.PI);
+  ctx.strokeStyle = 'rgba(212, 163, 89, 0.85)';
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(gx, yPi); ctx.lineTo(gx + gw, yPi); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Trace
+  if (history.length > 1) {
+    ctx.strokeStyle = '#52c48c';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (let i = 0; i < history.length; i++) {
+      const xx = gx + (i / (history.length - 1)) * gw;
+      const yy = yOfPi(history[i].piEst);
+      if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+    }
+    ctx.stroke();
+  }
+
+  // 3. Right Bottom Inset: Phase-Space Crossing Map (θ vs y)
+  const botY = topY + topH + pad;
+  const botH = H - botY - pad;
+  ctx.fillStyle = '#110f0d';
+  ctx.fillRect(rx, botY, rw, botH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, botY, rw, botH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('CROSSING REGION: y ≤ (L/2)·sin(θ)', rx + 10, botY + 18);
+
+  const mx = rx + 40, my = botY + 28, mw = rw - 54, mh = botH - 52;
+  ctx.strokeStyle = '#2a231c';
+  ctx.strokeRect(mx, my, mw, mh);
+
+  // Shaded theoretical crossing region
+  ctx.fillStyle = 'rgba(224, 90, 90, 0.14)';
+  ctx.beginPath();
+  ctx.moveTo(mx, my + mh);
+  for (let i = 0; i <= 80; i++) {
+    const th = (i / 80) * (Math.PI / 2);
+    const yBound = Math.min(0.5, 0.5 * ratio * Math.sin(th));
+    const px = mx + (th / (Math.PI / 2)) * mw;
+    const py = my + mh * (1 - yBound / 0.5);
+    ctx.lineTo(px, py);
+  }
+  ctx.lineTo(mx + mw, my + mh);
+  ctx.closePath();
+  ctx.fill();
+
+  // Boundary curve
+  ctx.strokeStyle = '#d4a359';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const th = (i / 80) * (Math.PI / 2);
+    const yBound = Math.min(0.5, 0.5 * ratio * Math.sin(th));
+    const px = mx + (th / (Math.PI / 2)) * mw;
+    const py = my + mh * (1 - yBound / 0.5);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Dots
+  for (const d of phaseDots) {
+    const px = mx + (d.theta / (Math.PI / 2)) * mw;
+    const py = my + mh * (1 - d.y / 0.5);
+    ctx.fillStyle = d.cross ? 'rgba(224,90,90,0.75)' : 'rgba(88,196,220,0.55)';
+    ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
+  }
+
+  ctx.fillStyle = '#8b7e70';
+  ctx.font = '10px Consolas, monospace';
+  ctx.fillText('0', mx - 3, my + mh + 13);
+  ctx.fillText('θ = π/2', mx + mw - 38, my + mh + 13);
+  ctx.fillText('d/2', rx + 10, my + 8);
+  ctx.fillText('0', rx + 24, my + mh + 3);
+}
+
+function tick(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
+  lastTime = now;
+  if (running && tossRate > 0) {
+    accum += dt * tossRate;
+    const nDrop = Math.floor(accum);
+    if (nDrop > 0) {
+      accum -= nDrop;
+      dropNeedles(Math.min(nDrop, 40));
+    }
+  }
+  draw();
+  requestAnimationFrame(tick);
+}
+
+// Controls
+const sliderRatio = document.getElementById('sliderRatio');
+const sliderRate = document.getElementById('sliderRate');
+sliderRatio.addEventListener('input', () => {
+  ratio = parseFloat(sliderRatio.value);
+  document.getElementById('valRatio').textContent = ratio.toFixed(2);
+  resetSim(160);
+});
+sliderRate.addEventListener('input', () => {
+  tossRate = parseInt(sliderRate.value, 10);
+  document.getElementById('valRate').textContent = `${tossRate} /s`;
+});
+document.getElementById('btnToggle').addEventListener('click', (e) => {
+  running = !running;
+  e.target.textContent = running ? 'Pause' : 'Resume';
+});
+document.getElementById('btnDrop100').addEventListener('click', () => dropNeedles(100));
+document.getElementById('btnDrop1000').addEventListener('click', () => dropNeedles(1000));
+document.getElementById('btnReset').addEventListener('click', () => resetSim(60));
+
+document.getElementById('presets').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'BUTTON') return;
+  document.querySelectorAll('#presets button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  ratio = parseFloat(e.target.dataset.r);
+  sliderRatio.value = ratio.toFixed(2);
+  document.getElementById('valRatio').textContent = ratio.toFixed(2);
+  resetSim(180);
+});
+
+window.addEventListener('resize', resize);
+resize();
+resetSim(220);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

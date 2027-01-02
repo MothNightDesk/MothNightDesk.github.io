@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sommerfeld Relativistic Rosette — Fine-Structure Precession Bench — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #08080a; --panel: #141210; --border: #2c241e;
+    --brass: #d4a359; --brass-dim: #8a6936; --cream: #ece2d0;
+    --muted: #9a8d7d; --cyan: #58c4dc; --crimson: #e05a5a; --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%); border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #fff; background: linear-gradient(135deg, #c79344, #82581d);
+    border: 1px solid var(--brass); padding: 2px 9px; border-radius: 3px; font-weight: 700;
+  }
+  h1 { font-size: 16px; font-weight: 600; }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link { color: var(--brass); text-decoration: none; font-size: 12px; border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #06070a; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px; display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(14, 12, 10, 0.88); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  aside { background: var(--panel); border-left: 1px solid var(--border); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .section-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 6px; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { background: #1f1a17; color: var(--cream); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row button { flex: 1; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric { background: #110e0c; border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .formula-box { font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--muted); background: #100d0b; border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 160 · Milestone</span>
+      <h1>Sommerfeld Relativistic Rosette — Fine-Structure Precession</h1>
+      <span class="subtitle">Munich 1916 · Special-Relativistic Kepler–Coulomb Orbit, Binet Precession &amp; Effective Potential</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#58c4dc"></i>Relativistic Rosette r(φ)</span>
+        <span><i class="dot" style="background:#d4a359"></i>Perihelion Ticks</span>
+        <span><i class="dot" style="background:rgba(236,226,208,0.45)"></i>Newtonian Ellipse (κ = 0)</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Relativistic Coupling Presets</div>
+        <div class="presets" id="presets">
+          <button data-k="0.00" data-e="0.55">Newtonian (κ = 0)</button>
+          <button data-k="0.35" data-e="0.55">Mild Precess (0.35)</button>
+          <button data-k="0.55" data-e="0.58" class="active">Classic Rosette (0.55)</button>
+          <button data-k="0.6614" data-e="0.60">4-Petal Exact (γ=3/4)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Orbit &amp; Coupling Controls</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Coupling κ = Zα / ℓ</span>
+            <span class="ctrl-val" id="valKappa">0.550</span>
+          </div>
+          <input type="range" id="sliderKappa" min="0.00" max="0.88" step="0.005" value="0.55">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Eccentricity e</span>
+            <span class="ctrl-val" id="valEcc">0.58</span>
+          </div>
+          <input type="range" id="sliderEcc" min="0.05" max="0.78" step="0.01" value="0.58">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Angular Speed</span>
+            <span class="ctrl-val" id="valSpeed">1.0×</span>
+          </div>
+          <input type="range" id="sliderSpeed" min="0.2" max="2.5" step="0.1" value="1.0">
+        </div>
+        <div class="btn-row">
+          <button id="btnToggle">Pause</button>
+          <button id="btnClear">Clear Trail</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Relativistic Orbit Telemetry</div>
+        <div class="telemetry">
+          <div class="metric"><div class="metric-label">Frequency γ = √(1−κ²)</div><div class="metric-val" id="mGamma">0.8352</div></div>
+          <div class="metric"><div class="metric-label">Precession Δφ / rev</div><div class="metric-val" id="mDphi">71.1°</div></div>
+          <div class="metric"><div class="metric-label">Circular E / mc²</div><div class="metric-val" id="mEcirc">0.8352</div></div>
+          <div class="metric"><div class="metric-label">Apsidal Ratio r_max/r_min</div><div class="metric-val" id="mRatio">3.76×</div></div>
+          <div class="metric"><div class="metric-label">Current Radius r / p</div><div class="metric-val" id="mR">0.633</div></div>
+          <div class="metric"><div class="metric-label">Revolutions</div><div class="metric-val" id="mRevs">0.0</div></div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        r(φ) = p / [1 + e·cos(γφ)],  γ = √(1 − κ²)<br>
+        Δφ = 2π·(1/√(1 − κ²) − 1) ≈ πκ² (weak field)<br>
+        V_eff(r̃) = √(1 + 1/r̃²) − κ/r̃ − 1 (collapse at κ → 1)
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let kappa = 0.55;
+let ecc = 0.58;
+let speed = 1.0;
+let running = true;
+
+let phi = 0;
+let trail = [];
+let perihelia = [];
+let lastTime = performance.now();
+
+function gammaOf(k) { return Math.sqrt(Math.max(1e-6, 1 - k * k)); }
+function rOf(angle, k, e) { return 1 / (1 + e * Math.cos(gammaOf(k) * angle)); }
+function deltaPhi(k) { return 2 * Math.PI * (1 / gammaOf(k) - 1); }
+
+function seedTrail() {
+  trail = [];
+  perihelia = [];
+  const g = gammaOf(kappa);
+  const phiStart = 0;
+  const phiSeed = 6.2 * Math.PI;
+  const steps = 620;
+  for (let i = 0; i <= steps; i++) {
+    const a = phiStart + (i / steps) * phiSeed;
+    const r = rOf(a, kappa, ecc);
+    trail.push({ x: r * Math.cos(a), y: r * Math.sin(a) });
+  }
+  const nPeri = Math.floor((g * phiSeed) / (2 * Math.PI));
+  for (let k = 0; k <= nPeri; k++) {
+    const ap = (2 * Math.PI * k) / g;
+    const rp = 1 / (1 + ecc);
+    perihelia.push({ x: rp * Math.cos(ap), y: rp * Math.sin(ap) });
+  }
+  phi = phiSeed;
+  updateTelemetry();
+}
+
+function updateTelemetry() {
+  const g = gammaOf(kappa);
+  const dphiDeg = (deltaPhi(kappa) * 180) / Math.PI;
+  const rNow = rOf(phi, kappa, ecc);
+  document.getElementById('mGamma').textContent = g.toFixed(4);
+  document.getElementById('mDphi').textContent = `${dphiDeg.toFixed(1)}°`;
+  document.getElementById('mEcirc').textContent = g.toFixed(4);
+  document.getElementById('mRatio').textContent = `${((1 + ecc) / (1 - ecc)).toFixed(2)}×`;
+  document.getElementById('mR').textContent = rNow.toFixed(3);
+  document.getElementById('mRevs').textContent = (phi / (2 * Math.PI)).toFixed(1);
+}
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const r = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.floor(r.width * dpr));
+  canvas.height = Math.max(1, Math.floor(r.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function draw() {
+  const W = canvas.parentElement.clientWidth;
+  const H = canvas.parentElement.clientHeight;
+  ctx.fillStyle = '#06070a';
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = 16, topY = 52;
+  const splitX = Math.floor(W * 0.60);
+
+  // 1. Left Panel: Relativistic Rosette Orbit
+  const ox = pad, oy = topY, ow = splitX - pad * 1.5, oh = H - topY - pad;
+  ctx.fillStyle = '#0b0c12';
+  ctx.fillRect(ox, oy, ow, oh);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(ox, oy, ow, oh);
+
+  const cx = ox + ow * 0.5, cy = oy + oh * 0.52;
+  const rMax = 1 / (1 - ecc);
+  const scale = (Math.min(ow, oh) * 0.42) / rMax;
+
+  // Inner & outer apsidal circles
+  ctx.strokeStyle = 'rgba(212, 163, 89, 0.14)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(cx, cy, (1 / (1 + ecc)) * scale, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, rMax * scale, 0, Math.PI * 2); ctx.stroke();
+
+  // Reference Newtonian ellipse (kappa = 0)
+  ctx.strokeStyle = 'rgba(236, 226, 208, 0.28)';
+  ctx.setLineDash([4, 4]);
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  for (let i = 0; i <= 180; i++) {
+    const a = (i / 180) * Math.PI * 2;
+    const r = 1 / (1 + ecc * Math.cos(a));
+    const px = cx + r * Math.cos(a) * scale;
+    const py = cy - r * Math.sin(a) * scale;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Relativistic rosette trail
+  if (trail.length > 1) {
+    for (let i = 1; i < trail.length; i++) {
+      const alpha = 0.15 + 0.85 * (i / trail.length);
+      ctx.strokeStyle = `rgba(88, 196, 220, ${alpha.toFixed(2)})`;
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(cx + trail[i - 1].x * scale, cy - trail[i - 1].y * scale);
+      ctx.lineTo(cx + trail[i].x * scale, cy - trail[i].y * scale);
+      ctx.stroke();
+    }
+  }
+
+  // Perihelion markers
+  ctx.fillStyle = '#d4a359';
+  for (const p of perihelia) {
+    ctx.beginPath();
+    ctx.arc(cx + p.x * scale, cy - p.y * scale, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Nucleus glow
+  const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 18);
+  grad.addColorStop(0, '#fff3d6');
+  grad.addColorStop(0.4, '#d4a359');
+  grad.addColorStop(1, 'rgba(212,163,89,0)');
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.fill();
+
+  // Current orbiting electron
+  const rNow = rOf(phi, kappa, ecc);
+  const ex = cx + rNow * Math.cos(phi) * scale;
+  const ey = cy - rNow * Math.sin(phi) * scale;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(ex, ey, 4.8, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#58c4dc';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(ex, ey, 8, 0, Math.PI * 2); ctx.stroke();
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText(`RELATIVISTIC COULOMB ROSETTE · κ = ${kappa.toFixed(3)} · γ = ${gammaOf(kappa).toFixed(4)}`, ox + 10, oy + 17);
+
+  // 2. Right Top Inset: Relativistic Radial Effective Potential V_eff(r̃)
+  const rx = splitX + 4, rw = W - rx - pad;
+  const rTopH = Math.floor((H - topY - pad * 2) * 0.50);
+  ctx.fillStyle = '#0b0c12';
+  ctx.fillRect(rx, topY, rw, rTopH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, topY, rw, rTopH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('EFFECTIVE POTENTIAL V_eff(r̃) = √(1+1/r̃²) − κ/r̃ − 1', rx + 10, topY + 17);
+
+  const vx0 = rx + 36, vy0 = topY + 28, vw = rw - 50, vh = rTopH - 46;
+  const rPlotMin = 0.25, rPlotMax = 6.0;
+  const vMin = -0.65, vMax = 0.35;
+  const vxMap = rr => vx0 + ((rr - rPlotMin) / (rPlotMax - rPlotMin)) * vw;
+  const vyMap = vv => vy0 + (1 - (Math.max(vMin, Math.min(vMax, vv)) - vMin) / (vMax - vMin)) * vh;
+
+  ctx.strokeStyle = '#232028';
+  ctx.beginPath(); ctx.moveTo(vx0, vyMap(0)); ctx.lineTo(vx0 + vw, vyMap(0)); ctx.stroke();
+
+  ctx.strokeStyle = '#52c48c';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i <= 160; i++) {
+    const rr = rPlotMin + (i / 160) * (rPlotMax - rPlotMin);
+    const vv = Math.sqrt(1 + 1 / (rr * rr)) - kappa / rr - 1;
+    const sx = vxMap(rr), sy = vyMap(vv);
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+
+  if (kappa > 0.16) {
+    const r0 = gammaOf(kappa) / kappa;
+    const v0 = gammaOf(kappa) - 1;
+    if (r0 >= rPlotMin && r0 <= rPlotMax) {
+      ctx.fillStyle = '#d4a359';
+      ctx.beginPath(); ctx.arc(vxMap(r0), vyMap(v0), 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // 3. Right Bottom Inset: Precession Angle Δφ(κ) vs Weak-Field πκ²
+  const rBotY = topY + rTopH + pad;
+  const rBotH = H - rBotY - pad;
+  ctx.fillStyle = '#0b0c12';
+  ctx.fillRect(rx, rBotY, rw, rBotH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, rBotY, rw, rBotH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('PERIHELION ADVANCE Δφ(κ) vs WEAK-FIELD πκ²', rx + 10, rBotY + 17);
+
+  const px0 = rx + 36, py0 = rBotY + 28, pw2 = rw - 50, ph2 = rBotH - 46;
+  const kMax = 0.90, dMax = 450; // degrees
+  const pxMap = kk => px0 + (kk / kMax) * pw2;
+  const pyMap = deg => py0 + (1 - Math.min(dMax, deg) / dMax) * ph2;
+
+  // Weak-field dashed curve pi*k^2
+  ctx.strokeStyle = 'rgba(236, 226, 208, 0.35)';
+  ctx.setLineDash([4, 4]);
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  for (let i = 0; i <= 100; i++) {
+    const kk = (i / 100) * kMax;
+    const deg = (Math.PI * kk * kk * 180) / Math.PI;
+    const sx = pxMap(kk), sy = pyMap(deg);
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Exact Sommerfeld curve
+  ctx.strokeStyle = '#e05a5a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i <= 100; i++) {
+    const kk = (i / 100) * kMax;
+    const deg = (deltaPhi(kk) * 180) / Math.PI;
+    const sx = pxMap(kk), sy = pyMap(deg);
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+
+  // Current kappa marker
+  const curDeg = (deltaPhi(kappa) * 180) / Math.PI;
+  ctx.fillStyle = '#d4a359';
+  ctx.beginPath(); ctx.arc(pxMap(kappa), pyMap(curDeg), 5, 0, Math.PI * 2); ctx.fill();
+}
+
+function tick(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
+  lastTime = now;
+  if (running) {
+    const rNow = rOf(phi, kappa, ecc);
+    // Keplerian angular rate dphi/dt ~ 1/r^2 for authentic perihelion speedup
+    const dPhiStep = (dt * 1.45 * speed) / (rNow * rNow);
+    const prevCycle = Math.floor((gammaOf(kappa) * phi) / (2 * Math.PI));
+    phi += Math.min(0.22, dPhiStep);
+    const nextCycle = Math.floor((gammaOf(kappa) * phi) / (2 * Math.PI));
+    const rNew = rOf(phi, kappa, ecc);
+    trail.push({ x: rNew * Math.cos(phi), y: rNew * Math.sin(phi) });
+    if (trail.length > 900) trail.shift();
+    if (nextCycle > prevCycle) {
+      const ap = (2 * Math.PI * nextCycle) / gammaOf(kappa);
+      const rp = 1 / (1 + ecc);
+      perihelia.push({ x: rp * Math.cos(ap), y: rp * Math.sin(ap) });
+      if (perihelia.length > 24) perihelia.shift();
+    }
+    updateTelemetry();
+  }
+  draw();
+  requestAnimationFrame(tick);
+}
+
+const sKappa = document.getElementById('sliderKappa');
+const sEcc = document.getElementById('sliderEcc');
+const sSpeed = document.getElementById('sliderSpeed');
+
+sKappa.addEventListener('input', () => {
+  kappa = parseFloat(sKappa.value);
+  document.getElementById('valKappa').textContent = kappa.toFixed(3);
+  seedTrail();
+});
+sEcc.addEventListener('input', () => {
+  ecc = parseFloat(sEcc.value);
+  document.getElementById('valEcc').textContent = ecc.toFixed(2);
+  seedTrail();
+});
+sSpeed.addEventListener('input', () => {
+  speed = parseFloat(sSpeed.value);
+  document.getElementById('valSpeed').textContent = `${speed.toFixed(1)}×`;
+});
+document.getElementById('btnToggle').addEventListener('click', (e) => {
+  running = !running;
+  e.target.textContent = running ? 'Pause' : 'Resume';
+});
+document.getElementById('btnClear').addEventListener('click', () => {
+  phi = 0; trail = []; perihelia = [];
+  updateTelemetry();
+});
+document.getElementById('presets').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'BUTTON') return;
+  document.querySelectorAll('#presets button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  kappa = parseFloat(e.target.dataset.k);
+  ecc = parseFloat(e.target.dataset.e);
+  sKappa.value = kappa.toFixed(3);
+  sEcc.value = ecc.toFixed(2);
+  document.getElementById('valKappa').textContent = kappa.toFixed(3);
+  document.getElementById('valEcc').textContent = ecc.toFixed(2);
+  seedTrail();
+});
+
+window.addEventListener('resize', resize);
+resize();
+seedTrail();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
