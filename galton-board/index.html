@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Galton Quincunx &amp; Probability Board (1873) — Moth's Night Desk</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312141a'/%3E%3Cpath d='M16 9c-4-4-11-3-11 3 0 4 4 6 8 7-3 1-5 3-4 6 1 2 4 1 7-3 3 4 6 5 7 3 1-3-1-5-4-6 4-1 8-3 8-7 0-6-7-7-11-3z' fill='%23d8b26e'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0e1015;
+    --panel: #151821;
+    --panel2: #1c202c;
+    --border: rgba(216, 178, 110, 0.22);
+    --gold: #d8b26e;
+    --gold-dim: #9e7f48;
+    --ink: #ece4d4;
+    --muted: #9a9488;
+    --mono: 'Consolas', 'Courier New', monospace;
+    --serif: 'Georgia', 'Times New Roman', serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    user-select: none;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 296px;
+    width: 100vw; height: 100vh;
+  }
+  .stage-wrap {
+    position: relative;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #0c0e13;
+  }
+  canvas#boardCanvas {
+    display: block;
+    width: 100%; height: 100%;
+    cursor: pointer;
+  }
+  .hud-top {
+    position: absolute; top: 12px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none;
+  }
+  .title-badge {
+    background: rgba(14, 16, 22, 0.84);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 12px;
+  }
+  .title-badge .kicker {
+    font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--gold); font-family: var(--mono);
+  }
+  .title-badge h1 {
+    font-family: var(--serif); font-size: 16px; font-weight: 600;
+    color: var(--ink); margin-top: 2px;
+  }
+  .formula-pill {
+    background: rgba(14, 16, 22, 0.84);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-family: var(--mono); font-size: 11.5px; color: var(--gold);
+    text-align: right;
+  }
+  .formula-pill small {
+    display: block; font-size: 10px; color: var(--muted); margin-top: 2px;
+  }
+  .hud-hint {
+    position: absolute; bottom: 10px; left: 16px;
+    background: rgba(14, 16, 22, 0.78);
+    border: 1px solid rgba(216,178,110,0.16);
+    border-radius: 5px;
+    padding: 4px 10px;
+    font-size: 11px; color: var(--muted);
+    font-family: var(--mono);
+    pointer-events: none;
+  }
+  .sidebar {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 9px 11px;
+    display: flex; flex-direction: column; gap: 6px;
+    overflow-y: auto; overflow-x: hidden;
+  }
+  .sec-title {
+    font-size: 9.5px; letter-spacing: 0.13em; text-transform: uppercase;
+    color: var(--gold-dim); font-family: var(--mono);
+    margin-bottom: 3px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .card {
+    background: var(--panel2);
+    border: 1px solid rgba(216, 178, 110, 0.16);
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+  .telemetry-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+  }
+  .tel-box {
+    background: rgba(10, 12, 16, 0.55);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 4px;
+    padding: 4px 7px;
+  }
+  .tel-box .lbl { font-size: 8.5px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; }
+  .tel-box .val { font-size: 13px; font-weight: 700; color: var(--gold); font-family: var(--mono); margin-top: 1px; }
+  .preset-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+  }
+  .btn {
+    background: #232836; color: var(--ink);
+    border: 1px solid rgba(216,178,110,0.25);
+    border-radius: 4px; padding: 5px 6px;
+    font-size: 11px; cursor: pointer;
+    transition: background 0.14s, border-color 0.14s;
+    font-family: inherit; text-align: center;
+  }
+  .btn:hover { background: #2c3345; border-color: var(--gold); }
+  .btn.active {
+    background: rgba(216, 178, 110, 0.22);
+    border-color: var(--gold); color: #fff4dd; font-weight: 600;
+  }
+  .btn-primary {
+    background: linear-gradient(180deg, #c99c52, #9b7332);
+    color: #14110b; font-weight: 700; border-color: #e4bf7c;
+  }
+  .btn-primary:hover { background: linear-gradient(180deg, #dab067, #ad823d); }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+  .slider-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 7px;
+    font-size: 10.5px; color: var(--muted); font-family: var(--mono);
+    margin-top: 4px;
+  }
+  input[type=range] {
+    flex: 1; accent-color: var(--gold); cursor: pointer;
+  }
+  .footer-links {
+    margin-top: auto;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 10.5px; font-family: var(--mono); color: var(--muted);
+    padding-top: 4px; border-top: 1px solid rgba(216,178,110,0.12);
+  }
+  .footer-links a { color: var(--gold); text-decoration: none; }
+  .footer-links a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <canvas id="boardCanvas"></canvas>
+    <div class="hud-top">
+      <div class="title-badge">
+        <div class="kicker">Exhibit No. 67 · Royal Institution (1873)</div>
+        <h1>Galton Quincunx &amp; Probability Board</h1>
+      </div>
+      <div class="formula-pill" id="formulaPill">
+        B(n=12, p=0.50) &rarr; N(&mu;=6.00, &sigma;=1.73)
+        <small id="presetNote">Classic 1873 Quincunx — symmetric bell curve</small>
+      </div>
+    </div>
+    <div class="hud-hint">Click hopper or hold [Space] to pour · [B] +100 Burst · [C] Toggle Curve · [R] Empty</div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="card">
+      <div class="sec-title"><span>Empirical vs Theory</span><span id="statusBadge">POURING</span></div>
+      <div class="telemetry-grid">
+        <div class="tel-box"><div class="lbl">Settled Beads</div><div class="val" id="telN">0</div></div>
+        <div class="tel-box"><div class="lbl">Mean x&#772; / &mu;</div><div class="val" id="telMean">0.00 / 6.00</div></div>
+        <div class="tel-box"><div class="lbl">Std s / &sigma;</div><div class="val" id="telStd">0.00 / 1.73</div></div>
+        <div class="tel-box"><div class="lbl">Pearson &chi;&sup2;</div><div class="val" id="telChi">0.00</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Quincunx Configurations</span></div>
+      <div class="preset-grid" id="presetGrid">
+        <button class="btn active" data-preset="fair12">12-Row Fair</button>
+        <button class="btn" data-preset="coarse8">8-Row Pascal</button>
+        <button class="btn" data-preset="skew_right">Tilted Right</button>
+        <button class="btn" data-preset="skew_left">Tilted Left</button>
+        <button class="btn" data-preset="fine16" style="grid-column: span 2;">16-Row Fine Lattice (136 Pins)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Board Geometry &amp; Tilt</span></div>
+      <div class="slider-row">
+        <span>Rows n</span>
+        <input type="range" id="rowsSlider" min="8" max="16" step="1" value="12">
+        <span id="rowsVal">12</span>
+      </div>
+      <div class="slider-row">
+        <span>Bias p</span>
+        <input type="range" id="biasSlider" min="20" max="80" step="1" value="50">
+        <span id="biasVal">0.50</span>
+      </div>
+      <div class="slider-row">
+        <span>Rate</span>
+        <input type="range" id="rateSlider" min="4" max="45" step="1" value="18">
+        <span id="rateVal">18/s</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Hopper &amp; Statistical Bursts</span></div>
+      <div class="btn-row" style="margin-bottom:5px;">
+        <button class="btn btn-primary active" id="btnPour">Pour: On</button>
+        <button class="btn" id="btnEmpty">Empty Board</button>
+      </div>
+      <div class="btn-row-3">
+        <button class="btn" id="btnBurst100">+100</button>
+        <button class="btn" id="btnBurst500">+500</button>
+        <button class="btn active" id="btnCurve">Bell Curve</button>
+      </div>
+      <div class="btn-row" style="margin-top:5px;">
+        <button class="btn" id="btnSound">Plink Audio: On</button>
+        <button class="btn" id="btnSlow">Speed: 1.0&times;</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Cabinet Finish &amp; Plate</span></div>
+      <div class="btn-row-3" style="margin-bottom:5px;">
+        <button class="btn active" data-finish="walnut">Walnut</button>
+        <button class="btn" data-finish="slate">Slate</button>
+        <button class="btn" data-finish="blueprint">Blueprint</button>
+      </div>
+      <button class="btn" id="btnExport" style="width:100%;">Export Archival Plate (1600&times;1000 PNG)</button>
+    </div>
+
+    <div class="footer-links">
+      <span>Moth's Night Desk</span>
+      <a href="../index.html">&larr; Cabinet Index</a>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import { GaltonBoard, PRESETS, gaussianPDF } from './quincunx.js';
+
+const canvas = document.getElementById('boardCanvas');
+const ctx = canvas.getContext('2d');
+
+const board = new GaltonBoard('fair12');
+let finish = 'walnut';
+let pouring = true;
+let showCurve = true;
+let soundEnabled = true;
+let slowMode = false;
+let pourRate = 18; // beads per second
+let spawnAccum = 0;
+let spaceHeld = false;
+let lastPlinkTime = 0;
+
+// Subtle pentatonic brass-pin plink WebAudio
+let audioCtx = null;
+const PENTA = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.5];
+function ensureAudio() {
+  if (!soundEnabled) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+
+function playPinPlink(row) {
+  if (!soundEnabled) return;
+  const nowMs = performance.now();
+  if (nowMs - lastPlinkTime < 42) return; // gentle rate cap
+  lastPlinkTime = nowMs;
+  const ac = ensureAudio();
+  if (!ac) return;
+  const t = ac.currentTime;
+  const freq = PENTA[row % PENTA.length] * (1 + (Math.random() - 0.5) * 0.015);
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, t);
+  gain.gain.setValueAtTime(0.028, t);
+  gain.gain.exponentialRampToValueAtTime(0.0005, t + 0.065);
+  osc.connect(gain).connect(ac.destination);
+  osc.start(t);
+  osc.stop(t + 0.07);
+}
+
+const PALETTES = {
+  walnut: {
+    bgTop: '#161310', bgBot: '#0b0a09',
+    woodOuter: '#3b2618', woodInner: '#241810', woodStroke: '#735133',
+    backboard: '#191410',
+    pinDark: '#7a5923', pinMid: '#d4a64f', pinHi: '#fae1a2',
+    bead: '#d6c7a8', beadHi: '#fff6e0', beadTracer: '#f2b84b',
+    barFill: 'rgba(214, 174, 96, 0.78)', barStroke: '#f2d38c',
+    tubeLine: 'rgba(216, 178, 110, 0.25)',
+    curve: '#66d9e8', curveGlow: 'rgba(102, 217, 232, 0.25)',
+    text: '#ece4d4', muted: '#9c8f7a', accent: '#e0b768'
+  },
+  slate: {
+    bgTop: '#11151d', bgBot: '#090b10',
+    woodOuter: '#222936', woodInner: '#151a24', woodStroke: '#4c5a70',
+    backboard: '#10141c',
+    pinDark: '#6b5a34', pinMid: '#c4aa6c', pinHi: '#f0dfa8',
+    bead: '#c2ccd8', beadHi: '#ffffff', beadTracer: '#e88b5a',
+    barFill: 'rgba(148, 184, 218, 0.72)', barStroke: '#cfe6ff',
+    tubeLine: 'rgba(180, 200, 224, 0.22)',
+    curve: '#f2b84b', curveGlow: 'rgba(242, 184, 75, 0.25)',
+    text: '#e6edf5', muted: '#8593a6', accent: '#d4c298'
+  },
+  blueprint: {
+    bgTop: '#0d2238', bgBot: '#071423',
+    woodOuter: '#123152', woodInner: '#0d243d', woodStroke: '#5da6e0',
+    backboard: '#091b2e',
+    pinDark: '#275987', pinMid: '#68b2eb', pinHi: '#e3f4ff',
+    bead: '#b3e0ff', beadHi: '#ffffff', beadTracer: '#ffd166',
+    barFill: 'rgba(93, 166, 224, 0.65)', barStroke: '#cfeaff',
+    tubeLine: 'rgba(120, 190, 255, 0.30)',
+    curve: '#ffd166', curveGlow: 'rgba(255, 209, 102, 0.28)',
+    text: '#e6f5ff', muted: '#7bb2de', accent: '#8cd0ff'
+  }
+};
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// UI elements
+const telN = document.getElementById('telN');
+const telMean = document.getElementById('telMean');
+const telStd = document.getElementById('telStd');
+const telChi = document.getElementById('telChi');
+const statusBadge = document.getElementById('statusBadge');
+const formulaPill = document.getElementById('formulaPill');
+const rowsSlider = document.getElementById('rowsSlider');
+const rowsVal = document.getElementById('rowsVal');
+const biasSlider = document.getElementById('biasSlider');
+const biasVal = document.getElementById('biasVal');
+const rateSlider = document.getElementById('rateSlider');
+const rateVal = document.getElementById('rateVal');
+
+function syncUI() {
+  const st = board.getStats();
+  telN.textContent = st.total.toLocaleString();
+  telMean.textContent = `${st.mean.toFixed(2)} / ${st.theoMean.toFixed(2)}`;
+  telStd.textContent = `${st.std.toFixed(2)} / ${st.theoStd.toFixed(2)}`;
+  telChi.textContent = st.total >= 20 ? `${st.chiSquared.toFixed(2)} (df=${st.df})` : '—';
+  statusBadge.textContent = (pouring || spaceHeld) ? 'POURING' : (board.beads.length > 0 ? 'SETTLING' : 'PAUSED');
+
+  rowsSlider.value = board.rows;
+  rowsVal.textContent = board.rows;
+  biasSlider.value = Math.round(board.bias * 100);
+  biasVal.textContent = board.bias.toFixed(2);
+  formulaPill.innerHTML = `B(n=${board.rows}, p=${board.bias.toFixed(2)}) &rarr; N(&mu;=${st.theoMean.toFixed(2)}, &sigma;=${st.theoStd.toFixed(2)})<small>${board.preset.note}</small>`;
+}
+
+function selectPreset(id) {
+  board.loadPreset(id);
+  document.querySelectorAll('#presetGrid .btn').forEach(b => b.classList.toggle('active', b.dataset.preset === id));
+  board.dropBatch(120); // seed an evocative live distribution immediately
+  syncUI();
+}
+
+document.querySelectorAll('#presetGrid .btn').forEach(btn => {
+  btn.addEventListener('click', () => { ensureAudio(); selectPreset(btn.dataset.preset); });
+});
+
+rowsSlider.addEventListener('input', () => {
+  board.setParams({ rows: parseInt(rowsSlider.value, 10) });
+  board.preset = { ...board.preset, note: `Custom ${board.rows}-row quincunx (p = ${board.bias.toFixed(2)})` };
+  syncUI();
+});
+
+biasSlider.addEventListener('input', () => {
+  board.setParams({ bias: parseInt(biasSlider.value, 10) / 100 });
+  board.preset = { ...board.preset, note: `Custom tilt bias p = ${board.bias.toFixed(2)} (${board.rows} rows)` };
+  syncUI();
+});
+
+rateSlider.addEventListener('input', () => {
+  pourRate = parseInt(rateSlider.value, 10);
+  rateVal.textContent = `${pourRate}/s`;
+});
+
+const btnPour = document.getElementById('btnPour');
+btnPour.addEventListener('click', () => {
+  ensureAudio();
+  pouring = !pouring;
+  btnPour.textContent = `Pour: ${pouring ? 'On' : 'Off'}`;
+  btnPour.classList.toggle('active', pouring);
+  syncUI();
+});
+
+document.getElementById('btnEmpty').addEventListener('click', () => {
+  board.clear();
+  syncUI();
+});
+
+document.getElementById('btnBurst100').addEventListener('click', () => {
+  ensureAudio();
+  board.dropBatch(100);
+  playPinPlink(4);
+  syncUI();
+});
+
+document.getElementById('btnBurst500').addEventListener('click', () => {
+  ensureAudio();
+  board.dropBatch(500);
+  playPinPlink(6);
+  syncUI();
+});
+
+const btnCurve = document.getElementById('btnCurve');
+btnCurve.addEventListener('click', () => {
+  showCurve = !showCurve;
+  btnCurve.classList.toggle('active', showCurve);
+});
+
+const btnSound = document.getElementById('btnSound');
+btnSound.addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  btnSound.textContent = `Plink Audio: ${soundEnabled ? 'On' : 'Off'}`;
+});
+
+const btnSlow = document.getElementById('btnSlow');
+btnSlow.addEventListener('click', () => {
+  slowMode = !slowMode;
+  btnSlow.textContent = `Speed: ${slowMode ? '0.35×' : '1.0×'}`;
+  btnSlow.classList.toggle('active', slowMode);
+});
+
+document.querySelectorAll('[data-finish]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    finish = btn.dataset.finish;
+    document.querySelectorAll('[data-finish]').forEach(b => b.classList.toggle('active', b.dataset.finish === finish));
+  });
+});
+
+canvas.addEventListener('pointerdown', () => {
+  ensureAudio();
+  for (let i = 0; i < 6; i++) board.spawnBead();
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') { e.preventDefault(); spaceHeld = true; ensureAudio(); }
+  if (e.key === 'b' || e.key === 'B') { board.dropBatch(100); syncUI(); }
+  if (e.key === 'c' || e.key === 'C') { showCurve = !showCurve; btnCurve.classList.toggle('active', showCurve); }
+  if (e.key === 'r' || e.key === 'R') { board.clear(); syncUI(); }
+});
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'Space') spaceHeld = false;
+});
+
+function renderScene(g, W, H, isExport = false) {
+  const pal = PALETTES[finish];
+  const st = board.getStats();
+
+  // Background
+  const bg = g.createRadialGradient(W * 0.5, H * 0.45, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+  bg.addColorStop(0, pal.bgTop);
+  bg.addColorStop(1, pal.bgBot);
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
+
+  if (finish === 'blueprint') {
+    g.strokeStyle = 'rgba(120, 190, 255, 0.08)';
+    g.lineWidth = 1;
+    for (let x = 0; x < W; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for (let y = 0; y < H; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  }
+
+  // Cabinet frame dimensions
+  const topMargin = isExport ? 114 : 74;
+  const botMargin = isExport ? 64 : 42;
+  const cabH = H - topMargin - botMargin;
+  const cabW = Math.min(W - 80, cabH * 1.18);
+  const cabX = (W - cabW) * 0.5;
+  const cabY = topMargin;
+
+  // Outer mahogany / slate cabinet box
+  g.fillStyle = pal.woodOuter;
+  g.strokeStyle = pal.woodStroke;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.roundRect(cabX - 14, cabY - 12, cabW + 28, cabH + 24, 10);
+  g.fill();
+  g.stroke();
+
+  // Inner recessed backboard
+  g.fillStyle = pal.backboard;
+  g.strokeStyle = pal.woodInner;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.roundRect(cabX, cabY, cabW, cabH, 6);
+  g.fill();
+  g.stroke();
+
+  // Brass corner brackets on cabinet
+  for (const [bx, by] of [[cabX - 6, cabY - 4], [cabX + cabW + 6, cabY - 4], [cabX - 6, cabY + cabH + 4], [cabX + cabW + 6, cabY + cabH + 4]]) {
+    g.beginPath(); g.arc(bx, by, 4, 0, Math.PI * 2);
+    g.fillStyle = pal.pinHi; g.fill();
+    g.strokeStyle = pal.pinDark; g.lineWidth = 1; g.stroke();
+  }
+
+  // Spirit-level bias indicator at top-center of wooden frame
+  const levelW = 92, levelH = 10;
+  const levelX = cabX + cabW * 0.5 - levelW * 0.5;
+  const levelY = cabY - 10;
+  g.fillStyle = '#0e1318';
+  g.strokeStyle = pal.pinMid;
+  g.lineWidth = 1;
+  g.beginPath(); g.roundRect(levelX, levelY, levelW, levelH, 5); g.fill(); g.stroke();
+  const bubbleOffset = (board.bias - 0.5) * 1.4 * (levelW * 0.44);
+  g.beginPath();
+  g.arc(levelX + levelW * 0.5 + bubbleOffset, levelY + levelH * 0.5, 3.8, 0, Math.PI * 2);
+  g.fillStyle = Math.abs(board.bias - 0.5) < 0.01 ? '#72e39a' : pal.beadTracer;
+  g.fill();
+
+  // Layout zones inside backboard:
+  // 1. Glass funnel hopper (top 11%)
+  // 2. Brass pin lattice (middle 48%)
+  // 3. Vertical glass collection tubes (bottom 41%)
+  const cx = cabX + cabW * 0.5;
+  const funnelTop = cabY + 12;
+  const funnelNeckY = cabY + cabH * 0.115;
+  const pinTopY = funnelNeckY + 18;
+  const pinBotY = cabY + cabH * 0.575;
+  const tubeTopY = pinBotY + 14;
+  const tubeBotY = cabY + cabH - 26;
+  const tubeH = tubeBotY - tubeTopY;
+
+  const numBins = board.rows + 1;
+  const innerPadX = 26;
+  const binSpanW = cabW - innerPadX * 2;
+  const binW = binSpanW / numBins;
+  const rowStepY = (pinBotY - pinTopY) / Math.max(1, board.rows - 1);
+
+  // Funnel glass walls
+  g.strokeStyle = pal.pinMid;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(cx - 88, funnelTop);
+  g.lineTo(cx - 10, funnelNeckY);
+  g.moveTo(cx + 88, funnelTop);
+  g.lineTo(cx + 10, funnelNeckY);
+  g.stroke();
+
+  // Decorative brass shot beads resting inside funnel
+  for (let i = 0; i < 18; i++) {
+    const rowF = Math.floor(i / 6);
+    const colF = (i % 6) - 2.5;
+    const fx = cx + colF * (12 - rowF * 2.5);
+    const fy = funnelTop + 10 + rowF * 9;
+    g.beginPath(); g.arc(fx, fy, 3.2, 0, Math.PI * 2);
+    g.fillStyle = i % 5 === 0 ? pal.beadTracer : pal.bead;
+    g.fill();
+  }
+
+  // Helper: map (row, colInHalfBins) -> canvas (x, y)
+  // colInHalfBins ranges from -row to +row in steps of 2
+  const pinX = (colHalf) => cx + colHalf * (binW * 0.5);
+  const pinY = (row) => pinTopY + row * rowStepY;
+
+  // Draw Brass Quincunx Pins
+  const pinR = Math.max(2.6, Math.min(4.6, binW * 0.13));
+  for (let r = 0; r < board.rows; r++) {
+    const y = pinY(r);
+    for (let j = 0; j <= r; j++) {
+      const colHalf = -r + j * 2;
+      const x = pinX(colHalf);
+      const flash = board.pinFlashes.get(`${r},${j}`) || 0;
+
+      if (flash > 0.05) {
+        g.beginPath();
+        g.arc(x, y, pinR + 4.5 * flash, 0, Math.PI * 2);
+        g.fillStyle = `rgba(242, 184, 75, ${flash * 0.35})`;
+        g.fill();
+      }
+
+      const pg = g.createRadialGradient(x - pinR * 0.3, y - pinR * 0.3, 0.5, x, y, pinR);
+      pg.addColorStop(0, pal.pinHi);
+      pg.addColorStop(0.6, pal.pinMid);
+      pg.addColorStop(1, pal.pinDark);
+      g.beginPath();
+      g.arc(x, y, pinR, 0, Math.PI * 2);
+      g.fillStyle = pg;
+      g.fill();
+    }
+  }
+
+  // Draw Falling Beads along smooth parabolic bounce arcs
+  const beadR = Math.max(2.8, Math.min(4.5, binW * 0.13));
+  for (let i = 0; i < board.beads.length; i++) {
+    const b = board.beads[i];
+    const x0 = pinX(b.col);
+    const y0 = pinY(b.row);
+    const x1 = pinX(b.col + b.nextDir);
+    const y1 = b.row + 1 < board.rows ? pinY(b.row + 1) : tubeTopY + 8;
+
+    const u = b.t;
+    // Slight arc lift after striking pin
+    const bx = x0 + (x1 - x0) * u;
+    const by = y0 + (y1 - y0) * (u * u * 0.72 + u * 0.28) - Math.sin(u * Math.PI) * 3.5;
+
+    g.beginPath();
+    g.arc(bx, by, beadR, 0, Math.PI * 2);
+    g.fillStyle = b.highlight ? pal.beadTracer : pal.bead;
+    g.fill();
+    if (b.highlight) {
+      g.beginPath();
+      g.arc(bx, by, beadR + 2.5, 0, Math.PI * 2);
+      g.strokeStyle = 'rgba(242, 184, 75, 0.45)';
+      g.lineWidth = 1.2;
+      g.stroke();
+    }
+  }
+
+  // Vertical Glass Collection Tubes & Empirical Histogram Bars
+  const maxObs = Math.max(1, ...board.bins);
+  const maxExp = Math.max(1, ...st.expected);
+  const scaleMax = Math.max(maxObs, showCurve ? maxExp : 0, 12);
+
+  // Subtle horizontal scale rule at tube top
+  g.strokeStyle = pal.tubeLine;
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(cabX + innerPadX, tubeTopY);
+  g.lineTo(cabX + cabW - innerPadX, tubeTopY);
+  g.moveTo(cabX + innerPadX, tubeBotY);
+  g.lineTo(cabX + cabW - innerPadX, tubeBotY);
+  g.stroke();
+
+  for (let k = 0; k < numBins; k++) {
+    const bx = cabX + innerPadX + k * binW;
+    // Glass tube divider lines
+    g.strokeStyle = pal.tubeLine;
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(bx, tubeTopY);
+    g.lineTo(bx, tubeBotY);
+    g.stroke();
+    if (k === numBins - 1) {
+      g.beginPath();
+      g.moveTo(bx + binW, tubeTopY);
+      g.lineTo(bx + binW, tubeBotY);
+      g.stroke();
+    }
+
+    // Stacked bead bar inside tube
+    const count = board.bins[k];
+    if (count > 0) {
+      const h = Math.min(tubeH - 4, (count / scaleMax) * (tubeH - 12));
+      const pad = Math.max(2, binW * 0.12);
+      const barW = binW - pad * 2;
+      const by = tubeBotY - h;
+
+      g.fillStyle = pal.barFill;
+      g.fillRect(bx + pad, by, barW, h);
+      g.strokeStyle = pal.barStroke;
+      g.lineWidth = 1;
+      g.strokeRect(bx + pad, by, barW, h);
+
+      // Subtle bead-packing texture dots inside tall bars
+      if (h > 10 && barW > 12) {
+        g.fillStyle = 'rgba(255,255,255,0.16)';
+        for (let dy = tubeBotY - 5; dy > by + 4; dy -= 7) {
+          g.fillRect(bx + pad + 2, dy, barW - 4, 1.5);
+        }
+      }
+
+      // Count label above bar
+      if (binW >= 24) {
+        g.fillStyle = pal.text;
+        g.font = '600 9.5px Consolas, monospace';
+        g.textAlign = 'center';
+        g.fillText(String(count), bx + binW * 0.5, by - 4);
+      }
+    }
+
+    // Bin index label below glass floor
+    g.fillStyle = pal.muted;
+    g.font = '600 10px Consolas, monospace';
+    g.textAlign = 'center';
+    g.fillText(String(k), bx + binW * 0.5, tubeBotY + 14);
+  }
+
+  // Theoretical Gaussian Bell Curve & Binomial PMF Overlay
+  if (showCurve && st.total > 0) {
+    g.save();
+    // Smooth continuous De Moivre–Laplace Gaussian curve
+    g.beginPath();
+    const samples = 120;
+    for (let i = 0; i <= samples; i++) {
+      const xBin = (i / samples) * board.rows;
+      const pdf = gaussianPDF(xBin, st.theoMean, st.theoStd) * st.total;
+      const gx = cabX + innerPadX + (xBin + 0.5) * binW;
+      const gy = tubeBotY - Math.min(tubeH - 4, (pdf / scaleMax) * (tubeH - 12));
+      if (i === 0) g.moveTo(gx, gy);
+      else g.lineTo(gx, gy);
+    }
+    g.strokeStyle = pal.curveGlow;
+    g.lineWidth = 7;
+    g.stroke();
+    g.strokeStyle = pal.curve;
+    g.lineWidth = 2.4;
+    g.stroke();
+
+    // Exact Binomial expected dots at each bin center
+    for (let k = 0; k < numBins; k++) {
+      const gx = cabX + innerPadX + (k + 0.5) * binW;
+      const gy = tubeBotY - Math.min(tubeH - 4, (st.expected[k] / scaleMax) * (tubeH - 12));
+      g.beginPath();
+      g.arc(gx, gy, 3.2, 0, Math.PI * 2);
+      g.fillStyle = pal.curve;
+      g.fill();
+    }
+
+    // Mean vertical dashed line
+    const muX = cabX + innerPadX + (st.theoMean + 0.5) * binW;
+    g.setLineDash([4, 4]);
+    g.strokeStyle = pal.curve;
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(muX, tubeTopY + 4);
+    g.lineTo(muX, tubeBotY);
+    g.stroke();
+    g.restore();
+  }
+
+  // Archival export frame & title cartouche
+  if (isExport) {
+    g.strokeStyle = pal.accent;
+    g.lineWidth = 2;
+    g.strokeRect(18, 18, W - 36, H - 36);
+    g.fillStyle = pal.accent;
+    g.font = '700 14px Consolas, monospace';
+    g.textAlign = 'left';
+    g.fillText('EXHIBIT NO. 67 · MOTH’S NIGHT DESK · ARCHIVAL PLATE', 40, 50);
+    g.fillStyle = pal.text;
+    g.font = '700 28px Georgia, serif';
+    g.fillText('Galton Quincunx & Probability Board (1873)', 40, 84);
+    g.fillStyle = pal.accent;
+    g.font = '700 16px Consolas, monospace';
+    g.textAlign = 'right';
+    g.fillText(`N = ${st.total.toLocaleString()}  |  n = ${board.rows}, p = ${board.bias.toFixed(2)}  |  x̄ = ${st.mean.toFixed(2)}  |  s = ${st.std.toFixed(2)}`, W - 40, 80);
+  }
+}
+
+document.getElementById('btnExport').addEventListener('click', () => {
+  const exp = document.createElement('canvas');
+  exp.width = 1600;
+  exp.height = 1000;
+  const ectx = exp.getContext('2d');
+  renderScene(ectx, 1600, 1000, true);
+  const a = document.createElement('a');
+  a.download = `galton-quincunx-n${board.rows}-N${board.getStats().total}.png`;
+  a.href = exp.toDataURL('image/png');
+  a.click();
+});
+
+// Animation loop
+let lastTs = performance.now();
+let uiTimer = 0;
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  const speedMult = slowMode ? 0.35 : 1.0;
+  if ((pouring || spaceHeld) && board.beads.length < 180) {
+    spawnAccum += dt * pourRate * (spaceHeld ? 1.8 : 1.0);
+    while (spawnAccum >= 1.0) {
+      board.spawnBead();
+      spawnAccum -= 1.0;
+    }
+  }
+
+  const evs = board.step(dt, speedMult);
+  for (let i = 0; i < evs.length; i++) {
+    if (evs[i].type === 'pin') {
+      playPinPlink(evs[i].row);
+      break;
+    }
+  }
+
+  uiTimer += dt;
+  if (uiTimer >= 0.12) {
+    uiTimer = 0;
+    syncUI();
+  }
+
+  const rect = canvas.parentElement.getBoundingClientRect();
+  renderScene(ctx, rect.width, rect.height, false);
+  requestAnimationFrame(loop);
+}
+
+// Seed initial distribution so the bell curve is alive on open
+board.dropBatch(180);
+syncUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
