@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Newton's Rings &amp; Thin-Film Interference Microscope — Exhibit No. 78 · Moth Night Desk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23100e0c' stroke='%23e5a94c' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23e5a94c' stroke-width='1.5'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #100e0c;
+    --panel: #191512;
+    --panel-alt: #211c17;
+    --border: #3a3025;
+    --ink: #efe5d3;
+    --muted: #a6967f;
+    --accent: #e5a94c;
+    --accent-dim: #7c5624;
+    --teal: #6fbdb0;
+    --crimson: #d96452;
+    --font-serif: "Georgia", "Times New Roman", serif;
+    --font-mono: "Consolas", "SFMono-Regular", monospace;
+  }
+  body.theme-darkroom {
+    --bg: #08080a;
+    --panel: #101116;
+    --panel-alt: #161820;
+    --border: #282c3a;
+    --ink: #e4e8f0;
+    --muted: #8b94a8;
+    --accent: #f0b85c;
+    --accent-dim: #5e441c;
+    --teal: #68d0bc;
+  }
+  body.theme-blueprint {
+    --bg: #0b1826;
+    --panel: #0f2236;
+    --panel-alt: #142c44;
+    --border: #2a4f73;
+    --ink: #e4f0fb;
+    --muted: #8ab0d2;
+    --accent: #74d2ff;
+    --accent-dim: #2b6485;
+    --teal: #9ce6d4;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-serif);
+    overflow: hidden;
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  .stage-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: radial-gradient(circle at 46% 48%, rgba(229,169,76,0.06), transparent 64%), var(--bg);
+    border-right: 1px solid var(--border);
+  }
+
+  .stage-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .title-block { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .exhibit-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    border: 1px solid var(--accent-dim);
+    padding: 2px 6px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .title-block h1 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .subtitle {
+    font-size: 11px;
+    color: var(--muted);
+    font-style: italic;
+    white-space: nowrap;
+  }
+
+  .head-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .btn {
+    background: var(--panel-alt);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    padding: 4px 9px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.active { background: var(--accent-dim); border-color: var(--accent); color: #fff; }
+  .btn-back {
+    text-decoration: none;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 7px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+  }
+  .btn-back:hover { color: var(--ink); border-color: var(--border); }
+
+  .canvas-area {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+  }
+  canvas#stage {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: ew-resize;
+  }
+
+  .stage-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .readout-pill { color: var(--ink); }
+  .readout-pill strong { color: var(--accent); font-weight: 600; }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    padding: 8px 11px;
+    gap: 7px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-height: 0;
+  }
+
+  .sec {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .sec-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .sec-val { color: var(--accent); font-weight: 600; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+
+  .pill-btn {
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 5px 5px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .pill-btn:hover { border-color: var(--accent); }
+  .pill-btn.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .ctrl-row { display: flex; flex-direction: column; gap: 3px; }
+  .ctrl-head {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink);
+  }
+  .ctrl-head .val { color: var(--accent); }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    height: 14px;
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .metric-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 5px 7px;
+  }
+  .metric-k {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .metric-v {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink);
+    margin-top: 1px;
+  }
+  .metric-v.accent { color: var(--accent); }
+  .metric-v.teal { color: var(--teal); }
+
+  .vernier-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .vernier-row .pill-btn { flex: 1; padding: 4px; font-size: 10px; }
+
+  .note-text {
+    font-size: 11px;
+    line-height: 1.38;
+    color: var(--muted);
+  }
+
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 58vh 1fr; }
+    .stage-wrap { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <div class="stage-head">
+      <div class="title-block">
+        <a class="btn-back" href="../index.html" title="Back to Moth Night Desk">&larr; Desk</a>
+        <span class="exhibit-tag">EXHIBIT 78</span>
+        <h1>Newton's Rings &amp; Thin-Film Microscope</h1>
+        <span class="subtitle">Cambridge, 1717 &middot; Opticks, Book II</span>
+      </div>
+      <div class="head-actions">
+        <button class="btn" id="btnSound" title="Toggle micrometer audio">Audio: Off</button>
+        <button class="btn" id="btnExport" title="Save 1600x1000 studio plate">PNG</button>
+      </div>
+    </div>
+
+    <div class="canvas-area">
+      <canvas id="stage"></canvas>
+    </div>
+
+    <div class="stage-foot">
+      <div class="readout-pill">Crosshair x = <strong id="footX">+1.240 mm</strong> &middot; Film t(r) = <strong id="footT">641 nm</strong></div>
+      <div class="readout-pill">OPD 2nt = <strong id="footOpd">1282 nm</strong> &middot; Order m = <strong id="footOrder">2.18</strong></div>
+      <div class="readout-pill">Drag eyepiece crosshair or use &larr;/&rarr; keys</div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sec">
+      <div class="sec-label"><span>Historical Trials</span><span class="sec-val" id="trialBadge">Sodium D</span></div>
+      <div class="grid-2">
+        <button class="pill-btn active" data-trial="sodium">Newton Sodium</button>
+        <button class="pill-btn" data-trial="water">Water Immersion</button>
+        <button class="pill-btn" data-trial="white">White Spectrum</button>
+        <button class="pill-btn" data-trial="young">Young 1802 Bright</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label"><span>Illumination Source</span><span class="sec-val" id="sourceVal">589.3 nm</span></div>
+      <div class="grid-2">
+        <button class="pill-btn active" data-source="sodium">Sodium D (589)</button>
+        <button class="pill-btn" data-source="mercury">Mercury (546)</button>
+        <button class="pill-btn" data-source="hene">He-Ne (633)</button>
+        <button class="pill-btn" data-source="white">White Light</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label"><span>Film Medium &amp; Flat</span><span class="sec-val" id="phaseBadge">&pi; shift &middot; Dark Ctr</span></div>
+      <div class="grid-2">
+        <button class="pill-btn active" data-media="air">Air (1.000)</button>
+        <button class="pill-btn" data-media="water">Water (1.333)</button>
+        <button class="pill-btn" data-media="cedar">Cedar Oil (1.515)</button>
+        <button class="pill-btn" data-media="sassafras">Sassafras (1.550)</button>
+      </div>
+      <div class="grid-2" style="margin-top:2px;">
+        <button class="pill-btn active" data-flat="crown">Crown Flat (1.52)</button>
+        <button class="pill-btn" data-flat="flint">Flint Flat (1.65)</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label"><span>Lens Curvature &amp; Dust Lift</span></div>
+      <div class="ctrl-row">
+        <div class="ctrl-head"><span>Curvature Radius R</span><span class="val" id="valR">1.20 m</span></div>
+        <input type="range" id="slR" min="0.40" max="2.40" step="0.05" value="1.20" />
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl-head"><span>Central Spacer Lift t<sub>0</sub></span><span class="val" id="valLift">0 nm</span></div>
+        <input type="range" id="slLift" min="0" max="350" step="5" value="0" />
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label"><span>Traveling Microscope Vernier</span><span class="sec-val" id="vernierX">+1.240 mm</span></div>
+      <div class="ctrl-row">
+        <input type="range" id="slCross" min="-4.50" max="4.50" step="0.01" value="1.24" />
+      </div>
+      <div class="vernier-row">
+        <button class="pill-btn" id="btnSnapDark">Snap Dark m=5</button>
+        <button class="pill-btn" id="btnMarkA">Mark D<sub>k</sub></button>
+        <button class="pill-btn" id="btnMarkB">Mark D<sub>m</sub></button>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-k">D<sub>k</sub> / D<sub>m</sub> (mm)</div>
+          <div class="metric-v" id="metMarks">&mdash; / &mdash;</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-k">Solved &lambda; (nm)</div>
+          <div class="metric-v accent" id="metSolved">&mdash;</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-k">Ring r<sub>5</sub> (dark)</div>
+          <div class="metric-v teal" id="metR5">1.880 mm</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-k">Fringe Visibility</div>
+          <div class="metric-v" id="metVis">1.000</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label"><span>Studio Finish</span></div>
+      <div class="grid-3">
+        <button class="pill-btn active" data-theme="brass">Cambridge</button>
+        <button class="pill-btn" data-theme="darkroom">Darkroom</button>
+        <button class="pill-btn" data-theme="blueprint">Blueprint</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import {
+  MEDIA, FLATS, SOURCES, LENS_N,
+  filmThicknessM, fresnelReflections, fringeIntensity, fringeColorRGB,
+  ringRadiusMm, solveWavelengthNm, probeAtRadius
+} from './rings.js';
+
+const state = {
+  sourceId: 'sodium',
+  mediaId: 'air',
+  flatId: 'crown',
+  radiusM: 1.20,
+  liftNm: 0,
+  crossMm: 1.24,
+  theme: 'brass',
+  soundOn: false,
+  markK: null, // { order, dMm }
+  markM: null, // { order, dMm }
+  fovMm: 4.8   // Half-width of circular eyepiece in mm
+};
+
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+
+// Cached radial LUT for ultra-fast eyepiece rendering
+let lutDirty = true;
+let lutSize = 512;
+let lutRGBA = new Uint8ClampedArray(lutSize * 4);
+let ringImgCanvas = document.createElement('canvas');
+ringImgCanvas.width = 420;
+ringImgCanvas.height = 420;
+let ringImgCtx = ringImgCanvas.getContext('2d');
+let ringImgDirty = true;
+
+// Audio context for subtle vernier click
+let audioCtx = null;
+function playClick(freq = 640) {
+  if (!state.soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.45, audioCtx.currentTime + 0.035);
+    gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.04);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.045);
+  } catch (_) {}
+}
+
+function currentParams() {
+  const src = SOURCES[state.sourceId];
+  const med = MEDIA[state.mediaId];
+  const flt = FLATS[state.flatId];
+  return {
+    sourceId: state.sourceId,
+    radiusM: state.radiusM,
+    nFilm: med.n,
+    nFlat: flt.n,
+    nLens: LENS_N,
+    lambdaNm: src.lambdaNm,
+    liftNm: state.liftNm
+  };
+}
+
+function rebuildRingTexture() {
+  const params = currentParams();
+  const maxR = state.fovMm * 1.05;
+  for (let i = 0; i < lutSize; i++) {
+    const rMm = (i / (lutSize - 1)) * maxR;
+    const [r, g, b] = fringeColorRGB(rMm, params);
+    lutRGBA[i * 4] = r;
+    lutRGBA[i * 4 + 1] = g;
+    lutRGBA[i * 4 + 2] = b;
+    lutRGBA[i * 4 + 3] = 255;
+  }
+
+  const W = ringImgCanvas.width;
+  const H = ringImgCanvas.height;
+  const img = ringImgCtx.createImageData(W, H);
+  const d = img.data;
+  const cx = W * 0.5;
+  const cy = H * 0.5;
+  const radPx = W * 0.5;
+
+  for (let y = 0; y < H; y++) {
+    const dy = (y - cy) / radPx;
+    for (let x = 0; x < W; x++) {
+      const dx = (x - cx) / radPx;
+      const distNorm = Math.sqrt(dx * dx + dy * dy);
+      const pIdx = (y * W + x) * 4;
+      if (distNorm > 1.0) {
+        d[pIdx + 3] = 0;
+        continue;
+      }
+      const rMm = distNorm * state.fovMm;
+      const lIdx = Math.min(lutSize - 1, Math.floor((rMm / maxR) * (lutSize - 1))) * 4;
+      // Gentle eyepiece vignetting at very outer rim
+      const vig = distNorm > 0.86 ? 1 - (distNorm - 0.86) / 0.14 * 0.35 : 1.0;
+      d[pIdx] = Math.round(lutRGBA[lIdx] * vig);
+      d[pIdx + 1] = Math.round(lutRGBA[lIdx + 1] * vig);
+      d[pIdx + 2] = Math.round(lutRGBA[lIdx + 2] * vig);
+      d[pIdx + 3] = 255;
+    }
+  }
+  ringImgCtx.putImageData(img, 0, 0);
+  ringImgDirty = false;
+  lutDirty = false;
+}
+
+function getPalette() {
+  if (state.theme === 'darkroom') {
+    return {
+      bg: '#08080a', panel: '#111218', border: '#2a2e3d', ink: '#e4e8f0',
+      muted: '#8b94a8', brass: '#c99b4f', brassLight: '#f0cc7f', brassDark: '#57401d',
+      glass: 'rgba(130, 195, 235, 0.22)', glassStroke: 'rgba(165, 220, 250, 0.65)',
+      accent: '#f0b85c', teal: '#68d0bc'
+    };
+  }
+  if (state.theme === 'blueprint') {
+    return {
+      bg: '#0b1826', panel: '#10243a', border: '#2a4f73', ink: '#e4f0fb',
+      muted: '#8ab0d2', brass: '#5bb4e5', brassLight: '#a6e1ff', brassDark: '#1f4e70',
+      glass: 'rgba(120, 210, 255, 0.18)', glassStroke: 'rgba(145, 225, 255, 0.72)',
+      accent: '#74d2ff', teal: '#9ce6d4'
+    };
+  }
+  return {
+    bg: '#100e0c', panel: '#181410', border: '#3a3025', ink: '#efe5d3',
+    muted: '#a6967f', brass: '#c99646', brassLight: '#efd08a', brassDark: '#5c4119',
+    glass: 'rgba(170, 212, 224, 0.20)', glassStroke: 'rgba(215, 236, 240, 0.62)',
+    accent: '#e5a94c', teal: '#6fbdb0'
+  };
+}
+
+let eyeGeom = { cx: 300, cy: 260, r: 180 };
+
+function drawScene(targetCtx, W, H, isExport = false) {
+  if (ringImgDirty || lutDirty) rebuildRingTexture();
+  const pal = getPalette();
+  const params = currentParams();
+  const src = SOURCES[state.sourceId];
+  const med = MEDIA[state.mediaId];
+  const flt = FLATS[state.flatId];
+  const fres = fresnelReflections(med.n, flt.n, LENS_N);
+
+  targetCtx.save();
+  targetCtx.fillStyle = pal.bg;
+  targetCtx.fillRect(0, 0, W, H);
+
+  // Subtle drafting grid
+  targetCtx.strokeStyle = state.theme === 'blueprint' ? 'rgba(116,210,255,0.06)' : 'rgba(229,169,76,0.04)';
+  targetCtx.lineWidth = 1;
+  const step = 36;
+  for (let x = step; x < W; x += step) {
+    targetCtx.beginPath(); targetCtx.moveTo(x, 0); targetCtx.lineTo(x, H); targetCtx.stroke();
+  }
+  for (let y = step; y < H; y += step) {
+    targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.lineTo(W, y); targetCtx.stroke();
+  }
+
+  // Layout geometry: Left = Brass Microscope Eyepiece, Right-Top = Side Cutaway Diagram, Right-Bottom = Radial Intensity Profile I(x)
+  const pad = Math.round(Math.min(W, H) * 0.04);
+  const leftW = Math.round(W * 0.56);
+  const rightX = leftW + pad * 0.5;
+  const rightW = W - rightX - pad;
+
+  const eyeR = Math.min((leftW - pad * 2.2) * 0.48, (H - pad * 2.8) * 0.46);
+  const eyeCx = Math.round(leftW * 0.5);
+  const eyeCy = Math.round(H * 0.50);
+  if (!isExport) eyeGeom = { cx: eyeCx, cy: eyeCy, r: eyeR };
+
+  // --- 1. BRASS MICROSCOPE EYEPIECE ---
+  // Outer brass bezel shadow & rings
+  const bezelGrad = targetCtx.createLinearGradient(eyeCx - eyeR, eyeCy - eyeR, eyeCx + eyeR, eyeCy + eyeR);
+  bezelGrad.addColorStop(0, pal.brassLight);
+  bezelGrad.addColorStop(0.35, pal.brass);
+  bezelGrad.addColorStop(0.75, pal.brassDark);
+  bezelGrad.addColorStop(1, pal.brass);
+
+  targetCtx.beginPath();
+  targetCtx.arc(eyeCx, eyeCy, eyeR + 18, 0, Math.PI * 2);
+  targetCtx.fillStyle = bezelGrad;
+  targetCtx.fill();
+  targetCtx.strokeStyle = pal.brassDark;
+  targetCtx.lineWidth = 2;
+  targetCtx.stroke();
+
+  // Inner knurled dark barrel ring
+  targetCtx.beginPath();
+  targetCtx.arc(eyeCx, eyeCy, eyeR + 7, 0, Math.PI * 2);
+  targetCtx.fillStyle = '#0c0b09';
+  targetCtx.fill();
+  targetCtx.strokeStyle = pal.brassLight;
+  targetCtx.lineWidth = 1.2;
+  targetCtx.stroke();
+
+  // Degree ticks around brass bezel
+  targetCtx.save();
+  targetCtx.translate(eyeCx, eyeCy);
+  for (let a = 0; a < 72; a++) {
+    const ang = (a / 72) * Math.PI * 2;
+    const major = a % 6 === 0;
+    const r0 = eyeR + 8;
+    const r1 = eyeR + (major ? 16 : 12);
+    targetCtx.beginPath();
+    targetCtx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
+    targetCtx.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+    targetCtx.strokeStyle = major ? '#19140e' : 'rgba(25,20,14,0.55)';
+    targetCtx.lineWidth = major ? 1.5 : 0.9;
+    targetCtx.stroke();
+  }
+  targetCtx.restore();
+
+  // Clip & draw interference rings texture
+  targetCtx.save();
+  targetCtx.beginPath();
+  targetCtx.arc(eyeCx, eyeCy, eyeR, 0, Math.PI * 2);
+  targetCtx.clip();
+  targetCtx.fillStyle = '#000';
+  targetCtx.fillRect(eyeCx - eyeR, eyeCy - eyeR, eyeR * 2, eyeR * 2);
+  targetCtx.drawImage(ringImgCanvas, eyeCx - eyeR, eyeCy - eyeR, eyeR * 2, eyeR * 2);
+
+  // Fine reticle millimeter scale along horizontal axis
+  targetCtx.strokeStyle = 'rgba(255,255,255,0.28)';
+  targetCtx.lineWidth = 1;
+  targetCtx.beginPath();
+  targetCtx.moveTo(eyeCx - eyeR, eyeCy);
+  targetCtx.lineTo(eyeCx + eyeR, eyeCy);
+  targetCtx.stroke();
+
+  targetCtx.font = '10px Consolas, monospace';
+  targetCtx.fillStyle = 'rgba(255,255,255,0.62)';
+  targetCtx.textAlign = 'center';
+  for (let mm = -4; mm <= 4; mm++) {
+    const px = eyeCx + (mm / state.fovMm) * eyeR;
+    const tickH = mm === 0 ? 12 : 7;
+    targetCtx.beginPath();
+    targetCtx.moveTo(px, eyeCy - tickH);
+    targetCtx.lineTo(px, eyeCy + tickH);
+    targetCtx.stroke();
+    if (mm !== 0 && mm % 2 === 0) {
+      targetCtx.fillText(`${mm > 0 ? '+' : ''}${mm}`, px, eyeCy + 20);
+    }
+  }
+
+  // Marked ring calipers (if any)
+  const drawMark = (mark, color, label) => {
+    if (!mark) return;
+    const rPx = ((mark.dMm * 0.5) / state.fovMm) * eyeR;
+    targetCtx.strokeStyle = color;
+    targetCtx.setLineDash([4, 3]);
+    targetCtx.lineWidth = 1.4;
+    targetCtx.beginPath();
+    targetCtx.arc(eyeCx, eyeCy, rPx, 0, Math.PI * 2);
+    targetCtx.stroke();
+    targetCtx.setLineDash([]);
+    targetCtx.fillStyle = color;
+    targetCtx.font = 'bold 10px Consolas, monospace';
+    targetCtx.fillText(label, eyeCx + rPx * 0.707, eyeCy - rPx * 0.707 - 4);
+  };
+  drawMark(state.markK, '#6fbdb0', `Dk (m=${state.markK?.order ?? ''})`);
+  drawMark(state.markM, '#ff8e72', `Dm (m=${state.markM?.order ?? ''})`);
+
+  // Movable vertical micrometer crosshair
+  const crossPx = eyeCx + (state.crossMm / state.fovMm) * eyeR;
+  targetCtx.strokeStyle = '#ffffff';
+  targetCtx.lineWidth = 1.3;
+  targetCtx.beginPath();
+  targetCtx.moveTo(crossPx, eyeCy - eyeR);
+  targetCtx.lineTo(crossPx, eyeCy + eyeR);
+  targetCtx.stroke();
+
+  // Crosshair target reticle circle at (crossPx, eyeCy)
+  targetCtx.beginPath();
+  targetCtx.arc(crossPx, eyeCy, 8, 0, Math.PI * 2);
+  targetCtx.strokeStyle = pal.accent;
+  targetCtx.lineWidth = 1.8;
+  targetCtx.stroke();
+  targetCtx.restore();
+
+  // Eyepiece caption
+  targetCtx.fillStyle = pal.muted;
+  targetCtx.font = '11px Consolas, monospace';
+  targetCtx.textAlign = 'center';
+  targetCtx.fillText(`TRAVELING MICROSCOPE EYEPIECE · FOV ±${state.fovMm.toFixed(1)} mm · ${src.label.toUpperCase()}`, eyeCx, eyeCy - eyeR - 26);
+
+  // --- 2. RIGHT-TOP: CUTAWAY LENS-ON-OPTICAL-FLAT DIAGRAM ---
+  const diagX = rightX;
+  const diagY = pad + 8;
+  const diagW = rightW;
+  const diagH = Math.round((H - pad * 2 - 22) * 0.48);
+
+  targetCtx.fillStyle = pal.panel;
+  targetCtx.strokeStyle = pal.border;
+  targetCtx.lineWidth = 1;
+  targetCtx.beginPath();
+  targetCtx.roundRect(diagX, diagY, diagW, diagH, 6);
+  targetCtx.fill();
+  targetCtx.stroke();
+
+  targetCtx.fillStyle = pal.muted;
+  targetCtx.font = '10px Consolas, monospace';
+  targetCtx.textAlign = 'left';
+  targetCtx.fillText('CUTAWAY · PLANO-CONVEX LENS ON OPTICAL FLAT (EXAGGERATED)', diagX + 12, diagY + 18);
+
+  const flatY = diagY + diagH - 36;
+  const lensCx = diagX + diagW * 0.5;
+  const lensHalfW = Math.min(diagW * 0.40, 145);
+  const liftPx = (state.liftNm / 350) * 14;
+  // Exaggerated curvature scaled inversely with R
+  const sagMax = Math.max(12, Math.min(34, (1.2 / state.radiusM) * 24));
+
+  // Optical flat block
+  targetCtx.fillStyle = state.flatId === 'flint' ? 'rgba(130, 155, 220, 0.28)' : pal.glass;
+  targetCtx.strokeStyle = pal.glassStroke;
+  targetCtx.lineWidth = 1.4;
+  targetCtx.fillRect(lensCx - lensHalfW - 14, flatY, (lensHalfW + 14) * 2, 20);
+  targetCtx.strokeRect(lensCx - lensHalfW - 14, flatY, (lensHalfW + 14) * 2, 20);
+
+  // Film medium fill between lens curve and flat
+  if (state.mediaId !== 'air') {
+    targetCtx.fillStyle = state.mediaId === 'water'
+      ? 'rgba(85, 185, 235, 0.26)'
+      : 'rgba(235, 188, 92, 0.28)';
+    targetCtx.beginPath();
+    targetCtx.moveTo(lensCx - lensHalfW, flatY);
+    for (let i = 0; i <= 40; i++) {
+      const u = -1 + (2 * i) / 40;
+      const px = lensCx + u * lensHalfW;
+      const py = flatY - liftPx - u * u * sagMax;
+      targetCtx.lineTo(px, py);
+    }
+    targetCtx.lineTo(lensCx + lensHalfW, flatY);
+    targetCtx.closePath();
+    targetCtx.fill();
+  }
+
+  // Plano-convex lens body
+  const lensTopY = flatY - liftPx - sagMax - 18;
+  targetCtx.fillStyle = pal.glass;
+  targetCtx.strokeStyle = pal.glassStroke;
+  targetCtx.lineWidth = 1.5;
+  targetCtx.beginPath();
+  targetCtx.moveTo(lensCx - lensHalfW, lensTopY);
+  targetCtx.lineTo(lensCx + lensHalfW, lensTopY);
+  for (let i = 40; i >= 0; i--) {
+    const u = -1 + (2 * i) / 40;
+    const px = lensCx + u * lensHalfW;
+    const py = flatY - liftPx - u * u * sagMax;
+    targetCtx.lineTo(px, py);
+  }
+  targetCtx.closePath();
+  targetCtx.fill();
+  targetCtx.stroke();
+
+  // Incident & reflected rays at current crosshair position
+  const uCross = Math.max(-0.92, Math.min(0.92, state.crossMm / state.fovMm));
+  const rayX = lensCx + uCross * lensHalfW;
+  const lensBotY = flatY - liftPx - uCross * uCross * sagMax;
+  const rayColor = src.white ? '#fff1d0' : `rgb(${src.rgb.join(',')})`;
+
+  // Incident ray down
+  targetCtx.strokeStyle = rayColor;
+  targetCtx.lineWidth = 1.6;
+  targetCtx.beginPath();
+  targetCtx.moveTo(rayX - 5, diagY + 30);
+  targetCtx.lineTo(rayX - 5, lensBotY);
+  targetCtx.stroke();
+  // Ray 1 reflected at lens bottom
+  targetCtx.beginPath();
+  targetCtx.moveTo(rayX - 5, lensBotY);
+  targetCtx.lineTo(rayX + 3, diagY + 30);
+  targetCtx.stroke();
+  // Ray 2 transmitted through film, reflected at flat
+  targetCtx.setLineDash([3, 2]);
+  targetCtx.beginPath();
+  targetCtx.moveTo(rayX - 5, lensBotY);
+  targetCtx.lineTo(rayX + 2, flatY);
+  targetCtx.lineTo(rayX + 10, diagY + 30);
+  targetCtx.stroke();
+  targetCtx.setLineDash([]);
+
+  // Labels on cutaway
+  targetCtx.fillStyle = pal.ink;
+  targetCtx.font = '10px Consolas, monospace';
+  targetCtx.textAlign = 'left';
+  targetCtx.fillText(`Crown Lens (n=1.52, R=${state.radiusM.toFixed(2)}m)`, diagX + 12, diagY + 34);
+  targetCtx.fillStyle = pal.accent;
+  targetCtx.fillText(`Film: ${med.label} (n=${med.n.toFixed(3)})`, diagX + 12, diagY + 48);
+  targetCtx.fillStyle = pal.muted;
+  targetCtx.fillText(`Flat: ${flt.label} · Δφ = ${fres.centerBright ? '0 (Bright Ctr)' : 'π (Dark Ctr)'}`, diagX + 12, flatY + 32);
+
+  // --- 3. RIGHT-BOTTOM: RADIAL INTENSITY PROFILE I(x) ---
+  const profX = rightX;
+  const profY = diagY + diagH + 14;
+  const profW = rightW;
+  const profH = H - profY - pad;
+
+  targetCtx.fillStyle = pal.panel;
+  targetCtx.strokeStyle = pal.border;
+  targetCtx.lineWidth = 1;
+  targetCtx.beginPath();
+  targetCtx.roundRect(profX, profY, profW, profH, 6);
+  targetCtx.fill();
+  targetCtx.stroke();
+
+  targetCtx.fillStyle = pal.muted;
+  targetCtx.font = '10px Consolas, monospace';
+  targetCtx.textAlign = 'left';
+  targetCtx.fillText('RADIAL INTERFERENCE PROFILE I(x) · NORMALIZED', profX + 12, profY + 18);
+
+  const gx = profX + 14;
+  const gy = profY + 28;
+  const gw = profW - 28;
+  const gh = profH - 48;
+
+  // Axis baseline
+  targetCtx.strokeStyle = pal.border;
+  targetCtx.lineWidth = 1;
+  targetCtx.beginPath();
+  targetCtx.moveTo(gx, gy + gh);
+  targetCtx.lineTo(gx + gw, gy + gh);
+  targetCtx.moveTo(gx + gw * 0.5, gy);
+  targetCtx.lineTo(gx + gw * 0.5, gy + gh);
+  targetCtx.stroke();
+
+  // Plot curve
+  targetCtx.beginPath();
+  const samples = 240;
+  for (let i = 0; i <= samples; i++) {
+    const u = -1 + (2 * i) / samples;
+    const xMm = u * state.fovMm;
+    const I = fringeIntensity(xMm, params);
+    const px = gx + (i / samples) * gw;
+    const py = gy + gh - I * (gh - 6);
+    if (i === 0) targetCtx.moveTo(px, py);
+    else targetCtx.lineTo(px, py);
+  }
+  targetCtx.strokeStyle = src.white ? pal.accent : `rgb(${src.rgb.join(',')})`;
+  targetCtx.lineWidth = 1.8;
+  targetCtx.stroke();
+
+  // Current crosshair marker on intensity graph
+  const pCrossX = gx + ((state.crossMm / state.fovMm) * 0.5 + 0.5) * gw;
+  const pCrossI = fringeIntensity(state.crossMm, params);
+  const pCrossY = gy + gh - pCrossI * (gh - 6);
+  targetCtx.strokeStyle = 'rgba(255,255,255,0.45)';
+  targetCtx.setLineDash([3, 3]);
+  targetCtx.beginPath();
+  targetCtx.moveTo(pCrossX, gy);
+  targetCtx.lineTo(pCrossX, gy + gh);
+  targetCtx.stroke();
+  targetCtx.setLineDash([]);
+
+  targetCtx.beginPath();
+  targetCtx.arc(pCrossX, pCrossY, 4.5, 0, Math.PI * 2);
+  targetCtx.fillStyle = '#fff';
+  targetCtx.fill();
+  targetCtx.strokeStyle = pal.accent;
+  targetCtx.lineWidth = 1.5;
+  targetCtx.stroke();
+
+  // Graph x-axis ticks
+  targetCtx.fillStyle = pal.muted;
+  targetCtx.font = '9.5px Consolas, monospace';
+  targetCtx.textAlign = 'center';
+  targetCtx.fillText(`-${state.fovMm.toFixed(1)} mm`, gx + 18, gy + gh + 13);
+  targetCtx.fillText('0', gx + gw * 0.5, gy + gh + 13);
+  targetCtx.fillText(`+${state.fovMm.toFixed(1)} mm`, gx + gw - 18, gy + gh + 13);
+
+  if (isExport) {
+    targetCtx.fillStyle = pal.muted;
+    targetCtx.font = '12px Georgia, serif';
+    targetCtx.textAlign = 'right';
+    targetCtx.fillText("Exhibit No. 78 · Newton's Rings & Thin-Film Microscope · Moth Night Desk", W - 24, H - 14);
+  }
+  targetCtx.restore();
+}
+
+function updateReadouts() {
+  const params = currentParams();
+  const src = SOURCES[state.sourceId];
+  const probe = probeAtRadius(state.crossMm, params);
+  const r5 = ringRadiusMm(5, 'dark', params);
+
+  document.getElementById('footX').textContent = `${state.crossMm >= 0 ? '+' : ''}${state.crossMm.toFixed(3)} mm`;
+  document.getElementById('footT').textContent = `${probe.tNm.toFixed(1)} nm`;
+  document.getElementById('footOpd').textContent = `${probe.opdNm.toFixed(1)} nm`;
+  document.getElementById('footOrder').textContent = probe.order.toFixed(2);
+  document.getElementById('vernierX').textContent = `${state.crossMm >= 0 ? '+' : ''}${state.crossMm.toFixed(3)} mm`;
+  document.getElementById('sourceVal').textContent = src.white ? '380-720 nm' : `${src.lambdaNm.toFixed(1)} nm`;
+  document.getElementById('valR').textContent = `${state.radiusM.toFixed(2)} m`;
+  document.getElementById('valLift').textContent = `${state.liftNm} nm`;
+  document.getElementById('phaseBadge').innerHTML = probe.centerBright ? '0 shift &middot; Bright Ctr' : '&pi; shift &middot; Dark Ctr';
+  document.getElementById('metR5').textContent = `${r5.toFixed(3)} mm`;
+  document.getElementById('metVis').textContent = probe.visibility.toFixed(3);
+
+  const mkStr = state.markK ? `${state.markK.dMm.toFixed(2)}` : '—';
+  const mmStr = state.markM ? `${state.markM.dMm.toFixed(2)}` : '—';
+  document.getElementById('metMarks').textContent = `${mkStr} / ${mmStr}`;
+  if (state.markK && state.markM && state.markM.order !== state.markK.order) {
+    const lam = solveWavelengthNm(state.markM.dMm, state.markK.dMm, state.markM.order, state.markK.order, state.radiusM, params.nFilm);
+    document.getElementById('metSolved').textContent = `${Math.abs(lam).toFixed(1)} nm`;
+  } else {
+    document.getElementById('metSolved').textContent = '—';
+  }
+}
+
+function render() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(320, Math.floor(rect.width));
+  const h = Math.max(260, Math.floor(rect.height));
+  if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawScene(ctx, w, h, false);
+  updateReadouts();
+}
+
+function syncButtons() {
+  document.querySelectorAll('[data-source]').forEach(b => b.classList.toggle('active', b.dataset.source === state.sourceId));
+  document.querySelectorAll('[data-media]').forEach(b => b.classList.toggle('active', b.dataset.media === state.mediaId));
+  document.querySelectorAll('[data-flat]').forEach(b => b.classList.toggle('active', b.dataset.flat === state.flatId));
+  document.querySelectorAll('[data-theme]').forEach(b => b.classList.toggle('active', b.dataset.theme === state.theme));
+  document.getElementById('slR').value = state.radiusM;
+  document.getElementById('slLift').value = state.liftNm;
+  document.getElementById('slCross').value = state.crossMm;
+}
+
+function applyTrial(id) {
+  document.querySelectorAll('[data-trial]').forEach(b => b.classList.toggle('active', b.dataset.trial === id));
+  state.markK = null;
+  state.markM = null;
+  if (id === 'sodium') {
+    state.sourceId = 'sodium'; state.mediaId = 'air'; state.flatId = 'crown'; state.radiusM = 1.20; state.liftNm = 0;
+    document.getElementById('trialBadge').textContent = 'Sodium D';
+  } else if (id === 'water') {
+    state.sourceId = 'sodium'; state.mediaId = 'water'; state.flatId = 'crown'; state.radiusM = 1.20; state.liftNm = 0;
+    document.getElementById('trialBadge').textContent = 'Water n=1.333';
+  } else if (id === 'white') {
+    state.sourceId = 'white'; state.mediaId = 'air'; state.flatId = 'crown'; state.radiusM = 0.85; state.liftNm = 0;
+    document.getElementById('trialBadge').textContent = 'White Orders';
+  } else if (id === 'young') {
+    state.sourceId = 'mercury'; state.mediaId = 'sassafras'; state.flatId = 'flint'; state.radiusM = 1.20; state.liftNm = 0;
+    document.getElementById('trialBadge').textContent = 'Young 1802';
+  }
+  state.crossMm = Number(ringRadiusMm(3, 'dark', currentParams()).toFixed(2));
+  ringImgDirty = true;
+  syncButtons();
+  playClick(720);
+  render();
+}
+
+// Event bindings
+document.querySelectorAll('[data-trial]').forEach(b => b.addEventListener('click', () => applyTrial(b.dataset.trial)));
+document.querySelectorAll('[data-source]').forEach(b => b.addEventListener('click', () => {
+  state.sourceId = b.dataset.source; ringImgDirty = true; syncButtons(); playClick(660); render();
+}));
+document.querySelectorAll('[data-media]').forEach(b => b.addEventListener('click', () => {
+  state.mediaId = b.dataset.media; ringImgDirty = true; syncButtons(); playClick(580); render();
+}));
+document.querySelectorAll('[data-flat]').forEach(b => b.addEventListener('click', () => {
+  state.flatId = b.dataset.flat; ringImgDirty = true; syncButtons(); playClick(520); render();
+}));
+document.querySelectorAll('[data-theme]').forEach(b => b.addEventListener('click', () => {
+  state.theme = b.dataset.theme;
+  document.body.className = state.theme === 'brass' ? '' : `theme-${state.theme}`;
+  syncButtons(); render();
+}));
+
+document.getElementById('slR').addEventListener('input', e => {
+  state.radiusM = parseFloat(e.target.value); ringImgDirty = true; render();
+});
+document.getElementById('slLift').addEventListener('input', e => {
+  state.liftNm = parseInt(e.target.value, 10); ringImgDirty = true; render();
+});
+document.getElementById('slCross').addEventListener('input', e => {
+  state.crossMm = parseFloat(e.target.value); render();
+});
+
+document.getElementById('btnSnapDark').addEventListener('click', () => {
+  const r5 = ringRadiusMm(5, 'dark', currentParams());
+  state.crossMm = Math.min(4.5, Number(r5.toFixed(3)));
+  document.getElementById('slCross').value = state.crossMm;
+  playClick(820);
+  render();
+});
+
+document.getElementById('btnMarkA').addEventListener('click', () => {
+  const p = probeAtRadius(state.crossMm, currentParams());
+  const ord = Math.max(1, Math.round(p.order));
+  state.markK = { order: ord, dMm: Math.abs(state.crossMm) * 2 };
+  playClick(740);
+  render();
+});
+
+document.getElementById('btnMarkB').addEventListener('click', () => {
+  const p = probeAtRadius(state.crossMm, currentParams());
+  const ord = Math.max(1, Math.round(p.order));
+  state.markM = { order: ord, dMm: Math.abs(state.crossMm) * 2 };
+  playClick(880);
+  render();
+});
+
+document.getElementById('btnSound').addEventListener('click', e => {
+  state.soundOn = !state.soundOn;
+  e.target.textContent = state.soundOn ? 'Audio: On' : 'Audio: Off';
+  e.target.classList.toggle('active', state.soundOn);
+  if (state.soundOn) playClick(660);
+});
+
+document.getElementById('btnExport').addEventListener('click', () => {
+  const exp = document.createElement('canvas');
+  exp.width = 1600; exp.height = 1000;
+  drawScene(exp.getContext('2d'), 1600, 1000, true);
+  const a = document.createElement('a');
+  a.download = 'exhibit-78-newtons-rings.png';
+  a.href = exp.toDataURL('image/png');
+  a.click();
+});
+
+// Pointer dragging on eyepiece crosshair
+let dragging = false;
+function setCrossFromPointer(clientX) {
+  const rect = canvas.getBoundingClientRect();
+  const px = clientX - rect.left;
+  const norm = (px - eyeGeom.cx) / Math.max(1, eyeGeom.r);
+  const clamped = Math.max(-0.94, Math.min(0.94, norm));
+  state.crossMm = Number((clamped * state.fovMm).toFixed(3));
+  document.getElementById('slCross').value = state.crossMm;
+  render();
+}
+canvas.addEventListener('pointerdown', e => {
+  const rect = canvas.getBoundingClientRect();
+  const dx = (e.clientX - rect.left) - eyeGeom.cx;
+  const dy = (e.clientY - rect.top) - eyeGeom.cy;
+  if (Math.hypot(dx, dy) <= eyeGeom.r + 24) {
+    dragging = true;
+    canvas.setPointerCapture(e.pointerId);
+    setCrossFromPointer(e.clientX);
+  }
+});
+canvas.addEventListener('pointermove', e => { if (dragging) setCrossFromPointer(e.clientX); });
+canvas.addEventListener('pointerup', () => { dragging = false; });
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') {
+    state.crossMm = Math.max(-4.5, Number((state.crossMm - 0.02).toFixed(3)));
+    document.getElementById('slCross').value = state.crossMm;
+    render();
+  } else if (e.key === 'ArrowRight') {
+    state.crossMm = Math.min(4.5, Number((state.crossMm + 0.02).toFixed(3)));
+    document.getElementById('slCross').value = state.crossMm;
+    render();
+  }
+});
+
+window.addEventListener('resize', render);
+applyTrial('sodium');
+</script>
+</body>
+</html>
