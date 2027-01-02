@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Davisson–Germer Electron Diffraction Chamber — Bell Labs, 1927 | Moth Night Desk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d1219'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%235ce1e6' stroke-width='1.8'/%3E%3Cpath d='M16 6 L16 16 L24 22' fill='none' stroke='%23f2c15a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #0c1018;
+    --panel: #131926;
+    --panel2: #192233;
+    --border: #2a3952;
+    --text: #edf1f7;
+    --muted: #93a4bd;
+    --accent: #5ce1e6;
+    --accent2: #f2c15a;
+    --beam: #78f0ff;
+    --font-serif: Georgia, 'Times New Roman', serif;
+    --font-mono: 'Cascadia Mono', 'Consolas', monospace;
+  }
+  [data-theme="darkroom"] {
+    --bg: #07080d;
+    --panel: #0e1019;
+    --panel2: #141826;
+    --border: #262e45;
+    --text: #eef4ff;
+    --muted: #8492ad;
+    --accent: #6ef7d2;
+    --accent2: #ffad66;
+    --beam: #88ffe0;
+  }
+  [data-theme="blueprint"] {
+    --bg: #0a192e;
+    --panel: #102542;
+    --panel2: #153156;
+    --border: #275187;
+    --text: #e8f3ff;
+    --muted: #8db5e0;
+    --accent: #82e9ff;
+    --accent2: #ffd97d;
+    --beam: #a3f0ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 12px;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 318px;
+    width: 100vw; height: 100vh;
+    overflow: hidden;
+  }
+  .stage-wrap {
+    position: relative;
+    display: flex; flex-direction: column;
+    min-width: 0; min-height: 0;
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    gap: 10px; flex-shrink: 0;
+  }
+  .title-block { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .exhibit-no {
+    font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em;
+    color: var(--accent2); text-transform: uppercase;
+  }
+  h1 {
+    font-family: var(--font-serif); font-size: 15.5px; font-weight: 600;
+    color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .subtitle { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .back-link {
+    font-size: 11px; color: var(--muted); text-decoration: none;
+    border: 1px solid var(--border); padding: 3px 8px; border-radius: 4px;
+    transition: color 0.15s, border-color 0.15s; white-space: nowrap;
+  }
+  .back-link:hover { color: var(--accent); border-color: var(--accent); }
+  .canvas-box { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .stage-note {
+    position: absolute; left: 12px; bottom: 8px;
+    font-size: 10.5px; color: var(--muted);
+    background: rgba(10, 14, 22, 0.82);
+    border: 1px solid var(--border);
+    padding: 3px 8px; border-radius: 4px;
+    pointer-events: none;
+  }
+  .sidebar {
+    background: var(--panel);
+    padding: 8px 11px;
+    display: flex; flex-direction: column;
+    gap: 6.5px;
+    overflow-y: auto; overflow-x: hidden;
+    min-height: 0;
+  }
+  .sec {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 9px;
+    display: flex; flex-direction: column;
+    gap: 5px;
+  }
+  .sec-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--accent2);
+  }
+  .sec-note { font-size: 10.5px; color: var(--muted); line-height: 1.3; }
+  .trial-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  button {
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 4.5px 6px; font-size: 11px; cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.active {
+    background: rgba(92, 225, 230, 0.16);
+    border-color: var(--accent); color: var(--accent); font-weight: 600;
+  }
+  .ctrl { display: flex; flex-direction: column; gap: 2px; }
+  .ctrl-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; }
+  .ctrl-val { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+  input[type="range"] { width: 100%; height: 4px; accent-color: var(--accent); cursor: pointer; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+  .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4.5px 6px;
+  }
+  .card-lbl { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .card-val { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--text); margin-top: 1px; }
+  .card-val.hi { color: var(--accent); }
+  .card-val.gold { color: var(--accent2); }
+</style>
+</head>
+<body data-theme="bell">
+<div class="app">
+  <div class="stage-wrap">
+    <header class="topbar">
+      <div class="title-block">
+        <span class="exhibit-no">Exhibit No. 85</span>
+        <h1>Davisson–Germer Electron Diffraction Chamber</h1>
+        <span class="subtitle">Bell Labs · Clinton Davisson &amp; Lester Germer · 1927</span>
+      </div>
+      <a class="back-link" href="../index.html">← Night Desk</a>
+    </header>
+    <div class="canvas-box">
+      <canvas id="stage"></canvas>
+      <div class="stage-note">Drag the brass Faraday cup along the arc (12°–88°) or run Auto-Sweep · d sin θ = n λ</div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sec">
+      <div class="sec-head"><span>Bell Labs Trials</span><span>Ni (111)</span></div>
+      <div class="trial-grid" id="trialBtns"></div>
+      <div class="sec-note" id="trialNote"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>Beam &amp; Detector</span><span id="crystalTag">Single Crystal</span></div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Accelerating Voltage V</span><span class="ctrl-val" id="vVal">54.0 V</span></div>
+        <input type="range" id="vSlider" min="25" max="90" step="0.5" value="54" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Detector Angle θ</span><span class="ctrl-val" id="aVal">50.9°</span></div>
+        <input type="range" id="aSlider" min="12" max="88" step="0.1" value="50.9" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Ni Row Spacing d</span><span class="ctrl-val" id="dVal">0.215 nm</span></div>
+        <input type="range" id="dSlider" min="0.180" max="0.260" step="0.001" value="0.215" />
+      </div>
+      <div class="btn-row">
+        <button id="modeSingle" class="active">Single Crystal</button>
+        <button id="modePoly">Polycrystalline</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>Matter-Wave Readout</span><span>de Broglie</span></div>
+      <div class="readout-grid">
+        <div class="card"><div class="card-lbl">Wavelength λ</div><div class="card-val hi" id="rLam">0.1669 nm</div></div>
+        <div class="card"><div class="card-lbl">Bragg Angle θ_B</div><div class="card-val gold" id="rBragg">50.9°</div></div>
+        <div class="card"><div class="card-lbl">Cup Current I</div><div class="card-val hi" id="rCurr">14.2 nA</div></div>
+        <div class="card"><div class="card-lbl">Path d sin θ / λ</div><div class="card-val" id="rOrder">1.00 λ</div></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>Chamber &amp; Plate</span><span>Bench</span></div>
+      <div class="btn-row">
+        <button id="sweepBtn">Auto-Sweep θ</button>
+        <button id="audioBtn">Audio: Off</button>
+      </div>
+      <div class="btn-row-3">
+        <button data-finish="bell" class="active">Bell Labs</button>
+        <button data-finish="darkroom">Darkroom</button>
+        <button data-finish="blueprint">Blueprint</button>
+      </div>
+      <button id="exportBtn">Export 1600×1000 Plate PNG</button>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import {
+  TRIALS,
+  NI_111_D_NM,
+  scanPolarCurve,
+  evaluateState
+} from './davisson_germer.js';
+
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+
+const state = {
+  voltageV: 54.0,
+  angleDeg: 50.9,
+  crystalMode: 'single',
+  dSpacingNm: NI_111_D_NM,
+  activeTrial: '54v-peak',
+  sweeping: false,
+  sweepDir: 1,
+  audioOn: false,
+  finish: 'bell',
+  time: 0,
+  dragging: false
+};
+
+// WebAudio subtle vacuum hum + detector resonance tone
+let audioCtx = null;
+let osc = null;
+let gain = null;
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    osc = audioCtx.createOscillator();
+    gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 260;
+    gain.gain.value = 0.0;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function updateAudio(currentNa) {
+  if (!audioCtx || !gain || !osc) return;
+  const now = audioCtx.currentTime;
+  if (!state.audioOn) {
+    gain.gain.setTargetAtTime(0.0, now, 0.06);
+    return;
+  }
+  const norm = Math.max(0, Math.min(1, (currentNa - 2.0) / 14.0));
+  osc.frequency.setTargetAtTime(220 + norm * 420, now, 0.05);
+  gain.gain.setTargetAtTime(0.015 + norm * 0.055, now, 0.05);
+}
+
+// DOM bindings
+const trialBtns = document.getElementById('trialBtns');
+const trialNote = document.getElementById('trialNote');
+const vSlider = document.getElementById('vSlider');
+const aSlider = document.getElementById('aSlider');
+const dSlider = document.getElementById('dSlider');
+const vVal = document.getElementById('vVal');
+const aVal = document.getElementById('aVal');
+const dVal = document.getElementById('dVal');
+const crystalTag = document.getElementById('crystalTag');
+const modeSingle = document.getElementById('modeSingle');
+const modePoly = document.getElementById('modePoly');
+const rLam = document.getElementById('rLam');
+const rBragg = document.getElementById('rBragg');
+const rCurr = document.getElementById('rCurr');
+const rOrder = document.getElementById('rOrder');
+const sweepBtn = document.getElementById('sweepBtn');
+const audioBtn = document.getElementById('audioBtn');
+const exportBtn = document.getElementById('exportBtn');
+
+TRIALS.forEach((t) => {
+  const b = document.createElement('button');
+  b.textContent = t.name;
+  b.dataset.trial = t.id;
+  b.addEventListener('click', () => loadTrial(t.id));
+  trialBtns.appendChild(b);
+});
+
+function loadTrial(id) {
+  const t = TRIALS.find((x) => x.id === id) || TRIALS[0];
+  state.activeTrial = t.id;
+  state.voltageV = t.voltageV;
+  state.angleDeg = t.angleDeg;
+  state.crystalMode = t.crystalMode;
+  state.dSpacingNm = t.dSpacingNm;
+  state.sweeping = false;
+  syncUI();
+}
+
+function syncUI() {
+  vSlider.value = state.voltageV;
+  aSlider.value = state.angleDeg;
+  dSlider.value = state.dSpacingNm;
+  vVal.textContent = `${state.voltageV.toFixed(1)} V`;
+  aVal.textContent = `${state.angleDeg.toFixed(1)}°`;
+  dVal.textContent = `${state.dSpacingNm.toFixed(3)} nm`;
+  crystalTag.textContent = state.crystalMode === 'single' ? 'Single Crystal' : 'Polycrystalline';
+  modeSingle.classList.toggle('active', state.crystalMode === 'single');
+  modePoly.classList.toggle('active', state.crystalMode === 'poly');
+  sweepBtn.classList.toggle('active', state.sweeping);
+  sweepBtn.textContent = state.sweeping ? 'Stop Sweep' : 'Auto-Sweep θ';
+
+  [...trialBtns.children].forEach((b) => {
+    b.classList.toggle('active', b.dataset.trial === state.activeTrial);
+  });
+  const activeT = TRIALS.find((x) => x.id === state.activeTrial);
+  trialNote.textContent = activeT ? activeT.note : 'Custom chamber parameters.';
+
+  const ev = evaluateState(state.voltageV, state.angleDeg, state.crystalMode, state.dSpacingNm);
+  rLam.textContent = `${ev.wavelengthNm.toFixed(4)} nm`;
+  rBragg.textContent = ev.braggAngleDeg !== null ? `${ev.braggAngleDeg.toFixed(1)}°` : 'λ > d';
+  rCurr.textContent = `${ev.currentNa.toFixed(2)} nA`;
+  rOrder.textContent = `${ev.orderN.toFixed(2)} λ`;
+  updateAudio(ev.currentNa);
+}
+
+vSlider.addEventListener('input', () => {
+  state.voltageV = parseFloat(vSlider.value);
+  state.activeTrial = '';
+  syncUI();
+});
+aSlider.addEventListener('input', () => {
+  state.angleDeg = parseFloat(aSlider.value);
+  state.sweeping = false;
+  syncUI();
+});
+dSlider.addEventListener('input', () => {
+  state.dSpacingNm = parseFloat(dSlider.value);
+  state.activeTrial = '';
+  syncUI();
+});
+modeSingle.addEventListener('click', () => {
+  state.crystalMode = 'single';
+  syncUI();
+});
+modePoly.addEventListener('click', () => {
+  state.crystalMode = 'poly';
+  syncUI();
+});
+sweepBtn.addEventListener('click', () => {
+  state.sweeping = !state.sweeping;
+  syncUI();
+});
+audioBtn.addEventListener('click', () => {
+  state.audioOn = !state.audioOn;
+  if (state.audioOn) ensureAudio();
+  audioBtn.textContent = state.audioOn ? 'Audio: On' : 'Audio: Off';
+  audioBtn.classList.toggle('active', state.audioOn);
+  syncUI();
+});
+document.querySelectorAll('[data-finish]').forEach((b) => {
+  b.addEventListener('click', () => {
+    state.finish = b.dataset.finish;
+    document.body.dataset.theme = state.finish;
+    document.querySelectorAll('[data-finish]').forEach((x) => x.classList.toggle('active', x === b));
+  });
+});
+
+// Pointer drag on chamber protractor
+let lastGeom = { cx: 300, cy: 360, rTrack: 200 };
+function updateAngleFromPointer(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const px = clientX - rect.left;
+  const py = clientY - rect.top;
+  const dx = px - lastGeom.cx;
+  const dy = lastGeom.cy - py; // upward is 0° (back toward electron gun)
+  let deg = (Math.atan2(dx, dy) * 180) / Math.PI;
+  deg = Math.max(12, Math.min(88, deg));
+  state.angleDeg = Number(deg.toFixed(1));
+  state.sweeping = false;
+  syncUI();
+}
+canvas.addEventListener('pointerdown', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const px = e.clientX - rect.left;
+  if (px < rect.width * 0.64) {
+    state.dragging = true;
+    canvas.setPointerCapture(e.pointerId);
+    updateAngleFromPointer(e.clientX, e.clientY);
+  }
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (state.dragging) updateAngleFromPointer(e.clientX, e.clientY);
+});
+canvas.addEventListener('pointerup', () => { state.dragging = false; });
+canvas.addEventListener('pointercancel', () => { state.dragging = false; });
+
+function getPalette() {
+  if (state.finish === 'darkroom') {
+    return {
+      bg: '#07080d', card: '#0f121d', border: '#273049',
+      brass: '#c99352', brassHi: '#f4c788', glass: 'rgba(130, 220, 210, 0.14)',
+      beam: '#78ffe0', lobe: 'rgba(110, 247, 210, 0.28)', lobeStroke: '#6ef7d2',
+      accent: '#6ef7d2', gold: '#ffad66', text: '#edf4ff', muted: '#8492ad'
+    };
+  }
+  if (state.finish === 'blueprint') {
+    return {
+      bg: '#0a192e', card: '#102645', border: '#2a5691',
+      brass: '#8cc0f0', brassHi: '#c8e4ff', glass: 'rgba(130, 210, 255, 0.16)',
+      beam: '#9cf0ff', lobe: 'rgba(130, 233, 255, 0.26)', lobeStroke: '#82e9ff',
+      accent: '#82e9ff', gold: '#ffd97d', text: '#e8f3ff', muted: '#8db5e0'
+    };
+  }
+  return {
+    bg: '#0c1018', card: '#131a27', border: '#2b3b54',
+    brass: '#cfa052', brassHi: '#f5d287', glass: 'rgba(120, 215, 235, 0.14)',
+    beam: '#70f0ff', lobe: 'rgba(92, 225, 230, 0.26)', lobeStroke: '#5ce1e6',
+    accent: '#5ce1e6', gold: '#f2c15a', text: '#edf1f7', muted: '#93a4bd'
+  };
+}
+
+function drawScene(c, W, H, isExport = false) {
+  const pal = getPalette();
+  c.save();
+  c.fillStyle = pal.bg;
+  c.fillRect(0, 0, W, H);
+
+  // Subtle laboratory grid
+  c.strokeStyle = 'rgba(255,255,255,0.03)';
+  c.lineWidth = 1;
+  const gStep = Math.round(W / 24);
+  for (let x = gStep; x < W; x += gStep) {
+    c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke();
+  }
+  for (let y = gStep; y < H; y += gStep) {
+    c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+  }
+
+  const scan = scanPolarCurve(state.voltageV, state.crystalMode, state.dSpacingNm, 12, 88, 0.5);
+  const ev = evaluateState(state.voltageV, state.angleDeg, state.crystalMode, state.dSpacingNm);
+
+  // Layout split: left vacuum chamber (60%), right Bragg oscilloscope + lattice inset (40%)
+  const pad = Math.round(W * 0.022);
+  const leftW = Math.round(W * 0.59);
+  const rightX = leftW + pad;
+  const rightW = W - rightX - pad;
+
+  // --- LEFT: VACUUM DIFFRACTION CHAMBER ---
+  const cx = Math.round(leftW * 0.45);
+  const cy = Math.round(H * 0.63);
+  const chamberR = Math.min(leftW * 0.44, H * 0.46);
+  const trackR = chamberR * 0.78;
+  if (!isExport) lastGeom = { cx, cy, rTrack: trackR };
+
+  // Chamber outer vacuum bell jar
+  const jarGrad = c.createRadialGradient(cx, cy - chamberR * 0.15, chamberR * 0.1, cx, cy, chamberR);
+  jarGrad.addColorStop(0, 'rgba(32, 54, 78, 0.28)');
+  jarGrad.addColorStop(0.85, 'rgba(14, 22, 34, 0.65)');
+  jarGrad.addColorStop(1, 'rgba(92, 225, 230, 0.16)');
+  c.beginPath();
+  c.arc(cx, cy, chamberR, 0, Math.PI * 2);
+  c.fillStyle = jarGrad;
+  c.fill();
+  c.lineWidth = 2.2;
+  c.strokeStyle = pal.border;
+  c.stroke();
+
+  // Inner glass rim highlight
+  c.beginPath();
+  c.arc(cx, cy, chamberR - 5, -Math.PI * 0.85, -Math.PI * 0.15);
+  c.strokeStyle = 'rgba(255,255,255,0.16)';
+  c.lineWidth = 2;
+  c.stroke();
+
+  // Protractor quadrant (0° up toward gun -> 90° right along crystal surface)
+  c.save();
+  c.strokeStyle = 'rgba(242, 193, 90, 0.35)';
+  c.lineWidth = 1.4;
+  c.beginPath();
+  c.arc(cx, cy, trackR, -Math.PI / 2, 0);
+  c.stroke();
+
+  c.font = `${Math.max(10, Math.round(W * 0.0105))}px 'Cascadia Mono', Consolas, monospace`;
+  c.fillStyle = pal.muted;
+  for (let deg = 0; deg <= 90; deg += 10) {
+    const rad = (deg * Math.PI) / 180;
+    const ux = Math.sin(rad);
+    const uy = -Math.cos(rad);
+    const r0 = trackR - (deg % 30 === 0 ? 10 : 5);
+    const r1 = trackR + 6;
+    c.beginPath();
+    c.moveTo(cx + ux * r0, cy + uy * r0);
+    c.lineTo(cx + ux * r1, cy + uy * r1);
+    c.strokeStyle = deg === 50 ? pal.gold : 'rgba(242, 193, 90, 0.45)';
+    c.lineWidth = deg === 50 ? 2 : 1;
+    c.stroke();
+    if (deg % 20 === 0 || deg === 50) {
+      c.fillStyle = deg === 50 ? pal.gold : pal.muted;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(`${deg}°`, cx + ux * (trackR + 26), cy + uy * (trackR + 26));
+    }
+  }
+  c.restore();
+
+  // Polar intensity lobe inside the quadrant!
+  const maxRefNa = 16.0;
+  const maxLobeR = trackR * 0.84;
+  c.save();
+  c.beginPath();
+  c.moveTo(cx, cy);
+  for (const pt of scan.points) {
+    const rad = (pt.angleDeg * Math.PI) / 180;
+    const r = (pt.currentNa / maxRefNa) * maxLobeR;
+    c.lineTo(cx + Math.sin(rad) * r, cy - Math.cos(rad) * r);
+  }
+  c.lineTo(cx, cy);
+  c.closePath();
+  c.fillStyle = pal.lobe;
+  c.fill();
+  c.lineWidth = 2;
+  c.strokeStyle = pal.lobeStroke;
+  c.stroke();
+  c.restore();
+
+  // Incident electron gun (top, shooting straight down to crystal at cx, cy)
+  const gunTopY = cy - chamberR * 0.94;
+  const gunBotY = cy - chamberR * 0.42;
+  const gunW = Math.max(22, chamberR * 0.13);
+
+  // Brass gun barrel
+  const gunGrad = c.createLinearGradient(cx - gunW / 2, 0, cx + gunW / 2, 0);
+  gunGrad.addColorStop(0, '#5a4320');
+  gunGrad.addColorStop(0.4, pal.brassHi);
+  gunGrad.addColorStop(1, '#4f3a1c');
+  c.fillStyle = gunGrad;
+  c.fillRect(cx - gunW / 2, gunTopY, gunW, gunBotY - gunTopY);
+  c.strokeStyle = '#251b0e';
+  c.lineWidth = 1.2;
+  c.strokeRect(cx - gunW / 2, gunTopY, gunW, gunBotY - gunTopY);
+
+  // Glowing tungsten filament inside top of gun
+  const filGlow = c.createRadialGradient(cx, gunTopY + 14, 1, cx, gunTopY + 14, 14);
+  filGlow.addColorStop(0, '#fff6cf');
+  filGlow.addColorStop(0.4, '#ffaa44');
+  filGlow.addColorStop(1, 'rgba(255, 140, 40, 0)');
+  c.fillStyle = filGlow;
+  c.beginPath();
+  c.arc(cx, gunTopY + 14, 14, 0, Math.PI * 2);
+  c.fill();
+
+  // Electron beam + animated de Broglie wave crests
+  c.save();
+  const beamGrad = c.createLinearGradient(cx, gunBotY, cx, cy);
+  beamGrad.addColorStop(0, 'rgba(112, 240, 255, 0.25)');
+  beamGrad.addColorStop(1, pal.beam);
+  c.strokeStyle = beamGrad;
+  c.lineWidth = 3.5;
+  c.beginPath();
+  c.moveTo(cx, gunBotY);
+  c.lineTo(cx, cy - 6);
+  c.stroke();
+
+  // Wavefront crests proportional to lambda
+  const wavePx = Math.max(9, Math.min(26, ev.wavelengthNm * 95));
+  const phase = (((state.time * 38) % wavePx) + wavePx) % wavePx;
+  c.strokeStyle = 'rgba(160, 250, 255, 0.55)';
+  c.lineWidth = 1.3;
+  for (let y = gunBotY + phase; y < cy - 8; y += wavePx) {
+    c.beginPath();
+    c.moveTo(cx - 10, y);
+    c.lineTo(cx + 10, y);
+    c.stroke();
+  }
+  c.restore();
+
+  // Scattered beam toward Faraday cup
+  const detRad = (state.angleDeg * Math.PI) / 180;
+  const detUx = Math.sin(detRad);
+  const detUy = -Math.cos(detRad);
+  const detX = cx + detUx * trackR;
+  const detY = cy + detUy * trackR;
+  const strength = Math.max(0.15, Math.min(1, ev.currentNa / 14.5));
+
+  c.save();
+  c.strokeStyle = `rgba(112, 240, 255, ${(0.22 + 0.72 * strength).toFixed(2)})`;
+  c.lineWidth = 1.5 + 3.2 * strength;
+  c.beginPath();
+  c.moveTo(cx, cy);
+  c.lineTo(detX - detUx * 16, detY - detUy * 16);
+  c.stroke();
+
+  // Outgoing diffracted circular wavefronts
+  c.strokeStyle = `rgba(92, 225, 230, ${(0.14 + 0.3 * strength).toFixed(2)})`;
+  c.lineWidth = 1.2;
+  for (let r = phase + 18; r < trackR - 18; r += wavePx) {
+    c.beginPath();
+    c.arc(cx, cy, r, detRad - Math.PI / 2 - 0.24, detRad - Math.PI / 2 + 0.24);
+    c.stroke();
+  }
+  c.restore();
+
+  // Nickel (111) Crystal Target on brass pedestal at center
+  const niW = Math.max(54, chamberR * 0.32);
+  const niH = Math.max(16, chamberR * 0.09);
+  c.save();
+  // Pedestal stem
+  c.fillStyle = '#5c4623';
+  c.fillRect(cx - 8, cy + niH * 0.5, 16, chamberR * 0.45);
+  // Crystal block
+  const niGrad = c.createLinearGradient(cx - niW / 2, cy, cx + niW / 2, cy + niH);
+  niGrad.addColorStop(0, '#9fb0c2');
+  niGrad.addColorStop(0.5, '#dde8f2');
+  niGrad.addColorStop(1, '#6f8194');
+  c.fillStyle = niGrad;
+  c.fillRect(cx - niW / 2, cy - 2, niW, niH);
+  c.strokeStyle = '#e8f4ff';
+  c.lineWidth = 1.2;
+  c.strokeRect(cx - niW / 2, cy - 2, niW, niH);
+
+  // Surface atomic lattice dots (ordered for single crystal, jittered for polycrystalline)
+  const dots = 9;
+  for (let i = 0; i < dots; i++) {
+    const t = (i + 0.5) / dots;
+    const jx = state.crystalMode === 'single' ? 0 : Math.sin(i * 4.7) * 2.8;
+    const jy = state.crystalMode === 'single' ? 0 : Math.cos(i * 3.1) * 2.4;
+    const ax = cx - niW * 0.44 + t * niW * 0.88 + jx;
+    const ay = cy + 2 + jy;
+    c.beginPath();
+    c.arc(ax, ay, 2.2, 0, Math.PI * 2);
+    c.fillStyle = state.crystalMode === 'single' ? pal.accent : pal.gold;
+    c.fill();
+  }
+  c.restore();
+
+  // Rotatable Brass Faraday Cup Detector
+  c.save();
+  c.translate(detX, detY);
+  c.rotate(detRad);
+  // Outer shield cup facing the crystal (downward in local coords)
+  c.fillStyle = pal.brass;
+  c.strokeStyle = '#241a0d';
+  c.lineWidth = 1.3;
+  c.beginPath();
+  c.roundRect(-11, -14, 22, 26, 4);
+  c.fill();
+  c.stroke();
+  // Collector aperture glow
+  c.fillStyle = `rgba(112, 240, 255, ${(0.25 + 0.75 * strength).toFixed(2)})`;
+  c.fillRect(-6, 7, 12, 5);
+  // Galvanometer lead wire
+  c.strokeStyle = pal.gold;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(0, -14);
+  c.lineTo(0, -24);
+  c.stroke();
+  c.restore();
+
+  // Chamber labels
+  c.fillStyle = pal.text;
+  c.font = `600 ${Math.max(11, Math.round(W * 0.012))}px Georgia, serif`;
+  c.textAlign = 'left';
+  c.fillText('Evacuated Diffraction Chamber', pad, pad + 14);
+  c.fillStyle = pal.muted;
+  c.font = `${Math.max(10, Math.round(W * 0.01))}px 'Cascadia Mono', Consolas, monospace`;
+  c.fillText(`e⁻ Gun (${state.voltageV.toFixed(1)} V · λ = ${ev.wavelengthNm.toFixed(3)} nm)`, cx + gunW * 0.75, gunTopY + 18);
+  c.textAlign = 'center';
+  c.fillText(state.crystalMode === 'single' ? 'Ni (111) Single Crystal' : 'Ni Polycrystalline Target', cx, cy + niH + 18);
+
+  // --- RIGHT TOP: BRAGG INTENSITY OSCILLOSCOPE ---
+  const scopeY = pad + 6;
+  const scopeH = Math.round(H * 0.54);
+  c.fillStyle = pal.card;
+  c.strokeStyle = pal.border;
+  c.lineWidth = 1.2;
+  c.beginPath();
+  c.roundRect(rightX, scopeY, rightW, scopeH, 6);
+  c.fill();
+  c.stroke();
+
+  c.fillStyle = pal.gold;
+  c.font = `700 ${Math.max(10, Math.round(W * 0.01))}px sans-serif`;
+  c.textAlign = 'left';
+  c.fillText('FARADAY CUP INTENSITY  I(θ) vs ANGLE θ', rightX + 12, scopeY + 20);
+
+  const gx = rightX + 42;
+  const gy = scopeY + 34;
+  const gw = rightW - 58;
+  const gh = scopeH - 64;
+
+  // Plot axes & grid
+  c.strokeStyle = 'rgba(255,255,255,0.08)';
+  c.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const yy = gy + (gh * i) / 4;
+    c.beginPath(); c.moveTo(gx, yy); c.lineTo(gx + gw, yy); c.stroke();
+  }
+  const minA = 12, maxA = 88;
+  const toX = (a) => gx + ((a - minA) / (maxA - minA)) * gw;
+  const toY = (iNa) => gy + gh - (Math.min(maxRefNa, iNa) / maxRefNa) * gh;
+
+  // Theoretical Bragg line
+  if (ev.braggAngleDeg !== null && ev.braggAngleDeg >= minA && ev.braggAngleDeg <= maxA) {
+    const bx = toX(ev.braggAngleDeg);
+    c.save();
+    c.setLineDash([4, 4]);
+    c.strokeStyle = pal.gold;
+    c.lineWidth = 1.3;
+    c.beginPath(); c.moveTo(bx, gy); c.lineTo(bx, gy + gh); c.stroke();
+    c.fillStyle = pal.gold;
+    c.font = `${Math.max(9.5, Math.round(W * 0.0095))}px 'Cascadia Mono', Consolas, monospace`;
+    c.textAlign = 'center';
+    c.fillText(`θ_B=${ev.braggAngleDeg.toFixed(1)}°`, bx, gy - 6);
+    c.restore();
+  }
+
+  // Intensity curve fill & stroke
+  c.beginPath();
+  scan.points.forEach((pt, idx) => {
+    const x = toX(pt.angleDeg);
+    const y = toY(pt.currentNa);
+    if (idx === 0) c.moveTo(x, y);
+    else c.lineTo(x, y);
+  });
+  c.strokeStyle = pal.accent;
+  c.lineWidth = 2.2;
+  c.stroke();
+
+  // Live detector cursor dot
+  const curX = toX(state.angleDeg);
+  const curY = toY(ev.currentNa);
+  c.beginPath();
+  c.arc(curX, curY, 5, 0, Math.PI * 2);
+  c.fillStyle = pal.gold;
+  c.fill();
+  c.strokeStyle = '#0c1018';
+  c.lineWidth = 1.5;
+  c.stroke();
+
+  // Axis labels
+  c.fillStyle = pal.muted;
+  c.font = `${Math.max(9.5, Math.round(W * 0.0095))}px 'Cascadia Mono', Consolas, monospace`;
+  c.textAlign = 'center';
+  for (const a of [20, 40, 50, 60, 80]) {
+    c.fillText(`${a}°`, toX(a), gy + gh + 16);
+  }
+  c.textAlign = 'right';
+  c.fillText('16 nA', gx - 6, gy + 6);
+  c.fillText('8 nA', gx - 6, gy + gh * 0.5 + 3);
+  c.fillText('0', gx - 6, gy + gh + 3);
+
+  // --- RIGHT BOTTOM: SURFACE LATTICE INTERFERENCE DIAGRAM ---
+  const latY = scopeY + scopeH + 12;
+  const latH = H - latY - pad - 18;
+  c.fillStyle = pal.card;
+  c.strokeStyle = pal.border;
+  c.lineWidth = 1.2;
+  c.beginPath();
+  c.roundRect(rightX, latY, rightW, latH, 6);
+  c.fill();
+  c.stroke();
+
+  c.fillStyle = pal.gold;
+  c.font = `700 ${Math.max(10, Math.round(W * 0.01))}px sans-serif`;
+  c.textAlign = 'left';
+  c.fillText('SURFACE GRATING  d sin θ = n λ', rightX + 12, latY + 20);
+
+  const rowY = latY + latH * 0.72;
+  const atomCount = 6;
+  const span = rightW - 70;
+  const stepX = span / (atomCount - 1);
+  const startX = rightX + 35;
+
+  // Incident & diffracted rays from two adjacent atoms
+  const a1x = startX + stepX * 1;
+  const a2x = startX + stepX * 2;
+  const rayLen = Math.min(latH * 0.48, 78);
+
+  c.save();
+  // Incident vertical rays
+  c.strokeStyle = 'rgba(112, 240, 255, 0.5)';
+  c.lineWidth = 1.5;
+  for (const ax of [a1x, a2x]) {
+    c.beginPath(); c.moveTo(ax, rowY - rayLen); c.lineTo(ax, rowY); c.stroke();
+  }
+  // Outgoing scattered rays at angle theta
+  const rx = Math.sin(detRad) * rayLen;
+  const ry = -Math.cos(detRad) * rayLen;
+  c.strokeStyle = pal.accent;
+  c.lineWidth = 1.8;
+  for (const ax of [a1x, a2x]) {
+    c.beginPath(); c.moveTo(ax, rowY); c.lineTo(ax + rx, rowY + ry); c.stroke();
+  }
+  // Path difference segment d sin(theta) highlighted in gold
+  const projLen = stepX * Math.sin(detRad);
+  const pxEnd = a1x + Math.sin(detRad) * projLen;
+  const pyEnd = rowY - Math.cos(detRad) * projLen;
+  c.strokeStyle = pal.gold;
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(a1x, rowY);
+  c.lineTo(pxEnd, pyEnd);
+  c.stroke();
+
+  // Perpendicular wavefront line from a2 to a1's ray
+  c.setLineDash([3, 3]);
+  c.strokeStyle = 'rgba(242, 193, 90, 0.7)';
+  c.lineWidth = 1.2;
+  c.beginPath();
+  c.moveTo(a2x, rowY);
+  c.lineTo(pxEnd, pyEnd);
+  c.stroke();
+  c.setLineDash([]);
+
+  // Nickel atoms
+  for (let i = 0; i < atomCount; i++) {
+    const ax = startX + i * stepX;
+    c.beginPath();
+    c.arc(ax, rowY, 5.5, 0, Math.PI * 2);
+    c.fillStyle = '#c9d8e8';
+    c.fill();
+    c.strokeStyle = pal.accent;
+    c.lineWidth = 1.4;
+    c.stroke();
+  }
+  // Formula readout
+  c.fillStyle = pal.text;
+  c.font = `${Math.max(10, Math.round(W * 0.01))}px 'Cascadia Mono', Consolas, monospace`;
+  c.textAlign = 'left';
+  c.fillText(
+    `d = ${state.dSpacingNm.toFixed(3)} nm   Δs = d sin(${state.angleDeg.toFixed(1)}°) = ${ev.pathDiffNm.toFixed(4)} nm   (${ev.orderN.toFixed(2)} λ)`,
+    rightX + 12,
+    latY + latH - 12
+  );
+  c.restore();
+
+  if (isExport) {
+    c.fillStyle = 'rgba(12, 16, 24, 0.85)';
+    c.fillRect(0, H - 34, W, 34);
+    c.fillStyle = pal.gold;
+    c.font = '600 13px Georgia, serif';
+    c.textAlign = 'left';
+    c.fillText('Moth Night Desk · Exhibit No. 85 — Davisson–Germer Electron Diffraction Chamber (Bell Labs, 1927)', 18, H - 12);
+    c.fillStyle = pal.muted;
+    c.textAlign = 'right';
+    c.font = '12px Consolas, monospace';
+    c.fillText(`V=${state.voltageV.toFixed(1)}V · λ=${ev.wavelengthNm.toFixed(4)}nm · θ=${state.angleDeg.toFixed(1)}° · I=${ev.currentNa.toFixed(2)}nA`, W - 18, H - 12);
+  }
+
+  c.restore();
+}
+
+// Export 1600×1000 plate PNG
+exportBtn.addEventListener('click', () => {
+  const off = document.createElement('canvas');
+  off.width = 1600;
+  off.height = 1000;
+  drawScene(off.getContext('2d'), 1600, 1000, true);
+  const a = document.createElement('a');
+  a.download = 'exhibit-85-davisson-germer.png';
+  a.href = off.toDataURL('image/png');
+  a.click();
+});
+
+// Animation loop
+let lastT = performance.now();
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(300, Math.round(rect.width * dpr));
+  canvas.height = Math.max(200, Math.round(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+loadTrial('54v-peak');
+
+function frame(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastT) / 1000));
+  lastT = now;
+  state.time += dt;
+
+  if (state.sweeping) {
+    state.angleDeg += state.sweepDir * dt * 16.0;
+    if (state.angleDeg >= 88) { state.angleDeg = 88; state.sweepDir = -1; }
+    if (state.angleDeg <= 12) { state.angleDeg = 12; state.sweepDir = 1; }
+    syncUI();
+  }
+
+  const rect = canvas.parentElement.getBoundingClientRect();
+  drawScene(ctx, rect.width, rect.height, false);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
