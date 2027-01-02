@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cavendish Torsion Balance (1798) — Exhibit No. 74 · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2312151f' stroke='%23e8b959' stroke-width='1.5'/%3E%3Cline x1='8' y1='16' x2='24' y2='16' stroke='%23e8b959' stroke-width='2'/%3E%3Ccircle cx='8' cy='16' r='2.4' fill='%23cfd8e4'/%3E%3Ccircle cx='24' cy='16' r='2.4' fill='%23cfd8e4'/%3E%3Ccircle cx='10' cy='9' r='4.2' fill='%236c7788'/%3E%3Ccircle cx='22' cy='23' r='4.2' fill='%236c7788'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #131822;
+      --panel-2: #1a2130;
+      --border: rgba(236, 218, 178, 0.16);
+      --border-hi: rgba(240, 188, 86, 0.55);
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.64);
+      --gold: #f0bc56;
+      --cyan: #5ce6e6;
+      --green: #7ce69e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: "Georgia", "Times New Roman", serif;
+    }
+    .app { display: flex; height: 100vh; width: 100vw; overflow: hidden; }
+    .stage-wrap {
+      flex: 1; position: relative; overflow: hidden;
+      background: radial-gradient(ellipse at 36% 48%, #1a202d 0%, #0a0c12 78%);
+    }
+    canvas#stage { display: block; width: 100%; height: 100%; cursor: pointer; }
+    .hud-top {
+      position: absolute; top: 12px; left: 14px;
+      display: flex; align-items: center; gap: 10px; pointer-events: none;
+    }
+    .hud-back {
+      pointer-events: auto; font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.74rem; color: var(--gold); text-decoration: none;
+      background: rgba(13, 17, 26, 0.82); border: 1px solid var(--border);
+      border-radius: 999px; padding: 5px 11px;
+    }
+    .hud-back:hover { border-color: var(--border-hi); }
+    .hud-pill {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--muted); background: rgba(13, 17, 26, 0.76);
+      border: 1px solid var(--border); border-radius: 999px; padding: 5px 11px;
+    }
+    .hud-pill b { color: var(--gold); font-weight: 600; }
+
+    .sidebar {
+      width: 318px; min-width: 318px; height: 100vh;
+      background: var(--panel); border-left: 1px solid var(--border);
+      padding: 11px 14px; display: flex; flex-direction: column; gap: 7px;
+      overflow-y: auto;
+    }
+    .sb-head { border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .sb-kicker {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.63rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--gold);
+    }
+    .sb-head h1 { font-size: 1.08rem; font-weight: 400; margin-top: 2px; color: #f7eedb; }
+    .sb-sub {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.69rem; color: var(--muted); margin-top: 2px;
+    }
+    .sec-label {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.63rem; letter-spacing: 0.10em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 3px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .sec-label span.val { color: var(--gold); font-family: "Consolas", monospace; font-size: 0.70rem; }
+    .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .btn-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    button {
+      font-family: system-ui, -apple-system, sans-serif; font-size: 0.71rem;
+      color: var(--text); background: var(--panel-2);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 5px 6px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    button:hover { border-color: var(--border-hi); color: #fff; }
+    button.active {
+      background: rgba(240, 188, 86, 0.16); border-color: var(--gold);
+      color: var(--gold); font-weight: 600;
+    }
+    button.primary {
+      background: rgba(240, 188, 86, 0.22); border-color: var(--gold);
+      color: #ffe3a3; font-weight: 600;
+    }
+    .slider-block {
+      background: rgba(10, 13, 20, 0.45); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 9px; display: flex; flex-direction: column; gap: 5px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--gold); height: 4px; cursor: pointer; }
+    .telemetry {
+      background: rgba(9, 12, 18, 0.65); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 9px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px;
+      font-family: "Consolas", monospace;
+    }
+    .t-cell { display: flex; flex-direction: column; }
+    .t-k {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.60rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+    }
+    .t-v { font-size: 0.78rem; color: var(--text); }
+    .t-v.gold { color: var(--gold); }
+    .t-v.cyan { color: var(--cyan); }
+    .t-v.green { color: var(--green); }
+    .note-box {
+      font-family: system-ui, -apple-system, sans-serif; font-size: 0.68rem;
+      line-height: 1.35; padding: 6px 9px; border-radius: 7px;
+      border: 1px solid var(--border); background: rgba(124, 230, 158, 0.08); color: #cdebd8;
+    }
+    .sb-footer { margin-top: auto; display: flex; gap: 6px; }
+    .sb-footer button { flex: 1; padding: 6px 8px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-wrap">
+      <canvas id="stage"></canvas>
+      <div class="hud-top">
+        <a class="hud-back" href="../index.html">&larr; Night Desk</a>
+        <div class="hud-pill">Exhibit No. 74 &middot; <b>Clapham 1798</b></div>
+        <div class="hud-pill" id="hudMode">Masses: <b>Position +A (CW Pull)</b></div>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sb-head">
+        <div class="sb-kicker">Royal Society &middot; Henry Cavendish</div>
+        <h1>Cavendish Torsion Balance</h1>
+        <div class="sb-sub">Weigh the Earth: swing 158 kg lead spheres to twist a silver torsion wire and read the 2&theta; optical light-lever.</div>
+      </div>
+
+      <div>
+        <div class="sec-label"><span>Clapham Shed Configurations</span></div>
+        <div class="btn-grid cols-2" id="presetBtns"></div>
+      </div>
+
+      <div>
+        <div class="sec-label"><span>Lead-Sphere Turntable (Space flips A↔B)</span></div>
+        <div class="btn-grid" id="modeBtns">
+          <button data-mode="1" class="active">Pos +A</button>
+          <button data-mode="0">Neutral 0</button>
+          <button data-mode="-1">Pos −B</button>
+        </div>
+      </div>
+
+      <div class="slider-block">
+        <div>
+          <div class="sec-label"><span>Attracting Lead Mass (M)</span> <span class="val" id="valM">158 kg</span></div>
+          <input type="range" id="rngM" min="40" max="240" step="2" value="158" />
+        </div>
+        <div>
+          <div class="sec-label"><span>Sphere Separation (r)</span> <span class="val" id="valR">22.5 cm</span></div>
+          <input type="range" id="rngR" min="16.0" max="35.0" step="0.5" value="22.5" />
+        </div>
+        <div>
+          <div class="sec-label"><span>Silver Wire Stiffness (&kappa;)</span> <span class="val" id="valK">26.0 µN·m</span></div>
+          <input type="range" id="rngK" min="14.0" max="60.0" step="1.0" value="26.0" />
+        </div>
+      </div>
+
+      <div class="telemetry">
+        <div class="t-cell"><span class="t-k">Live Twist (&theta;)</span><span class="t-v gold" id="telTheta">+0.00 mrad</span></div>
+        <div class="t-cell"><span class="t-k">Equilibrium (&theta;<sub>eq</sub>)</span><span class="t-v cyan" id="telEq">+10.56 mrad</span></div>
+        <div class="t-cell"><span class="t-k">Torsion Period (T₀)</span><span class="t-v" id="telT0">1,363 s</span></div>
+        <div class="t-cell"><span class="t-k">Wall Spot (2D&theta;)</span><span class="t-v gold" id="telSpot">+0.0 mm</span></div>
+        <div class="t-cell"><span class="t-k">Earth Density (&rho;<sub>&oplus;</sub>)</span><span class="t-v green" id="telRho">5.514 g/cm³</span></div>
+        <div class="t-cell"><span class="t-k">Earth Mass (M<sub>&oplus;</sub>)</span><span class="t-v green" id="telME">5.972×10²⁴ kg</span></div>
+      </div>
+
+      <div class="note-box" id="noteBox">
+        Henry Cavendish’s real 1798 parameters: 158 kg (348 lb) lead spheres at 22.5 cm pulling 0.73 kg balls on a 1.83 m beam.
+      </div>
+
+      <div>
+        <div class="sec-label"><span>Shed Finish</span></div>
+        <div class="btn-grid" id="finishBtns">
+          <button data-finish="oak" class="active">Clapham Oak</button>
+          <button data-finish="slate">Slate</button>
+          <button data-finish="blueprint">Blueprint</button>
+        </div>
+      </div>
+
+      <div class="sb-footer">
+        <button id="btnSound">Sound: Off</button>
+        <button id="btnExport" class="primary">Export Plate PNG</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      CAVENDISH_GEOMETRY,
+      CAVENDISH_PRESETS,
+      computeCavendishProperties,
+      createCavendishState,
+      stepCavendish
+    } from './cavendish.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const FINISHES = {
+      oak: {
+        bg0: '#1c1a24', bg1: '#090b12',
+        woodA: '#4a2b18', woodB: '#704426',
+        brassA: '#825d22', brassB: '#e6bd62', brassC: '#fff0be',
+        leadA: '#363f4c', leadB: '#8e9db0', leadC: '#d6e2f0',
+        gold: '#f0bc56', cyan: '#5ce6e6', green: '#7ce69e',
+        ink: '#efe5d1', muted: 'rgba(239,229,209,0.58)', grid: 'rgba(240,188,86,0.12)'
+      },
+      slate: {
+        bg0: '#151b23', bg1: '#080a0f',
+        woodA: '#222a34', woodB: '#384454',
+        brassA: '#64707e', brassB: '#c8d4e2', brassC: '#f6fbff',
+        leadA: '#2c3440', leadB: '#8090a4', leadC: '#dce8f6',
+        gold: '#ecc068', cyan: '#6be5f2', green: '#80e6a4',
+        ink: '#e8eef6', muted: 'rgba(220,232,248,0.56)', grid: 'rgba(150,185,220,0.12)'
+      },
+      blueprint: {
+        bg0: '#112a4a', bg1: '#061426',
+        woodA: '#0d2544', woodB: '#184070',
+        brassA: '#428cd0', brassB: '#9ed2ff', brassC: '#e8f5ff',
+        leadA: '#1d4c82', leadB: '#6db4f0', leadC: '#d8eeff',
+        gold: '#ffd978', cyan: '#7ef4ff', green: '#86f2b2',
+        ink: '#e6f4ff', muted: 'rgba(195,226,255,0.62)', grid: 'rgba(130,198,255,0.18)'
+      }
+    };
+
+    let state = createCavendishState('clapham1798');
+    // Pre-warm 420 simulated seconds so the trace starts rich and alive!
+    for (let i = 0; i < 420; i++) stepCavendish(state, 1.0);
+
+    let finish = 'oak';
+    let soundOn = false;
+    let audioCtx = null;
+
+    const presetBtnsEl = document.getElementById('presetBtns');
+    const modeBtnsEl = document.getElementById('modeBtns');
+    const rngM = document.getElementById('rngM');
+    const rngR = document.getElementById('rngR');
+    const rngK = document.getElementById('rngK');
+    const valM = document.getElementById('valM');
+    const valR = document.getElementById('valR');
+    const valK = document.getElementById('valK');
+    const telTheta = document.getElementById('telTheta');
+    const telEq = document.getElementById('telEq');
+    const telT0 = document.getElementById('telT0');
+    const telSpot = document.getElementById('telSpot');
+    const telRho = document.getElementById('telRho');
+    const telME = document.getElementById('telME');
+    const noteBox = document.getElementById('noteBox');
+    const hudMode = document.getElementById('hudMode');
+    const btnSound = document.getElementById('btnSound');
+
+    function playGear(freq = 180) {
+      if (!soundOn || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.65, now + 0.16);
+      g.gain.setValueAtTime(0.06, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.2);
+    }
+
+    CAVENDISH_PRESETS.forEach(p => {
+      const b = document.createElement('button');
+      b.textContent = p.name;
+      b.dataset.id = p.id;
+      if (p.id === state.presetId) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state = createCavendishState(p.id);
+        noteBox.textContent = p.desc;
+        syncControls();
+        presetBtnsEl.querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.id === p.id));
+        playGear(210);
+      });
+      presetBtnsEl.appendChild(b);
+    });
+
+    function setMode(m) {
+      state.mode = m;
+      syncControls();
+      playGear(m === 0 ? 150 : 220);
+    }
+    modeBtnsEl.querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => setMode(parseInt(b.dataset.mode, 10)));
+    });
+
+    function flipAB() {
+      setMode(state.mode === 1 ? -1 : 1);
+    }
+    canvas.addEventListener('click', flipAB);
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') { e.preventDefault(); flipAB(); }
+    });
+
+    function syncControls() {
+      rngM.value = state.M.toFixed(0);
+      rngR.value = (state.r * 100).toFixed(1);
+      rngK.value = (state.kappa * 1e6).toFixed(1);
+      valM.textContent = `${state.M.toFixed(0)} kg`;
+      valR.textContent = `${(state.r * 100).toFixed(1)} cm`;
+      valK.textContent = `${(state.kappa * 1e6).toFixed(1)} µN·m`;
+      modeBtnsEl.querySelectorAll('button').forEach(x => x.classList.toggle('active', parseInt(x.dataset.mode, 10) === state.mode));
+      hudMode.innerHTML = state.mode === 1
+        ? 'Masses: <b>Position +A (CW Pull)</b>'
+        : state.mode === -1
+        ? 'Masses: <b>Position −B (CCW Pull)</b>'
+        : 'Masses: <b>Neutral 0 (Perpendicular)</b>';
+    }
+
+    rngM.addEventListener('input', () => { state.M = parseFloat(rngM.value); syncControls(); });
+    rngR.addEventListener('input', () => { state.r = parseFloat(rngR.value) / 100; syncControls(); });
+    rngK.addEventListener('input', () => { state.kappa = parseFloat(rngK.value) * 1e-6; syncControls(); });
+
+    document.getElementById('finishBtns').querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => {
+        finish = b.dataset.finish;
+        document.getElementById('finishBtns').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+      });
+    });
+
+    btnSound.addEventListener('click', () => {
+      soundOn = !soundOn;
+      btnSound.textContent = soundOn ? 'Sound: On' : 'Sound: Off';
+      btnSound.classList.toggle('active', soundOn);
+      if (soundOn && !audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (soundOn && audioCtx.state === 'suspended') audioCtx.resume();
+    });
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    syncControls();
+
+    function drawLeadSphere(c, x, y, r, pal, label) {
+      const g = c.createRadialGradient(x - r * 0.32, y - r * 0.32, r * 0.12, x, y, r);
+      g.addColorStop(0, pal.leadC);
+      g.addColorStop(0.55, pal.leadB);
+      g.addColorStop(1, pal.leadA);
+      c.fillStyle = g;
+      c.strokeStyle = 'rgba(0,0,0,0.55)';
+      c.lineWidth = 1.5;
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.stroke();
+      if (label) {
+        c.fillStyle = '#0e131b';
+        c.font = 'bold 10px system-ui, sans-serif';
+        c.textAlign = 'center';
+        c.fillText(label, x, y + 3.5);
+      }
+    }
+
+    function drawScene(c, W, H, isExport = false) {
+      const pal = FINISHES[finish];
+      const props = computeCavendishProperties(state);
+
+      // Background
+      const bg = c.createRadialGradient(W * 0.34, H * 0.5, 30, W * 0.42, H * 0.5, Math.max(W, H) * 0.8);
+      bg.addColorStop(0, pal.bg0); bg.addColorStop(1, pal.bg1);
+      c.fillStyle = bg; c.fillRect(0, 0, W, H);
+
+      if (finish === 'blueprint') {
+        c.strokeStyle = pal.grid; c.lineWidth = 1;
+        for (let x = 0; x < W; x += 36) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+        for (let y = 0; y < H; y += 36) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+      }
+
+      // Top-down Cavendish Shed Bench (left-center)
+      const cx = W * 0.33;
+      const cy = H * 0.47;
+      const armR = Math.min(W * 0.19, H * 0.28, 165);
+
+      // Outer Mahogany Turntable Track Ring
+      c.strokeStyle = pal.woodB;
+      c.lineWidth = 14;
+      c.beginPath(); c.arc(cx, cy, armR + 26, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = pal.brassB;
+      c.lineWidth = 1.6;
+      c.beginPath(); c.arc(cx, cy, armR + 33, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.arc(cx, cy, armR + 19, 0, Math.PI * 2); c.stroke();
+
+      // Draft-proof Mahogany & Glass Torsion Enclosure around the horizontal dumbbell
+      c.fillStyle = 'rgba(20, 32, 46, 0.42)';
+      c.strokeStyle = pal.woodB;
+      c.lineWidth = 5;
+      c.beginPath();
+      c.roundRect(cx - armR - 26, cy - 36, (armR + 26) * 2, 72, 12);
+      c.fill(); c.stroke();
+
+      // Rotatable Turntable Bridge carrying the two massive Lead Spheres (M)
+      // At mode = +1, large spheres sit near (+armR, +sep) and (-armR, -sep) pulling CW
+      // At mode = 0, they sit at top & bottom (90° neutral)
+      // At mode = -1, they sit at (+armR, -sep) and (-armR, +sep) pulling CCW
+      const sepFactor = (state.r - 0.16) / (0.35 - 0.16); // 0..1
+      const baseAngle = 0.28 + sepFactor * 0.26; // rad from horizontal axis
+      const turnAng = state.turntableAnim === 0
+        ? Math.PI / 2
+        : (state.turntableAnim > 0
+            ? baseAngle + (1 - state.turntableAnim) * (Math.PI / 2 - baseAngle)
+            : -baseAngle + (1 + state.turntableAnim) * (-Math.PI / 2 + baseAngle));
+
+      const bigR = 20 + (state.M / 240) * 16;
+      const bigOrbit = armR + 18;
+      const bx1 = cx + Math.cos(turnAng) * bigOrbit;
+      const by1 = cy + Math.sin(turnAng) * bigOrbit;
+      const bx2 = cx - Math.cos(turnAng) * bigOrbit;
+      const by2 = cy - Math.sin(turnAng) * bigOrbit;
+
+      // Brass turntable suspension crossbar
+      c.strokeStyle = pal.brassA;
+      c.lineWidth = 6;
+      c.beginPath(); c.moveTo(bx2, by2); c.lineTo(bx1, by1); c.stroke();
+
+      drawLeadSphere(c, bx1, by1, bigR, pal, `${Math.round(state.M)}kg`);
+      drawLeadSphere(c, bx2, by2, bigR, pal, `${Math.round(state.M)}kg`);
+
+      // Suspended Horizontal Torsion Beam & Twin Small Lead Balls (visual amplification 18x!)
+      const visTheta = Math.max(-0.24, Math.min(0.24, state.theta * 18));
+      const sx1 = cx + Math.cos(visTheta) * armR;
+      const sy1 = cy + Math.sin(visTheta) * armR;
+      const sx2 = cx - Math.cos(visTheta) * armR;
+      const sy2 = cy - Math.sin(visTheta) * armR;
+
+      // Subtle golden gravitational attraction lines when mode != 0
+      if (Math.abs(state.turntableAnim) > 0.4) {
+        c.strokeStyle = 'rgba(240, 188, 86, 0.55)';
+        c.setLineDash([4, 4]); c.lineWidth = 1.6;
+        c.beginPath();
+        c.moveTo(sx1, sy1); c.lineTo(bx1, by1);
+        c.moveTo(sx2, sy2); c.lineTo(bx2, by2);
+        c.stroke();
+        c.setLineDash([]);
+      }
+
+      // Torsion rod
+      c.strokeStyle = pal.brassB;
+      c.lineWidth = 4.5;
+      c.beginPath(); c.moveTo(sx2, sy2); c.lineTo(sx1, sy1); c.stroke();
+      drawLeadSphere(c, sx1, sy1, 10, pal, '');
+      drawLeadSphere(c, sx2, sy2, 10, pal, '');
+
+      // Central Silvered Optical Mirror on Torsion Wire
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(visTheta);
+      c.fillStyle = pal.cyan;
+      c.strokeStyle = pal.brassC;
+      c.lineWidth = 1.5;
+      c.fillRect(-13, -3, 26, 6);
+      c.strokeRect(-13, -3, 26, 6);
+      c.restore();
+
+      // Optical Light-Lever: Lamp -> Mirror -> Graduated Ivory Wall Scale (below apparatus)
+      const scaleY = cy + armR + 68;
+      const scaleHalfW = 148;
+      // Ivory Wall Scale bar
+      c.fillStyle = finish === 'blueprint' ? '#0c2340' : '#ebe1c8';
+      c.strokeStyle = pal.brassB;
+      c.lineWidth = 2;
+      c.beginPath(); c.roundRect(cx - scaleHalfW, scaleY, scaleHalfW * 2, 22, 4); c.fill(); c.stroke();
+      // Scale ticks (-100 to +100 mm)
+      c.strokeStyle = finish === 'blueprint' ? '#9ed2ff' : '#2a2016';
+      c.fillStyle = finish === 'blueprint' ? '#9ed2ff' : '#2a2016';
+      c.font = '9px Consolas, monospace'; c.textAlign = 'center';
+      for (let mm = -100; mm <= 100; mm += 10) {
+        const px = cx + (mm / 100) * (scaleHalfW - 14);
+        const major = mm % 50 === 0;
+        c.lineWidth = major ? 1.4 : 0.8;
+        c.beginPath(); c.moveTo(px, scaleY); c.lineTo(px, scaleY + (major ? 10 : 6)); c.stroke();
+        if (major) c.fillText(`${mm > 0 ? '+' : ''}${mm}`, px, scaleY + 19);
+      }
+
+      // Incident & Reflected Optical Beam (2*theta Law of Reflection!)
+      const lampX = cx - 44;
+      const lampY = scaleY - 12;
+      const liveSpotMm = 2 * CAVENDISH_GEOMETRY.scaleDist * state.theta * 1000;
+      const spotX = cx + Math.max(-1, Math.min(1, liveSpotMm / 100)) * (scaleHalfW - 14);
+
+      c.strokeStyle = 'rgba(255, 214, 102, 0.35)';
+      c.lineWidth = 4;
+      c.beginPath(); c.moveTo(lampX, lampY); c.lineTo(cx, cy); c.lineTo(spotX, scaleY + 4); c.stroke();
+      c.strokeStyle = '#fff0a8';
+      c.lineWidth = 1.4;
+      c.beginPath(); c.moveTo(lampX, lampY); c.lineTo(cx, cy); c.lineTo(spotX, scaleY + 4); c.stroke();
+
+      // Glowing light-spot on wall scale
+      const sg = c.createRadialGradient(spotX, scaleY + 5, 1, spotX, scaleY + 5, 11);
+      sg.addColorStop(0, '#fff7cc'); sg.addColorStop(0.5, 'rgba(255,196,72,0.75)'); sg.addColorStop(1, 'rgba(255,196,72,0)');
+      c.fillStyle = sg;
+      c.beginPath(); c.arc(spotX, scaleY + 5, 11, 0, Math.PI * 2); c.fill();
+
+      c.fillStyle = pal.muted; c.font = '10px Consolas, monospace'; c.textAlign = 'center';
+      c.fillText('OPTICAL LIGHT-LEVER WALL SCALE (mm · Δx = 2 D θ)', cx, scaleY + 36);
+
+      // =========================================================================
+      // TOP-RIGHT INSET: LIVE DAMPED TORSION OSCILLATION STRIP theta(t)
+      // =========================================================================
+      const boxW = Math.min(W * 0.40, 385);
+      const boxH = Math.min(H * 0.42, 275);
+      const boxX = W - boxW - 24;
+      const boxY = isExport ? 105 : 62;
+
+      c.fillStyle = 'rgba(9, 12, 20, 0.80)';
+      c.strokeStyle = 'rgba(240, 188, 86, 0.30)';
+      c.lineWidth = 1.4;
+      c.beginPath(); c.roundRect(boxX, boxY, boxW, boxH, 10); c.fill(); c.stroke();
+
+      c.fillStyle = pal.gold; c.font = '600 11px system-ui, sans-serif'; c.textAlign = 'left';
+      c.fillText('DAMPED TORSION OSCILLATION  ·  θ(t) [mrad · 25× Lab Time]', boxX + 14, boxY + 22);
+
+      const padL = 44, padR = 16, padT = 36, padB = 28;
+      const pw = boxW - padL - padR;
+      const ph = boxH - padT - padB;
+      const maxMrad = Math.max(18, Math.abs(props.thetaEqMrad) * 1.9);
+      const yOf = (mrad) => boxY + padT + (0.5 - Math.max(-1, Math.min(1, mrad / maxMrad)) * 0.48) * ph;
+
+      // Grid & zero line
+      c.strokeStyle = 'rgba(255,255,255,0.08)'; c.lineWidth = 1;
+      [-1, 0, 1].forEach(s => {
+        const gy = yOf(s * maxMrad * 0.8);
+        c.beginPath(); c.moveTo(boxX + padL, gy); c.lineTo(boxX + padL + pw, gy); c.stroke();
+        c.fillStyle = pal.muted; c.font = '9px Consolas, monospace'; c.textAlign = 'right';
+        c.fillText(`${(s * maxMrad * 0.8).toFixed(0)}`, boxX + padL - 6, gy + 3);
+      });
+
+      // Equilibrium target dashed line
+      const eqY = yOf(props.thetaEqMrad);
+      c.strokeStyle = pal.cyan; c.setLineDash([4, 4]); c.lineWidth = 1.3;
+      c.beginPath(); c.moveTo(boxX + padL, eqY); c.lineTo(boxX + padL + pw, eqY); c.stroke();
+      c.setLineDash([]);
+
+      // Live oscillation trace
+      if (state.history.length > 1) {
+        const tEnd = state.history[state.history.length - 1].t;
+        const tStart = Math.max(0, tEnd - 1040);
+        c.strokeStyle = pal.gold; c.lineWidth = 2.2;
+        c.beginPath();
+        state.history.forEach((h, i) => {
+          const px = boxX + padL + ((h.t - tStart) / Math.max(1, tEnd - tStart)) * pw;
+          const py = yOf(h.theta * 1000);
+          if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        });
+        c.stroke();
+      }
+
+      c.font = '10px system-ui, sans-serif'; c.textAlign = 'left';
+      c.fillStyle = pal.gold; c.fillText('● Live Twist θ(t)', boxX + padL, boxY + boxH - 10);
+      c.fillStyle = pal.cyan; c.fillText(`--- Equilibrium θ_eq (${props.thetaEqMrad >= 0 ? '+' : ''}${props.thetaEqMrad.toFixed(2)} mrad)`, boxX + padL + 115, boxY + boxH - 10);
+
+      // =========================================================================
+      // BOTTOM-RIGHT INSET: WEIGHING THE EARTH PLAQUE
+      // =========================================================================
+      const cY = boxY + boxH + 16;
+      const cH = Math.min(H - cY - 22, 195);
+      if (cH > 110) {
+        c.fillStyle = 'rgba(9, 12, 20, 0.80)';
+        c.strokeStyle = 'rgba(124, 230, 158, 0.32)';
+        c.lineWidth = 1.4;
+        c.beginPath(); c.roundRect(boxX, cY, boxW, cH, 10); c.fill(); c.stroke();
+
+        c.fillStyle = pal.green; c.font = '600 11px system-ui, sans-serif'; c.textAlign = 'left';
+        c.fillText('WEIGHING THE EARTH  ·  PHILOSOPHICAL TRANSACTIONS 1798', boxX + 14, cY + 24);
+
+        c.fillStyle = pal.ink; c.font = '11.5px Consolas, monospace';
+        c.fillText(`G = (2π² I r² θ_eq) / (T₀² M m L) = ${props.G_meas.toExponential(4)}`, boxX + 14, cY + 50);
+        c.fillStyle = pal.green; c.font = 'bold 14px Consolas, monospace';
+        c.fillText(`ρ_⊕ = ${props.rho_earth.toFixed(3)} g/cm³   (Cavendish 1798: 5.448)`, boxX + 14, cY + 80);
+        c.fillStyle = pal.gold; c.font = 'bold 14px Consolas, monospace';
+        c.fillText(`M_⊕ = ${(props.M_earth / 1e24).toFixed(3)} × 10²⁴ kg`, boxX + 14, cY + 106);
+
+        c.fillStyle = pal.muted; c.font = '10px system-ui, sans-serif';
+        c.fillText('Click shed or press Space to swing 158 kg lead spheres between Pos +A and Pos −B.', boxX + 14, cY + cH - 16);
+      }
+
+      if (isExport) {
+        c.strokeStyle = 'rgba(240,188,86,0.45)'; c.lineWidth = 2;
+        c.strokeRect(20, 20, W - 40, H - 40);
+        c.fillStyle = pal.gold; c.font = '600 18px Georgia, serif'; c.textAlign = 'left';
+        c.fillText('EXHIBIT NO. 74  ·  CAVENDISH TORSION BALANCE (CLAPHAM, 1798)', 44, 58);
+        c.fillStyle = pal.muted; c.font = '13px Consolas, monospace'; c.textAlign = 'right';
+        c.fillText(`MOTH'S NIGHT DESK  ·  G = 6.6743×10⁻¹¹  ·  ρ_⊕ = ${props.rho_earth.toFixed(3)} g/cm³`, W - 44, 58);
+      }
+    }
+
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const exp = document.createElement('canvas');
+      exp.width = 1600; exp.height = 1000;
+      drawScene(exp.getContext('2d'), 1600, 1000, true);
+      const a = document.createElement('a');
+      a.download = `cavendish-balance-exhibit-74.png`;
+      a.href = exp.toDataURL('image/png');
+      a.click();
+    });
+
+    let lastTs = performance.now();
+    function loop(ts) {
+      const dtReal = Math.min(0.04, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      // Smooth turntable swing animation
+      state.turntableAnim += (state.mode - state.turntableAnim) * Math.min(1, dtReal * 5.0);
+
+      // 25x time-lapse so the 22-minute torsion period oscillates gracefully in ~50s
+      const dtSim = dtReal * 25.0;
+      let props = null;
+      for (let i = 0; i < 4; i++) props = stepCavendish(state, dtSim / 4);
+
+      const liveMrad = state.theta * 1000;
+      const liveSpotMm = 2 * CAVENDISH_GEOMETRY.scaleDist * state.theta * 1000;
+      telTheta.textContent = `${liveMrad >= 0 ? '+' : ''}${liveMrad.toFixed(2)} mrad`;
+      telEq.textContent = `${props.thetaEqMrad >= 0 ? '+' : ''}${props.thetaEqMrad.toFixed(2)} mrad`;
+      telT0.textContent = `${Math.round(props.T0)} s`;
+      telSpot.textContent = `${liveSpotMm >= 0 ? '+' : ''}${liveSpotMm.toFixed(1)} mm`;
+      telRho.textContent = `${props.rho_earth.toFixed(3)} g/cm³`;
+      telME.textContent = `${(props.M_earth / 1e24).toFixed(3)}×10²⁴ kg`;
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawScene(ctx, rect.width, rect.height, false);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
