@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Zeeman Effect Magnetic-Field Spectral Splitter — Leiden, 1896 | Moth Night Desk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23120e14'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23ff5252' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='6' fill='none' stroke='%23ffcf52' stroke-width='1.8'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #0e0c14;
+    --panel: #15121e;
+    --panel2: #1d1929;
+    --border: #342c4a;
+    --text: #f2edf7;
+    --muted: #a198b8;
+    --accent: #ff6b6b;
+    --accent2: #f2c15a;
+    --font-serif: Georgia, 'Times New Roman', serif;
+    --font-mono: 'Cascadia Mono', 'Consolas', monospace;
+  }
+  [data-theme="darkroom"] {
+    --bg: #07060a;
+    --panel: #0e0c14;
+    --panel2: #15121f;
+    --border: #2a243d;
+    --text: #f2eeff;
+    --muted: #8a82a6;
+    --accent: #ff7a7a;
+    --accent2: #ffad66;
+  }
+  [data-theme="blueprint"] {
+    --bg: #0a192e;
+    --panel: #102542;
+    --panel2: #153156;
+    --border: #275187;
+    --text: #e8f3ff;
+    --muted: #8db5e0;
+    --accent: #82e9ff;
+    --accent2: #ffd97d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 12px; }
+  .app { display: grid; grid-template-columns: 1fr 318px; width: 100vw; height: 100vh; overflow: hidden; }
+  .stage-wrap { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); border-right: 1px solid var(--border); }
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 7px 14px; background: var(--panel); border-bottom: 1px solid var(--border); gap: 10px; flex-shrink: 0; }
+  .title-block { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .exhibit-no { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em; color: var(--accent2); text-transform: uppercase; }
+  h1 { font-family: var(--font-serif); font-size: 15.5px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .subtitle { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .back-link { font-size: 11px; color: var(--muted); text-decoration: none; border: 1px solid var(--border); padding: 3px 8px; border-radius: 4px; transition: color 0.15s, border-color 0.15s; white-space: nowrap; }
+  .back-link:hover { color: var(--accent); border-color: var(--accent); }
+  .canvas-box { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .stage-note { position: absolute; left: 12px; bottom: 8px; font-size: 10.5px; color: var(--muted); background: rgba(14, 12, 20, 0.85); border: 1px solid var(--border); padding: 3px 8px; border-radius: 4px; pointer-events: none; }
+  .sidebar { background: var(--panel); padding: 8px 11px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; overflow-x: hidden; min-height: 0; }
+  .sec { background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: 6.5px 9px; display: flex; flex-direction: column; gap: 4.5px; }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent2); }
+  .sec-note { font-size: 10.5px; color: var(--muted); line-height: 1.28; }
+  .trial-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+  button { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 4px 5px; font-size: 11px; cursor: pointer; transition: background 0.12s, border-color 0.12s, color 0.12s; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.active { background: rgba(255, 107, 107, 0.18); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .ctrl { display: flex; flex-direction: column; gap: 1.5px; }
+  .ctrl-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; }
+  .ctrl-val { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+  input[type="range"] { width: 100%; height: 4px; accent-color: var(--accent); cursor: pointer; }
+  .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 4px 6px; }
+  .card-lbl { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .card-val { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--text); margin-top: 1px; }
+  .card-val.hi { color: var(--accent); }
+  .card-val.gold { color: var(--accent2); }
+</style>
+</head>
+<body data-theme="leiden">
+<div class="app">
+  <div class="stage-wrap">
+    <header class="topbar">
+      <div class="title-block">
+        <span class="exhibit-no">Exhibit No. 91</span>
+        <h1>Zeeman Effect Magnetic-Field Spectral Splitter</h1>
+        <span class="subtitle">Leiden · Pieter Zeeman &amp; Hendrik A. Lorentz · 1896</span>
+      </div>
+      <a class="back-link" href="../index.html">← Night Desk</a>
+    </header>
+    <div class="canvas-box">
+      <canvas id="stage"></canvas>
+      <div class="stage-note">ΔE = m_J · g_J · μ_B · B · Toggle Transverse (⊥ B) vs Longitudinal (∥ B) and rotate the polarizer to isolate π &amp; σ±</div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sec">
+      <div class="sec-head"><span>Leiden Trials</span><span>1896 Magnet</span></div>
+      <div class="trial-grid" id="trialBtns"></div>
+      <div class="sec-note" id="trialNote"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>Lamp &amp; Electromagnet</span><span id="viewTag">Transverse ⊥B</span></div>
+      <div class="btn-row-3" id="trBtns"></div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Magnetic Field B</span><span class="ctrl-val" id="bVal">1.20 T</span></div>
+        <input type="range" id="bSlider" min="0" max="2.5" step="0.02" value="1.2" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Linear Polarizer α</span><span class="ctrl-val" id="pVal">45° (π + σ)</span></div>
+        <input type="range" id="pSlider" min="0" max="90" step="1" value="45" />
+      </div>
+      <div class="btn-row">
+        <button id="viewTrans" class="active">Transverse ⊥B</button>
+        <button id="viewLong">Longitudinal ∥B</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>Multiplet Telemetry</span><span>Landé g_J</span></div>
+      <div class="readout-grid">
+        <div class="card"><div class="card-lbl">Larmor Δν_L</div><div class="card-val hi" id="rLarm">16.80 GHz</div></div>
+        <div class="card"><div class="card-lbl">Visible Lines</div><div class="card-val gold" id="rLines">3 (Triplet)</div></div>
+        <div class="card"><div class="card-lbl">Upper g_J</div><div class="card-val" id="rGu">1.000</div></div>
+        <div class="card"><div class="card-lbl">Lower g_J</div><div class="card-val" id="rGl">1.000</div></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>Etalon &amp; Plate</span><span>Bench</span></div>
+      <div class="btn-row">
+        <button id="audioBtn">Audio: Off</button>
+        <button id="exportBtn">Export PNG</button>
+      </div>
+      <div class="btn-row-3">
+        <button data-finish="leiden" class="active">Leiden</button>
+        <button data-finish="darkroom">Darkroom</button>
+        <button data-finish="blueprint">Blueprint</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import {
+  TRANSITIONS,
+  TRIALS,
+  sampleSpectrum
+} from './zeeman.js';
+
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+
+const state = {
+  transition: 'cd_normal',
+  fieldT: 1.20,
+  view: 'transverse',
+  polarizerDeg: 45,
+  activeTrial: 'cd-triplet',
+  audioOn: false,
+  finish: 'leiden',
+  time: 0
+};
+
+let audioCtx = null, osc = null, gain = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    osc = audioCtx.createOscillator();
+    gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 320;
+    gain.gain.value = 0;
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function updateAudio() {
+  if (!audioCtx || !gain || !osc) return;
+  const now = audioCtx.currentTime;
+  if (!state.audioOn) { gain.gain.setTargetAtTime(0, now, 0.05); return; }
+  osc.frequency.setTargetAtTime(220 + state.fieldT * 140, now, 0.05);
+  gain.gain.setTargetAtTime(0.022, now, 0.05);
+}
+
+const trialBtns = document.getElementById('trialBtns');
+const trialNote = document.getElementById('trialNote');
+const trBtns = document.getElementById('trBtns');
+const bSlider = document.getElementById('bSlider');
+const pSlider = document.getElementById('pSlider');
+const bVal = document.getElementById('bVal');
+const pVal = document.getElementById('pVal');
+const viewTag = document.getElementById('viewTag');
+const viewTrans = document.getElementById('viewTrans');
+const viewLong = document.getElementById('viewLong');
+const rLarm = document.getElementById('rLarm');
+const rLines = document.getElementById('rLines');
+const rGu = document.getElementById('rGu');
+const rGl = document.getElementById('rGl');
+
+TRIALS.forEach((t) => {
+  const b = document.createElement('button');
+  b.textContent = t.name;
+  b.dataset.trial = t.id;
+  b.addEventListener('click', () => loadTrial(t.id));
+  trialBtns.appendChild(b);
+});
+
+Object.values(TRANSITIONS).forEach((tr) => {
+  const b = document.createElement('button');
+  b.textContent = tr.id === 'cd_normal' ? 'Cd 644' : tr.id === 'na_d1' ? 'Na D₁' : 'Na D₂';
+  b.dataset.tr = tr.id;
+  b.addEventListener('click', () => { state.transition = tr.id; state.activeTrial = ''; syncUI(); });
+  trBtns.appendChild(b);
+});
+
+function loadTrial(id) {
+  const t = TRIALS.find((x) => x.id === id) || TRIALS[0];
+  state.activeTrial = t.id;
+  state.transition = t.transition;
+  state.fieldT = t.fieldT;
+  state.view = t.view;
+  state.polarizerDeg = t.polarizerDeg;
+  syncUI();
+}
+
+function syncUI() {
+  bSlider.value = state.fieldT;
+  pSlider.value = state.polarizerDeg;
+  bVal.textContent = `${state.fieldT.toFixed(2)} T`;
+  pVal.textContent = state.view === 'longitudinal' ? 'Circular σ±' :
+    state.polarizerDeg < 10 ? `${state.polarizerDeg}° (π only)` :
+    state.polarizerDeg > 80 ? `${state.polarizerDeg}° (σ± only)` : `${state.polarizerDeg}° (π + σ)`;
+  viewTag.textContent = state.view === 'transverse' ? 'Transverse ⊥B' : 'Longitudinal ∥B';
+  viewTrans.classList.toggle('active', state.view === 'transverse');
+  viewLong.classList.toggle('active', state.view === 'longitudinal');
+
+  const { z } = sampleSpectrum(state.transition, state.fieldT, state.view, state.polarizerDeg);
+  rLarm.textContent = `${z.larmorGhz.toFixed(2)} GHz`;
+  rLines.textContent = state.fieldT < 0.04 ? '1 (Unsplit)' : `${z.visibleCount} lines`;
+  rGu.textContent = z.gU.toFixed(3);
+  rGl.textContent = z.gL.toFixed(3);
+
+  [...trialBtns.children].forEach((b) => b.classList.toggle('active', b.dataset.trial === state.activeTrial));
+  [...trBtns.children].forEach((b) => b.classList.toggle('active', b.dataset.tr === state.transition));
+  const activeT = TRIALS.find((x) => x.id === state.activeTrial);
+  trialNote.textContent = activeT ? activeT.note : `${z.tr.name} at B = ${state.fieldT.toFixed(2)} T.`;
+  updateAudio();
+}
+
+bSlider.addEventListener('input', () => { state.fieldT = parseFloat(bSlider.value); state.activeTrial = ''; syncUI(); });
+pSlider.addEventListener('input', () => { state.polarizerDeg = parseFloat(pSlider.value); state.activeTrial = ''; syncUI(); });
+viewTrans.addEventListener('click', () => { state.view = 'transverse'; state.activeTrial = ''; syncUI(); });
+viewLong.addEventListener('click', () => { state.view = 'longitudinal'; state.activeTrial = ''; syncUI(); });
+document.getElementById('audioBtn').addEventListener('click', (e) => {
+  state.audioOn = !state.audioOn;
+  if (state.audioOn) ensureAudio();
+  e.target.textContent = state.audioOn ? 'Audio: On' : 'Audio: Off';
+  e.target.classList.toggle('active', state.audioOn);
+  updateAudio();
+});
+document.querySelectorAll('[data-finish]').forEach((b) => {
+  b.addEventListener('click', () => {
+    state.finish = b.dataset.finish;
+    document.body.dataset.theme = state.finish;
+    document.querySelectorAll('[data-finish]').forEach((x) => x.classList.toggle('active', x === b));
+  });
+});
+
+function getPalette() {
+  if (state.finish === 'darkroom') return { bg: '#07060a', card: '#100d17', border: '#2a243d', brass: '#c99352', accent: '#ff7a7a', gold: '#ffad66', text: '#f2eeff', muted: '#8a82a6' };
+  if (state.finish === 'blueprint') return { bg: '#0a192e', card: '#102645', border: '#2a5691', brass: '#8cc0f0', accent: '#82e9ff', gold: '#ffd97d', text: '#e8f3ff', muted: '#8db5e0' };
+  return { bg: '#0e0c14', card: '#161321', border: '#342c4a', brass: '#cfa052', accent: '#ff6b6b', gold: '#f2c15a', text: '#f2edf7', muted: '#a198b8' };
+}
+
+function drawScene(c, W, H, isExport = false) {
+  const pal = getPalette();
+  const { pts, z } = sampleSpectrum(state.transition, state.fieldT, state.view, state.polarizerDeg, 56, 221);
+  const lampCol = z.tr.color;
+
+  c.save();
+  c.fillStyle = pal.bg;
+  c.fillRect(0, 0, W, H);
+
+  c.strokeStyle = 'rgba(255,255,255,0.03)';
+  c.lineWidth = 1;
+  const gStep = Math.round(W / 24);
+  for (let x = gStep; x < W; x += gStep) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+  for (let y = gStep; y < H; y += gStep) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+
+  const pad = Math.round(W * 0.022);
+  const leftW = Math.round(W * 0.44);
+  const rightX = leftW + pad;
+  const rightW = W - rightX - pad;
+
+  // --- LEFT: FABRY-PEROT ETALON INTERFERENCE EYEPIECE ---
+  c.fillStyle = pal.text;
+  c.font = `600 ${Math.max(11, Math.round(W * 0.012))}px Georgia, serif`;
+  c.textAlign = 'left';
+  c.fillText('Fabry–Pérot Etalon Ring Eyepiece', pad, pad + 14);
+
+  const cx = Math.round(leftW * 0.52);
+  const cy = Math.round(H * 0.50);
+  const eyeR = Math.min(leftW * 0.44, H * 0.38);
+
+  // Brass eyepiece housing
+  c.beginPath(); c.arc(cx, cy, eyeR + 10, 0, Math.PI * 2);
+  c.fillStyle = '#07060a'; c.fill();
+  c.lineWidth = 5; c.strokeStyle = pal.brass; c.stroke();
+
+  // Concentric Fabry-Perot rings split by each visible Zeeman component!
+  c.save();
+  c.beginPath(); c.arc(cx, cy, eyeR - 2, 0, Math.PI * 2); c.clip();
+  const baseRings = [0.30, 0.58, 0.84];
+  for (const rFrac of baseRings) {
+    const r0 = eyeR * rFrac;
+    for (const ln of z.lines) {
+      if (ln.intensity <= 0.02) continue;
+      // Map frequency shift into radial ring splitting
+      const dr = (ln.shiftGhz / 56) * (eyeR * 0.14);
+      const r = r0 + dr;
+      if (r < 6 || r > eyeR - 2) continue;
+      c.beginPath();
+      c.arc(cx, cy, r, 0, Math.PI * 2);
+      c.strokeStyle = lampCol;
+      c.globalAlpha = Math.min(1, 0.25 + 0.75 * ln.intensity);
+      c.lineWidth = 2.6;
+      c.stroke();
+    }
+  }
+  c.globalAlpha = 1;
+  // Crosshair
+  c.strokeStyle = 'rgba(255,255,255,0.14)';
+  c.lineWidth = 1;
+  c.beginPath(); c.moveTo(cx - eyeR, cy); c.lineTo(cx + eyeR, cy); c.moveTo(cx, cy - eyeR); c.lineTo(cx, cy + eyeR); c.stroke();
+  c.restore();
+
+  c.fillStyle = pal.muted;
+  c.font = '10px Consolas, monospace';
+  c.textAlign = 'center';
+  c.fillText(`${z.tr.name} · B = ${state.fieldT.toFixed(2)} T · ${state.view === 'transverse' ? '⊥ B' : '∥ B'}`, cx, cy + eyeR + 28);
+
+  // --- RIGHT TOP: HIGH-RESOLUTION ZEEMAN MULTIPLET SPECTRUM ---
+  const spY = pad + 6;
+  const spH = Math.round(H * 0.54);
+  c.fillStyle = pal.card;
+  c.strokeStyle = pal.border;
+  c.lineWidth = 1.2;
+  c.beginPath(); c.roundRect(rightX, spY, rightW, spH, 6); c.fill(); c.stroke();
+  c.fillStyle = pal.gold;
+  c.font = `700 ${Math.max(10, Math.round(W * 0.0098))}px sans-serif`;
+  c.textAlign = 'left';
+  c.fillText('ZEEMAN MULTIPLET SPECTRUM  Δν (GHz)', rightX + 12, spY + 20);
+
+  const gx = rightX + 36, gy = spY + 38, gw = rightW - 52, gh = spH - 72;
+  const span = 56;
+  const mapF = (df) => gx + ((df + span) / (2 * span)) * gw;
+  const mapI = (v) => gy + gh - v * gh;
+
+  c.strokeStyle = 'rgba(255,255,255,0.08)';
+  for (let k = 0; k <= 4; k++) {
+    const yy = gy + (gh * k) / 4;
+    c.beginPath(); c.moveTo(gx, yy); c.lineTo(gx + gw, yy); c.stroke();
+  }
+  c.strokeStyle = 'rgba(255,255,255,0.18)';
+  c.setLineDash([4, 4]);
+  c.beginPath(); c.moveTo(mapF(0), gy); c.lineTo(mapF(0), gy + gh); c.stroke();
+  c.setLineDash([]);
+
+  // Filled spectrum curve
+  c.beginPath();
+  c.moveTo(mapF(pts[0].dfGhz), gy + gh);
+  pts.forEach((pt) => c.lineTo(mapF(pt.dfGhz), mapI(pt.intensity)));
+  c.lineTo(mapF(pts[pts.length - 1].dfGhz), gy + gh);
+  c.closePath();
+  c.fillStyle = lampCol + '33';
+  c.fill();
+
+  c.beginPath();
+  pts.forEach((pt, idx) => {
+    const x = mapF(pt.dfGhz), y = mapI(pt.intensity);
+    if (idx === 0) c.moveTo(x, y); else c.lineTo(x, y);
+  });
+  c.strokeStyle = lampCol;
+  c.lineWidth = 2.4;
+  c.stroke();
+
+  // Polarization tags above visible peaks
+  c.font = '9.5px Consolas, monospace';
+  c.textAlign = 'center';
+  for (const ln of z.lines) {
+    if (ln.intensity <= 0.04 || Math.abs(ln.shiftGhz) > span - 3) continue;
+    c.fillStyle = ln.pol === 'pi' ? pal.gold : '#78f0ff';
+    c.fillText(ln.pol === 'pi' ? 'π' : ln.pol === 'sigma+' ? 'σ+' : 'σ−', mapF(ln.shiftGhz), gy - 4);
+  }
+
+  c.fillStyle = pal.muted;
+  for (const f of [-40, -20, 0, 20, 40]) c.fillText(`${f > 0 ? '+' : ''}${f}`, mapF(f), gy + gh + 16);
+
+  // --- RIGHT BOTTOM: MAGNETIC SUBLEVEL SPLITTING DIAGRAM ---
+  const lvY = spY + spH + 12;
+  const lvH = H - lvY - pad - 18;
+  c.fillStyle = pal.card;
+  c.strokeStyle = pal.border;
+  c.beginPath(); c.roundRect(rightX, lvY, rightW, lvH, 6); c.fill(); c.stroke();
+  c.fillStyle = pal.gold;
+  c.font = `700 ${Math.max(10, Math.round(W * 0.0098))}px sans-serif`;
+  c.textAlign = 'left';
+  c.fillText(`ZEEMAN SUBLEVELS: ${z.tr.upper.label} (g=${z.gU.toFixed(2)}) → ${z.tr.lower.label} (g=${z.gL.toFixed(2)})`, rightX + 12, lvY + 19);
+
+  const lx0 = rightX + 44, lx1 = rightX + rightW - 44;
+  const upBaseY = lvY + lvH * 0.36;
+  const loBaseY = lvY + lvH * 0.76;
+  const splitPx = 8 + state.fieldT * 8.5;
+
+  const drawLevels = (J, gJ, baseY, col) => {
+    for (let m = -J; m <= J + 1e-6; m += 1) {
+      const yy = baseY - m * gJ * splitPx * 0.45;
+      c.strokeStyle = col;
+      c.lineWidth = 2;
+      c.beginPath(); c.moveTo(lx0, yy); c.lineTo(lx1, yy); c.stroke();
+      c.fillStyle = pal.muted;
+      c.font = '9px Consolas, monospace';
+      c.textAlign = 'left';
+      c.fillText(`m=${m > 0 ? '+' : ''}${m}`, lx1 + 5, yy + 3);
+    }
+  };
+  drawLevels(z.tr.upper.J, z.gU, upBaseY, lampCol);
+  drawLevels(z.tr.lower.J, z.gL, loBaseY, '#78f0ff');
+
+  if (isExport) {
+    c.fillStyle = 'rgba(14, 12, 20, 0.88)';
+    c.fillRect(0, H - 34, W, 34);
+    c.fillStyle = pal.gold;
+    c.font = '600 13px Georgia, serif';
+    c.textAlign = 'left';
+    c.fillText('Moth Night Desk · Exhibit No. 91 — Zeeman Effect Magnetic-Field Spectral Splitter (Leiden, 1896)', 18, H - 12);
+    c.fillStyle = pal.muted;
+    c.textAlign = 'right';
+    c.font = '12px Consolas, monospace';
+    c.fillText(`${z.tr.name} · B=${state.fieldT.toFixed(2)}T · ${z.visibleCount} lines · Δν_L=${z.larmorGhz.toFixed(2)}GHz`, W - 18, H - 12);
+  }
+  c.restore();
+}
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const off = document.createElement('canvas');
+  off.width = 1600; off.height = 1000;
+  drawScene(off.getContext('2d'), 1600, 1000, true);
+  const a = document.createElement('a');
+  a.download = 'exhibit-91-zeeman-effect.png';
+  a.href = off.toDataURL('image/png');
+  a.click();
+});
+
+let lastT = performance.now();
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(300, Math.round(rect.width * dpr));
+  canvas.height = Math.max(200, Math.round(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+loadTrial('cd-triplet');
+
+function frame(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastT) / 1000));
+  lastT = now;
+  state.time += dt;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  drawScene(ctx, rect.width, rect.height, false);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
