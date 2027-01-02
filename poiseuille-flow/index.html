@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Poiseuille Laminar Pipe &amp; Capillary Viscometer — Paris, 1840 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070c14'/%3E%3Cpath d='M5 10 H27 M5 22 H27' stroke='%238aa4be' stroke-width='1.8'/%3E%3Cpath d='M8 10 Q24 16 8 22' fill='none' stroke='%235ce1e6' stroke-width='2.2'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070c14;
+      --panel: #0f1724;
+      --border: #20344d;
+      --text: #edf4fa;
+      --muted: #8aa4be;
+      --accent: #5ce1e6;
+      --gold: #f5c35c;
+      --mint: #4ef2a8;
+      --rose: #f26d7d;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #262636;
+      --accent: #82d8e8; --gold: #f0b868;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #8cf2ff; --gold: #ffd479;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(11, 18, 29, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 10px 12px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(7, 12, 20, 0.58); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 7px; font-size: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: rgba(92, 225, 230, 0.18);
+      border-color: var(--accent); color: #fff; font-weight: 600;
+    }
+    .slider-row { margin-bottom: 6px; }
+    .slider-row:last-child { margin-bottom: 0; }
+    .slider-label {
+      display: flex; justify-content: space-between; font-size: 11px;
+      color: var(--muted); margin-bottom: 2px;
+    }
+    .slider-label span:last-child { color: var(--text); font-family: monospace; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .metric {
+      background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 6px; padding: 5px 7px;
+    }
+    .metric .mlabel { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .metric .mval { font-size: 12.5px; font-family: monospace; font-weight: 700; color: var(--accent); margin-top: 2px; }
+    .metric .mval.gold { color: var(--gold); }
+    .metric .mval.mint { color: var(--mint); }
+    .metric .mval.warn { color: var(--rose); }
+    .btn-row { display: flex; gap: 5px; }
+    .btn-row button { flex: 1; }
+    .formula-box {
+      font-family: Georgia, serif; font-size: 11px; line-height: 1.4;
+      color: var(--muted);
+    }
+    .formula-box b { color: var(--text); }
+    .theme-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">Exhibit 114</span>
+          <h1>Poiseuille Laminar Pipe &amp; Capillary Viscometer</h1>
+          <span class="sub">Paris, 1840 · Hagen–Poiseuille R⁴ Law, Parabolic Profile &amp; Wall Shear</span>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="canvas-wrap">
+        <canvas id="stage"></canvas>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>Newtonian Fluid</span><span id="muBadge">3.50 mPa·s</span></div>
+        <div class="preset-grid" id="fluidGrid">
+          <button data-fluid="water">Water (20°C)</button>
+          <button data-fluid="blood" class="active">Blood (37°C)</button>
+          <button data-fluid="oil">Olive Oil</button>
+          <button data-fluid="glycerol">Glycerol</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Capillary Geometry &amp; Pressure</span></div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Tube Radius R (Q ∝ R⁴!)</span><span id="rVal">1.20 mm</span></div>
+          <input id="rSlider" type="range" min="0.4" max="2.8" step="0.05" value="1.20" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Pressure Drop ΔP</span><span id="dpVal">2.40 kPa</span></div>
+          <input id="dpSlider" type="range" min="0.2" max="10.0" step="0.1" value="2.4" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Capillary Length L</span><span id="lVal">20 cm</span></div>
+          <input id="lSlider" type="range" min="5" max="40" step="1" value="20" />
+        </div>
+        <div class="btn-row" style="margin-top:6px;">
+          <button id="playBtn">Pause</button>
+          <button id="resetBtn">Reset Tracers</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Viscometer Telemetry</span><span id="regimeBadge">LAMINAR</span></div>
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="mlabel">Flow Rate Q</div>
+            <div class="mval gold" id="mQ">0.00 mL/min</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">Peak Velocity vₘₐₓ</div>
+            <div class="mval" id="mVmax">0.00 m/s</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">Wall Shear τ_w</div>
+            <div class="mval mint" id="mTau">0.00 Pa</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">Reynolds Re</div>
+            <div class="mval" id="mRe">0.0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Hagen–Poiseuille Law</span></div>
+        <div class="formula-box" id="fluidNote">
+          <b>Q = π ΔP R⁴ / (8 μ L)</b>. Halving a capillary radius cuts flow to <b>1/16</b>! No-slip at the glass wall gives <b>v(r) = v<sub>max</sub>(1 − r²/R²)</b> and linear shear <b>τ(r) = ΔP·r/(2L)</b>.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Studio Finish &amp; Plate</span></div>
+        <div class="theme-row" style="margin-bottom:6px;">
+          <button data-theme="" class="active">Night Desk</button>
+          <button data-theme="theme-darkroom">Darkroom</button>
+          <button data-theme="theme-blueprint">Blueprint</button>
+        </div>
+        <div class="btn-row">
+          <button id="exportBtn">Export 1600×1000 PNG</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      FLUIDS,
+      computePoiseuille,
+      velocityAtRadius,
+    } from './poiseuille_engine.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    let fluidId = 'blood';
+    let radiusMm = 1.20;
+    let deltaPKPa = 2.4;
+    let lengthCm = 20;
+    let playing = true;
+    let state = computePoiseuille({
+      radiusMm, lengthCm, deltaPKPa,
+      mu: FLUIDS[fluidId].mu,
+      rho: FLUIDS[fluidId].rho,
+    });
+
+    // Tracer particles: u in [0, 1] along pipe, s in [-0.96, 0.96] normalized radius r/R
+    const tracers = [];
+    function initTracers() {
+      tracers.length = 0;
+      for (let i = 0; i < 150; i++) {
+        tracers.push({
+          u: Math.random(),
+          s: (Math.random() * 2 - 1) * 0.94,
+          phase: Math.random() * Math.PI * 2,
+          size: 1.8 + Math.random() * 1.6,
+        });
+      }
+    }
+
+    function fmtQ(qMlMin) {
+      if (qMlMin >= 1000) return `${(qMlMin / 1000).toFixed(2)} L/min`;
+      if (qMlMin >= 10) return `${qMlMin.toFixed(1)} mL/min`;
+      if (qMlMin >= 0.1) return `${qMlMin.toFixed(2)} mL/min`;
+      return `${(qMlMin * 1000).toFixed(2)} µL/min`;
+    }
+
+    function fmtV(v) {
+      if (v >= 1) return `${v.toFixed(2)} m/s`;
+      if (v >= 0.01) return `${(v * 100).toFixed(1)} cm/s`;
+      return `${(v * 1000).toFixed(2)} mm/s`;
+    }
+
+    function updateModel() {
+      const f = FLUIDS[fluidId];
+      state = computePoiseuille({
+        radiusMm, lengthCm, deltaPKPa, mu: f.mu, rho: f.rho,
+      });
+
+      document.getElementById('muBadge').textContent =
+        f.mu >= 0.1 ? `${f.mu.toFixed(2)} Pa·s` : `${(f.mu * 1000).toFixed(2)} mPa·s`;
+      document.getElementById('mQ').textContent = fmtQ(state.Q_mLmin);
+      document.getElementById('mVmax').textContent = fmtV(state.vMax);
+      document.getElementById('mTau').textContent = `${state.tauWall.toFixed(2)} Pa`;
+      const reEl = document.getElementById('mRe');
+      reEl.textContent = state.reynolds >= 100 ? state.reynolds.toFixed(0) : state.reynolds.toFixed(2);
+      reEl.className = state.reynolds >= 2300 ? 'mval warn' : 'mval';
+
+      const rb = document.getElementById('regimeBadge');
+      rb.textContent = state.regime.toUpperCase();
+      rb.style.color = state.reynolds >= 4000 ? '#f26d7d' : state.reynolds >= 2300 ? '#f5c35c' : '#4ef2a8';
+    }
+
+    function drawStage(targetCtx, W, H, timeSec) {
+      const style = getComputedStyle(document.body);
+      const bg = style.getPropertyValue('--bg').trim() || '#070c14';
+      const gold = style.getPropertyValue('--gold').trim() || '#f5c35c';
+      const mint = style.getPropertyValue('--mint').trim() || '#4ef2a8';
+      const fluid = FLUIDS[fluidId];
+
+      targetCtx.fillStyle = bg;
+      targetCtx.fillRect(0, 0, W, H);
+
+      // Subtle architectural grid
+      targetCtx.strokeStyle = 'rgba(120, 165, 215, 0.06)';
+      targetCtx.lineWidth = 1;
+      for (let x = 0; x < W; x += 40) {
+        targetCtx.beginPath(); targetCtx.moveTo(x, 0); targetCtx.lineTo(x, H); targetCtx.stroke();
+      }
+      for (let y = 0; y < H; y += 40) {
+        targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.lineTo(W, y); targetCtx.stroke();
+      }
+
+      const bottomH = Math.max(150, Math.round(H * 0.30));
+      const topH = H - bottomH - 12;
+
+      // === TOP: CUTAWAY GLASS CAPILLARY VISCOMETER ===
+      const pipeX0 = 96;
+      const pipeX1 = W - 96;
+      const pipeW = pipeX1 - pipeX0;
+      const pipeCy = topH * 0.52;
+      const maxHalfH = Math.min(topH * 0.33, 128);
+      const halfH = Math.max(20, (radiusMm / 2.8) * maxHalfH);
+
+      // Upstream high-pressure brass reservoir & downstream collector
+      targetCtx.fillStyle = 'rgba(245, 195, 92, 0.10)';
+      targetCtx.strokeStyle = 'rgba(245, 195, 92, 0.55)';
+      targetCtx.lineWidth = 1.6;
+      targetCtx.fillRect(18, pipeCy - maxHalfH * 0.9, 78, maxHalfH * 1.8);
+      targetCtx.strokeRect(18, pipeCy - maxHalfH * 0.9, 78, maxHalfH * 1.8);
+
+      targetCtx.fillStyle = 'rgba(92, 225, 230, 0.07)';
+      targetCtx.strokeStyle = 'rgba(138, 164, 190, 0.45)';
+      targetCtx.fillRect(pipeX1, pipeCy - maxHalfH * 0.9, 78, maxHalfH * 1.8);
+      targetCtx.strokeRect(pipeX1, pipeCy - maxHalfH * 0.9, 78, maxHalfH * 1.8);
+
+      targetCtx.fillStyle = gold;
+      targetCtx.font = 'bold 11px monospace';
+      targetCtx.fillText(`P₁ = +${deltaPKPa.toFixed(1)}`, 24, pipeCy - 6);
+      targetCtx.fillStyle = 'rgba(215, 232, 248, 0.72)';
+      targetCtx.font = '10px Inter, sans-serif';
+      targetCtx.fillText('kPa INLET', 24, pipeCy + 10);
+
+      targetCtx.fillStyle = 'rgba(170, 198, 224, 0.85)';
+      targetCtx.font = 'bold 11px monospace';
+      targetCtx.fillText('P₂ = 0.0', pipeX1 + 10, pipeCy - 6);
+      targetCtx.font = '10px Inter, sans-serif';
+      targetCtx.fillText('kPa OUTLET', pipeX1 + 10, pipeCy + 10);
+
+      // Fluid fill inside capillary
+      const grad = targetCtx.createLinearGradient(0, pipeCy - halfH, 0, pipeCy + halfH);
+      grad.addColorStop(0, 'rgba(10, 20, 32, 0.85)');
+      grad.addColorStop(0.5, fluid.glow);
+      grad.addColorStop(1, 'rgba(10, 20, 32, 0.85)');
+      targetCtx.fillStyle = grad;
+      targetCtx.fillRect(pipeX0, pipeCy - halfH, pipeW, halfH * 2);
+
+      // Centerline dashed axis
+      targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      targetCtx.setLineDash([6, 6]);
+      targetCtx.beginPath();
+      targetCtx.moveTo(pipeX0, pipeCy);
+      targetCtx.lineTo(pipeX1, pipeCy);
+      targetCtx.stroke();
+      targetCtx.setLineDash([]);
+
+      // Draw fluid tracers streaming with parabolic speed
+      const isTurb = state.reynolds >= 2300;
+      for (const p of tracers) {
+        const px = pipeX0 + p.u * pipeW;
+        const eddy = isTurb ? Math.sin(timeSec * 12 + p.phase + p.u * 18) * 5.5 : 0;
+        const py = pipeCy + p.s * (halfH - 4) + eddy;
+        const fracV = 1 - p.s * p.s;
+        targetCtx.fillStyle = fluid.color;
+        targetCtx.globalAlpha = 0.35 + 0.62 * fracV;
+        targetCtx.beginPath();
+        targetCtx.arc(px, Math.max(pipeCy - halfH + 3, Math.min(pipeCy + halfH - 3, py)), p.size, 0, Math.PI * 2);
+        targetCtx.fill();
+      }
+      targetCtx.globalAlpha = 1.0;
+
+      // Exact Parabolic Velocity Profile Overlay at 35% of pipe length
+      const profX = pipeX0 + pipeW * 0.34;
+      const profLen = Math.min(180, pipeW * 0.28);
+
+      // Horizontal velocity arrows
+      targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+      targetCtx.lineWidth = 1.3;
+      const nArrows = 9;
+      for (let i = 1; i < nArrows; i++) {
+        const s = -1 + (2 * i) / nArrows;
+        const y = pipeCy + s * halfH;
+        const vNorm = 1 - s * s;
+        const ax = profX + vNorm * profLen;
+        targetCtx.beginPath();
+        targetCtx.moveTo(profX, y);
+        targetCtx.lineTo(ax, y);
+        targetCtx.stroke();
+        if (vNorm > 0.12) {
+          targetCtx.beginPath();
+          targetCtx.moveTo(ax - 5, y - 3);
+          targetCtx.lineTo(ax, y);
+          targetCtx.lineTo(ax - 5, y + 3);
+          targetCtx.stroke();
+        }
+      }
+
+      // Parabolic envelope curve
+      targetCtx.strokeStyle = gold;
+      targetCtx.lineWidth = 2.6;
+      targetCtx.beginPath();
+      for (let i = 0; i <= 48; i++) {
+        const s = -1 + (2 * i) / 48;
+        const x = profX + (1 - s * s) * profLen;
+        const y = pipeCy + s * halfH;
+        if (i === 0) targetCtx.moveTo(x, y);
+        else targetCtx.lineTo(x, y);
+      }
+      targetCtx.stroke();
+
+      // Baseline at profX
+      targetCtx.strokeStyle = 'rgba(245, 195, 92, 0.45)';
+      targetCtx.lineWidth = 1;
+      targetCtx.beginPath();
+      targetCtx.moveTo(profX, pipeCy - halfH);
+      targetCtx.lineTo(profX, pipeCy + halfH);
+      targetCtx.stroke();
+
+      // Glass capillary walls
+      targetCtx.strokeStyle = '#cfe4f7';
+      targetCtx.lineWidth = 3;
+      targetCtx.beginPath();
+      targetCtx.moveTo(pipeX0, pipeCy - halfH); targetCtx.lineTo(pipeX1, pipeCy - halfH);
+      targetCtx.moveTo(pipeX0, pipeCy + halfH); targetCtx.lineTo(pipeX1, pipeCy + halfH);
+      targetCtx.stroke();
+
+      // Dimension callouts
+      targetCtx.fillStyle = 'rgba(215, 232, 248, 0.85)';
+      targetCtx.font = '11px Inter, sans-serif';
+      targetCtx.fillText(`CUTAWAY GLASS CAPILLARY · ${fluid.name.toUpperCase()} · L = ${lengthCm} cm · R = ${radiusMm.toFixed(2)} mm`, 20, 22);
+      targetCtx.fillStyle = gold;
+      targetCtx.font = '11px monospace';
+      targetCtx.fillText(`v(r) = v_max(1 − r²/R²)`, profX + profLen * 0.48, pipeCy - halfH - 10);
+      targetCtx.fillStyle = mint;
+      targetCtx.fillText(`no-slip wall: v(±R) = 0, τ_w = ${state.tauWall.toFixed(2)} Pa`, pipeX0 + 8, pipeCy + halfH + 17);
+
+      // === BOTTOM PANELS: LEFT = Q vs R^4 CURVE, RIGHT = v(r) & tau(r) PROFILES ===
+      const by0 = topH + 6;
+      const panelGap = 12;
+      const panelW = (W - 36 - panelGap) / 2;
+      const panelH = bottomH - 10;
+
+      // Left Panel: Q proportional to R^4
+      const lx = 18;
+      targetCtx.fillStyle = 'rgba(11, 18, 29, 0.86)';
+      targetCtx.fillRect(lx, by0, panelW, panelH);
+      targetCtx.strokeStyle = 'rgba(92, 225, 230, 0.22)';
+      targetCtx.strokeRect(lx, by0, panelW, panelH);
+
+      targetCtx.fillStyle = gold;
+      targetCtx.font = '10px Inter, sans-serif';
+      targetCtx.fillText('QUARTIC SCALING LAW: FLOW RATE Q ∝ R⁴ (2× RADIUS → 16× FLOW)', lx + 12, by0 + 16);
+
+      const gx0 = lx + 42, gy0 = by0 + 28, gw = panelW - 58, gh = panelH - 52;
+      targetCtx.strokeStyle = 'rgba(140, 175, 215, 0.35)';
+      targetCtx.lineWidth = 1;
+      targetCtx.beginPath();
+      targetCtx.moveTo(gx0, gy0); targetCtx.lineTo(gx0, gy0 + gh); targetCtx.lineTo(gx0 + gw, gy0 + gh);
+      targetCtx.stroke();
+
+      const maxR = 2.8;
+      const qMaxPlot = computePoiseuille({ radiusMm: maxR, lengthCm, deltaPKPa, mu: fluid.mu, rho: fluid.rho }).Q_mLmin;
+      targetCtx.strokeStyle = fluid.color;
+      targetCtx.lineWidth = 2.2;
+      targetCtx.beginPath();
+      for (let i = 0; i <= 60; i++) {
+        const rMm = 0.4 + (i / 60) * (maxR - 0.4);
+        const q = computePoiseuille({ radiusMm: rMm, lengthCm, deltaPKPa, mu: fluid.mu, rho: fluid.rho }).Q_mLmin;
+        const px = gx0 + ((rMm - 0.4) / (maxR - 0.4)) * gw;
+        const py = gy0 + gh - (q / Math.max(1e-12, qMaxPlot)) * gh;
+        if (i === 0) targetCtx.moveTo(px, py);
+        else targetCtx.lineTo(px, py);
+      }
+      targetCtx.stroke();
+
+      // Current operating dot
+      const curPx = gx0 + ((radiusMm - 0.4) / (maxR - 0.4)) * gw;
+      const curPy = gy0 + gh - (state.Q_mLmin / Math.max(1e-12, qMaxPlot)) * gh;
+      targetCtx.fillStyle = gold;
+      targetCtx.beginPath();
+      targetCtx.arc(curPx, curPy, 4.8, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      targetCtx.fillStyle = 'rgba(165, 194, 222, 0.78)';
+      targetCtx.font = '9px monospace';
+      targetCtx.fillText('0.4mm', gx0, gy0 + gh + 13);
+      targetCtx.fillText('2.8mm', gx0 + gw - 28, gy0 + gh + 13);
+      targetCtx.fillText(`R=${radiusMm.toFixed(2)}mm`, Math.min(gx0 + gw - 62, curPx + 6), Math.max(gy0 + 12, curPy - 6));
+
+      // Right Panel: Normalized Velocity v(r)/v_max vs Shear Stress tau(r)/tau_w
+      const rx = lx + panelW + panelGap;
+      targetCtx.fillStyle = 'rgba(11, 18, 29, 0.86)';
+      targetCtx.fillRect(rx, by0, panelW, panelH);
+      targetCtx.strokeStyle = 'rgba(92, 225, 230, 0.22)';
+      targetCtx.strokeRect(rx, by0, panelW, panelH);
+
+      targetCtx.fillStyle = mint;
+      targetCtx.font = '10px Inter, sans-serif';
+      targetCtx.fillText('RADIAL PROFILES: PARABOLIC v(r)/vₘₐₓ (CYAN) vs LINEAR SHEAR τ(r)/τ_w (MINT)', rx + 12, by0 + 16);
+
+      const rgx0 = rx + 42, rgy0 = by0 + 28, rgw = panelW - 58, rgh = panelH - 52;
+      targetCtx.strokeStyle = 'rgba(140, 175, 215, 0.35)';
+      targetCtx.lineWidth = 1;
+      targetCtx.beginPath();
+      targetCtx.moveTo(rgx0, rgy0); targetCtx.lineTo(rgx0, rgy0 + rgh); targetCtx.lineTo(rgx0 + rgw, rgy0 + rgh);
+      targetCtx.stroke();
+
+      // Parabolic velocity curve
+      targetCtx.strokeStyle = '#5ce1e6';
+      targetCtx.lineWidth = 2.2;
+      targetCtx.beginPath();
+      for (let i = 0; i <= 50; i++) {
+        const s = i / 50; // r/R from 0 to 1
+        const px = rgx0 + s * rgw;
+        const py = rgy0 + rgh - (1 - s * s) * rgh;
+        if (i === 0) targetCtx.moveTo(px, py);
+        else targetCtx.lineTo(px, py);
+      }
+      targetCtx.stroke();
+
+      // Linear shear stress curve
+      targetCtx.strokeStyle = mint;
+      targetCtx.lineWidth = 2.0;
+      targetCtx.beginPath();
+      targetCtx.moveTo(rgx0, rgy0 + rgh);
+      targetCtx.lineTo(rgx0 + rgw, rgy0);
+      targetCtx.stroke();
+
+      targetCtx.fillStyle = 'rgba(165, 194, 222, 0.78)';
+      targetCtx.font = '9px monospace';
+      targetCtx.fillText('r=0 (center)', rgx0, rgy0 + rgh + 13);
+      targetCtx.fillText('r=R (wall)', rgx0 + rgw - 50, rgy0 + rgh + 13);
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      if (playing) {
+        // Compress dynamic range logarithmically so both glycerol and water animate smoothly
+        const visualSpeed = 0.08 + 0.38 * Math.tanh(Math.log10(1 + state.vMax * 120) * 0.45);
+        for (const p of tracers) {
+          const vRatio = Math.max(0.04, 1 - p.s * p.s);
+          p.u += dt * visualSpeed * vRatio;
+          if (p.u > 1) {
+            p.u -= 1;
+            p.s = (Math.random() * 2 - 1) * 0.94;
+          }
+        }
+      }
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawStage(ctx, rect.width, rect.height, now / 1000);
+      requestAnimationFrame(tick);
+    }
+
+    // Wire UI
+    document.querySelectorAll('#fluidGrid button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#fluidGrid button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        fluidId = btn.dataset.fluid;
+        updateModel();
+      });
+    });
+
+    document.getElementById('rSlider').addEventListener('input', (e) => {
+      radiusMm = Number(e.target.value);
+      document.getElementById('rVal').textContent = `${radiusMm.toFixed(2)} mm`;
+      updateModel();
+    });
+    document.getElementById('dpSlider').addEventListener('input', (e) => {
+      deltaPKPa = Number(e.target.value);
+      document.getElementById('dpVal').textContent = `${deltaPKPa.toFixed(2)} kPa`;
+      updateModel();
+    });
+    document.getElementById('lSlider').addEventListener('input', (e) => {
+      lengthCm = Number(e.target.value);
+      document.getElementById('lVal').textContent = `${lengthCm} cm`;
+      updateModel();
+    });
+
+    document.getElementById('playBtn').addEventListener('click', (e) => {
+      playing = !playing;
+      e.target.textContent = playing ? 'Pause' : 'Resume';
+    });
+    document.getElementById('resetBtn').addEventListener('click', initTracers);
+
+    document.querySelectorAll('.theme-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.theme-row button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.body.className = btn.dataset.theme || '';
+      });
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = 1600; off.height = 1000;
+      const octx = off.getContext('2d');
+      drawStage(octx, 1600, 1000, performance.now() / 1000);
+      const a = document.createElement('a');
+      a.download = `poiseuille-viscometer-${fluidId}-R${radiusMm.toFixed(2)}.png`;
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    window.addEventListener('resize', resize);
+    resize();
+    initTracers();
+    updateModel();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
