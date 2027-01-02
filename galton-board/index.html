@@ -1,621 +1,817 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Galton Quincunx Bean Machine & Central Limit Theorem Board — Moth's Night Desk</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230c1018'/><circle cx='16' cy='7' r='2.3' fill='%23e5be76'/><circle cx='12' cy='13' r='2.3' fill='%23e5be76'/><circle cx='20' cy='13' r='2.3' fill='%23e5be76'/><path d='M5 26 Q16 14 27 26' stroke='%2358c9b9' stroke-width='2' fill='none'/></svg>" />
-  <style>
-    :root {
-      --bg: #0c1018;
-      --panel: #121824;
-      --card: #161e2d;
-      --border: #253147;
-      --text: #e6dfd1;
-      --muted: #98a4b8;
-      --gold: #e5be76;
-      --teal: #58c9b9;
-      --coral: #e87a54;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      overflow: hidden;
-    }
-    .shell { display: flex; flex-direction: column; height: 100vh; }
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding: 8px 16px;
-      background: linear-gradient(180deg, #151c29 0%, #101621 100%);
-      border-bottom: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-    .kicker {
-      font-size: 11px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--gold);
-      font-weight: 600;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    h1 {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .back-link {
-      color: var(--gold);
-      text-decoration: none;
-      font-size: 12px;
-      border: 1px solid rgba(229, 190, 118, 0.35);
-      padding: 4px 10px;
-      border-radius: 5px;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .back-link:hover { background: rgba(229, 190, 118, 0.12); }
-
-    .workspace {
-      display: grid;
-      grid-template-columns: 1fr 310px;
-      flex: 1;
-      min-height: 0;
-    }
-    .stage {
-      position: relative;
-      background: radial-gradient(circle at 50% 24%, #151d2e 0%, #0b0f17 75%);
-      overflow: hidden;
-    }
-    canvas { display: block; width: 100%; height: 100%; }
-
-    .legend-chip {
-      position: absolute;
-      left: 12px;
-      top: 10px;
-      background: rgba(14, 20, 31, 0.86);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 5px 10px;
-      font-size: 11px;
-      color: var(--muted);
-      display: flex;
-      gap: 12px;
-      pointer-events: none;
-    }
-    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
-
-    .sidebar {
-      background: var(--panel);
-      border-left: 1px solid var(--border);
-      padding: 8px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      overflow-y: auto;
-      min-height: 0;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 6px 8px;
-    }
-    .card-title {
-      font-size: 10.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.11em;
-      color: var(--gold);
-      margin-bottom: 5px;
-      font-weight: 600;
-    }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
-    button {
-      background: #1c2638;
-      color: var(--text);
-      border: 1px solid #2d3c56;
-      border-radius: 5px;
-      padding: 5px 6px;
-      font-size: 11px;
-      cursor: pointer;
-    }
-    button:hover { background: #25334a; border-color: #465d84; }
-    button.active {
-      background: rgba(229, 190, 118, 0.16);
-      border-color: var(--gold);
-      color: var(--gold);
-      font-weight: 600;
-    }
-    .ctrl-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-      margin-top: 4px;
-    }
-    .ctrl-row label { color: var(--muted); }
-    .ctrl-row span { font-family: "Consolas", monospace; color: var(--text); }
-    input[type="range"] { width: 100%; accent-color: var(--gold); height: 14px; margin-top: 1px; }
-    .toggle-label {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 11px;
-      color: var(--text);
-      cursor: pointer;
-    }
-    .toggle-label input { accent-color: var(--gold); }
-    .stat {
-      background: #101622;
-      border: 1px solid #202b3e;
-      border-radius: 5px;
-      padding: 4px 6px;
-    }
-    .stat .k { font-size: 9.5px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em; }
-    .stat .v { font-family: "Consolas", monospace; font-size: 11.5px; color: var(--gold); margin-top: 1px; }
-    .stat .v.teal { color: var(--teal); }
-    .formula { font-family: "Consolas", monospace; font-size: 10px; color: var(--muted); line-height: 1.4; }
-    .hint { font-size: 10.5px; color: var(--muted); line-height: 1.3; margin-top: 3px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Galton Quincunx &amp; Probability Board (1873) — Moth's Night Desk</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312141a'/%3E%3Cpath d='M16 9c-4-4-11-3-11 3 0 4 4 6 8 7-3 1-5 3-4 6 1 2 4 1 7-3 3 4 6 5 7 3 1-3-1-5-4-6 4-1 8-3 8-7 0-6-7-7-11-3z' fill='%23d8b26e'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0e1015;
+    --panel: #151821;
+    --panel2: #1c202c;
+    --border: rgba(216, 178, 110, 0.22);
+    --gold: #d8b26e;
+    --gold-dim: #9e7f48;
+    --ink: #ece4d4;
+    --muted: #9a9488;
+    --mono: 'Consolas', 'Courier New', monospace;
+    --serif: 'Georgia', 'Times New Roman', serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    user-select: none;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 296px;
+    width: 100vw; height: 100vh;
+  }
+  .stage-wrap {
+    position: relative;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #0c0e13;
+  }
+  canvas#boardCanvas {
+    display: block;
+    width: 100%; height: 100%;
+    cursor: pointer;
+  }
+  .hud-top {
+    position: absolute; top: 12px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none;
+  }
+  .title-badge {
+    background: rgba(14, 16, 22, 0.84);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 12px;
+  }
+  .title-badge .kicker {
+    font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--gold); font-family: var(--mono);
+  }
+  .title-badge h1 {
+    font-family: var(--serif); font-size: 16px; font-weight: 600;
+    color: var(--ink); margin-top: 2px;
+  }
+  .formula-pill {
+    background: rgba(14, 16, 22, 0.84);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-family: var(--mono); font-size: 11.5px; color: var(--gold);
+    text-align: right;
+  }
+  .formula-pill small {
+    display: block; font-size: 10px; color: var(--muted); margin-top: 2px;
+  }
+  .hud-hint {
+    position: absolute; bottom: 10px; left: 16px;
+    background: rgba(14, 16, 22, 0.78);
+    border: 1px solid rgba(216,178,110,0.16);
+    border-radius: 5px;
+    padding: 4px 10px;
+    font-size: 11px; color: var(--muted);
+    font-family: var(--mono);
+    pointer-events: none;
+  }
+  .sidebar {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 9px 11px;
+    display: flex; flex-direction: column; gap: 6px;
+    overflow-y: auto; overflow-x: hidden;
+  }
+  .sec-title {
+    font-size: 9.5px; letter-spacing: 0.13em; text-transform: uppercase;
+    color: var(--gold-dim); font-family: var(--mono);
+    margin-bottom: 3px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .card {
+    background: var(--panel2);
+    border: 1px solid rgba(216, 178, 110, 0.16);
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+  .telemetry-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+  }
+  .tel-box {
+    background: rgba(10, 12, 16, 0.55);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 4px;
+    padding: 4px 7px;
+  }
+  .tel-box .lbl { font-size: 8.5px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; }
+  .tel-box .val { font-size: 13px; font-weight: 700; color: var(--gold); font-family: var(--mono); margin-top: 1px; }
+  .preset-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+  }
+  .btn {
+    background: #232836; color: var(--ink);
+    border: 1px solid rgba(216,178,110,0.25);
+    border-radius: 4px; padding: 5px 6px;
+    font-size: 11px; cursor: pointer;
+    transition: background 0.14s, border-color 0.14s;
+    font-family: inherit; text-align: center;
+  }
+  .btn:hover { background: #2c3345; border-color: var(--gold); }
+  .btn.active {
+    background: rgba(216, 178, 110, 0.22);
+    border-color: var(--gold); color: #fff4dd; font-weight: 600;
+  }
+  .btn-primary {
+    background: linear-gradient(180deg, #c99c52, #9b7332);
+    color: #14110b; font-weight: 700; border-color: #e4bf7c;
+  }
+  .btn-primary:hover { background: linear-gradient(180deg, #dab067, #ad823d); }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+  .slider-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 7px;
+    font-size: 10.5px; color: var(--muted); font-family: var(--mono);
+    margin-top: 4px;
+  }
+  input[type=range] {
+    flex: 1; accent-color: var(--gold); cursor: pointer;
+  }
+  .footer-links {
+    margin-top: auto;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 10.5px; font-family: var(--mono); color: var(--muted);
+    padding-top: 4px; border-top: 1px solid rgba(216,178,110,0.12);
+  }
+  .footer-links a { color: var(--gold); text-decoration: none; }
+  .footer-links a:hover { text-decoration: underline; }
+</style>
 </head>
 <body>
-  <div class="shell">
-    <header>
-      <div class="title-wrap">
-        <span class="kicker">Exhibit 127 · London 1873</span>
-        <h1>Galton Quincunx Bean Machine &amp; Central Limit Theorem Board</h1>
+<div class="app">
+  <div class="stage-wrap">
+    <canvas id="boardCanvas"></canvas>
+    <div class="hud-top">
+      <div class="title-badge">
+        <div class="kicker">Exhibit No. 67 · Royal Institution (1873)</div>
+        <h1>Galton Quincunx &amp; Probability Board</h1>
       </div>
-      <a class="back-link" href="../index.html">← Night Desk</a>
-    </header>
-
-    <div class="workspace">
-      <div class="stage">
-        <canvas id="canvas"></canvas>
-        <div class="legend-chip">
-          <span><i class="dot" style="background:#e5be76"></i>Empirical Bins</span>
-          <span><i class="dot" style="background:#58c9b9"></i>Binomial B(N, p)</span>
-          <span><i class="dot" style="background:#e87a54"></i>Gaussian CLT N(Np, Npq)</span>
-        </div>
+      <div class="formula-pill" id="formulaPill">
+        B(n=12, p=0.50) &rarr; N(&mu;=6.00, &sigma;=1.73)
+        <small id="presetNote">Classic 1873 Quincunx — symmetric bell curve</small>
       </div>
-
-      <aside class="sidebar">
-        <div class="card">
-          <div class="card-title">Board Presets</div>
-          <div class="grid2">
-            <button data-preset="classic" class="active">Classic 12</button>
-            <button data-preset="biased">Biased p=0.72</button>
-            <button data-preset="deep16">Deep 16-Row</button>
-            <button data-preset="pascal8">Pascal 8-Row</button>
-          </div>
-          <div class="hint" id="presetNote">Symmetric 12-row brass pegboard (p = 0.50) converging to the bell curve.</div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">Quincunx Controls</div>
-          <div class="ctrl-row"><label>Peg Rows (N)</label><span id="rowsVal">12</span></div>
-          <input id="rowsRange" type="range" min="8" max="16" step="1" value="12" />
-          <div class="ctrl-row"><label>Right Bounce Bias (p)</label><span id="pVal">0.50</span></div>
-          <input id="pRange" type="range" min="0.15" max="0.85" step="0.01" value="0.50" />
-          <div class="ctrl-row"><label>Stream Rate</label><span id="rateVal">18 / s</span></div>
-          <input id="rateRange" type="range" min="2" max="45" step="1" value="18" />
-
-          <div class="grid3" style="margin-top:6px;">
-            <button id="btnPause">Pause</button>
-            <button id="btnBurst100">+250 Balls</button>
-            <button id="btnReset">Reset</button>
-          </div>
-          <div class="grid2" style="margin-top:5px;">
-            <label class="toggle-label"><input type="checkbox" id="chkBinom" checked /> Binomial PMF</label>
-            <label class="toggle-label"><input type="checkbox" id="chkGauss" checked /> Gaussian CLT</label>
-            <label class="toggle-label"><input type="checkbox" id="chkPascal" /> Pascal Counts</label>
-            <label class="toggle-label"><input type="checkbox" id="chkAuto" checked /> Auto Stream</label>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">Live CLT Telemetry</div>
-          <div class="grid2">
-            <div class="stat"><div class="k">Settled Balls</div><div class="v" id="statN">0</div></div>
-            <div class="stat"><div class="k">Total Var Dist</div><div class="v teal" id="statTVD">0.0000</div></div>
-            <div class="stat"><div class="k">Sample / Th. Mean</div><div class="v" id="statMean">0.00 / 6.00</div></div>
-            <div class="stat"><div class="k">Sample / Th. Std</div><div class="v" id="statStd">0.00 / 1.73</div></div>
-            <div class="stat"><div class="k">Pearson χ² / df</div><div class="v teal" id="statChi">—</div></div>
-            <div class="stat"><div class="k">Central Peak C(N,N/2)</div><div class="v" id="statPeak">924</div></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">De Moivre–Laplace Law</div>
-          <div class="formula">
-            P(X=k) = C(N,k) pᵏ (1−p)ᴺ⁻ᵏ<br />
-            → N(μ=Np, σ²=Np(1−p)) as N→∞
-          </div>
-        </div>
-      </aside>
     </div>
+    <div class="hud-hint">Click hopper or hold [Space] to pour · [B] +100 Burst · [C] Toggle Curve · [R] Empty</div>
   </div>
 
-  <script type="module">
-    import {
-      PRESETS,
-      buildPascalTriangle,
-      gaussianPDF,
-      simulateBallPath,
-      computeBoardStats
-    } from './galton_engine.js';
+  <aside class="sidebar">
+    <div class="card">
+      <div class="sec-title"><span>Empirical vs Theory</span><span id="statusBadge">POURING</span></div>
+      <div class="telemetry-grid">
+        <div class="tel-box"><div class="lbl">Settled Beads</div><div class="val" id="telN">0</div></div>
+        <div class="tel-box"><div class="lbl">Mean x&#772; / &mu;</div><div class="val" id="telMean">0.00 / 6.00</div></div>
+        <div class="tel-box"><div class="lbl">Std s / &sigma;</div><div class="val" id="telStd">0.00 / 1.73</div></div>
+        <div class="tel-box"><div class="lbl">Pearson &chi;&sup2;</div><div class="val" id="telChi">0.00</div></div>
+      </div>
+    </div>
 
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d');
+    <div class="card">
+      <div class="sec-title"><span>Quincunx Configurations</span></div>
+      <div class="preset-grid" id="presetGrid">
+        <button class="btn active" data-preset="fair12">12-Row Fair</button>
+        <button class="btn" data-preset="coarse8">8-Row Pascal</button>
+        <button class="btn" data-preset="skew_right">Tilted Right</button>
+        <button class="btn" data-preset="skew_left">Tilted Left</button>
+        <button class="btn" data-preset="fine16" style="grid-column: span 2;">16-Row Fine Lattice (136 Pins)</button>
+      </div>
+    </div>
 
-    const state = {
-      rows: 12,
-      p: 0.50,
-      rate: 18,
-      paused: false,
-      autoStream: true,
-      showBinom: true,
-      showGauss: true,
-      showPascal: false,
-      bins: new Int32Array(13),
-      balls: [],
-      pegGlow: new Map(),
-      pascal: buildPascalTriangle(12),
-      spawnAccum: 0
-    };
+    <div class="card">
+      <div class="sec-title"><span>Board Geometry &amp; Tilt</span></div>
+      <div class="slider-row">
+        <span>Rows n</span>
+        <input type="range" id="rowsSlider" min="8" max="16" step="1" value="12">
+        <span id="rowsVal">12</span>
+      </div>
+      <div class="slider-row">
+        <span>Bias p</span>
+        <input type="range" id="biasSlider" min="20" max="80" step="1" value="50">
+        <span id="biasVal">0.50</span>
+      </div>
+      <div class="slider-row">
+        <span>Rate</span>
+        <input type="range" id="rateSlider" min="4" max="45" step="1" value="18">
+        <span id="rateVal">18/s</span>
+      </div>
+    </div>
 
-    function resetBoard(preseed = 0) {
-      state.bins = new Int32Array(state.rows + 1);
-      state.balls = [];
-      state.pegGlow.clear();
-      state.pascal = buildPascalTriangle(state.rows);
-      if (preseed > 0) {
-        for (let i = 0; i < preseed; i++) {
-          state.bins[simulateBallPath(state.rows, state.p).bin]++;
+    <div class="card">
+      <div class="sec-title"><span>Hopper &amp; Statistical Bursts</span></div>
+      <div class="btn-row" style="margin-bottom:5px;">
+        <button class="btn btn-primary active" id="btnPour">Pour: On</button>
+        <button class="btn" id="btnEmpty">Empty Board</button>
+      </div>
+      <div class="btn-row-3">
+        <button class="btn" id="btnBurst100">+100</button>
+        <button class="btn" id="btnBurst500">+500</button>
+        <button class="btn active" id="btnCurve">Bell Curve</button>
+      </div>
+      <div class="btn-row" style="margin-top:5px;">
+        <button class="btn" id="btnSound">Plink Audio: On</button>
+        <button class="btn" id="btnSlow">Speed: 1.0&times;</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Cabinet Finish &amp; Plate</span></div>
+      <div class="btn-row-3" style="margin-bottom:5px;">
+        <button class="btn active" data-finish="walnut">Walnut</button>
+        <button class="btn" data-finish="slate">Slate</button>
+        <button class="btn" data-finish="blueprint">Blueprint</button>
+      </div>
+      <button class="btn" id="btnExport" style="width:100%;">Export Archival Plate (1600&times;1000 PNG)</button>
+    </div>
+
+    <div class="footer-links">
+      <span>Moth's Night Desk</span>
+      <a href="../index.html">&larr; Cabinet Index</a>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import { GaltonBoard, PRESETS, gaussianPDF } from './quincunx.js';
+
+const canvas = document.getElementById('boardCanvas');
+const ctx = canvas.getContext('2d');
+
+const board = new GaltonBoard('fair12');
+let finish = 'walnut';
+let pouring = true;
+let showCurve = true;
+let soundEnabled = true;
+let slowMode = false;
+let pourRate = 18; // beads per second
+let spawnAccum = 0;
+let spaceHeld = false;
+let lastPlinkTime = 0;
+
+// Subtle pentatonic brass-pin plink WebAudio
+let audioCtx = null;
+const PENTA = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.5];
+function ensureAudio() {
+  if (!soundEnabled) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+
+function playPinPlink(row) {
+  if (!soundEnabled) return;
+  const nowMs = performance.now();
+  if (nowMs - lastPlinkTime < 42) return; // gentle rate cap
+  lastPlinkTime = nowMs;
+  const ac = ensureAudio();
+  if (!ac) return;
+  const t = ac.currentTime;
+  const freq = PENTA[row % PENTA.length] * (1 + (Math.random() - 0.5) * 0.015);
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, t);
+  gain.gain.setValueAtTime(0.028, t);
+  gain.gain.exponentialRampToValueAtTime(0.0005, t + 0.065);
+  osc.connect(gain).connect(ac.destination);
+  osc.start(t);
+  osc.stop(t + 0.07);
+}
+
+const PALETTES = {
+  walnut: {
+    bgTop: '#161310', bgBot: '#0b0a09',
+    woodOuter: '#3b2618', woodInner: '#241810', woodStroke: '#735133',
+    backboard: '#191410',
+    pinDark: '#7a5923', pinMid: '#d4a64f', pinHi: '#fae1a2',
+    bead: '#d6c7a8', beadHi: '#fff6e0', beadTracer: '#f2b84b',
+    barFill: 'rgba(214, 174, 96, 0.78)', barStroke: '#f2d38c',
+    tubeLine: 'rgba(216, 178, 110, 0.25)',
+    curve: '#66d9e8', curveGlow: 'rgba(102, 217, 232, 0.25)',
+    text: '#ece4d4', muted: '#9c8f7a', accent: '#e0b768'
+  },
+  slate: {
+    bgTop: '#11151d', bgBot: '#090b10',
+    woodOuter: '#222936', woodInner: '#151a24', woodStroke: '#4c5a70',
+    backboard: '#10141c',
+    pinDark: '#6b5a34', pinMid: '#c4aa6c', pinHi: '#f0dfa8',
+    bead: '#c2ccd8', beadHi: '#ffffff', beadTracer: '#e88b5a',
+    barFill: 'rgba(148, 184, 218, 0.72)', barStroke: '#cfe6ff',
+    tubeLine: 'rgba(180, 200, 224, 0.22)',
+    curve: '#f2b84b', curveGlow: 'rgba(242, 184, 75, 0.25)',
+    text: '#e6edf5', muted: '#8593a6', accent: '#d4c298'
+  },
+  blueprint: {
+    bgTop: '#0d2238', bgBot: '#071423',
+    woodOuter: '#123152', woodInner: '#0d243d', woodStroke: '#5da6e0',
+    backboard: '#091b2e',
+    pinDark: '#275987', pinMid: '#68b2eb', pinHi: '#e3f4ff',
+    bead: '#b3e0ff', beadHi: '#ffffff', beadTracer: '#ffd166',
+    barFill: 'rgba(93, 166, 224, 0.65)', barStroke: '#cfeaff',
+    tubeLine: 'rgba(120, 190, 255, 0.30)',
+    curve: '#ffd166', curveGlow: 'rgba(255, 209, 102, 0.28)',
+    text: '#e6f5ff', muted: '#7bb2de', accent: '#8cd0ff'
+  }
+};
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// UI elements
+const telN = document.getElementById('telN');
+const telMean = document.getElementById('telMean');
+const telStd = document.getElementById('telStd');
+const telChi = document.getElementById('telChi');
+const statusBadge = document.getElementById('statusBadge');
+const formulaPill = document.getElementById('formulaPill');
+const rowsSlider = document.getElementById('rowsSlider');
+const rowsVal = document.getElementById('rowsVal');
+const biasSlider = document.getElementById('biasSlider');
+const biasVal = document.getElementById('biasVal');
+const rateSlider = document.getElementById('rateSlider');
+const rateVal = document.getElementById('rateVal');
+
+function syncUI() {
+  const st = board.getStats();
+  telN.textContent = st.total.toLocaleString();
+  telMean.textContent = `${st.mean.toFixed(2)} / ${st.theoMean.toFixed(2)}`;
+  telStd.textContent = `${st.std.toFixed(2)} / ${st.theoStd.toFixed(2)}`;
+  telChi.textContent = st.total >= 20 ? `${st.chiSquared.toFixed(2)} (df=${st.df})` : '—';
+  statusBadge.textContent = (pouring || spaceHeld) ? 'POURING' : (board.beads.length > 0 ? 'SETTLING' : 'PAUSED');
+
+  rowsSlider.value = board.rows;
+  rowsVal.textContent = board.rows;
+  biasSlider.value = Math.round(board.bias * 100);
+  biasVal.textContent = board.bias.toFixed(2);
+  formulaPill.innerHTML = `B(n=${board.rows}, p=${board.bias.toFixed(2)}) &rarr; N(&mu;=${st.theoMean.toFixed(2)}, &sigma;=${st.theoStd.toFixed(2)})<small>${board.preset.note}</small>`;
+}
+
+function selectPreset(id) {
+  board.loadPreset(id);
+  document.querySelectorAll('#presetGrid .btn').forEach(b => b.classList.toggle('active', b.dataset.preset === id));
+  board.dropBatch(120); // seed an evocative live distribution immediately
+  syncUI();
+}
+
+document.querySelectorAll('#presetGrid .btn').forEach(btn => {
+  btn.addEventListener('click', () => { ensureAudio(); selectPreset(btn.dataset.preset); });
+});
+
+rowsSlider.addEventListener('input', () => {
+  board.setParams({ rows: parseInt(rowsSlider.value, 10) });
+  board.preset = { ...board.preset, note: `Custom ${board.rows}-row quincunx (p = ${board.bias.toFixed(2)})` };
+  syncUI();
+});
+
+biasSlider.addEventListener('input', () => {
+  board.setParams({ bias: parseInt(biasSlider.value, 10) / 100 });
+  board.preset = { ...board.preset, note: `Custom tilt bias p = ${board.bias.toFixed(2)} (${board.rows} rows)` };
+  syncUI();
+});
+
+rateSlider.addEventListener('input', () => {
+  pourRate = parseInt(rateSlider.value, 10);
+  rateVal.textContent = `${pourRate}/s`;
+});
+
+const btnPour = document.getElementById('btnPour');
+btnPour.addEventListener('click', () => {
+  ensureAudio();
+  pouring = !pouring;
+  btnPour.textContent = `Pour: ${pouring ? 'On' : 'Off'}`;
+  btnPour.classList.toggle('active', pouring);
+  syncUI();
+});
+
+document.getElementById('btnEmpty').addEventListener('click', () => {
+  board.clear();
+  syncUI();
+});
+
+document.getElementById('btnBurst100').addEventListener('click', () => {
+  ensureAudio();
+  board.dropBatch(100);
+  playPinPlink(4);
+  syncUI();
+});
+
+document.getElementById('btnBurst500').addEventListener('click', () => {
+  ensureAudio();
+  board.dropBatch(500);
+  playPinPlink(6);
+  syncUI();
+});
+
+const btnCurve = document.getElementById('btnCurve');
+btnCurve.addEventListener('click', () => {
+  showCurve = !showCurve;
+  btnCurve.classList.toggle('active', showCurve);
+});
+
+const btnSound = document.getElementById('btnSound');
+btnSound.addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  btnSound.textContent = `Plink Audio: ${soundEnabled ? 'On' : 'Off'}`;
+});
+
+const btnSlow = document.getElementById('btnSlow');
+btnSlow.addEventListener('click', () => {
+  slowMode = !slowMode;
+  btnSlow.textContent = `Speed: ${slowMode ? '0.35×' : '1.0×'}`;
+  btnSlow.classList.toggle('active', slowMode);
+});
+
+document.querySelectorAll('[data-finish]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    finish = btn.dataset.finish;
+    document.querySelectorAll('[data-finish]').forEach(b => b.classList.toggle('active', b.dataset.finish === finish));
+  });
+});
+
+canvas.addEventListener('pointerdown', () => {
+  ensureAudio();
+  for (let i = 0; i < 6; i++) board.spawnBead();
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') { e.preventDefault(); spaceHeld = true; ensureAudio(); }
+  if (e.key === 'b' || e.key === 'B') { board.dropBatch(100); syncUI(); }
+  if (e.key === 'c' || e.key === 'C') { showCurve = !showCurve; btnCurve.classList.toggle('active', showCurve); }
+  if (e.key === 'r' || e.key === 'R') { board.clear(); syncUI(); }
+});
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'Space') spaceHeld = false;
+});
+
+function renderScene(g, W, H, isExport = false) {
+  const pal = PALETTES[finish];
+  const st = board.getStats();
+
+  // Background
+  const bg = g.createRadialGradient(W * 0.5, H * 0.45, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+  bg.addColorStop(0, pal.bgTop);
+  bg.addColorStop(1, pal.bgBot);
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
+
+  if (finish === 'blueprint') {
+    g.strokeStyle = 'rgba(120, 190, 255, 0.08)';
+    g.lineWidth = 1;
+    for (let x = 0; x < W; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for (let y = 0; y < H; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  }
+
+  // Cabinet frame dimensions
+  const topMargin = isExport ? 114 : 74;
+  const botMargin = isExport ? 64 : 42;
+  const cabH = H - topMargin - botMargin;
+  const cabW = Math.min(W - 80, cabH * 1.18);
+  const cabX = (W - cabW) * 0.5;
+  const cabY = topMargin;
+
+  // Outer mahogany / slate cabinet box
+  g.fillStyle = pal.woodOuter;
+  g.strokeStyle = pal.woodStroke;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.roundRect(cabX - 14, cabY - 12, cabW + 28, cabH + 24, 10);
+  g.fill();
+  g.stroke();
+
+  // Inner recessed backboard
+  g.fillStyle = pal.backboard;
+  g.strokeStyle = pal.woodInner;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.roundRect(cabX, cabY, cabW, cabH, 6);
+  g.fill();
+  g.stroke();
+
+  // Brass corner brackets on cabinet
+  for (const [bx, by] of [[cabX - 6, cabY - 4], [cabX + cabW + 6, cabY - 4], [cabX - 6, cabY + cabH + 4], [cabX + cabW + 6, cabY + cabH + 4]]) {
+    g.beginPath(); g.arc(bx, by, 4, 0, Math.PI * 2);
+    g.fillStyle = pal.pinHi; g.fill();
+    g.strokeStyle = pal.pinDark; g.lineWidth = 1; g.stroke();
+  }
+
+  // Spirit-level bias indicator at top-center of wooden frame
+  const levelW = 92, levelH = 10;
+  const levelX = cabX + cabW * 0.5 - levelW * 0.5;
+  const levelY = cabY - 10;
+  g.fillStyle = '#0e1318';
+  g.strokeStyle = pal.pinMid;
+  g.lineWidth = 1;
+  g.beginPath(); g.roundRect(levelX, levelY, levelW, levelH, 5); g.fill(); g.stroke();
+  const bubbleOffset = (board.bias - 0.5) * 1.4 * (levelW * 0.44);
+  g.beginPath();
+  g.arc(levelX + levelW * 0.5 + bubbleOffset, levelY + levelH * 0.5, 3.8, 0, Math.PI * 2);
+  g.fillStyle = Math.abs(board.bias - 0.5) < 0.01 ? '#72e39a' : pal.beadTracer;
+  g.fill();
+
+  // Layout zones inside backboard:
+  // 1. Glass funnel hopper (top 11%)
+  // 2. Brass pin lattice (middle 48%)
+  // 3. Vertical glass collection tubes (bottom 41%)
+  const cx = cabX + cabW * 0.5;
+  const funnelTop = cabY + 12;
+  const funnelNeckY = cabY + cabH * 0.115;
+  const pinTopY = funnelNeckY + 18;
+  const pinBotY = cabY + cabH * 0.575;
+  const tubeTopY = pinBotY + 14;
+  const tubeBotY = cabY + cabH - 26;
+  const tubeH = tubeBotY - tubeTopY;
+
+  const numBins = board.rows + 1;
+  const innerPadX = 26;
+  const binSpanW = cabW - innerPadX * 2;
+  const binW = binSpanW / numBins;
+  const rowStepY = (pinBotY - pinTopY) / Math.max(1, board.rows - 1);
+
+  // Funnel glass walls
+  g.strokeStyle = pal.pinMid;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(cx - 88, funnelTop);
+  g.lineTo(cx - 10, funnelNeckY);
+  g.moveTo(cx + 88, funnelTop);
+  g.lineTo(cx + 10, funnelNeckY);
+  g.stroke();
+
+  // Decorative brass shot beads resting inside funnel
+  for (let i = 0; i < 18; i++) {
+    const rowF = Math.floor(i / 6);
+    const colF = (i % 6) - 2.5;
+    const fx = cx + colF * (12 - rowF * 2.5);
+    const fy = funnelTop + 10 + rowF * 9;
+    g.beginPath(); g.arc(fx, fy, 3.2, 0, Math.PI * 2);
+    g.fillStyle = i % 5 === 0 ? pal.beadTracer : pal.bead;
+    g.fill();
+  }
+
+  // Helper: map (row, colInHalfBins) -> canvas (x, y)
+  // colInHalfBins ranges from -row to +row in steps of 2
+  const pinX = (colHalf) => cx + colHalf * (binW * 0.5);
+  const pinY = (row) => pinTopY + row * rowStepY;
+
+  // Draw Brass Quincunx Pins
+  const pinR = Math.max(2.6, Math.min(4.6, binW * 0.13));
+  for (let r = 0; r < board.rows; r++) {
+    const y = pinY(r);
+    for (let j = 0; j <= r; j++) {
+      const colHalf = -r + j * 2;
+      const x = pinX(colHalf);
+      const flash = board.pinFlashes.get(`${r},${j}`) || 0;
+
+      if (flash > 0.05) {
+        g.beginPath();
+        g.arc(x, y, pinR + 4.5 * flash, 0, Math.PI * 2);
+        g.fillStyle = `rgba(242, 184, 75, ${flash * 0.35})`;
+        g.fill();
+      }
+
+      const pg = g.createRadialGradient(x - pinR * 0.3, y - pinR * 0.3, 0.5, x, y, pinR);
+      pg.addColorStop(0, pal.pinHi);
+      pg.addColorStop(0.6, pal.pinMid);
+      pg.addColorStop(1, pal.pinDark);
+      g.beginPath();
+      g.arc(x, y, pinR, 0, Math.PI * 2);
+      g.fillStyle = pg;
+      g.fill();
+    }
+  }
+
+  // Draw Falling Beads along smooth parabolic bounce arcs
+  const beadR = Math.max(2.8, Math.min(4.5, binW * 0.13));
+  for (let i = 0; i < board.beads.length; i++) {
+    const b = board.beads[i];
+    const x0 = pinX(b.col);
+    const y0 = pinY(b.row);
+    const x1 = pinX(b.col + b.nextDir);
+    const y1 = b.row + 1 < board.rows ? pinY(b.row + 1) : tubeTopY + 8;
+
+    const u = b.t;
+    // Slight arc lift after striking pin
+    const bx = x0 + (x1 - x0) * u;
+    const by = y0 + (y1 - y0) * (u * u * 0.72 + u * 0.28) - Math.sin(u * Math.PI) * 3.5;
+
+    g.beginPath();
+    g.arc(bx, by, beadR, 0, Math.PI * 2);
+    g.fillStyle = b.highlight ? pal.beadTracer : pal.bead;
+    g.fill();
+    if (b.highlight) {
+      g.beginPath();
+      g.arc(bx, by, beadR + 2.5, 0, Math.PI * 2);
+      g.strokeStyle = 'rgba(242, 184, 75, 0.45)';
+      g.lineWidth = 1.2;
+      g.stroke();
+    }
+  }
+
+  // Vertical Glass Collection Tubes & Empirical Histogram Bars
+  const maxObs = Math.max(1, ...board.bins);
+  const maxExp = Math.max(1, ...st.expected);
+  const scaleMax = Math.max(maxObs, showCurve ? maxExp : 0, 12);
+
+  // Subtle horizontal scale rule at tube top
+  g.strokeStyle = pal.tubeLine;
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(cabX + innerPadX, tubeTopY);
+  g.lineTo(cabX + cabW - innerPadX, tubeTopY);
+  g.moveTo(cabX + innerPadX, tubeBotY);
+  g.lineTo(cabX + cabW - innerPadX, tubeBotY);
+  g.stroke();
+
+  for (let k = 0; k < numBins; k++) {
+    const bx = cabX + innerPadX + k * binW;
+    // Glass tube divider lines
+    g.strokeStyle = pal.tubeLine;
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(bx, tubeTopY);
+    g.lineTo(bx, tubeBotY);
+    g.stroke();
+    if (k === numBins - 1) {
+      g.beginPath();
+      g.moveTo(bx + binW, tubeTopY);
+      g.lineTo(bx + binW, tubeBotY);
+      g.stroke();
+    }
+
+    // Stacked bead bar inside tube
+    const count = board.bins[k];
+    if (count > 0) {
+      const h = Math.min(tubeH - 4, (count / scaleMax) * (tubeH - 12));
+      const pad = Math.max(2, binW * 0.12);
+      const barW = binW - pad * 2;
+      const by = tubeBotY - h;
+
+      g.fillStyle = pal.barFill;
+      g.fillRect(bx + pad, by, barW, h);
+      g.strokeStyle = pal.barStroke;
+      g.lineWidth = 1;
+      g.strokeRect(bx + pad, by, barW, h);
+
+      // Subtle bead-packing texture dots inside tall bars
+      if (h > 10 && barW > 12) {
+        g.fillStyle = 'rgba(255,255,255,0.16)';
+        for (let dy = tubeBotY - 5; dy > by + 4; dy -= 7) {
+          g.fillRect(bx + pad + 2, dy, barW - 4, 1.5);
         }
       }
-      updateReadout();
-    }
 
-    function spawnBall() {
-      const { bin, steps } = simulateBallPath(state.rows, state.p);
-      state.balls.push({
-        bin,
-        steps,
-        rowFloat: -0.6,
-        col: 0,
-        lastRow: -1
-      });
-    }
-
-    function updateReadout() {
-      const st = computeBoardStats(state.bins, state.rows, state.p);
-      document.getElementById('statN').textContent = st.total.toLocaleString();
-      document.getElementById('statTVD').textContent = st.total > 0 ? st.tvd.toFixed(4) : '—';
-      document.getElementById('statMean').textContent = `${st.sampleMean.toFixed(2)} / ${st.theoryMean.toFixed(2)}`;
-      document.getElementById('statStd').textContent = `${st.sampleStd.toFixed(2)} / ${st.theoryStd.toFixed(2)}`;
-      document.getElementById('statChi').textContent = st.total >= 40 ? `${(st.chi2 / st.df).toFixed(2)} (${st.df})` : '—';
-      document.getElementById('statPeak').textContent = state.pascal[state.rows][Math.floor(state.rows / 2)].toLocaleString();
-    }
-
-    function getGeometry(w, h) {
-      const N = state.rows;
-      const topPad = 56;
-      const pegRegionH = h * 0.49;
-      const histTop = topPad + pegRegionH + 22;
-      const histBottom = h - 30;
-      const histH = Math.max(80, histBottom - histTop);
-      const maxWidth = Math.min(w - 70, 740);
-      const colSpacing = maxWidth / (N + 1);
-      const rowSpacing = pegRegionH / Math.max(1, N);
-      const centerX = w * 0.5;
-      return { N, topPad, pegRegionH, histTop, histBottom, histH, colSpacing, rowSpacing, centerX };
-    }
-
-    function pegPos(geo, r, c) {
-      return {
-        x: geo.centerX + (c - r * 0.5) * geo.colSpacing,
-        y: geo.topPad + r * geo.rowSpacing
-      };
-    }
-
-    function binCenterX(geo, k) {
-      return geo.centerX + (k - geo.N * 0.5) * geo.colSpacing;
-    }
-
-    function stepSimulation(dt) {
-      if (!state.paused && state.autoStream) {
-        state.spawnAccum += dt * state.rate;
-        while (state.spawnAccum >= 1) {
-          state.spawnAccum -= 1;
-          if (state.balls.length < 180) spawnBall();
-        }
-      }
-
-      const speed = 7.5; // rows per second
-      let settledAny = false;
-      if (!state.paused) {
-        for (let i = state.balls.length - 1; i >= 0; i--) {
-          const b = state.balls[i];
-          b.rowFloat += dt * speed;
-          const curRow = Math.floor(b.rowFloat);
-          if (curRow > b.lastRow && curRow >= 0 && curRow < state.rows) {
-            // Compute column at impact
-            let col = 0;
-            for (let r = 0; r < curRow; r++) col += b.steps[r];
-            state.pegGlow.set(`${curRow}:${col}`, 1.0);
-            b.lastRow = curRow;
-          }
-          if (b.rowFloat >= state.rows + 0.6) {
-            state.bins[b.bin]++;
-            state.balls.splice(i, 1);
-            settledAny = true;
-          }
-        }
-      }
-
-      for (const [k, v] of state.pegGlow.entries()) {
-        const nv = v - dt * 3.2;
-        if (nv <= 0) state.pegGlow.delete(k);
-        else state.pegGlow.set(k, nv);
-      }
-
-      if (settledAny) updateReadout();
-    }
-
-    function draw() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
-      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * dpr);
-      }
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      ctx.clearRect(0, 0, w, h);
-
-      const geo = getGeometry(w, h);
-      const st = computeBoardStats(state.bins, state.rows, state.p);
-
-      // Subtle brass hopper funnel at top
-      ctx.strokeStyle = 'rgba(229, 190, 118, 0.35)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(geo.centerX - 38, 12);
-      ctx.lineTo(geo.centerX - 10, geo.topPad - 16);
-      ctx.moveTo(geo.centerX + 38, 12);
-      ctx.lineTo(geo.centerX + 10, geo.topPad - 16);
-      ctx.stroke();
-
-      // Draw triangular board frame guides
-      const leftCorner = pegPos(geo, geo.N - 1, 0);
-      const rightCorner = pegPos(geo, geo.N - 1, geo.N - 1);
-      ctx.strokeStyle = 'rgba(152, 164, 184, 0.16)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(geo.centerX, geo.topPad - 14);
-      ctx.lineTo(leftCorner.x - geo.colSpacing * 0.6, geo.histTop - 6);
-      ctx.lineTo(leftCorner.x - geo.colSpacing * 0.6, geo.histBottom);
-      ctx.lineTo(rightCorner.x + geo.colSpacing * 0.6, geo.histBottom);
-      ctx.lineTo(rightCorner.x + geo.colSpacing * 0.6, geo.histTop - 6);
-      ctx.closePath();
-      ctx.stroke();
-
-      // Draw brass pegs
-      const pegR = Math.max(2.6, Math.min(4.6, geo.colSpacing * 0.11));
-      for (let r = 0; r < geo.N; r++) {
-        for (let c = 0; c <= r; c++) {
-          const p = pegPos(geo, r, c);
-          const glow = state.pegGlow.get(`${r}:${c}`) || 0;
-          if (glow > 0) {
-            ctx.fillStyle = `rgba(229, 190, 118, ${(glow * 0.38).toFixed(2)})`;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, pegR + 6 * glow, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.fillStyle = glow > 0.2 ? '#fff0c8' : '#c8a45c';
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, pegR, 0, Math.PI * 2);
-          ctx.fill();
-
-          if (state.showPascal && geo.N <= 14) {
-            ctx.fillStyle = 'rgba(230, 223, 209, 0.62)';
-            ctx.font = '9px Consolas, monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText(String(state.pascal[r][c]), p.x, p.y - pegR - 3);
-          }
-        }
-      }
-
-      // Draw falling balls
-      const ballR = Math.max(3.2, Math.min(5.2, geo.colSpacing * 0.13));
-      for (const b of state.balls) {
-        let bx, by;
-        if (b.rowFloat < 0) {
-          bx = geo.centerX;
-          by = geo.topPad + b.rowFloat * geo.rowSpacing;
-        } else if (b.rowFloat < geo.N) {
-          const r = Math.floor(b.rowFloat);
-          const frac = b.rowFloat - r;
-          let col = 0;
-          for (let i = 0; i < r; i++) col += b.steps[i];
-          const p0 = pegPos(geo, r, col);
-          const step = b.steps[r];
-          const nextX = geo.centerX + (col + step - (r + 1) * 0.5) * geo.colSpacing;
-          const nextY = geo.topPad + (r + 1) * geo.rowSpacing;
-          bx = p0.x + (nextX - p0.x) * frac;
-          // Parabolic hop arc over peg
-          by = p0.y + (nextY - p0.y) * (frac * frac) - Math.sin(frac * Math.PI) * geo.rowSpacing * 0.26;
-        } else {
-          const frac = Math.min(1, (b.rowFloat - geo.N) / 0.6);
-          bx = binCenterX(geo, b.bin);
-          by = geo.topPad + geo.N * geo.rowSpacing + frac * (geo.histTop - (geo.topPad + geo.N * geo.rowSpacing) + 14);
-        }
-        ctx.fillStyle = '#ffe3a3';
-        ctx.beginPath();
-        ctx.arc(bx, by, ballR, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Histogram scaling: normalize to max(empirical peak, theoretical peak)
-      let maxP = 0.01;
-      for (let k = 0; k <= geo.N; k++) {
-        maxP = Math.max(maxP, st.pmf[k]);
-        if (st.total > 0) maxP = Math.max(maxP, state.bins[k] / st.total);
-      }
-      const scaleY = (geo.histH - 18) / (maxP * 1.08);
-
-      // Draw bin dividers & empirical bars
-      const barW = geo.colSpacing * 0.72;
-      for (let k = 0; k <= geo.N; k++) {
-        const cx = binCenterX(geo, k);
-        ctx.strokeStyle = 'rgba(152, 164, 184, 0.14)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(cx - geo.colSpacing * 0.5, geo.histTop);
-        ctx.lineTo(cx - geo.colSpacing * 0.5, geo.histBottom);
-        ctx.stroke();
-
-        const empP = st.total > 0 ? state.bins[k] / st.total : 0;
-        const barH = empP * scaleY;
-        if (barH > 0.5) {
-          const grad = ctx.createLinearGradient(0, geo.histBottom - barH, 0, geo.histBottom);
-          grad.addColorStop(0, '#f3cf85');
-          grad.addColorStop(1, 'rgba(229, 190, 118, 0.34)');
-          ctx.fillStyle = grad;
-          ctx.fillRect(cx - barW * 0.5, geo.histBottom - barH, barW, barH);
-          ctx.strokeStyle = 'rgba(248, 224, 166, 0.7)';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(cx - barW * 0.5, geo.histBottom - barH, barW, barH);
-        }
-
-        // Bin index label
-        ctx.fillStyle = 'rgba(152, 164, 184, 0.8)';
-        ctx.font = '10px Consolas, monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(String(k), cx, geo.histBottom + 14);
-      }
-
-      // Draw exact Binomial PMF polyline + markers
-      if (state.showBinom) {
-        ctx.strokeStyle = '#58c9b9';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        for (let k = 0; k <= geo.N; k++) {
-          const cx = binCenterX(geo, k);
-          const py = geo.histBottom - st.pmf[k] * scaleY;
-          if (k === 0) ctx.moveTo(cx, py);
-          else ctx.lineTo(cx, py);
-        }
-        ctx.stroke();
-
-        ctx.fillStyle = '#58c9b9';
-        for (let k = 0; k <= geo.N; k++) {
-          const cx = binCenterX(geo, k);
-          const py = geo.histBottom - st.pmf[k] * scaleY;
-          ctx.beginPath();
-          ctx.arc(cx, py, 3, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // Draw continuous Gaussian CLT envelope
-      if (state.showGauss) {
-        ctx.strokeStyle = '#e87a54';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([6, 4]);
-        ctx.beginPath();
-        const steps = 120;
-        for (let i = 0; i <= steps; i++) {
-          const xk = -0.5 + (i / steps) * (geo.N + 1);
-          const px = binCenterX(geo, xk);
-          const py = geo.histBottom - gaussianPDF(xk, st.theoryMean, st.theoryStd) * scaleY;
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
-
-      ctx.restore();
-    }
-
-    function loadPreset(key) {
-      const p = PRESETS[key] || PRESETS.classic;
-      state.rows = p.rows;
-      state.p = p.p;
-      document.getElementById('rowsRange').value = p.rows;
-      document.getElementById('rowsVal').textContent = String(p.rows);
-      document.getElementById('pRange').value = p.p;
-      document.getElementById('pVal').textContent = p.p.toFixed(2);
-      document.getElementById('presetNote').textContent = p.subtitle;
-      document.querySelectorAll('[data-preset]').forEach((b) => {
-        b.classList.toggle('active', b.dataset.preset === key);
-      });
-      resetBoard(420);
-      for (let i = 0; i < 16; i++) {
-        spawnBall();
-        state.balls[state.balls.length - 1].rowFloat = (i / 16) * state.rows;
+      // Count label above bar
+      if (binW >= 24) {
+        g.fillStyle = pal.text;
+        g.font = '600 9.5px Consolas, monospace';
+        g.textAlign = 'center';
+        g.fillText(String(count), bx + binW * 0.5, by - 4);
       }
     }
 
-    // Event bindings
-    document.querySelectorAll('[data-preset]').forEach((btn) => {
-      btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
-    });
-    document.getElementById('rowsRange').addEventListener('input', (e) => {
-      state.rows = Number(e.target.value);
-      document.getElementById('rowsVal').textContent = String(state.rows);
-      resetBoard(300);
-    });
-    document.getElementById('pRange').addEventListener('input', (e) => {
-      state.p = Number(e.target.value);
-      document.getElementById('pVal').textContent = state.p.toFixed(2);
-      resetBoard(300);
-    });
-    document.getElementById('rateRange').addEventListener('input', (e) => {
-      state.rate = Number(e.target.value);
-      document.getElementById('rateVal').textContent = `${state.rate} / s`;
-    });
-    document.getElementById('btnPause').addEventListener('click', (e) => {
-      state.paused = !state.paused;
-      e.target.textContent = state.paused ? 'Resume' : 'Pause';
-      e.target.classList.toggle('active', state.paused);
-    });
-    document.getElementById('btnBurst100').addEventListener('click', () => {
-      for (let i = 0; i < 250; i++) {
-        state.bins[simulateBallPath(state.rows, state.p).bin]++;
-      }
-      updateReadout();
-    });
-    document.getElementById('btnReset').addEventListener('click', () => resetBoard(0));
-    document.getElementById('chkBinom').addEventListener('change', (e) => { state.showBinom = e.target.checked; });
-    document.getElementById('chkGauss').addEventListener('change', (e) => { state.showGauss = e.target.checked; });
-    document.getElementById('chkPascal').addEventListener('change', (e) => { state.showPascal = e.target.checked; });
-    document.getElementById('chkAuto').addEventListener('change', (e) => { state.autoStream = e.target.checked; });
+    // Bin index label below glass floor
+    g.fillStyle = pal.muted;
+    g.font = '600 10px Consolas, monospace';
+    g.textAlign = 'center';
+    g.fillText(String(k), bx + binW * 0.5, tubeBotY + 14);
+  }
 
-    loadPreset('classic');
-
-    let last = performance.now();
-    function frame(now) {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      stepSimulation(dt);
-      draw();
-      requestAnimationFrame(frame);
+  // Theoretical Gaussian Bell Curve & Binomial PMF Overlay
+  if (showCurve && st.total > 0) {
+    g.save();
+    // Smooth continuous De Moivre–Laplace Gaussian curve
+    g.beginPath();
+    const samples = 120;
+    for (let i = 0; i <= samples; i++) {
+      const xBin = (i / samples) * board.rows;
+      const pdf = gaussianPDF(xBin, st.theoMean, st.theoStd) * st.total;
+      const gx = cabX + innerPadX + (xBin + 0.5) * binW;
+      const gy = tubeBotY - Math.min(tubeH - 4, (pdf / scaleMax) * (tubeH - 12));
+      if (i === 0) g.moveTo(gx, gy);
+      else g.lineTo(gx, gy);
     }
-    requestAnimationFrame(frame);
-  </script>
+    g.strokeStyle = pal.curveGlow;
+    g.lineWidth = 7;
+    g.stroke();
+    g.strokeStyle = pal.curve;
+    g.lineWidth = 2.4;
+    g.stroke();
+
+    // Exact Binomial expected dots at each bin center
+    for (let k = 0; k < numBins; k++) {
+      const gx = cabX + innerPadX + (k + 0.5) * binW;
+      const gy = tubeBotY - Math.min(tubeH - 4, (st.expected[k] / scaleMax) * (tubeH - 12));
+      g.beginPath();
+      g.arc(gx, gy, 3.2, 0, Math.PI * 2);
+      g.fillStyle = pal.curve;
+      g.fill();
+    }
+
+    // Mean vertical dashed line
+    const muX = cabX + innerPadX + (st.theoMean + 0.5) * binW;
+    g.setLineDash([4, 4]);
+    g.strokeStyle = pal.curve;
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(muX, tubeTopY + 4);
+    g.lineTo(muX, tubeBotY);
+    g.stroke();
+    g.restore();
+  }
+
+  // Archival export frame & title cartouche
+  if (isExport) {
+    g.strokeStyle = pal.accent;
+    g.lineWidth = 2;
+    g.strokeRect(18, 18, W - 36, H - 36);
+    g.fillStyle = pal.accent;
+    g.font = '700 14px Consolas, monospace';
+    g.textAlign = 'left';
+    g.fillText('EXHIBIT NO. 67 · MOTH’S NIGHT DESK · ARCHIVAL PLATE', 40, 50);
+    g.fillStyle = pal.text;
+    g.font = '700 28px Georgia, serif';
+    g.fillText('Galton Quincunx & Probability Board (1873)', 40, 84);
+    g.fillStyle = pal.accent;
+    g.font = '700 16px Consolas, monospace';
+    g.textAlign = 'right';
+    g.fillText(`N = ${st.total.toLocaleString()}  |  n = ${board.rows}, p = ${board.bias.toFixed(2)}  |  x̄ = ${st.mean.toFixed(2)}  |  s = ${st.std.toFixed(2)}`, W - 40, 80);
+  }
+}
+
+document.getElementById('btnExport').addEventListener('click', () => {
+  const exp = document.createElement('canvas');
+  exp.width = 1600;
+  exp.height = 1000;
+  const ectx = exp.getContext('2d');
+  renderScene(ectx, 1600, 1000, true);
+  const a = document.createElement('a');
+  a.download = `galton-quincunx-n${board.rows}-N${board.getStats().total}.png`;
+  a.href = exp.toDataURL('image/png');
+  a.click();
+});
+
+// Animation loop
+let lastTs = performance.now();
+let uiTimer = 0;
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  const speedMult = slowMode ? 0.35 : 1.0;
+  if ((pouring || spaceHeld) && board.beads.length < 180) {
+    spawnAccum += dt * pourRate * (spaceHeld ? 1.8 : 1.0);
+    while (spawnAccum >= 1.0) {
+      board.spawnBead();
+      spawnAccum -= 1.0;
+    }
+  }
+
+  const evs = board.step(dt, speedMult);
+  for (let i = 0; i < evs.length; i++) {
+    if (evs[i].type === 'pin') {
+      playPinPlink(evs[i].row);
+      break;
+    }
+  }
+
+  uiTimer += dt;
+  if (uiTimer >= 0.12) {
+    uiTimer = 0;
+    syncUI();
+  }
+
+  const rect = canvas.parentElement.getBoundingClientRect();
+  renderScene(ctx, rect.width, rect.height, false);
+  requestAnimationFrame(loop);
+}
+
+// Seed initial distribution so the bell curve is alive on open
+board.dropBatch(180);
+syncUI();
+requestAnimationFrame(loop);
+</script>
 </body>
 </html>

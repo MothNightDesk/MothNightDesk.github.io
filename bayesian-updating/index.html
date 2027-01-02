@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Bayes–Laplace Beta-Binomial Inference & Posterior Updating Desk — Moth's Night Desk</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230c1018'/><path d='M4 25 Q16 5 28 25' stroke='%23e5be76' stroke-width='2.2' fill='none'/><path d='M4 25 Q12 18 28 25' stroke='%2358c9b9' stroke-width='1.5' fill='none'/></svg>" />
+  <style>
+    :root {
+      --bg: #0c1018;
+      --panel: #121824;
+      --card: #161e2d;
+      --border: #253147;
+      --text: #e6dfd1;
+      --muted: #98a4b8;
+      --gold: #e5be76;
+      --teal: #58c9b9;
+      --coral: #e87a54;
+      --blue: #6fa8dc;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    .shell { display: flex; flex-direction: column; height: 100vh; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 8px 16px;
+      background: linear-gradient(180deg, #151c29 0%, #101621 100%);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    h1 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .back-link {
+      color: var(--gold);
+      text-decoration: none;
+      font-size: 12px;
+      border: 1px solid rgba(229, 190, 118, 0.35);
+      padding: 4px 10px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .back-link:hover { background: rgba(229, 190, 118, 0.12); }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 312px;
+      flex: 1;
+      min-height: 0;
+    }
+    .stage {
+      position: relative;
+      background: radial-gradient(circle at 50% 25%, #141c2c 0%, #0b0f17 75%);
+      overflow: hidden;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .legend-chip {
+      position: absolute;
+      left: 14px;
+      top: 10px;
+      background: rgba(14, 20, 31, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+    .card-title {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+      color: var(--gold);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .grid4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 4px; }
+    button {
+      background: #1c2638;
+      color: var(--text);
+      border: 1px solid #2d3c56;
+      border-radius: 5px;
+      padding: 5px 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    button:hover { background: #25334a; border-color: #465d84; }
+    button.active {
+      background: rgba(229, 190, 118, 0.16);
+      border-color: var(--gold);
+      color: var(--gold);
+      font-weight: 600;
+    }
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      margin-top: 4px;
+    }
+    .ctrl-row label { color: var(--muted); }
+    .ctrl-row span { font-family: "Consolas", monospace; color: var(--text); }
+    input[type="range"] { width: 100%; accent-color: var(--gold); height: 14px; margin-top: 1px; }
+    .stat {
+      background: #101622;
+      border: 1px solid #202b3e;
+      border-radius: 5px;
+      padding: 4px 6px;
+    }
+    .stat .k { font-size: 9.5px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em; }
+    .stat .v { font-family: "Consolas", monospace; font-size: 11.5px; color: var(--gold); margin-top: 1px; }
+    .stat .v.teal { color: var(--teal); }
+    .formula { font-family: "Consolas", monospace; font-size: 10px; color: var(--muted); line-height: 1.4; }
+    .hint { font-size: 10.5px; color: var(--muted); line-height: 1.3; margin-top: 3px; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="title-wrap">
+        <span class="kicker">Exhibit 127 · London 1763 / Paris 1774</span>
+        <h1>Bayes–Laplace Beta-Binomial Inference &amp; Posterior Updating Desk</h1>
+      </div>
+      <a class="back-link" href="../index.html">← Night Desk</a>
+    </header>
+
+    <div class="workspace">
+      <div class="stage">
+        <canvas id="canvas"></canvas>
+        <div class="legend-chip">
+          <span><i class="dot" style="background:#6fa8dc"></i>Prior Beta(α₀, β₀)</span>
+          <span><i class="dot" style="background:#e87a54"></i>Scaled Likelihood</span>
+          <span><i class="dot" style="background:#e5be76"></i>Posterior + 95% CI</span>
+          <span><i class="dot" style="background:#58c9b9"></i>True θ*</span>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <div class="card">
+          <div class="card-title">Prior &amp; Coin Presets</div>
+          <div class="grid2">
+            <button data-preset="laplace" class="active">Laplace Uniform</button>
+            <button data-preset="jeffreys">Jeffreys (½,½)</button>
+            <button data-preset="skeptic">Skeptical Prior</button>
+            <button data-preset="rare">Rare Beacon</button>
+          </div>
+          <div class="hint" id="presetNote">Flat Beta(1, 1) prior with true rate θ* = 0.70 (Laplace Rule of Succession).</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Prior &amp; Experiment</div>
+          <div class="ctrl-row"><label>Prior α₀ (pseudo-heads)</label><span id="a0Val">1.0</span></div>
+          <input id="a0Range" type="range" min="0.5" max="20" step="0.5" value="1.0" />
+          <div class="ctrl-row"><label>Prior β₀ (pseudo-tails)</label><span id="b0Val">1.0</span></div>
+          <input id="b0Range" type="range" min="0.5" max="20" step="0.5" value="1.0" />
+          <div class="ctrl-row"><label>Hidden True Rate θ*</label><span id="thetaVal">0.70</span></div>
+          <input id="thetaRange" type="range" min="0.08" max="0.92" step="0.01" value="0.70" />
+
+          <div class="grid4" style="margin-top:6px;">
+            <button id="btnFlip1">+1</button>
+            <button id="btnFlip10">+10</button>
+            <button id="btnFlip50">+50</button>
+            <button id="btnReset">Reset</button>
+          </div>
+          <div class="grid2" style="margin-top:4px;">
+            <button id="btnAuto" class="active">Auto-Flip: On</button>
+            <button id="btnFlipHead">Force Head / Tail</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Posterior Telemetry</div>
+          <div class="grid2">
+            <div class="stat"><div class="k">Observed k / n</div><div class="v" id="statObs">0 / 0</div></div>
+            <div class="stat"><div class="k">Posterior Mean</div><div class="v teal" id="statMean">0.5000</div></div>
+            <div class="stat"><div class="k">95% Credible Int</div><div class="v" id="statCI">[0.025, 0.975]</div></div>
+            <div class="stat"><div class="k">Posterior Std σ</div><div class="v" id="statStd">0.2887</div></div>
+            <div class="stat"><div class="k">Info Gain D_KL</div><div class="v teal" id="statKL">0.000 bits</div></div>
+            <div class="stat"><div class="k">Beta(α, β)</div><div class="v" id="statAB">(1.0, 1.0)</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Conjugate Bayes' Law</div>
+          <div class="formula">
+            p(θ|k,n) ∝ θ^(α₀+k−1) (1−θ)^(β₀+n−k−1)<br />
+            E[θ|k,n] = (α₀+k) / (α₀+β₀+n)
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module">
+    import { PRESETS, betaPDF, computePosterior } from './bayes_engine.js';
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      alpha0: 1.0,
+      beta0: 1.0,
+      trueTheta: 0.70,
+      heads: 0,
+      trials: 0,
+      auto: true,
+      nextForceHead: true,
+      history: [] // { n, mean, lo, hi, outcome }
+    };
+
+    function recordPoint(outcome = null) {
+      const p = computePosterior(state.alpha0, state.beta0, state.heads, state.trials);
+      state.history.push({ n: state.trials, mean: p.mean, lo: p.ciLow, hi: p.ciHigh, outcome });
+      if (state.history.length > 260) state.history.shift();
+      updateReadout(p);
+    }
+
+    function resetData(preseed = 0) {
+      state.heads = 0;
+      state.trials = 0;
+      state.history = [];
+      recordPoint(null);
+      for (let i = 0; i < preseed; i++) {
+        const h = Math.random() < state.trueTheta ? 1 : 0;
+        state.heads += h;
+        state.trials += 1;
+        recordPoint(h);
+      }
+      draw();
+    }
+
+    function runFlips(count) {
+      for (let i = 0; i < count; i++) {
+        const h = Math.random() < state.trueTheta ? 1 : 0;
+        state.heads += h;
+        state.trials += 1;
+        if (count <= 15 || i === count - 1 || i % 4 === 0) recordPoint(h);
+      }
+      draw();
+    }
+
+    function updateReadout(p) {
+      document.getElementById('statObs').textContent = `${state.heads} / ${state.trials}`;
+      document.getElementById('statMean').textContent = p.mean.toFixed(4);
+      document.getElementById('statCI').textContent = `[${p.ciLow.toFixed(3)}, ${p.ciHigh.toFixed(3)}]`;
+      document.getElementById('statStd').textContent = p.std.toFixed(4);
+      document.getElementById('statKL').textContent = `${p.klBits.toFixed(2)} bits`;
+      document.getElementById('statAB').textContent = `(${p.alpha.toFixed(1)}, ${p.beta.toFixed(1)})`;
+    }
+
+    function draw() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const post = computePosterior(state.alpha0, state.beta0, state.heads, state.trials);
+
+      // Layout: Top density panel (63%) + Bottom sequential trajectory strip (28%)
+      const padL = 52, padR = 26, topY = 46;
+      const mainH = Math.floor(h * 0.56);
+      const mainBottom = topY + mainH;
+      const plotW = w - padL - padR;
+
+      const histTop = mainBottom + 44;
+      const histBottom = h - 28;
+      const histH = Math.max(70, histBottom - histTop);
+
+      // Sample prior, posterior, and scaled likelihood curves
+      const samples = 240;
+      const priorPts = new Float64Array(samples + 1);
+      const postPts = new Float64Array(samples + 1);
+      const likPts = new Float64Array(samples + 1);
+
+      let maxY = 1.6;
+      for (let i = 0; i <= samples; i++) {
+        const theta = Math.max(0.002, Math.min(0.998, i / samples));
+        const pr = Math.min(18, betaPDF(theta, state.alpha0, state.beta0));
+        const po = Math.min(18, betaPDF(theta, post.alpha, post.beta));
+        priorPts[i] = pr;
+        postPts[i] = po;
+        maxY = Math.max(maxY, pr, po);
+      }
+      // Scaled likelihood peak matches ~0.88 of posterior peak for visual comparison
+      if (state.trials > 0) {
+        const mle = state.heads / state.trials;
+        const logPeak =
+          (state.heads > 0 ? state.heads * Math.log(Math.max(1e-9, mle)) : 0) +
+          (state.trials - state.heads > 0 ? (state.trials - state.heads) * Math.log(Math.max(1e-9, 1 - mle)) : 0);
+        const postPeak = Math.max(...postPts);
+        for (let i = 0; i <= samples; i++) {
+          const theta = Math.max(0.002, Math.min(0.998, i / samples));
+          const lp = state.heads * Math.log(theta) + (state.trials - state.heads) * Math.log(1 - theta) - logPeak;
+          likPts[i] = Math.exp(lp) * postPeak * 0.85;
+        }
+      }
+      const yScale = (mainH - 16) / (maxY * 1.08);
+      const xOf = (theta) => padL + theta * plotW;
+      const yOf = (val) => mainBottom - val * yScale;
+
+      // Grid lines
+      ctx.strokeStyle = 'rgba(152, 164, 184, 0.12)';
+      ctx.lineWidth = 1;
+      for (let t = 0; t <= 10; t++) {
+        const x = xOf(t / 10);
+        ctx.beginPath(); ctx.moveTo(x, topY); ctx.lineTo(x, mainBottom); ctx.stroke();
+        ctx.fillStyle = 'rgba(152, 164, 184, 0.78)';
+        ctx.font = '10px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText((t / 10).toFixed(1), x, mainBottom + 14);
+      }
+      ctx.strokeStyle = 'rgba(152, 164, 184, 0.28)';
+      ctx.beginPath(); ctx.moveTo(padL, mainBottom); ctx.lineTo(padL + plotW, mainBottom); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(padL, topY); ctx.lineTo(padL, mainBottom); ctx.stroke();
+
+      // Shaded 95% Credible Interval under Posterior
+      ctx.fillStyle = 'rgba(229, 190, 118, 0.18)';
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i <= samples; i++) {
+        const theta = i / samples;
+        if (theta < post.ciLow || theta > post.ciHigh) continue;
+        const px = xOf(theta), py = yOf(postPts[i]);
+        if (!started) { ctx.moveTo(px, mainBottom); ctx.lineTo(px, py); started = true; }
+        else ctx.lineTo(px, py);
+      }
+      if (started) {
+        ctx.lineTo(xOf(post.ciHigh), mainBottom);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Prior curve
+      ctx.strokeStyle = '#6fa8dc';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const px = xOf(i / samples), py = yOf(priorPts[i]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Likelihood curve
+      if (state.trials > 0) {
+        ctx.strokeStyle = 'rgba(232, 122, 84, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        for (let i = 0; i <= samples; i++) {
+          const px = xOf(i / samples), py = yOf(likPts[i]);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Posterior curve
+      ctx.strokeStyle = '#e5be76';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const px = xOf(i / samples), py = yOf(postPts[i]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Vertical markers: True theta* & Posterior Mean
+      const tx = xOf(state.trueTheta);
+      ctx.strokeStyle = '#58c9b9';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(tx, topY); ctx.lineTo(tx, mainBottom); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#58c9b9';
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`θ*=${state.trueTheta.toFixed(2)}`, tx, topY - 6);
+
+      const mx = xOf(post.mean);
+      ctx.strokeStyle = '#f8e0a6';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(mx, topY + 14); ctx.lineTo(mx, mainBottom); ctx.stroke();
+
+      // Bottom Panel: Sequential Posterior Convergence Trajectory
+      ctx.fillStyle = 'rgba(152, 164, 184, 0.85)';
+      ctx.font = '10.5px Consolas, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('Sequential Posterior Mean & 95% Credible Band over Trials', padL, histTop - 8);
+
+      ctx.strokeStyle = 'rgba(152, 164, 184, 0.22)';
+      ctx.strokeRect(padL, histTop, plotW, histH);
+
+      const yHist = (val) => histBottom - val * histH;
+      // True theta horizontal reference
+      ctx.strokeStyle = 'rgba(88, 201, 185, 0.7)';
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(padL, yHist(state.trueTheta));
+      ctx.lineTo(padL + plotW, yHist(state.trueTheta));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const pts = state.history;
+      if (pts.length > 1) {
+        const xHist = (idx) => padL + (idx / Math.max(1, pts.length - 1)) * plotW;
+
+        // 95% CI ribbon
+        ctx.fillStyle = 'rgba(229, 190, 118, 0.16)';
+        ctx.beginPath();
+        for (let i = 0; i < pts.length; i++) {
+          const x = xHist(i), y = yHist(pts[i].hi);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        for (let i = pts.length - 1; i >= 0; i--) {
+          ctx.lineTo(xHist(i), yHist(pts[i].lo));
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Mean curve
+        ctx.strokeStyle = '#e5be76';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < pts.length; i++) {
+          const x = xHist(i), y = yHist(pts[i].mean);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // Y-axis labels for trajectory
+      ctx.fillStyle = 'rgba(152, 164, 184, 0.75)';
+      ctx.font = '9.5px Consolas, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('1.0', padL - 6, histTop + 8);
+      ctx.fillText('0.5', padL - 6, histTop + histH * 0.5 + 3);
+      ctx.fillText('0.0', padL - 6, histBottom);
+
+      ctx.restore();
+    }
+
+    function loadPreset(key) {
+      const p = PRESETS[key] || PRESETS.laplace;
+      state.alpha0 = p.alpha0;
+      state.beta0 = p.beta0;
+      state.trueTheta = p.trueTheta;
+      document.getElementById('a0Range').value = p.alpha0;
+      document.getElementById('a0Val').textContent = p.alpha0.toFixed(1);
+      document.getElementById('b0Range').value = p.beta0;
+      document.getElementById('b0Val').textContent = p.beta0.toFixed(1);
+      document.getElementById('thetaRange').value = p.trueTheta;
+      document.getElementById('thetaVal').textContent = p.trueTheta.toFixed(2);
+      document.getElementById('presetNote').textContent = p.subtitle;
+      document.querySelectorAll('[data-preset]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.preset === key);
+      });
+      resetData(24);
+    }
+
+    document.querySelectorAll('[data-preset]').forEach((b) => {
+      b.addEventListener('click', () => loadPreset(b.dataset.preset));
+    });
+    document.getElementById('a0Range').addEventListener('input', (e) => {
+      state.alpha0 = Number(e.target.value);
+      document.getElementById('a0Val').textContent = state.alpha0.toFixed(1);
+      resetData(0);
+    });
+    document.getElementById('b0Range').addEventListener('input', (e) => {
+      state.beta0 = Number(e.target.value);
+      document.getElementById('b0Val').textContent = state.beta0.toFixed(1);
+      resetData(0);
+    });
+    document.getElementById('thetaRange').addEventListener('input', (e) => {
+      state.trueTheta = Number(e.target.value);
+      document.getElementById('thetaVal').textContent = state.trueTheta.toFixed(2);
+      resetData(0);
+    });
+    document.getElementById('btnFlip1').addEventListener('click', () => runFlips(1));
+    document.getElementById('btnFlip10').addEventListener('click', () => runFlips(10));
+    document.getElementById('btnFlip50').addEventListener('click', () => runFlips(50));
+    document.getElementById('btnReset').addEventListener('click', () => resetData(0));
+    document.getElementById('btnAuto').addEventListener('click', (e) => {
+      state.auto = !state.auto;
+      e.target.textContent = `Auto-Flip: ${state.auto ? 'On' : 'Off'}`;
+      e.target.classList.toggle('active', state.auto);
+    });
+    document.getElementById('btnFlipHead').addEventListener('click', () => {
+      const h = state.nextForceHead ? 1 : 0;
+      state.nextForceHead = !state.nextForceHead;
+      state.heads += h;
+      state.trials += 1;
+      recordPoint(h);
+      draw();
+    });
+
+    window.addEventListener('resize', draw);
+    loadPreset('laplace');
+
+    setInterval(() => {
+      if (state.auto && state.trials < 400) {
+        runFlips(1);
+      }
+    }, 260);
+  </script>
+</body>
+</html>
