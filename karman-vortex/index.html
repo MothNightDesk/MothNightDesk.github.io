@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reynolds–Kármán Vortex Street Wind Tunnel — Göttingen, 1911 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23080d16'/%3E%3Ccircle cx='10' cy='16' r='5' fill='%23d4a259'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070d16;
+      --panel: #0f1726;
+      --border: #203452;
+      --text: #edf4fa;
+      --muted: #8aa5c0;
+      --accent: #5ce1e6;
+      --gold: #f5b84b;
+      --crimson: #ff6b81;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #252534;
+      --accent: #72e6ff; --gold: #ffc259;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #8cf2ff; --gold: #ffd479;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(11, 18, 30, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 9px;
+      padding: 10px 12px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(7, 13, 22, 0.58); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 7px; font-size: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active { background: rgba(92, 225, 230, 0.20); border-color: var(--accent); color: #e2fcff; font-weight: 600; }
+    .note { font-size: 10.5px; line-height: 1.38; color: var(--muted); margin-top: 6px; }
+    .ctrl { margin-bottom: 6px; }
+    .ctrl:last-child { margin-bottom: 0; }
+    .ctrl-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px; }
+    .ctrl-val { font-family: 'JetBrains Mono', Consolas, monospace; color: var(--accent); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); height: 4px; cursor: pointer; }
+    .btn-row { display: flex; gap: 6px; margin-top: 5px; }
+    .btn-row button { flex: 1; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .metric { background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 5px; padding: 5px 7px; }
+    .metric-label { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .metric-val { font-size: 12px; font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 700; color: var(--text); margin-top: 1px; }
+    .metric-val.cyan { color: var(--accent); }
+    .metric-val.gold { color: var(--gold); }
+    .theme-row { display: flex; gap: 5px; margin-top: 5px; }
+    .theme-row button { flex: 1; font-size: 10.5px; padding: 4px 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">EXHIBIT NO. 109</span>
+          <h1>Reynolds–Kármán Vortex Street Wind Tunnel</h1>
+          <span class="sub">Göttingen Aerodynamics Lab &middot; Theodore von Kármán &middot; 1911</span>
+        </div>
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      </header>
+      <div class="canvas-wrap"><canvas id="stage"></canvas></div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>TUNNEL REGIMES</span><span>h / a = 0.281</span></div>
+        <div class="preset-grid" id="trial-btns"></div>
+        <p class="note" id="trial-note"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>FLOW CONTROLS</span><span>Re = U D / ν</span></div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Reynolds Number Re</span><span class="ctrl-val" id="val-re">140</span></div>
+          <input type="range" id="sl-re" min="15" max="800" step="5" value="140" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Cylinder Diameter D</span><span class="ctrl-val" id="val-d">10 mm</span></div>
+          <input type="range" id="sl-d" min="3" max="25" step="1" value="10" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>WAKE TELEMETRY</span><span>ROSHKO LAW</span></div>
+        <div class="readout-grid">
+          <div class="metric"><div class="metric-label">STROUHAL St</div><div class="metric-val cyan" id="m-st">0.170</div></div>
+          <div class="metric"><div class="metric-label">SHEDDING f_s</div><div class="metric-val gold" id="m-fs">3.57 Hz</div></div>
+          <div class="metric"><div class="metric-label">WIND SPEED U</div><div class="metric-val" id="m-u">0.21 m/s</div></div>
+          <div class="metric"><div class="metric-label">SPACING h/a</div><div class="metric-val cyan" id="m-ha">0.281</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>TUNNEL &amp; PLATE</span><span>TOOLS</span></div>
+        <div class="btn-row">
+          <button id="btn-audio">Aeolian Tone: Off</button>
+          <button id="btn-export">Export PNG</button>
+        </div>
+        <div class="theme-row">
+          <button class="active" data-theme="">Göttingen</button>
+          <button data-theme="theme-darkroom">Darkroom</button>
+          <button data-theme="theme-blueprint">Blueprint</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      RE_CRIT, KARMAN_RATIO, TRIALS,
+      strouhalNumber, windSpeedMs, sheddingFreqHz, wakeVelocity
+    } from './karman.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      re: 140,
+      diameterMm: 10,
+      trialId: 'karman-140',
+      t: 0,
+      particles: [],
+      audioOn: false,
+      audioCtx: null,
+      osc: null,
+      gain: null
+    };
+
+    // Seed 260 smoke tracer particles across the tunnel x in [-6, 22], y in [-5, 5]
+    for (let i = 0; i < 260; i++) {
+      state.particles.push({
+        x: -6 + Math.random() * 28,
+        y: (Math.random() - 0.5) * 9.0,
+        hue: Math.random() < 0.5 ? 0 : 1
+      });
+    }
+
+    const slRe = document.getElementById('sl-re');
+    const slD = document.getElementById('sl-d');
+    const btnAudio = document.getElementById('btn-audio');
+    const trialBtns = document.getElementById('trial-btns');
+    const trialNote = document.getElementById('trial-note');
+
+    function updateTelemetry() {
+      const st = strouhalNumber(state.re);
+      const fs = sheddingFreqHz(state.re, state.diameterMm);
+      const u = windSpeedMs(state.re, state.diameterMm);
+      document.getElementById('val-re').textContent = Math.round(state.re);
+      document.getElementById('val-d').textContent = `${state.diameterMm} mm`;
+      document.getElementById('m-st').textContent = st.toFixed(3);
+      document.getElementById('m-fs').textContent = `${fs.toFixed(1)} Hz`;
+      document.getElementById('m-u').textContent = `${u.toFixed(2)} m/s`;
+      document.getElementById('m-ha').textContent = state.re >= RE_CRIT ? KARMAN_RATIO.toFixed(3) : 'LAMINAR';
+
+      if (state.audioOn && state.osc && state.gain) {
+        if (fs > 0) {
+          state.osc.frequency.setTargetAtTime(Math.max(110, Math.min(880, fs * 6.0)), state.audioCtx.currentTime, 0.05);
+          state.gain.gain.setTargetAtTime(0.055, state.audioCtx.currentTime, 0.05);
+        } else {
+          state.gain.gain.setTargetAtTime(0.0, state.audioCtx.currentTime, 0.05);
+        }
+      }
+    }
+
+    TRIALS.forEach((tr) => {
+      const b = document.createElement('button');
+      b.textContent = tr.name;
+      if (tr.id === state.trialId) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state.trialId = tr.id;
+        state.re = tr.re;
+        state.diameterMm = tr.diameterMm;
+        slRe.value = tr.re;
+        slD.value = tr.diameterMm;
+        trialBtns.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        trialNote.textContent = tr.note;
+        updateTelemetry();
+      });
+      trialBtns.appendChild(b);
+    });
+    trialNote.textContent = TRIALS[0].note;
+
+    slRe.addEventListener('input', () => { state.re = parseFloat(slRe.value); updateTelemetry(); });
+    slD.addEventListener('input', () => { state.diameterMm = parseFloat(slD.value); updateTelemetry(); });
+
+    btnAudio.addEventListener('click', () => {
+      if (!state.audioOn) {
+        state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        state.osc = state.audioCtx.createOscillator();
+        state.gain = state.audioCtx.createGain();
+        state.osc.type = 'sine';
+        state.osc.frequency.value = 220;
+        state.gain.gain.value = 0.0;
+        state.osc.connect(state.gain);
+        state.gain.connect(state.audioCtx.destination);
+        state.osc.start();
+        state.audioOn = true;
+        btnAudio.classList.add('active');
+        btnAudio.textContent = 'Aeolian Tone: On';
+        updateTelemetry();
+      } else {
+        if (state.osc) state.osc.stop();
+        if (state.audioCtx) state.audioCtx.close();
+        state.audioOn = false;
+        btnAudio.classList.remove('active');
+        btnAudio.textContent = 'Aeolian Tone: Off';
+      }
+    });
+
+    document.querySelectorAll('.theme-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.body.className = btn.dataset.theme;
+        document.querySelectorAll('.theme-row button').forEach((x) => x.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = 1600; off.height = 1000;
+      drawScene(off.getContext('2d'), 1600, 1000);
+      const a = document.createElement('a');
+      a.download = 'exhibit-109-karman-vortex-street.png';
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    function drawScene(c, W, H) {
+      const cs = getComputedStyle(document.body);
+      const bg = cs.getPropertyValue('--bg').trim() || '#070d16';
+      const accent = cs.getPropertyValue('--accent').trim() || '#5ce1e6';
+      const gold = cs.getPropertyValue('--gold').trim() || '#f5b84b';
+
+      c.fillStyle = bg;
+      c.fillRect(0, 0, W, H);
+
+      // === TOP 60%: Göttingen Smoke-Wire Wind Tunnel ===
+      const tx = W * 0.04;
+      const ty = H * 0.09;
+      const tw = W * 0.92;
+      const th = H * 0.50;
+
+      c.fillStyle = '#edf4fa';
+      c.font = `600 ${Math.round(H * 0.021)}px Georgia, serif`;
+      c.fillText('Göttingen Smoke-Wire Wind Tunnel  (Gold = Clockwise −Γ · Cyan = Counter-Clockwise +Γ)', tx, H * 0.058);
+
+      c.save();
+      c.fillStyle = 'rgba(0, 0, 0, 0.36)';
+      c.strokeStyle = 'rgba(92, 225, 230, 0.22)';
+      c.lineWidth = 1.5;
+      c.beginPath(); c.roundRect(tx, ty, tw, th, 8); c.fill(); c.stroke();
+      c.clip();
+
+      const xMin = -5.0, xMax = 21.0;
+      const yMax = 5.2;
+      const pxOf = (x) => tx + ((x - xMin) / (xMax - xMin)) * tw;
+      const pyOf = (y) => ty + th * 0.5 - (y / yMax) * (th * 0.48);
+
+      // Draw glowing vortex cores if Re >= 47
+      if (state.re >= RE_CRIT) {
+        const a = 4.2;
+        const h = a * KARMAN_RATIO;
+        const uc = 0.82;
+        for (let n = 0; n < 7; n++) {
+          const xTop = 1.6 + ((n * a + uc * state.t) % (7 * a));
+          const xBot = 1.6 + (((n + 0.5) * a + uc * state.t) % (7 * a));
+          [[xTop, h * 0.5, 'rgba(245, 184, 75, 0.34)'], [xBot, -h * 0.5, 'rgba(92, 225, 230, 0.34)']].forEach(([vx, vy, col]) => {
+            const cx = pxOf(vx), cy = pyOf(vy);
+            const rg = c.createRadialGradient(cx, cy, 2, cx, cy, 34);
+            rg.addColorStop(0, col);
+            rg.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = rg;
+            c.beginPath(); c.arc(cx, cy, 34, 0, Math.PI * 2); c.fill();
+          });
+        }
+      }
+
+      // Draw advected smoke tracer particles
+      state.particles.forEach((p) => {
+        const px = pxOf(p.x);
+        const py = pyOf(p.y);
+        c.fillStyle = p.y >= 0 ? 'rgba(245, 198, 108, 0.78)' : 'rgba(92, 225, 230, 0.78)';
+        c.beginPath(); c.arc(px, py, 2.2, 0, Math.PI * 2); c.fill();
+      });
+
+      // Brass circular cylinder obstacle at (0, 0)
+      const cylX = pxOf(0);
+      const cylY = pyOf(0);
+      const cylR = pxOf(1.0) - pxOf(0);
+      const cGrad = c.createRadialGradient(cylX - cylR * 0.3, cylY - cylR * 0.3, 2, cylX, cylY, cylR);
+      cGrad.addColorStop(0, '#f5d48a');
+      cGrad.addColorStop(1, '#7a5222');
+      c.fillStyle = cGrad;
+      c.strokeStyle = '#ffebb5';
+      c.lineWidth = 1.6;
+      c.beginPath(); c.arc(cylX, cylY, cylR, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.restore();
+
+      // === BOTTOM 30%: Roshko Strouhal-Reynolds Curve St(Re) ===
+      const gx = tx;
+      const gy = H * 0.66;
+      const gw = tw;
+      const gh = H * 0.25;
+
+      c.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.beginPath(); c.roundRect(gx, gy, gw, gh, 8); c.fill(); c.stroke();
+      c.fillStyle = '#edf4fa';
+      c.font = '700 10px monospace';
+      c.fillText('ROSHKO STROUHAL NUMBER St(Re) = 0.198 (1 − 19.7 / Re)  [ONSET AT Re_c = 47]', gx + 10, gy - 8);
+
+      const xOfRe = (r) => gx + 20 + ((r - 15) / (800 - 15)) * (gw - 40);
+      const yOfSt = (s) => gy + gh - 12 - (s / 0.23) * (gh - 24);
+
+      // Re_c = 47 vertical dashed marker
+      c.strokeStyle = 'rgba(255, 107, 129, 0.55)';
+      c.setLineDash([4, 4]);
+      c.beginPath(); c.moveTo(xOfRe(RE_CRIT), gy + 8); c.lineTo(xOfRe(RE_CRIT), gy + gh - 8); c.stroke();
+      c.setLineDash([]);
+      c.fillStyle = '#ff8599';
+      c.font = '600 9.5px monospace';
+      c.fillText('Re_c = 47', xOfRe(RE_CRIT) + 5, gy + 20);
+
+      // St(Re) curve
+      c.strokeStyle = accent;
+      c.lineWidth = 2.2;
+      c.beginPath();
+      for (let r = 15; r <= 800; r += 5) {
+        const px = xOfRe(r);
+        const py = yOfSt(strouhalNumber(r));
+        if (r === 15) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      c.stroke();
+
+      // Current Re dot
+      c.fillStyle = gold;
+      c.beginPath(); c.arc(xOfRe(state.re), yOfSt(strouhalNumber(state.re)), 6, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; c.stroke();
+
+      // Footer plaque
+      c.fillStyle = 'rgba(255,255,255,0.06)';
+      c.strokeStyle = 'rgba(255,255,255,0.12)';
+      c.beginPath(); c.roundRect(tx, H - 30, W * 0.66, 22, 5); c.fill(); c.stroke();
+      c.fillStyle = '#c2d6ea';
+      c.font = '10.5px sans-serif';
+      c.fillText(
+        'von Kármán (1911): alternating vortex rows are linearly stable only at h / a = asinh(1)/π = 0.28055',
+        tx + 10, H - 15
+      );
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    updateTelemetry();
+
+    let lastT = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      state.t += dt * 3.8;
+      // Advect smoke particles
+      for (const p of state.particles) {
+        const vel = wakeVelocity(p.x, p.y, state.t, state.re);
+        p.x += vel.vx * dt * 4.2;
+        p.y += vel.vy * dt * 4.2;
+        const r = Math.hypot(p.x, p.y);
+        if (r < 1.05) {
+          p.x = (p.x / r) * 1.1;
+          p.y = (p.y / r) * 1.1;
+        }
+        if (p.x > 21.5 || Math.abs(p.y) > 5.4) {
+          p.x = -5.0 - Math.random() * 1.2;
+          p.y = (Math.random() - 0.5) * 4.6;
+        }
+      }
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawScene(ctx, rect.width, rect.height);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
