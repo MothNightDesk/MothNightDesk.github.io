@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mandelbrot &amp; Julia Complex-Plane Fractal Atlas — 1980 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23070c14'/%3E%3Ccircle cx='18' cy='16' r='6.5' fill='%23f5c35c'/%3E%3Ccircle cx='10' cy='16' r='3.5' fill='%235ce1e6'/%3E%3Ccircle cx='6' cy='16' r='1.5' fill='%234ef2a8'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070c14;
+      --panel: #0f1724;
+      --border: #20344d;
+      --text: #edf4fa;
+      --muted: #8aa4be;
+      --accent: #f5c35c;
+      --cyan: #5ce1e6;
+      --mint: #4ef2a8;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #262636;
+      --accent: #f0b868; --cyan: #82d8e8;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #ffd479; --cyan: #8cf2ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(11, 18, 29, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 10px 12px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(7, 12, 20, 0.58); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 7px; font-size: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: rgba(245, 195, 92, 0.18);
+      border-color: var(--accent); color: #fff; font-weight: 600;
+    }
+    .slider-row { margin-bottom: 6px; }
+    .slider-label {
+      display: flex; justify-content: space-between; font-size: 11px;
+      color: var(--muted); margin-bottom: 2px;
+    }
+    .slider-label span:last-child { color: var(--text); font-family: monospace; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .metric {
+      background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 6px; padding: 5px 7px;
+    }
+    .metric .mlabel { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .metric .mval { font-size: 12px; font-family: monospace; font-weight: 700; color: var(--cyan); margin-top: 2px; }
+    .metric .mval.gold { color: var(--accent); }
+    .metric .mval.mint { color: var(--mint); }
+    .btn-row { display: flex; gap: 5px; }
+    .btn-row button { flex: 1; }
+    .formula-box {
+      font-family: Georgia, serif; font-size: 11px; line-height: 1.38;
+      color: var(--muted);
+    }
+    .formula-box b { color: var(--text); }
+    .theme-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">Exhibit 120 · Jubilee</span>
+          <h1>Mandelbrot &amp; Julia Complex-Plane Fractal Atlas</h1>
+          <span class="sub">Yorktown Heights, 1980 · Move/Click Left Plane to Morph Coupled Julia Set J_c</span>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="canvas-wrap">
+        <canvas id="stage"></canvas>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>Complex-Plane Landmarks</span><span id="topBadge">CONNECTED</span></div>
+        <div class="preset-grid" id="presetGrid">
+          <button data-preset="seahorse" class="active">Seahorse Valley</button>
+          <button data-preset="rabbit">Douady Rabbit</button>
+          <button data-preset="dendrite">Dendrite (c=i)</button>
+          <button data-preset="basilica">Basilica (c=−1)</button>
+          <button data-preset="siegel">Siegel Disk</button>
+          <button data-preset="dust">Cantor Dust</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Iteration &amp; Palette</span></div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Max Escape Iterations</span><span id="iterVal">140</span></div>
+          <input id="iterSlider" type="range" min="40" max="280" step="20" value="140" />
+        </div>
+        <div class="btn-row" style="margin-top:6px;">
+          <button data-pal="0" class="active">Nocturnal</button>
+          <button data-pal="1">Cobalt</button>
+          <button data-pal="2">Ember</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Parameter c &amp; Orbit Telemetry</span></div>
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="mlabel">Real Re(c)</div>
+            <div class="mval gold" id="mCx">-0.7450</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">Imag Im(c)</div>
+            <div class="mval gold" id="mCy">+0.1130i</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">Julia Topology</div>
+            <div class="mval mint" id="mTopo">Connected</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">Orbit Status</div>
+            <div class="mval" id="mEsc">Escapes n=82</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Fatou–Julia Dichotomy</span></div>
+        <div class="formula-box">
+          <b>z<sub>n+1</sub> = z<sub>n</sub>² + c</b>. Every point <b>c ∈ M</b> (left) produces a <b>connected</b> Julia set <b>J<sub>c</sub></b> (right); every point outside <b>M</b> shatters <b>J<sub>c</sub></b> into totally disconnected <b>Cantor dust</b>.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Studio Finish &amp; Plate</span></div>
+        <div class="theme-row" style="margin-bottom:6px;">
+          <button data-theme="" class="active">Night Desk</button>
+          <button data-theme="theme-darkroom">Darkroom</button>
+          <button data-theme="theme-blueprint">Blueprint</button>
+        </div>
+        <div class="btn-row">
+          <button id="exportBtn">Export 1600×1000 PNG</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      LANDMARKS,
+      mandelbrotEscape,
+      juliaEscape,
+      traceOrbit,
+      paletteColor,
+    } from './fractal_engine.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    let cx = LANDMARKS.seahorse.cx;
+    let cy = LANDMARKS.seahorse.cy;
+    let maxIter = 140;
+    let palette = 0;
+
+    // Offscreen crisp buffers for Mandelbrot & Julia panels
+    const bufW = 360, bufH = 360;
+    const mandelCanvas = document.createElement('canvas');
+    mandelCanvas.width = bufW; mandelCanvas.height = bufH;
+    const mctx = mandelCanvas.getContext('2d');
+
+    const juliaCanvas = document.createElement('canvas');
+    juliaCanvas.width = bufW; juliaCanvas.height = bufH;
+    const jctx = juliaCanvas.getContext('2d');
+
+    const M_XMIN = -2.25, M_XMAX = 0.85, M_YMIN = -1.55, M_YMAX = 1.55;
+    const J_SPAN = 1.65;
+
+    function renderMandelbrotBuffer() {
+      const img = mctx.createImageData(bufW, bufH);
+      const d = img.data;
+      for (let py = 0; py < bufH; py++) {
+        const imag = M_YMAX - (py / (bufH - 1)) * (M_YMAX - M_YMIN);
+        for (let px = 0; px < bufW; px++) {
+          const real = M_XMIN + (px / (bufW - 1)) * (M_XMAX - M_XMIN);
+          const res = mandelbrotEscape(real, imag, maxIter);
+          const [r, g, b] = paletteColor(res.smooth, res.escaped, palette);
+          const idx = (py * bufW + px) * 4;
+          d[idx] = r; d[idx + 1] = g; d[idx + 2] = b; d[idx + 3] = 255;
+        }
+      }
+      mctx.putImageData(img, 0, 0);
+    }
+
+    function renderJuliaBuffer() {
+      const img = jctx.createImageData(bufW, bufH);
+      const d = img.data;
+      for (let py = 0; py < bufH; py++) {
+        const zi = J_SPAN - (py / (bufH - 1)) * (2 * J_SPAN);
+        for (let px = 0; px < bufW; px++) {
+          const zr = -J_SPAN + (px / (bufW - 1)) * (2 * J_SPAN);
+          const res = juliaEscape(zr, zi, cx, cy, maxIter);
+          const [r, g, b] = paletteColor(res.smooth, res.escaped, palette);
+          const idx = (py * bufW + px) * 4;
+          d[idx] = r; d[idx + 1] = g; d[idx + 2] = b; d[idx + 3] = 255;
+        }
+      }
+      jctx.putImageData(img, 0, 0);
+    }
+
+    function updateTelemetry() {
+      const esc = mandelbrotEscape(cx, cy, maxIter);
+      document.getElementById('mCx').textContent = cx.toFixed(4);
+      document.getElementById('mCy').textContent = `${cy >= 0 ? '+' : ''}${cy.toFixed(4)}i`;
+      const connected = !esc.escaped;
+      document.getElementById('mTopo').textContent = connected ? 'Connected' : 'Cantor Dust';
+      document.getElementById('mTopo').style.color = connected ? '#4ef2a8' : '#f26d7d';
+      document.getElementById('topBadge').textContent = connected ? 'CONNECTED' : 'CANTOR DUST';
+      document.getElementById('topBadge').style.color = connected ? '#4ef2a8' : '#f26d7d';
+      document.getElementById('mEsc').textContent = connected ? 'Bounded ∈ M' : `Escapes n=${esc.iter}`;
+    }
+
+    let layout = { lx: 0, ly: 0, size: 300, rx: 0, ry: 0 };
+
+    function drawStage(targetCtx, W, H) {
+      const style = getComputedStyle(document.body);
+      const bg = style.getPropertyValue('--bg').trim() || '#070c14';
+      const gold = style.getPropertyValue('--accent').trim() || '#f5c35c';
+      const cyan = style.getPropertyValue('--cyan').trim() || '#5ce1e6';
+      const mint = style.getPropertyValue('--mint').trim() || '#4ef2a8';
+
+      targetCtx.fillStyle = bg;
+      targetCtx.fillRect(0, 0, W, H);
+
+      const gap = 18;
+      const padX = 18, padTop = 34, padBot = 26;
+      const size = Math.floor(Math.min((W - padX * 2 - gap) / 2, H - padTop - padBot));
+      const totalW = size * 2 + gap;
+      const lx = Math.floor((W - totalW) / 2);
+      const ly = Math.floor(padTop + (H - padTop - padBot - size) / 2);
+      const rx = lx + size + gap;
+      const ry = ly;
+      layout = { lx, ly, size, rx, ry };
+
+      // Draw Mandelbrot (left) and Julia (right)
+      targetCtx.drawImage(mandelCanvas, lx, ly, size, size);
+      targetCtx.drawImage(juliaCanvas, rx, ry, size, size);
+
+      // Panel borders
+      targetCtx.strokeStyle = 'rgba(245, 195, 92, 0.55)';
+      targetCtx.lineWidth = 1.6;
+      targetCtx.strokeRect(lx, ly, size, size);
+      targetCtx.strokeStyle = 'rgba(92, 225, 230, 0.55)';
+      targetCtx.strokeRect(rx, ry, size, size);
+
+      // Orbit trace z0 -> z1 -> ... on Mandelbrot plane
+      const orb = traceOrbit(cx, cy, 40);
+      const mapM = (re, im) => ({
+        x: lx + ((re - M_XMIN) / (M_XMAX - M_XMIN)) * size,
+        y: ly + ((M_YMAX - im) / (M_YMAX - M_YMIN)) * size,
+      });
+
+      targetCtx.save();
+      targetCtx.beginPath();
+      targetCtx.rect(lx, ly, size, size);
+      targetCtx.clip();
+
+      targetCtx.strokeStyle = 'rgba(78, 242, 168, 0.78)';
+      targetCtx.lineWidth = 1.4;
+      targetCtx.beginPath();
+      orb.forEach((pt, idx) => {
+        const s = mapM(pt.re, pt.im);
+        if (idx === 0) targetCtx.moveTo(s.x, s.y);
+        else targetCtx.lineTo(s.x, s.y);
+      });
+      targetCtx.stroke();
+
+      // Crosshair at selected c
+      const cp = mapM(cx, cy);
+      targetCtx.strokeStyle = gold;
+      targetCtx.lineWidth = 1.4;
+      targetCtx.beginPath();
+      targetCtx.moveTo(cp.x - 10, cp.y); targetCtx.lineTo(cp.x + 10, cp.y);
+      targetCtx.moveTo(cp.x, cp.y - 10); targetCtx.lineTo(cp.x, cp.y + 10);
+      targetCtx.stroke();
+      targetCtx.fillStyle = '#fff';
+      targetCtx.beginPath();
+      targetCtx.arc(cp.x, cp.y, 3.5, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.restore();
+
+      // Titles & captions
+      targetCtx.fillStyle = gold;
+      targetCtx.font = 'bold 11px Inter, sans-serif';
+      targetCtx.fillText('MANDELBROT PARAMETER PLANE M  (z_{n+1} = z_n² + c)', lx, ly - 10);
+      targetCtx.fillStyle = cyan;
+      targetCtx.fillText(`COUPLED JULIA SET J_c  (c = ${cx.toFixed(3)} ${cy >= 0 ? '+' : '−'} ${Math.abs(cy).toFixed(3)}i)`, rx, ry - 10);
+
+      targetCtx.fillStyle = 'rgba(165, 194, 222, 0.78)';
+      targetCtx.font = '10px monospace';
+      targetCtx.fillText('Re(c) ∈ [−2.25, +0.85] · Click/drag to pick c', lx, ly + size + 16);
+      targetCtx.fillText('Re(z₀), Im(z₀) ∈ [−1.65, +1.65]', rx, ry + size + 16);
+    }
+
+    function redraw() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawStage(ctx, rect.width, rect.height);
+    }
+
+    function pickFromPointer(e) {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      if (mx >= layout.lx && mx <= layout.lx + layout.size && my >= layout.ly && my <= layout.ly + layout.size) {
+        cx = M_XMIN + ((mx - layout.lx) / layout.size) * (M_XMAX - M_XMIN);
+        cy = M_YMAX - ((my - layout.ly) / layout.size) * (M_YMAX - M_YMIN);
+        renderJuliaBuffer();
+        updateTelemetry();
+        redraw();
+      }
+    }
+
+    let dragging = false;
+    canvas.addEventListener('pointerdown', (e) => { dragging = true; pickFromPointer(e); });
+    canvas.addEventListener('pointermove', (e) => { if (dragging) pickFromPointer(e); });
+    window.addEventListener('pointerup', () => { dragging = false; });
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      redraw();
+    }
+
+    // Wire UI
+    document.querySelectorAll('#presetGrid button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#presetGrid button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const lm = LANDMARKS[btn.dataset.preset];
+        cx = lm.cx; cy = lm.cy;
+        renderJuliaBuffer();
+        updateTelemetry();
+        redraw();
+      });
+    });
+
+    document.getElementById('iterSlider').addEventListener('input', (e) => {
+      maxIter = Number(e.target.value);
+      document.getElementById('iterVal').textContent = String(maxIter);
+      renderMandelbrotBuffer();
+      renderJuliaBuffer();
+      updateTelemetry();
+      redraw();
+    });
+
+    document.querySelectorAll('[data-pal]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-pal]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        palette = Number(btn.dataset.pal);
+        renderMandelbrotBuffer();
+        renderJuliaBuffer();
+        redraw();
+      });
+    });
+
+    document.querySelectorAll('.theme-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.theme-row button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.body.className = btn.dataset.theme || '';
+        redraw();
+      });
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = 1600; off.height = 1000;
+      const octx = off.getContext('2d');
+      drawStage(octx, 1600, 1000);
+      const a = document.createElement('a');
+      a.download = `mandelbrot-julia-atlas.png`;
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    window.addEventListener('resize', resize);
+    renderMandelbrotBuffer();
+    renderJuliaBuffer();
+    updateTelemetry();
+    resize();
+  </script>
+</body>
+</html>
