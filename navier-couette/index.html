@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Couette–Poiseuille Viscous Shear Flow Bench — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0c0a09;
+    --panel: #161311;
+    --border: #2c241e;
+    --brass: #d4a359;
+    --brass-dim: #8a6936;
+    --cream: #ece2d0;
+    --muted: #9a8d7d;
+    --cyan: #58c4dc;
+    --crimson: #e05a5a;
+    --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--cream);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  .shell {
+    display: grid;
+    grid-template-rows: 52px 1fr;
+    height: 100vh; width: 100vw;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--brass); border: 1px solid var(--brass-dim);
+    padding: 2px 8px; border-radius: 3px; font-weight: 600;
+  }
+  h1 { font-size: 16px; font-weight: 600; letter-spacing: 0.02em; color: var(--cream); }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link {
+    color: var(--brass); text-decoration: none; font-size: 12px;
+    border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr 310px;
+    height: 100%; overflow: hidden;
+  }
+  .stage {
+    position: relative; background: #0a0908;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px;
+    display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(16, 13, 11, 0.82);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted);
+    pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  aside {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 12px;
+    overflow-y: auto;
+  }
+  .section-title {
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--brass); border-bottom: 1px solid var(--border);
+    padding-bottom: 4px; margin-bottom: 6px;
+  }
+  .presets {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  button {
+    background: #1f1a17; color: var(--cream);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 6px 8px; font-size: 11px; cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active {
+    border-color: var(--brass); background: rgba(212,163,89,0.18);
+    color: #fff; font-weight: 600;
+  }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .ctrl-head {
+    display: flex; justify-content: space-between; font-size: 12px; color: var(--cream);
+  }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] {
+    width: 100%; accent-color: var(--brass); cursor: pointer;
+  }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row button { flex: 1; }
+
+  .telemetry {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  .metric {
+    background: #110e0c; border: 1px solid var(--border);
+    border-radius: 5px; padding: 7px 9px;
+  }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .metric-val {
+    font-family: 'Consolas', monospace; font-size: 13px; color: var(--cream);
+    margin-top: 2px;
+  }
+  .regime-banner {
+    font-size: 11px; padding: 7px 10px; border-radius: 5px;
+    border: 1px solid var(--border); background: #110e0c;
+    line-height: 1.4;
+  }
+  .formula-box {
+    font-family: 'Consolas', monospace; font-size: 11px;
+    color: var(--muted); background: #100d0b;
+    border: 1px solid var(--border); border-radius: 5px;
+    padding: 8px 10px; line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 146</span>
+      <h1>Couette–Poiseuille Viscous Shear Flow Bench</h1>
+      <span class="subtitle">Paris, 1840 / 1890 · Exact Laminar Navier–Stokes Channel</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#58c4dc"></i>Velocity u(y)</span>
+        <span><i class="dot" style="background:#d4a359"></i>Shear Stress τ(y)</span>
+        <span><i class="dot" style="background:#52c48c"></i>Dye Timeline Rake</span>
+        <span><i class="dot" style="background:#e05a5a"></i>Backflow Zone (u &lt; 0)</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Flow Regimes</div>
+        <div class="presets" id="presets">
+          <button data-preset="couette">Pure Couette (P=0)</button>
+          <button data-preset="favorable">Favorable (P=+3)</button>
+          <button data-preset="incipient">Separation (P=−1)</button>
+          <button data-preset="recirc">Zero Flux (P=−3)</button>
+          <button data-preset="backflow" style="grid-column:span 2;">Strong Adverse Backflow (P=−5)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Channel Parameters</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Dimensionless Pressure P</span>
+            <span class="ctrl-val" id="valP">+0.00</span>
+          </div>
+          <input type="range" id="sliderP" min="-6" max="6" step="0.05" value="0">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Upper Plate Speed U (m/s)</span>
+            <span class="ctrl-val" id="valU">1.00</span>
+          </div>
+          <input type="range" id="sliderU" min="0.2" max="2.5" step="0.05" value="1.0">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Viscosity μ (Pa·s)</span>
+            <span class="ctrl-val" id="valMu">1.00</span>
+          </div>
+          <input type="range" id="sliderMu" min="0.2" max="3.0" step="0.05" value="1.0">
+        </div>
+        <div class="btn-row">
+          <button id="btnToggle">Pause</button>
+          <button id="btnDye">Pulse Dye</button>
+          <button id="btnShear" class="active">Show τ(y)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Live Navier–Stokes Telemetry</div>
+        <div class="regime-banner" id="regimeBanner">Pure linear Couette shear flow.</div>
+        <div class="telemetry" style="margin-top:8px;">
+          <div class="metric">
+            <div class="metric-label">Net Flux Q / (Uh)</div>
+            <div class="metric-val" id="mFlux">0.500</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">dp/dx (Pa/m)</div>
+            <div class="metric-val" id="mDpdx">0.00</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Lower Shear τ(0)</div>
+            <div class="metric-val" id="mTau0">1.00 Pa</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Upper Shear τ(h)</div>
+            <div class="metric-val" id="mTauH">1.00 Pa</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Reversal η₀ = y/h</div>
+            <div class="metric-val" id="mEta0">None</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Dissipation Φ</div>
+            <div class="metric-val" id="mPhi">1.00 W/m²</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        u(η) = U [ η + P·η(1 − η) ]<br>
+        P = −(h² / 2μU)(dp/dx)<br>
+        Q = Uh(½ + P/6) &nbsp;·&nbsp; Φ = (μU²/h)(1 + P²/3)
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  const state = {
+    P: 0.0,
+    U: 1.0,
+    mu: 1.0,
+    h: 1.0,
+    running: true,
+    showShear: true,
+    t: 0,
+    beltOffset: 0,
+    dyeAge: 0,
+    particles: []
+  };
+
+  // Exact analytical Navier-Stokes functions
+  function uNorm(eta, P) {
+    return eta + P * eta * (1 - eta);
+  }
+  function tauNorm(eta, P) {
+    return 1 + P * (1 - 2 * eta);
+  }
+
+  // Initialize tracer particles
+  const N_PARTICLES = 240;
+  function initParticles() {
+    state.particles = [];
+    for (let i = 0; i < N_PARTICLES; i++) {
+      state.particles.push({
+        x: Math.random(),
+        eta: 0.02 + 0.96 * Math.random(),
+        size: 1.3 + Math.random() * 1.5,
+        alpha: 0.45 + Math.random() * 0.5
+      });
+    }
+  }
+  initParticles();
+
+  const sliderP = document.getElementById('sliderP');
+  const sliderU = document.getElementById('sliderU');
+  const sliderMu = document.getElementById('sliderMu');
+  const valP = document.getElementById('valP');
+  const valU = document.getElementById('valU');
+  const valMu = document.getElementById('valMu');
+  const mFlux = document.getElementById('mFlux');
+  const mDpdx = document.getElementById('mDpdx');
+  const mTau0 = document.getElementById('mTau0');
+  const mTauH = document.getElementById('mTauH');
+  const mEta0 = document.getElementById('mEta0');
+  const mPhi = document.getElementById('mPhi');
+  const regimeBanner = document.getElementById('regimeBanner');
+  const presetBtns = document.querySelectorAll('#presets button');
+
+  function updateUI() {
+    const { P, U, mu, h } = state;
+    valP.textContent = (P >= 0 ? '+' : '') + P.toFixed(2);
+    valU.textContent = U.toFixed(2);
+    valMu.textContent = mu.toFixed(2);
+
+    const qNorm = 0.5 + P / 6;
+    const dpdx = -2 * mu * U * P / (h * h);
+    const tau0 = (mu * U / h) * (1 + P);
+    const tauH = (mu * U / h) * (1 - P);
+    const phi = (mu * U * U / h) * (1 + (P * P) / 3);
+
+    mFlux.textContent = qNorm.toFixed(3);
+    mDpdx.textContent = (dpdx >= 0 ? '+' : '') + dpdx.toFixed(2);
+    mTau0.textContent = tau0.toFixed(2) + ' Pa';
+    mTauH.textContent = tauH.toFixed(2) + ' Pa';
+    mPhi.textContent = phi.toFixed(2) + ' W/m²';
+
+    if (P < -1.0001) {
+      const eta0 = 1 + 1 / P;
+      mEta0.textContent = eta0.toFixed(3);
+      mEta0.style.color = '#e05a5a';
+    } else {
+      mEta0.textContent = 'None';
+      mEta0.style.color = '#ece2d0';
+    }
+
+    if (Math.abs(P) < 0.03) {
+      regimeBanner.innerHTML = '<strong style="color:#58c4dc">Pure Couette:</strong> Linear velocity gradient, uniform shear stress across the gap.';
+    } else if (P > 0) {
+      regimeBanner.innerHTML = '<strong style="color:#52c48c">Favorable Pressure (dp/dx &lt; 0):</strong> Pressure assists upper plate; forward velocity swells parabolically.';
+    } else if (P > -0.97) {
+      regimeBanner.innerHTML = '<strong style="color:#d4a359">Subcritical Adverse (dp/dx &gt; 0):</strong> Flow retarded near bottom wall, but still forward everywhere.';
+    } else if (Math.abs(P + 1) <= 0.05) {
+      regimeBanner.innerHTML = '<strong style="color:#d4a359">Incipient Separation (P = −1):</strong> Lower-wall shear stress τ(0) vanishes identically.';
+    } else if (Math.abs(P + 3) <= 0.06) {
+      regimeBanner.innerHTML = '<strong style="color:#e05a5a">Zero Net Flux (P = −3):</strong> Forward upper drag exactly cancels lower backflow (Q = 0).';
+    } else {
+      const eta0 = 1 + 1 / P;
+      regimeBanner.innerHTML = `<strong style="color:#e05a5a">Adverse Backflow (P &lt; −1):</strong> Reversed flow below η₀ = ${eta0.toFixed(2)}; dividing streamline separates eddies.`;
+    }
+  }
+
+  const PRESETS = {
+    couette: 0,
+    favorable: 3,
+    incipient: -1,
+    recirc: -3,
+    backflow: -5
+  };
+
+  function setPreset(key) {
+    state.P = PRESETS[key];
+    sliderP.value = state.P;
+    state.dyeAge = 0;
+    presetBtns.forEach(b => b.classList.toggle('active', b.dataset.preset === key));
+    updateUI();
+  }
+
+  presetBtns.forEach(b => b.addEventListener('click', () => setPreset(b.dataset.preset)));
+  sliderP.addEventListener('input', () => {
+    state.P = parseFloat(sliderP.value);
+    presetBtns.forEach(b => b.classList.remove('active'));
+    updateUI();
+  });
+  sliderU.addEventListener('input', () => {
+    state.U = parseFloat(sliderU.value);
+    updateUI();
+  });
+  sliderMu.addEventListener('input', () => {
+    state.mu = parseFloat(sliderMu.value);
+    updateUI();
+  });
+  document.getElementById('btnToggle').addEventListener('click', (e) => {
+    state.running = !state.running;
+    e.target.textContent = state.running ? 'Pause' : 'Resume';
+  });
+  document.getElementById('btnDye').addEventListener('click', () => {
+    state.dyeAge = 0;
+  });
+  document.getElementById('btnShear').addEventListener('click', (e) => {
+    state.showShear = !state.showShear;
+    e.target.classList.toggle('active', state.showShear);
+  });
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  setPreset('recirc');
+
+  function draw(dt) {
+    const W = canvas.clientWidth;
+    const H = canvas.clientHeight;
+    ctx.clearRect(0, 0, W, H);
+
+    // Background subtle blueprint grid
+    ctx.fillStyle = '#0b0908';
+    ctx.fillRect(0, 0, W, H);
+
+    const padL = 62, padR = 44, padT = 82, padB = 72;
+    const chW = W - padL - padR;
+    const chH = H - padT - padB;
+    const yTop = padT;
+    const yBot = padT + chH;
+
+    // Channel interior background
+    const grad = ctx.createLinearGradient(0, yTop, 0, yBot);
+    grad.addColorStop(0, '#14191e');
+    grad.addColorStop(0.5, '#0f1216');
+    grad.addColorStop(1, '#151210');
+    ctx.fillStyle = grad;
+    ctx.fillRect(padL, yTop, chW, chH);
+
+    // Faint gridlines
+    ctx.strokeStyle = 'rgba(212, 163, 89, 0.08)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      const y = yTop + (chH * i) / 4;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + chW, y); ctx.stroke();
+    }
+    for (let i = 1; i < 8; i++) {
+      const x = padL + (chW * i) / 8;
+      ctx.beginPath(); ctx.moveTo(x, yTop); ctx.lineTo(x, yBot); ctx.stroke();
+    }
+
+    const { P, U, mu } = state;
+
+    // Highlight backflow region if P < -1
+    if (P < -1.0001) {
+      const eta0 = 1 + 1 / P;
+      const yZero = yBot - eta0 * chH;
+      ctx.fillStyle = 'rgba(224, 90, 90, 0.10)';
+      ctx.fillRect(padL, yZero, chW, yBot - yZero);
+      ctx.strokeStyle = 'rgba(224, 90, 90, 0.65)';
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(padL, yZero);
+      ctx.lineTo(padL + chW, yZero);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#e05a5a';
+      ctx.font = '11px Consolas, monospace';
+      ctx.fillText(`Dividing Streamline u = 0  (η₀ = ${eta0.toFixed(2)})`, padL + 12, yZero - 6);
+    }
+
+    // Update & draw particles
+    if (state.running) {
+      state.t += dt;
+      state.beltOffset = (state.beltOffset + U * dt * 110) % 36;
+      state.dyeAge = (state.dyeAge + dt) % 4.5;
+      for (const p of state.particles) {
+        const vel = U * uNorm(p.eta, P);
+        p.x += vel * dt * 0.14;
+        if (p.x > 1) p.x -= 1;
+        if (p.x < 0) p.x += 1;
+      }
+    }
+
+    for (const p of state.particles) {
+      const vel = U * uNorm(p.eta, P);
+      const px = padL + p.x * chW;
+      const py = yBot - p.eta * chH;
+      const back = vel < -0.001;
+      const streak = Math.max(-28, Math.min(28, vel * 14));
+      ctx.strokeStyle = back
+        ? `rgba(224, 90, 90, ${p.alpha * 0.7})`
+        : `rgba(88, 196, 220, ${p.alpha * 0.65})`;
+      ctx.lineWidth = p.size;
+      ctx.beginPath();
+      ctx.moveTo(px - streak, py);
+      ctx.lineTo(px, py);
+      ctx.stroke();
+    }
+
+    // Deforming vertical dye-timeline rake
+    const dyeOriginX = padL + chW * 0.28;
+    const dyeScale = chW * 0.11 * state.dyeAge;
+    ctx.strokeStyle = 'rgba(82, 196, 140, 0.30)';
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath();
+    ctx.moveTo(dyeOriginX, yTop);
+    ctx.lineTo(dyeOriginX, yBot);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = '#52c48c';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    const steps = 80;
+    for (let i = 0; i <= steps; i++) {
+      const eta = i / steps;
+      const u = U * uNorm(eta, P);
+      const x = dyeOriginX + u * dyeScale;
+      const y = yBot - eta * chH;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Analytical velocity profile u(y) at center-right station
+    const profX = padL + chW * 0.64;
+    const velScale = Math.min(chW * 0.14, 95);
+    ctx.strokeStyle = 'rgba(236, 226, 208, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(profX, yTop);
+    ctx.lineTo(profX, yBot);
+    ctx.stroke();
+
+    // Fill area under velocity curve
+    ctx.beginPath();
+    ctx.moveTo(profX, yBot);
+    for (let i = 0; i <= steps; i++) {
+      const eta = i / steps;
+      const u = U * uNorm(eta, P);
+      ctx.lineTo(profX + u * velScale, yBot - eta * chH);
+    }
+    ctx.lineTo(profX, yTop);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(88, 196, 220, 0.14)';
+    ctx.fill();
+
+    // Velocity vector arrows
+    for (let i = 1; i < 12; i++) {
+      const eta = i / 12;
+      const u = U * uNorm(eta, P);
+      const x2 = profX + u * velScale;
+      const y = yBot - eta * chH;
+      const color = u < 0 ? '#e05a5a' : '#58c4dc';
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(profX, y);
+      ctx.lineTo(x2, y);
+      ctx.stroke();
+      if (Math.abs(x2 - profX) > 5) {
+        const dir = Math.sign(x2 - profX);
+        ctx.beginPath();
+        ctx.moveTo(x2, y);
+        ctx.lineTo(x2 - dir * 5, y - 3);
+        ctx.lineTo(x2 - dir * 5, y + 3);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // Crisp velocity envelope
+    ctx.strokeStyle = '#58c4dc';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const eta = i / steps;
+      const u = U * uNorm(eta, P);
+      const x = profX + u * velScale;
+      const y = yBot - eta * chH;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Optional shear stress profile τ(y) (linear!)
+    if (state.showShear) {
+      const tauScale = velScale * 0.28;
+      ctx.strokeStyle = '#d4a359';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 4]);
+      ctx.beginPath();
+      const tau0 = mu * U * tauNorm(0, P);
+      const tau1 = mu * U * tauNorm(1, P);
+      ctx.moveTo(profX + tau0 * tauScale, yBot);
+      ctx.lineTo(profX + tau1 * tauScale, yTop);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Moving upper brass plate
+    ctx.fillStyle = '#2d2318';
+    ctx.fillRect(padL, yTop - 22, chW, 22);
+    ctx.strokeStyle = '#d4a359';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(padL, yTop - 22, chW, 22);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(padL, yTop - 22, chW, 22);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(212, 163, 89, 0.55)';
+    ctx.lineWidth = 1.6;
+    for (let x = padL - 36 + state.beltOffset; x < padL + chW + 36; x += 36) {
+      ctx.beginPath();
+      ctx.moveTo(x - 8, yTop - 17);
+      ctx.lineTo(x + 2, yTop - 11);
+      ctx.lineTo(x - 8, yTop - 5);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.fillStyle = '#ece2d0';
+    ctx.font = '12px Consolas, monospace';
+    ctx.fillText(`Moving Upper Plate  u(h) = +${U.toFixed(2)} m/s  →`, padL + 10, yTop - 29);
+
+    // Stationary lower slate plate
+    ctx.fillStyle = '#211c19';
+    ctx.fillRect(padL, yBot, chW, 22);
+    ctx.strokeStyle = '#756658';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(padL, yBot);
+    ctx.lineTo(padL + chW, yBot);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(154, 141, 125, 0.35)';
+    ctx.lineWidth = 1;
+    for (let x = padL; x < padL + chW; x += 18) {
+      ctx.beginPath();
+      ctx.moveTo(x, yBot);
+      ctx.lineTo(x - 10, yBot + 16);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#9a8d7d';
+    ctx.font = '12px Consolas, monospace';
+    ctx.fillText('Stationary Lower Wall  u(0) = 0  (no-slip)', padL + 10, yBot + 38);
+
+    // Y-axis height ticks
+    ctx.fillStyle = '#9a8d7d';
+    ctx.font = '11px Consolas, monospace';
+    ctx.textAlign = 'right';
+    for (let i = 0; i <= 4; i++) {
+      const eta = i / 4;
+      const y = yBot - eta * chH;
+      ctx.fillText(`η=${eta.toFixed(2)}`, padL - 8, y + 4);
+    }
+    ctx.textAlign = 'left';
+
+    // Pressure gradient indicator arrow
+    if (Math.abs(P) > 0.05) {
+      const favorable = P > 0;
+      const label = favorable ? '← High Pressure | Low Pressure →  (dp/dx < 0)' : '← Low Pressure | High Pressure →  (dp/dx > 0)';
+      ctx.fillStyle = favorable ? '#52c48c' : '#e05a5a';
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(label, padL + chW, yBot + 38);
+      ctx.textAlign = 'left';
+    }
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    draw(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

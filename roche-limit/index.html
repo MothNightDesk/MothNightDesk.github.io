@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roche Tidal Limit &amp; Ring Disruption Orrery — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0a0909;
+    --panel: #151210;
+    --border: #2c241e;
+    --brass: #d4a359;
+    --brass-dim: #8a6936;
+    --cream: #ece2d0;
+    --muted: #9a8d7d;
+    --crimson: #e05a5a;
+    --cyan: #6ec6e6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--cream);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--brass); border: 1px solid var(--brass-dim);
+    padding: 2px 8px; border-radius: 3px; font-weight: 600;
+  }
+  h1 { font-size: 16px; font-weight: 600; color: var(--cream); }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link {
+    color: var(--brass); text-decoration: none; font-size: 12px;
+    border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px;
+  }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #07080b; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px;
+    display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(14, 12, 11, 0.84);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted);
+    pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  aside {
+    background: var(--panel); border-left: 1px solid var(--border);
+    padding: 14px 16px; display: flex; flex-direction: column; gap: 11px;
+    overflow-y: auto;
+  }
+  .section-title {
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--brass); border-bottom: 1px solid var(--border);
+    padding-bottom: 4px; margin-bottom: 6px;
+  }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button {
+    background: #1f1a17; color: var(--cream);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 6px 8px; font-size: 11px; cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row button { flex: 1; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric {
+    background: #110e0c; border: 1px solid var(--border);
+    border-radius: 5px; padding: 7px 9px;
+  }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .status-box {
+    font-size: 11px; padding: 7px 10px; border-radius: 5px;
+    border: 1px solid var(--border); background: #110e0c; line-height: 1.4;
+  }
+  .formula-box {
+    font-family: 'Consolas', monospace; font-size: 10.5px;
+    color: var(--muted); background: #100d0b;
+    border: 1px solid var(--border); border-radius: 5px;
+    padding: 8px 10px; line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 148</span>
+      <h1>Roche Tidal Limit &amp; Ring Disruption Orrery</h1>
+      <span class="subtitle">Montpellier, 1848 · Hydrostatic Tidal Elongation &amp; Keplerian Ring Shear</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#d4a359"></i>Fluid Roche Limit (2.44 R_M(ρ_M/ρ_m)^⅓)</span>
+        <span><i class="dot" style="background:#e05a5a"></i>Rigid Roche Limit (1.26 R_M(ρ_M/ρ_m)^⅓)</span>
+        <span><i class="dot" style="background:#6ec6e6"></i>Moon / Ring Debris</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Planetary Systems</div>
+        <div class="presets" id="presets">
+          <button data-sys="saturn">Saturn &amp; Ice Moon</button>
+          <button data-sys="jupiter">Jupiter &amp; SL-9</button>
+          <button data-sys="earth">Earth &amp; Moon</button>
+          <button data-sys="mars">Mars &amp; Phobos</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Orbital &amp; Density Controls</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Orbit Radius d / R_M</span>
+            <span class="ctrl-val" id="valD">2.05 R_M</span>
+          </div>
+          <input type="range" id="sliderD" min="1.15" max="4.80" step="0.02" value="2.05">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Density Ratio ρ_M / ρ_m</span>
+            <span class="ctrl-val" id="valRho">0.74</span>
+          </div>
+          <input type="range" id="sliderRho" min="0.40" max="4.00" step="0.02" value="0.74">
+        </div>
+        <div class="btn-row">
+          <button id="btnDisrupt">Disrupt Into Ring</button>
+          <button id="btnReform">Reform Moon</button>
+          <button id="btnPause">Pause</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Tidal Stability Telemetry</div>
+        <div class="status-box" id="statusBox">Inside Fluid Roche Limit — tidal shear shreds loose rubble into a ring.</div>
+        <div class="telemetry" style="margin-top:8px;">
+          <div class="metric">
+            <div class="metric-label">Fluid Limit d_fluid</div>
+            <div class="metric-val" id="mFluid">2.20 R_M</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Rigid Limit d_rigid</div>
+            <div class="metric-val" id="mRigid">1.14 R_M</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Tidal / Self-Grav</div>
+            <div class="metric-val" id="mRatio">0.172</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Orbital Speed ω</div>
+            <div class="metric-val" id="mOmega">0.341 rad/s</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        d_rigid = R_M (2 ρ_M / ρ_m)^(1/3)<br>
+        d_fluid ≈ 2.44 R_M (ρ_M / ρ_m)^(1/3)<br>
+        a_tidal / g_self = (d_rigid / d)³
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const SYSTEMS = {
+    saturn: { name: 'Saturn', rhoRatio: 687 / 930, d: 2.02, color1: '#e6c88a', color2: '#b38b4d', moonColor: '#cce8f4' },
+    jupiter: { name: 'Jupiter', rhoRatio: 1326 / 500, d: 2.65, color1: '#d99a6c', color2: '#9c5a3c', moonColor: '#d4c8b8' },
+    earth: { name: 'Earth', rhoRatio: 5514 / 3344, d: 3.35, color1: '#5aa2d4', color2: '#2c5e8a', moonColor: '#d8d4cc' },
+    mars: { name: 'Mars', rhoRatio: 3933 / 1876, d: 2.75, color1: '#c96846', color2: '#7a3520', moonColor: '#b8a898' }
+  };
+
+  const state = {
+    sys: 'saturn',
+    d: 2.02,
+    rhoRatio: 687 / 930,
+    angle: 0.4,
+    running: true,
+    disrupted: false,
+    debris: [],
+    stars: Array.from({ length: 110 }, () => ({
+      x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.2, a: 0.25 + Math.random() * 0.65
+    }))
+  };
+
+  function dRigid(rhoRatio) { return Math.cbrt(2 * rhoRatio); }
+  function dFluid(rhoRatio) { return 2.44 * Math.cbrt(rhoRatio); }
+
+  function spawnDebris() {
+    state.disrupted = true;
+    state.debris = [];
+    const baseD = state.d;
+    const baseA = state.angle;
+    for (let i = 0; i < 200; i++) {
+      const dr = (Math.random() - 0.5) * 0.34;
+      const da = (Math.random() - 0.5) * 0.14;
+      const r = Math.max(1.08, baseD + dr);
+      state.debris.push({
+        r,
+        a: baseA + da,
+        size: 1.1 + Math.random() * 2.1,
+        alpha: 0.45 + Math.random() * 0.55
+      });
+    }
+  }
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const sliderD = document.getElementById('sliderD');
+  const sliderRho = document.getElementById('sliderRho');
+  const valD = document.getElementById('valD');
+  const valRho = document.getElementById('valRho');
+  const mFluid = document.getElementById('mFluid');
+  const mRigid = document.getElementById('mRigid');
+  const mRatio = document.getElementById('mRatio');
+  const mOmega = document.getElementById('mOmega');
+  const statusBox = document.getElementById('statusBox');
+  const presetBtns = document.querySelectorAll('#presets button');
+
+  function updateUI() {
+    const df = dFluid(state.rhoRatio);
+    const dr = dRigid(state.rhoRatio);
+    const ratio = Math.pow(dr / state.d, 3);
+    const omega = Math.pow(state.d, -1.5);
+
+    valD.textContent = `${state.d.toFixed(2)} R_M`;
+    valRho.textContent = state.rhoRatio.toFixed(2);
+    mFluid.textContent = `${df.toFixed(2)} R_M`;
+    mRigid.textContent = `${dr.toFixed(2)} R_M`;
+    mRatio.textContent = ratio.toFixed(3);
+    mOmega.textContent = `${omega.toFixed(3)} ω₀`;
+
+    if (state.d <= dr) {
+      statusBox.innerHTML = '<strong style="color:#e05a5a">Inside Rigid Roche Limit:</strong> Tidal pull exceeds self-gravity even for a spherical solid body!';
+    } else if (state.d <= df) {
+      statusBox.innerHTML = '<strong style="color:#d4a359">Inside Fluid Roche Limit:</strong> Hydrostatic tidal elongation triggers runaway disruption into a Keplerian ring.';
+    } else {
+      statusBox.innerHTML = '<strong style="color:#6ec6e6">Outside Roche Limit (Stable):</strong> Satellite self-gravity holds intact with gentle prolate tidal bulge.';
+    }
+  }
+
+  function applySystem(key) {
+    const s = SYSTEMS[key];
+    state.sys = key;
+    state.d = s.d;
+    state.rhoRatio = s.rhoRatio;
+    sliderD.value = state.d;
+    sliderRho.value = state.rhoRatio;
+    presetBtns.forEach(b => b.classList.toggle('active', b.dataset.sys === key));
+    if (state.d < dFluid(state.rhoRatio)) spawnDebris(); else state.disrupted = false;
+    updateUI();
+  }
+
+  presetBtns.forEach(b => b.addEventListener('click', () => applySystem(b.dataset.sys)));
+  sliderD.addEventListener('input', () => {
+    state.d = parseFloat(sliderD.value);
+    if (state.d < dFluid(state.rhoRatio) && !state.disrupted) spawnDebris();
+    if (state.d > dFluid(state.rhoRatio) * 1.08 && state.disrupted) state.disrupted = false;
+    updateUI();
+  });
+  sliderRho.addEventListener('input', () => {
+    state.rhoRatio = parseFloat(sliderRho.value);
+    updateUI();
+  });
+  document.getElementById('btnDisrupt').addEventListener('click', () => { spawnDebris(); updateUI(); });
+  document.getElementById('btnReform').addEventListener('click', () => { state.disrupted = false; updateUI(); });
+  document.getElementById('btnPause').addEventListener('click', e => {
+    state.running = !state.running;
+    e.target.textContent = state.running ? 'Pause' : 'Resume';
+  });
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  applySystem('saturn');
+
+  function draw(dt) {
+    const W = canvas.clientWidth;
+    const H = canvas.clientHeight;
+    ctx.fillStyle = '#07080b';
+    ctx.fillRect(0, 0, W, H);
+
+    // Starfield
+    for (const s of state.stars) {
+      ctx.fillStyle = `rgba(236, 226, 208, ${s.a * 0.55})`;
+      ctx.beginPath();
+      ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const cx = W * 0.5;
+    const cy = H * 0.52;
+    const Rm = Math.min(W, H) * 0.115;
+    const df = dFluid(state.rhoRatio);
+    const dr = dRigid(state.rhoRatio);
+    const sys = SYSTEMS[state.sys];
+
+    if (state.running) {
+      const omega = Math.pow(state.d, -1.5) * 1.1;
+      state.angle += omega * dt;
+      if (state.disrupted) {
+        for (const p of state.debris) {
+          p.a += Math.pow(p.r, -1.5) * 1.1 * dt;
+        }
+      }
+    }
+
+    // Distance rings (1, 2, 3, 4 R_M)
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1;
+    for (let k = 2; k <= 4; k++) {
+      ctx.beginPath(); ctx.arc(cx, cy, k * Rm, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Fluid Roche limit zone fill
+    ctx.beginPath();
+    ctx.arc(cx, cy, df * Rm, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(212, 163, 89, 0.055)';
+    ctx.fill();
+    ctx.strokeStyle = '#d4a359';
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([8, 5]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Rigid Roche limit ring
+    ctx.beginPath();
+    ctx.arc(cx, cy, dr * Rm, 0, Math.PI * 2);
+    ctx.strokeStyle = '#e05a5a';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Labels for Roche rings
+    ctx.font = '11px Consolas, monospace';
+    ctx.fillStyle = '#d4a359';
+    ctx.fillText(`d_fluid = ${df.toFixed(2)} R_M`, cx + df * Rm * 0.72, cy - df * Rm * 0.72);
+    ctx.fillStyle = '#e05a5a';
+    ctx.fillText(`d_rigid = ${dr.toFixed(2)} R_M`, cx + dr * Rm * 0.75, cy + dr * Rm * 0.75);
+
+    // Current orbit circle
+    ctx.beginPath();
+    ctx.arc(cx, cy, state.d * Rm, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(110, 198, 230, 0.25)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Primary planet
+    const pGrad = ctx.createRadialGradient(cx - Rm * 0.3, cy - Rm * 0.3, Rm * 0.1, cx, cy, Rm);
+    pGrad.addColorStop(0, sys.color1);
+    pGrad.addColorStop(0.75, sys.color2);
+    pGrad.addColorStop(1, '#1a1410');
+    ctx.fillStyle = pGrad;
+    ctx.beginPath(); ctx.arc(cx, cy, Rm, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(236,226,208,0.28)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#ece2d0';
+    ctx.font = '11px Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(sys.name, cx, cy + 4);
+    ctx.textAlign = 'left';
+
+    // Satellite or Disrupted Keplerian Ring
+    if (state.disrupted) {
+      for (const p of state.debris) {
+        const px = cx + Math.cos(p.a) * p.r * Rm;
+        const py = cy + Math.sin(p.a) * p.r * Rm;
+        ctx.fillStyle = `rgba(180, 224, 244, ${p.alpha})`;
+        ctx.beginPath();
+        ctx.arc(px, py, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      const mx = cx + Math.cos(state.angle) * state.d * Rm;
+      const my = cy + Math.sin(state.angle) * state.d * Rm;
+      // Tidal elongation factor increases as d -> d_fluid
+      const stress = Math.min(1, Math.pow(df / state.d, 3));
+      const rx = 11 * (1 + 0.65 * stress);
+      const ry = 11 / Math.sqrt(1 + 0.65 * stress);
+
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(state.angle);
+      // Tidal pull arrows
+      ctx.strokeStyle = 'rgba(224, 90, 90, 0.75)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-rx - 2, 0); ctx.lineTo(-rx - 12 * stress - 4, 0);
+      ctx.moveTo(rx + 2, 0); ctx.lineTo(rx + 12 * stress + 4, 0);
+      ctx.stroke();
+
+      ctx.fillStyle = sys.moonColor;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    draw(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

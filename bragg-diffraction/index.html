@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bragg X-Ray Crystal Diffraction Goniometer — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0b0a09;
+    --panel: #151210;
+    --border: #2c241e;
+    --brass: #d4a359;
+    --brass-dim: #8a6936;
+    --cream: #ece2d0;
+    --muted: #9a8d7d;
+    --cyan: #58c4dc;
+    --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--cream);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--brass); border: 1px solid var(--brass-dim);
+    padding: 2px 8px; border-radius: 3px; font-weight: 600;
+  }
+  h1 { font-size: 16px; font-weight: 600; color: var(--cream); }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link {
+    color: var(--brass); text-decoration: none; font-size: 12px;
+    border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px;
+  }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #09090b; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px;
+    display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(15, 13, 11, 0.85);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted);
+    pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  aside {
+    background: var(--panel); border-left: 1px solid var(--border);
+    padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+    overflow-y: auto;
+  }
+  .section-title {
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--brass); border-bottom: 1px solid var(--border);
+    padding-bottom: 4px; margin-bottom: 6px;
+  }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button {
+    background: #1f1a17; color: var(--cream);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 6px 8px; font-size: 11px; cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row button { flex: 1; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric {
+    background: #110e0c; border: 1px solid var(--border);
+    border-radius: 5px; padding: 7px 9px;
+  }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .formula-box {
+    font-family: 'Consolas', monospace; font-size: 10.5px;
+    color: var(--muted); background: #100d0b;
+    border: 1px solid var(--border); border-radius: 5px;
+    padding: 8px 10px; line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 149</span>
+      <h1>Bragg X-Ray Crystal Diffraction Goniometer</h1>
+      <span class="subtitle">Leeds, 1913 · Lattice Planes, Structure Factors &amp; 2θ Powder Diffractogram</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#58c4dc"></i>Incident / Reflected X-Rays</span>
+        <span><i class="dot" style="background:#d4a359"></i>Extra Path Δs = 2d sinθ</span>
+        <span><i class="dot" style="background:#52c48c"></i>Constructive Bragg Peak</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Crystal Lattice Presets</div>
+        <div class="presets" id="presets">
+          <button data-c="cu">Copper (FCC, 3.615 Å)</button>
+          <button data-c="fe">Iron (BCC, 2.866 Å)</button>
+          <button data-c="po">Polonium (SC, 3.359 Å)</button>
+          <button data-c="nacl">Rock Salt (FCC, 5.640 Å)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Goniometer Controls</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Detector Angle 2θ</span>
+            <span class="ctrl-val" id="val2T">43.3°</span>
+          </div>
+          <input type="range" id="slider2T" min="15" max="120" step="0.1" value="43.3">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>X-Ray Wavelength λ (Å)</span>
+            <span class="ctrl-val" id="valLam">1.5406 Å (Cu Kα)</span>
+          </div>
+          <input type="range" id="sliderLam" min="0.70" max="2.20" step="0.01" value="1.54">
+        </div>
+        <div class="btn-row">
+          <button id="btnSweep">Auto-Sweep</button>
+          <button id="btnSnap">Snap Next Peak</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Diffraction Telemetry</div>
+        <div class="telemetry">
+          <div class="metric">
+            <div class="metric-label">Bragg Angle θ</div>
+            <div class="metric-val" id="mTheta">21.65°</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Active Spacing d</div>
+            <div class="metric-val" id="mD">2.087 Å</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Path 2d sinθ / λ</div>
+            <div class="metric-val" id="mOrder">1.000</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Matched (hkl)</div>
+            <div class="metric-val" id="mHKL">(111)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        2 d_hkl sin θ = n λ<br>
+        d_hkl = a / √(h² + k² + l²)<br>
+        BCC: h+k+l even · FCC: unmixed parity
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const CRYSTALS = {
+    cu: { name: 'Copper (FCC)', type: 'FCC', a: 3.615 },
+    fe: { name: 'α-Iron (BCC)', type: 'BCC', a: 2.866 },
+    po: { name: 'α-Polonium (SC)', type: 'SC', a: 3.359 },
+    nacl: { name: 'NaCl (FCC)', type: 'FCC', a: 5.640 }
+  };
+
+  function isAllowed(type, h, k, l) {
+    if (h === 0 && k === 0 && l === 0) return false;
+    if (type === 'SC') return true;
+    if (type === 'BCC') return (h + k + l) % 2 === 0;
+    if (type === 'FCC') {
+      const p0 = h % 2, p1 = k % 2, p2 = l % 2;
+      return (p0 === p1 && p1 === p2);
+    }
+    return false;
+  }
+
+  function computePeaks(crystal, lam) {
+    const map = new Map();
+    for (let h = 0; h <= 4; h++) {
+      for (let k = 0; k <= h; k++) {
+        for (let l = 0; l <= k; l++) {
+          if (!isAllowed(crystal.type, h, k, l)) continue;
+          const s2 = h * h + k * k + l * l;
+          const d = crystal.a / Math.sqrt(s2);
+          const sinT = lam / (2 * d);
+          if (sinT >= 1) continue;
+          const twoTheta = (2 * Math.asin(sinT) * 180) / Math.PI;
+          if (twoTheta < 15 || twoTheta > 120) continue;
+          const key = s2;
+          // Multiplicity approximation & Lorentz-polarization intensity
+          const mult = (h === k && k === l) ? 8 : (k === 0 && l === 0) ? 6 : (l === 0 && h === k) ? 12 : 24;
+          const rad = (twoTheta * Math.PI) / 360;
+          const lp = (1 + Math.pow(Math.cos(2 * rad), 2)) / (Math.sin(rad) * Math.sin(rad) * Math.cos(rad));
+          const inten = mult * Math.min(25, lp) * 0.12;
+          if (!map.has(key)) {
+            map.set(key, { twoTheta, d, label: `(${h}${k}${l})`, inten });
+          } else {
+            map.get(key).inten += inten;
+          }
+        }
+      }
+    }
+    const peaks = Array.from(map.values()).sort((a, b) => a.twoTheta - b.twoTheta);
+    const maxI = Math.max(1, ...peaks.map(p => p.inten));
+    peaks.forEach(p => { p.normI = p.inten / maxI; });
+    return peaks;
+  }
+
+  const state = {
+    crystalKey: 'cu',
+    twoTheta: 43.3,
+    lam: 1.5406,
+    sweep: false,
+    t: 0,
+    peaks: []
+  };
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const slider2T = document.getElementById('slider2T');
+  const sliderLam = document.getElementById('sliderLam');
+  const val2T = document.getElementById('val2T');
+  const valLam = document.getElementById('valLam');
+  const mTheta = document.getElementById('mTheta');
+  const mD = document.getElementById('mD');
+  const mOrder = document.getElementById('mOrder');
+  const mHKL = document.getElementById('mHKL');
+  const presetBtns = document.querySelectorAll('#presets button');
+
+  function rebuildPeaks() {
+    state.peaks = computePeaks(CRYSTALS[state.crystalKey], state.lam);
+  }
+
+  function nearestPeak() {
+    let best = null, bestDist = 999;
+    for (const p of state.peaks) {
+      const dist = Math.abs(p.twoTheta - state.twoTheta);
+      if (dist < bestDist) { bestDist = dist; best = p; }
+    }
+    return { peak: best, dist: bestDist };
+  }
+
+  function updateUI() {
+    const theta = state.twoTheta * 0.5;
+    val2T.textContent = `${state.twoTheta.toFixed(1)}°`;
+    const tag = Math.abs(state.lam - 1.54) < 0.015 ? ' (Cu Kα)' : Math.abs(state.lam - 0.71) < 0.015 ? ' (Mo Kα)' : '';
+    valLam.textContent = `${state.lam.toFixed(4)} Å${tag}`;
+    mTheta.textContent = `${theta.toFixed(2)}°`;
+
+    const { peak, dist } = nearestPeak();
+    const refD = peak ? peak.d : CRYSTALS[state.crystalKey].a / Math.sqrt(3);
+    const pathRatio = (2 * refD * Math.sin((theta * Math.PI) / 180)) / state.lam;
+    mD.textContent = `${refD.toFixed(3)} Å`;
+    mOrder.textContent = pathRatio.toFixed(3);
+    if (peak && dist < 1.2) {
+      mHKL.textContent = `${peak.label} ★`;
+      mHKL.style.color = '#52c48c';
+    } else {
+      mHKL.textContent = 'Off-Bragg';
+      mHKL.style.color = '#9a8d7d';
+    }
+  }
+
+  function setCrystal(key) {
+    state.crystalKey = key;
+    presetBtns.forEach(b => b.classList.toggle('active', b.dataset.c === key));
+    rebuildPeaks();
+    if (state.peaks.length > 0) {
+      state.twoTheta = state.peaks[0].twoTheta;
+      slider2T.value = state.twoTheta;
+    }
+    updateUI();
+  }
+
+  presetBtns.forEach(b => b.addEventListener('click', () => setCrystal(b.dataset.c)));
+  slider2T.addEventListener('input', () => {
+    state.twoTheta = parseFloat(slider2T.value);
+    updateUI();
+  });
+  sliderLam.addEventListener('input', () => {
+    state.lam = parseFloat(sliderLam.value);
+    rebuildPeaks();
+    updateUI();
+  });
+  document.getElementById('btnSweep').addEventListener('click', e => {
+    state.sweep = !state.sweep;
+    e.target.classList.toggle('active', state.sweep);
+  });
+  document.getElementById('btnSnap').addEventListener('click', () => {
+    if (!state.peaks.length) return;
+    const next = state.peaks.find(p => p.twoTheta > state.twoTheta + 0.4) || state.peaks[0];
+    state.twoTheta = next.twoTheta;
+    slider2T.value = state.twoTheta;
+    updateUI();
+  });
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  setCrystal('cu');
+
+  function draw(dt) {
+    state.t += dt;
+    if (state.sweep) {
+      state.twoTheta += dt * 11;
+      if (state.twoTheta > 120) state.twoTheta = 15;
+      slider2T.value = state.twoTheta;
+      updateUI();
+    }
+
+    const W = canvas.clientWidth;
+    const H = canvas.clientHeight;
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(0, 0, W, H);
+
+    // Top 58%: Goniometer & Atomic Planes; Bottom 42%: 2theta Powder Diffractogram
+    const splitY = H * 0.58;
+    const { peak, dist } = nearestPeak();
+    const hit = peak && dist < 1.2 ? Math.exp(-(dist * dist) / 0.35) : 0;
+
+    // --- TOP: REAL-SPACE BRAGG GONIOMETER ---
+    const cx = W * 0.5;
+    const planeY0 = splitY * 0.56;
+    const dPx = 46;
+    const thetaRad = ((state.twoTheta * 0.5) * Math.PI) / 180;
+
+    // Crystal atomic planes (3 rows)
+    for (let row = 0; row < 3; row++) {
+      const py = planeY0 + row * dPx;
+      ctx.strokeStyle = 'rgba(212, 163, 89, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx - 210, py); ctx.lineTo(cx + 210, py); ctx.stroke();
+      for (let col = -4; col <= 4; col++) {
+        const ax = cx + col * 48;
+        ctx.fillStyle = row === 0 && col === 0 ? '#ece2d0' : '#8b9eb3';
+        ctx.beginPath(); ctx.arc(ax, py, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 1; ctx.stroke();
+      }
+    }
+
+    // Incident & Reflected Rays hitting Plane 0 (cx, planeY0) and Plane 1 (cx, planeY0 + dPx)
+    const rayLen = 220;
+    const dx = Math.cos(thetaRad), dy = Math.sin(thetaRad);
+    const beamColor = hit > 0.3 ? `rgba(82, 196, 140, ${0.7 + 0.3 * hit})` : 'rgba(88, 196, 220, 0.85)';
+
+    for (let r = 0; r < 2; r++) {
+      const py = planeY0 + r * dPx;
+      // Incident
+      ctx.strokeStyle = '#58c4dc';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - dx * rayLen, py - dy * rayLen);
+      ctx.lineTo(cx, py);
+      ctx.stroke();
+
+      // Reflected
+      ctx.strokeStyle = beamColor;
+      ctx.lineWidth = 2.2 + hit * 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx, py);
+      ctx.lineTo(cx + dx * rayLen, py - dy * rayLen);
+      ctx.stroke();
+
+      // Animated wave crests along outgoing ray
+      const waveStep = 22;
+      const phaseShift = (state.t * 48) % waveStep;
+      const extraPhase = r === 1 ? (2 * dPx * Math.sin(thetaRad)) % waveStep : 0;
+      ctx.strokeStyle = hit > 0.3 ? 'rgba(82,196,140,0.6)' : 'rgba(88,196,220,0.45)';
+      ctx.lineWidth = 1.3;
+      for (let s = phaseShift; s < rayLen - 10; s += waveStep) {
+        const distOut = s - (r === 1 ? extraPhase : 0);
+        if (distOut < 4) continue;
+        const wx = cx + dx * distOut;
+        const wy = py - dy * distOut;
+        const nx = dy * 7, ny = dx * 7;
+        ctx.beginPath();
+        ctx.moveTo(wx - nx, wy - ny);
+        ctx.lineTo(wx + nx, wy + ny);
+        ctx.stroke();
+      }
+    }
+
+    // Highlight extra optical path 2 d sin(theta) in warm brass
+    const proj = dPx * Math.sin(thetaRad);
+    const p1x = cx - dx * proj, p1y = (planeY0 + dPx) - dy * proj;
+    const p2x = cx + dx * proj, p2y = (planeY0 + dPx) - dy * proj;
+    ctx.strokeStyle = '#d4a359';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(p1x, p1y);
+    ctx.lineTo(cx, planeY0 + dPx);
+    ctx.lineTo(p2x, p2y);
+    ctx.stroke();
+
+    // Perpendicular drop lines from Plane 0 atom
+    ctx.strokeStyle = 'rgba(212, 163, 89, 0.55)';
+    ctx.setLineDash([3, 3]);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(cx, planeY0); ctx.lineTo(p1x, p1y);
+    ctx.moveTo(cx, planeY0); ctx.lineTo(p2x, p2y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Detector flash indicator on right
+    const detX = cx + dx * rayLen;
+    const detY = planeY0 - dy * rayLen;
+    if (hit > 0.1) {
+      const glow = ctx.createRadialGradient(detX, detY, 2, detX, detY, 34 * hit + 10);
+      glow.addColorStop(0, `rgba(82, 196, 140, ${0.85 * hit})`);
+      glow.addColorStop(1, 'rgba(82, 196, 140, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(detX, detY, 34 * hit + 10, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#ece2d0';
+    ctx.font = '11px Consolas, monospace';
+    ctx.fillText(`θ = ${(state.twoTheta * 0.5).toFixed(1)}°`, cx + 48, planeY0 - 6);
+    ctx.fillStyle = '#d4a359';
+    ctx.fillText(`Δs = 2d sinθ`, cx - 42, planeY0 + dPx + 22);
+
+    // --- BOTTOM: 2THETA POWDER DIFFRACTOGRAM ---
+    const padL = 62, padR = 28, padT = splitY + 18, padB = 40;
+    const pW = W - padL - padR;
+    const pH = H - padT - padB;
+
+    ctx.fillStyle = '#0e0c0a';
+    ctx.fillRect(padL, padT, pW, pH);
+    ctx.strokeStyle = '#332a23';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(padL, padT, pW, pH);
+
+    const xOf = deg => padL + ((deg - 15) / 105) * pW;
+    const yBase = padT + pH;
+
+    // Synthesize Lorentzian powder diffraction spectrum
+    ctx.strokeStyle = '#58c4dc';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    const samples = 420;
+    for (let i = 0; i <= samples; i++) {
+      const deg = 15 + (i / samples) * 105;
+      let inten = 0.02;
+      for (const pk of state.peaks) {
+        const diff = deg - pk.twoTheta;
+        inten += pk.normI / (1 + (diff * diff) / 0.35);
+      }
+      const x = xOf(deg);
+      const y = yBase - Math.min(0.95, inten * 0.85) * pH;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Label Bragg peaks
+    ctx.font = '10px Consolas, monospace';
+    ctx.textAlign = 'center';
+    for (const pk of state.peaks) {
+      const px = xOf(pk.twoTheta);
+      const py = yBase - Math.min(0.95, pk.normI * 0.85) * pH;
+      ctx.fillStyle = '#d4a359';
+      ctx.fillText(pk.label, px, Math.max(padT + 12, py - 6));
+    }
+
+    // Active 2theta cursor
+    const curX = xOf(state.twoTheta);
+    ctx.strokeStyle = hit > 0.3 ? '#52c48c' : '#e05a5a';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(curX, padT);
+    ctx.lineTo(curX, yBase);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // X-axis ticks
+    ctx.fillStyle = '#9a8d7d';
+    ctx.font = '11px Consolas, monospace';
+    for (let deg = 20; deg <= 120; deg += 10) {
+      const x = xOf(deg);
+      ctx.fillText(`${deg}°`, x, yBase + 16);
+    }
+    ctx.fillText(`2θ Powder Diffractogram — ${CRYSTALS[state.crystalKey].name}`, padL + pW / 2, yBase + 32);
+    ctx.textAlign = 'left';
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    draw(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

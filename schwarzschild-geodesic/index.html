@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Schwarzschild Black Hole Geodesic Observatory — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #08080a;
+    --panel: #141210;
+    --border: #2c241e;
+    --brass: #d4a359;
+    --brass-dim: #8a6936;
+    --cream: #ece2d0;
+    --muted: #9a8d7d;
+    --cyan: #58c4dc;
+    --crimson: #e05a5a;
+    --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--cream);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #fff; background: linear-gradient(135deg, #b5843b, #7d5822);
+    border: 1px solid var(--brass);
+    padding: 2px 9px; border-radius: 3px; font-weight: 700;
+  }
+  h1 { font-size: 16px; font-weight: 600; color: var(--cream); }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link {
+    color: var(--brass); text-decoration: none; font-size: 12px;
+    border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px;
+  }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #06070a; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px;
+    display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(13, 11, 10, 0.85);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted);
+    pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  aside {
+    background: var(--panel); border-left: 1px solid var(--border);
+    padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+    overflow-y: auto;
+  }
+  .section-title {
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--brass); border-bottom: 1px solid var(--border);
+    padding-bottom: 4px; margin-bottom: 6px;
+  }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button {
+    background: #1f1a17; color: var(--cream);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 6px 8px; font-size: 11px; cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row button { flex: 1; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric {
+    background: #110e0c; border: 1px solid var(--border);
+    border-radius: 5px; padding: 7px 9px;
+  }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .formula-box {
+    font-family: 'Consolas', monospace; font-size: 10.5px;
+    color: var(--muted); background: #100d0b;
+    border: 1px solid var(--border); border-radius: 5px;
+    padding: 8px 10px; line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 150 · Jubilee</span>
+      <h1>Schwarzschild Black Hole Geodesic &amp; Photon Sphere Observatory</h1>
+      <span class="subtitle">Potsdam, 1916 · General Relativity Null Lensing, Capture Shadow &amp; Perihelion Precession</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#58c4dc"></i>Escaping Lensed Photon</span>
+        <span><i class="dot" style="background:#d4a359"></i>Photon Sphere (r = 3M)</span>
+        <span><i class="dot" style="background:#e05a5a"></i>Captured Ray (|b| &lt; 3√3 M)</span>
+        <span><i class="dot" style="background:#52c48c"></i>ISCO (r = 6M) / Massive Orbit</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Observatory Modes</div>
+        <div class="presets" id="presets">
+          <button data-mode="bundle">Lensing Beam Bundle</button>
+          <button data-mode="critical">Photon Ring (b ≈ 3√3 M)</button>
+          <button data-mode="rosette">Relativistic Rosette</button>
+          <button data-mode="plunge">ISCO Plunge Orbit</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Geodesic Parameters (G = c = M = 1)</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Probe Impact Parameter b / M</span>
+            <span class="ctrl-val" id="valB">5.24 M</span>
+          </div>
+          <input type="range" id="sliderB" min="2.50" max="12.00" step="0.02" value="5.24">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Beam Density (Bundle)</span>
+            <span class="ctrl-val" id="valRays">25 rays</span>
+          </div>
+          <input type="range" id="sliderRays" min="9" max="41" step="2" value="25">
+        </div>
+        <div class="btn-row">
+          <button id="btnPause">Pause</button>
+          <button id="btnPot" class="active">V_eff(r) Inset</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Spacetime Telemetry</div>
+        <div class="telemetry">
+          <div class="metric">
+            <div class="metric-label">Event Horizon r_s</div>
+            <div class="metric-val">2.000 M</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Photon Sphere r_ph</div>
+            <div class="metric-val" style="color:#d4a359">3.000 M</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Shadow Radius b_crit</div>
+            <div class="metric-val">5.196 M</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">ISCO Radius</div>
+            <div class="metric-val" style="color:#52c48c">6.000 M</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Probe Fate</div>
+            <div class="metric-val" id="mFate">Escapes</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Deflection Δφ</div>
+            <div class="metric-val" id="mDefl">218.4°</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        Null: d²u/dφ² + u = 3 M u²  (u = 1/r)<br>
+        Timelike: d²u/dφ² + u = M/L² + 3 M u²<br>
+        b_crit = 3√3 M ≈ 5.1962 M · Δφ ≈ 4M/b
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const M = 1.0;
+  const B_CRIT = 3 * Math.sqrt(3) * M;
+
+  // RK4 integration of null geodesic d^2u/dphi^2 + u = 3 M u^2
+  function traceNullRay(bAbs, signY = 1) {
+    const rStart = 28.0;
+    const u0 = 1 / rStart;
+    const b2Inv = 1 / (bAbs * bAbs);
+    const radTerm = b2Inv - u0 * u0 * (1 - 2 * M * u0);
+    if (radTerm < 0) return { pts: [], captured: false, deflDeg: 0 };
+
+    let phi = Math.PI - Math.asin(Math.min(0.999, bAbs / rStart)) * signY;
+    let u = u0;
+    let du = Math.sqrt(radTerm); // u increasing as ray approaches BH
+    const dphi = (signY >= 0 ? -1 : 1) * 0.015;
+    const pts = [];
+    let captured = false;
+
+    // Because du/dphi has sign matching dphi when approaching:
+    // Actually integrate in s = |phi - phi0| so du/ds > 0 initially, then phi = phi0 - signY * s
+    let s = 0;
+    const ds = 0.012;
+    let up = du; // du/ds > 0 initially
+    const maxSteps = 1400;
+
+    function acc(uVal) { return 3 * M * uVal * uVal - uVal; }
+
+    for (let i = 0; i < maxSteps; i++) {
+      const r = 1 / Math.max(1e-6, u);
+      const ang = phi - signY * s;
+      pts.push([r * Math.cos(ang), r * Math.sin(ang)]);
+      if (r <= 2.005 * M) { captured = true; break; }
+      if (r > rStart * 1.05 && up < 0) break;
+
+      const k1u = up, k1p = acc(u);
+      const k2u = up + 0.5 * ds * k1p, k2p = acc(u + 0.5 * ds * k1u);
+      const k3u = up + 0.5 * ds * k2p, k3p = acc(u + 0.5 * ds * k2u);
+      const k4u = up + ds * k3p, k4p = acc(u + ds * k3u);
+
+      u += (ds / 6) * (k1u + 2 * k2u + 2 * k3u + k4u);
+      up += (ds / 6) * (k1p + 2 * k2p + 2 * k3p + k4p);
+      s += ds;
+      if (u <= 0) break;
+    }
+
+    let deflDeg = 0;
+    if (!captured && pts.length > 2) {
+      const last = pts[pts.length - 1];
+      const prev = pts[pts.length - 2];
+      const outAng = Math.atan2(last[1] - prev[1], last[0] - prev[0]);
+      // Incoming ray travels in +x direction (angle 0)
+      deflDeg = (Math.abs(outAng) * 180) / Math.PI;
+      if (s > Math.PI) deflDeg = ((s - Math.PI) * 180) / Math.PI;
+    }
+    return { pts, captured, deflDeg, sweepRad: s };
+  }
+
+  // RK4 integration of timelike geodesic d^2u/dphi^2 + u = M/L^2 + 3 M u^2
+  function traceTimelike(r0, L, steps = 2200, dphi = 0.015) {
+    let u = 1 / r0;
+    let up = 0; // start at apoapsis or periapsis
+    const invL2 = M / (L * L);
+    const pts = [];
+    let captured = false;
+    function acc(uVal) { return invL2 + 3 * M * uVal * uVal - uVal; }
+    for (let i = 0; i < steps; i++) {
+      const r = 1 / Math.max(1e-6, u);
+      const phi = i * dphi;
+      pts.push([r * Math.cos(phi), r * Math.sin(phi)]);
+      if (r <= 2.01 * M) { captured = true; break; }
+      if (r > 40) break;
+      const k1u = up, k1p = acc(u);
+      const k2u = up + 0.5 * dphi * k1p, k2p = acc(u + 0.5 * dphi * k1u);
+      const k3u = up + 0.5 * dphi * k2p, k3p = acc(u + 0.5 * dphi * k2u);
+      const k4u = up + dphi * k3p, k4p = acc(u + dphi * k3u);
+      u += (dphi / 6) * (k1u + 2 * k2u + 2 * k3u + k4u);
+      up += (dphi / 6) * (k1p + 2 * k2p + 2 * k3p + k4p);
+    }
+    return { pts, captured };
+  }
+
+  const state = {
+    mode: 'bundle',
+    bProbe: 5.24,
+    nRays: 25,
+    running: true,
+    showPot: true,
+    t: 0,
+    bundleCache: [],
+    probeCache: null,
+    timelikeCache: null,
+    stars: Array.from({ length: 130 }, () => ({
+      x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.1, a: 0.25 + Math.random() * 0.6
+    }))
+  };
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const sliderB = document.getElementById('sliderB');
+  const sliderRays = document.getElementById('sliderRays');
+  const valB = document.getElementById('valB');
+  const valRays = document.getElementById('valRays');
+  const mFate = document.getElementById('mFate');
+  const mDefl = document.getElementById('mDefl');
+  const presetBtns = document.querySelectorAll('#presets button');
+
+  function recompute() {
+    state.bundleCache = [];
+    const half = (state.nRays - 1) / 2;
+    for (let i = -half; i <= half; i++) {
+      if (i === 0) continue;
+      const bVal = (Math.abs(i) / half) * 11.5;
+      const ray = traceNullRay(Math.max(0.6, bVal), Math.sign(i));
+      ray.b = bVal;
+      state.bundleCache.push(ray);
+    }
+    state.probeCache = traceNullRay(state.bProbe, 1);
+
+    if (state.mode === 'rosette') {
+      state.timelikeCache = traceTimelike(16.0, 3.82, 2600, 0.015);
+    } else if (state.mode === 'plunge') {
+      state.timelikeCache = traceTimelike(11.0, 3.35, 1600, 0.015);
+    }
+
+    valB.textContent = `${state.bProbe.toFixed(2)} M`;
+    valRays.textContent = `${state.nRays} rays`;
+    if (state.mode === 'rosette') {
+      mFate.textContent = 'Precessing Orbit';
+      mFate.style.color = '#52c48c';
+      mDefl.textContent = '+65° / rev';
+    } else if (state.mode === 'plunge') {
+      mFate.textContent = 'Horizon Plunge';
+      mFate.style.color = '#e05a5a';
+      mDefl.textContent = 'Captured';
+    } else {
+      const cap = state.probeCache.captured;
+      mFate.textContent = cap ? 'Captured' : 'Escapes';
+      mFate.style.color = cap ? '#e05a5a' : '#58c4dc';
+      mDefl.textContent = cap ? 'Plunged (r ≤ 2M)' : `${state.probeCache.deflDeg.toFixed(1)}°`;
+    }
+  }
+
+  function setMode(m) {
+    state.mode = m;
+    if (m === 'critical') { state.bProbe = 5.21; sliderB.value = 5.21; }
+    presetBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+    recompute();
+  }
+
+  presetBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  sliderB.addEventListener('input', () => {
+    state.bProbe = parseFloat(sliderB.value);
+    recompute();
+  });
+  sliderRays.addEventListener('input', () => {
+    state.nRays = parseInt(sliderRays.value, 10);
+    recompute();
+  });
+  document.getElementById('btnPause').addEventListener('click', e => {
+    state.running = !state.running;
+    e.target.textContent = state.running ? 'Pause' : 'Resume';
+  });
+  document.getElementById('btnPot').addEventListener('click', e => {
+    state.showPot = !state.showPot;
+    e.target.classList.toggle('active', state.showPot);
+  });
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  setMode('bundle');
+
+  function draw(dt) {
+    if (state.running) state.t += dt;
+    const W = canvas.clientWidth;
+    const H = canvas.clientHeight;
+    ctx.fillStyle = '#06070a';
+    ctx.fillRect(0, 0, W, H);
+
+    // Background stars
+    for (const s of state.stars) {
+      ctx.fillStyle = `rgba(236, 226, 208, ${s.a * 0.45})`;
+      ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    const cx = W * 0.52;
+    const cy = H * 0.50;
+    const scale = Math.min(W, H) / 30;
+
+    // ISCO circle (r = 6M)
+    ctx.beginPath();
+    ctx.arc(cx, cy, 6 * scale, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(82, 196, 140, 0.35)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([5, 5]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Critical shadow circle (b_crit = 3*sqrt(3) M)
+    ctx.beginPath();
+    ctx.arc(cx, cy, B_CRIT * scale, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(224, 90, 90, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Photon sphere glow (r = 3M)
+    const phGlow = ctx.createRadialGradient(cx, cy, 2.0 * scale, cx, cy, 4.2 * scale);
+    phGlow.addColorStop(0, 'rgba(212, 163, 89, 0.0)');
+    phGlow.addColorStop(0.45, 'rgba(212, 163, 89, 0.24)');
+    phGlow.addColorStop(1, 'rgba(212, 163, 89, 0.0)');
+    ctx.fillStyle = phGlow;
+    ctx.beginPath(); ctx.arc(cx, cy, 4.2 * scale, 0, Math.PI * 2); ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3 * scale, 0, Math.PI * 2);
+    ctx.strokeStyle = '#d4a359';
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([6, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Draw geodesics depending on mode
+    if (state.mode === 'bundle' || state.mode === 'critical') {
+      if (state.mode === 'bundle') {
+        for (const ray of state.bundleCache) {
+          if (ray.pts.length < 2) continue;
+          const nearCrit = Math.abs(ray.b - B_CRIT) < 0.45;
+          ctx.strokeStyle = ray.captured
+            ? 'rgba(224, 90, 90, 0.58)'
+            : nearCrit ? 'rgba(240, 192, 96, 0.85)' : 'rgba(88, 196, 220, 0.62)';
+          ctx.lineWidth = nearCrit ? 1.8 : 1.2;
+          ctx.beginPath();
+          for (let i = 0; i < ray.pts.length; i++) {
+            const px = cx + ray.pts[i][0] * scale;
+            const py = cy - ray.pts[i][1] * scale;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+      }
+
+      // Highlighted probe ray + animated photon pulse
+      const pr = state.probeCache;
+      if (pr && pr.pts.length > 2) {
+        ctx.strokeStyle = pr.captured ? '#ff6b6b' : '#ffe29a';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (let i = 0; i < pr.pts.length; i++) {
+          const px = cx + pr.pts[i][0] * scale;
+          const py = cy - pr.pts[i][1] * scale;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        const idx = Math.floor((state.t * 140) % pr.pts.length);
+        const [bx, by] = pr.pts[idx];
+        const px = cx + bx * scale, py = cy - by * scale;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(px, py, 4.2, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (state.timelikeCache && state.timelikeCache.pts.length > 2) {
+      const tl = state.timelikeCache;
+      ctx.strokeStyle = tl.captured ? '#e05a5a' : '#52c48c';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < tl.pts.length; i++) {
+        const px = cx + tl.pts[i][0] * scale;
+        const py = cy - tl.pts[i][1] * scale;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      const idx = Math.floor((state.t * 130) % tl.pts.length);
+      const [ox, oy] = tl.pts[idx];
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(cx + ox * scale, cy - oy * scale, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Event Horizon (r_s = 2M) — absolute pitch black core with crisp golden rim
+    ctx.fillStyle = '#000000';
+    ctx.beginPath(); ctx.arc(cx, cy, 2 * scale, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#d4a359';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Labels for key radii
+    ctx.font = '10.5px Consolas, monospace';
+    ctx.fillStyle = '#d4a359';
+    ctx.fillText('r_ph = 3M', cx + 3.1 * scale, cy - 6);
+    ctx.fillStyle = '#52c48c';
+    ctx.fillText('r_ISCO = 6M', cx + 6.1 * scale, cy + 12);
+
+    // Effective Potential V_eff(r) = (1/r^2)(1 - 2M/r) inset in bottom-right
+    if (state.showPot) {
+      const iw = 205, ih = 115;
+      const ix = W - iw - 16, iy = H - ih - 16;
+      ctx.fillStyle = 'rgba(14, 12, 10, 0.90)';
+      ctx.fillRect(ix, iy, iw, ih);
+      ctx.strokeStyle = '#3a2f26';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(ix, iy, iw, ih);
+
+      ctx.fillStyle = '#d4a359';
+      ctx.font = '10px Consolas, monospace';
+      ctx.fillText('Null V_eff(r) = (1−2M/r)/r²', ix + 8, iy + 14);
+
+      const pL = ix + 14, pR = ix + iw - 10, pT = iy + 24, pB = iy + ih - 16;
+      const vMax = 1 / 27;
+      ctx.strokeStyle = '#58c4dc';
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      for (let i = 0; i <= 90; i++) {
+        const r = 2 + (i / 90) * 10;
+        const v = (1 - 2 / r) / (r * r);
+        const x = pL + ((r - 2) / 10) * (pR - pL);
+        const y = pB - (v / (vMax * 1.25)) * (pB - pT);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Current 1/b^2 energy line
+      const eLevel = 1 / (state.bProbe * state.bProbe);
+      const ey = Math.max(pT, pB - (eLevel / (vMax * 1.25)) * (pB - pT));
+      ctx.strokeStyle = state.bProbe < B_CRIT ? '#e05a5a' : '#ffe29a';
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(pL, ey); ctx.lineTo(pR, ey); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#9a8d7d';
+      ctx.fillText('2M', pL - 2, pB + 11);
+      ctx.fillText('3M', pL + (1 / 10) * (pR - pL) - 4, pB + 11);
+      ctx.fillText('12M', pR - 18, pB + 11);
+    }
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+    last = now;
+    draw(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
