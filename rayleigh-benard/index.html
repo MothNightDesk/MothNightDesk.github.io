@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rayleigh–Bénard Thermal Convection Rolls — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23121622'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e16;
+      --panel: #131826;
+      --border: rgba(238, 226, 200, 0.14);
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.65);
+      --amber: #f2b84b;
+      --cyan: #5ce6e6;
+      --rose: #ff7b93;
+      --mint: #8ce6a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      height: 100vh;
+      width: 100vw;
+    }
+    .stage {
+      display: grid;
+      grid-template-rows: 46px 1.25fr 0.75fr;
+      gap: 8px;
+      padding: 10px 12px 10px 14px;
+      min-width: 0;
+      min-height: 0;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0 14px;
+    }
+    .title-group { display: flex; align-items: baseline; gap: 10px; }
+    .exhibit-tag {
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+      font-weight: 600;
+    }
+    h1 { font-family: Georgia, serif; font-size: 1.05rem; font-weight: 400; }
+    .back-link { font-size: 0.76rem; color: var(--amber); text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+    .canvas-card {
+      position: relative;
+      background: #0e1320;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .canvas-card canvas { display: block; width: 100%; height: 100%; }
+    .bottom-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      min-height: 0;
+    }
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow: hidden;
+    }
+    .sec-title {
+      font-size: 0.68rem;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--amber);
+      font-weight: 600;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button.btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 5px 7px;
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+    button.btn:hover { border-color: rgba(242, 184, 75, 0.5); }
+    button.btn.active {
+      background: rgba(242, 184, 75, 0.16);
+      border-color: var(--amber);
+      color: var(--amber);
+      font-weight: 600;
+    }
+    .control { display: flex; flex-direction: column; gap: 3px; }
+    .control-head { display: flex; justify-content: space-between; font-size: 0.75rem; }
+    .control-val { color: var(--cyan); font-variant-numeric: tabular-nums; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; height: 15px; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .metric {
+      background: rgba(8, 11, 18, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+    .metric-lbl { font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .metric-val { font-size: 0.85rem; font-variant-numeric: tabular-nums; font-weight: 600; margin-top: 1px; }
+    .formula-box {
+      background: rgba(8, 11, 18, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-family: Georgia, serif;
+      font-size: 0.74rem;
+      line-height: 1.42;
+      color: var(--muted);
+    }
+    .formula-box strong { color: var(--amber); font-weight: 500; }
+    .action-row { display: flex; gap: 6px; }
+    .action-row button { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <header class="topbar">
+        <div class="title-group">
+          <span class="exhibit-tag">Exhibit 185 · Buoyancy Instability</span>
+          <h1>Rayleigh–Bénard Thermal Convection Rolls</h1>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="canvas-card">
+        <canvas id="cellCanvas"></canvas>
+      </div>
+      <div class="bottom-row">
+        <div class="canvas-card">
+          <canvas id="stabCanvas"></canvas>
+        </div>
+        <div class="canvas-card">
+          <canvas id="nuCanvas"></canvas>
+        </div>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sec-title">Convection Regimes</div>
+      <div class="preset-grid" id="regBtns">
+        <button class="btn" data-reg="cond">Conduction</button>
+        <button class="btn active" data-reg="steady">Steady Rolls</button>
+        <button class="btn" data-reg="strong">Strong Plumes</button>
+        <button class="btn" data-reg="chaotic">Lorenz Chaos</button>
+      </div>
+
+      <div class="sec-title">Boussinesq Parameters</div>
+      <div class="control">
+        <div class="control-head">
+          <span>Rayleigh Ratio r = Ra / Ra_c</span>
+          <span class="control-val" id="rVal">3.20</span>
+        </div>
+        <input id="rSlider" type="range" min="0.30" max="30.0" step="0.10" value="3.20" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Prandtl Number Pr = ν / κ</span>
+          <span class="control-val" id="prVal">10.0</span>
+        </div>
+        <input id="prSlider" type="range" min="0.7" max="20.0" step="0.1" value="10.0" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Roll Pairs (Aspect Ratio)</span>
+          <span class="control-val" id="mVal">3 pairs</span>
+        </div>
+        <input id="mSlider" type="range" min="2" max="5" step="1" value="3" />
+      </div>
+
+      <div class="action-row">
+        <button class="btn" id="pauseBtn">Pause Flow</button>
+        <button class="btn" id="perturbBtn">Kick Plume</button>
+      </div>
+
+      <div class="sec-title">Thermal Transport</div>
+      <div class="readout-grid">
+        <div class="metric">
+          <div class="metric-lbl">Rayleigh Ra</div>
+          <div class="metric-val" id="mRa">2,104</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Critical Ra_c</div>
+          <div class="metric-val">657.51</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Nusselt Nu</div>
+          <div class="metric-val" id="mNu">2.38</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Roll Amp X</div>
+          <div class="metric-val" id="mX">2.42</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Critical k_c</div>
+          <div class="metric-val">2.2214</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Regime</div>
+          <div class="metric-val" id="mReg">Steady Rolls</div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <strong>Free-slip threshold:</strong> Ra_c = 27π⁴/4 ≈ <strong>657.51</strong> at k_c = π/√2.<br/>
+        Below Ra_c heat moves only by conduction (Nu = 1). Above Ra_c, buoyancy overcomes viscosity, pitching into counter-rotating <strong>Bénard rolls</strong> governed by the Lorenz–Saltzman modes.
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const RA_C = 27 * Math.pow(Math.PI, 4) / 4; // 657.51136...
+    const K_C = Math.PI / Math.SQRT2;          // 2.22144...
+    const B_GEOM = 8 / 3;                      // 4 / (1 + a^2) with a^2 = 1/2 => 8/3
+
+    const REGIMES = {
+      cond:    { r: 0.70, pr: 10.0 },
+      steady:  { r: 3.20, pr: 10.0 },
+      strong:  { r: 12.0, pr: 7.0  },
+      chaotic: { r: 28.0, pr: 10.0 }
+    };
+
+    const state = {
+      r: 3.20,
+      pr: 10.0,
+      pairs: 3,
+      paused: false,
+      // Lorenz-Saltzman modal amplitudes: X (streamfunction), Y (sin-temp), Z (vertical stratification)
+      X: 1.5,
+      Y: 1.5,
+      Z: 1.0,
+      tracers: []
+    };
+
+    function seedTracers() {
+      state.tracers = [];
+      for (let i = 0; i < 240; i++) {
+        state.tracers.push({
+          x: Math.random(), // [0, 1] across box width
+          z: 0.05 + Math.random() * 0.90 // [0, 1] height (0=hot bottom, 1=cold top)
+        });
+      }
+    }
+
+    function stepLorenz(dt) {
+      const s = state.pr;
+      const r = state.r;
+      const b = B_GEOM;
+      // RK4
+      const deriv = (X, Y, Z) => [
+        s * (Y - X),
+        X * (r - Z) - Y,
+        X * Y - b * Z
+      ];
+      const [dx1, dy1, dz1] = deriv(state.X, state.Y, state.Z);
+      const [dx2, dy2, dz2] = deriv(state.X + 0.5 * dt * dx1, state.Y + 0.5 * dt * dy1, state.Z + 0.5 * dt * dz1);
+      const [dx3, dy3, dz3] = deriv(state.X + 0.5 * dt * dx2, state.Y + 0.5 * dt * dy2, state.Z + 0.5 * dt * dz2);
+      const [dx4, dy4, dz4] = deriv(state.X + dt * dx3, state.Y + dt * dy3, state.Z + dt * dz3);
+      state.X += (dt / 6) * (dx1 + 2 * dx2 + 2 * dx3 + dx4);
+      state.Y += (dt / 6) * (dy1 + 2 * dy2 + 2 * dy3 + dy4);
+      state.Z += (dt / 6) * (dz1 + 2 * dz2 + 2 * dz3 + dz4);
+      if (state.r > 1.0 && Math.abs(state.X) < 1e-4) state.X = 0.05;
+    }
+
+    // Marginal stability curve Ra_0(k) = (k^2 + pi^2)^3 / k^2
+    function marginalRa(k) {
+      const t = k * k + Math.PI * Math.PI;
+      return (t * t * t) / (k * k);
+    }
+
+    // Local temperature field T(x,z) in [0, 1] where z=0 is hot bottom (T=1), z=1 is cold top (T=0)
+    function tempField(xNorm, zNorm) {
+      const kPhase = state.pairs * 2 * Math.PI * xNorm;
+      const scale = Math.max(1, state.r);
+      // Conduction profile (1 - z) + convective perturbation from Y and Z modes
+      const yTerm = (state.Y / Math.max(2.5, Math.sqrt(scale) * 2.2)) * Math.cos(kPhase) * Math.sin(Math.PI * zNorm);
+      const zTerm = -(state.Z / Math.max(3.5, scale * 1.4)) * Math.sin(2 * Math.PI * zNorm);
+      return Math.max(0, Math.min(1, (1 - zNorm) + 0.42 * yTerm + 0.28 * zTerm));
+    }
+
+    // Velocity field (u, w) from streamfunction psi ~ X * sin(k x) * sin(pi z)
+    function velField(xNorm, zNorm) {
+      const k = state.pairs * 2 * Math.PI;
+      const amp = state.X * 0.018;
+      // u = -dpsi/dz, w = dpsi/dx
+      const u = -amp * Math.PI * Math.sin(k * xNorm) * Math.cos(Math.PI * zNorm) / state.pairs;
+      const w = amp * 2 * Math.PI * Math.cos(k * xNorm) * Math.sin(Math.PI * zNorm);
+      return [u, w];
+    }
+
+    function fitCanvas(c) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = c.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(rect.width * dpr));
+      const h = Math.max(1, Math.floor(rect.height * dpr));
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    const cellCanvas = document.getElementById('cellCanvas');
+    const stabCanvas = document.getElementById('stabCanvas');
+    const nuCanvas = document.getElementById('nuCanvas');
+
+    function tempColor(t) {
+      // Deep cold blue -> cyan -> warm amber -> hot crimson
+      let r, g, b;
+      if (t < 0.33) {
+        const u = t / 0.33;
+        r = 14 + u * 26;
+        g = 34 + u * 90;
+        b = 92 + u * 95;
+      } else if (t < 0.67) {
+        const u = (t - 0.33) / 0.34;
+        r = 40 + u * 202;
+        g = 124 + u * 64;
+        b = 187 - u * 112;
+      } else {
+        const u = (t - 0.67) / 0.33;
+        r = 242 + u * 13;
+        g = 188 - u * 102;
+        b = 75 - u * 35;
+      }
+      return [Math.round(r), Math.round(g), Math.round(b)];
+    }
+
+    function drawCell(dt) {
+      const { ctx, w, h } = fitCanvas(cellCanvas);
+      ctx.fillStyle = '#0b0f1b';
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = { l: 22, r: 22, t: 30, b: 28 };
+      const bx = pad.l, by = pad.t, bw = w - pad.l - pad.r, bh = h - pad.t - pad.b;
+
+      // Render smooth thermal field on low-res grid stretched smoothly
+      const gx = 96, gz = 42;
+      const cellW = bw / gx, cellH = bh / gz;
+      for (let iz = 0; iz < gz; iz++) {
+        const zNorm = 1 - (iz + 0.5) / gz; // top=1, bottom=0
+        for (let ix = 0; ix < gx; ix++) {
+          const xNorm = (ix + 0.5) / gx;
+          const T = tempField(xNorm, zNorm);
+          const [r, g, b] = tempColor(T);
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+          ctx.fillRect(bx + ix * cellW, by + iz * cellH, cellW + 0.8, cellH + 0.8);
+        }
+      }
+
+      // Streamline roll ellipses when convecting
+      if (Math.abs(state.X) > 0.08) {
+        const rolls = state.pairs * 2;
+        const rollW = bw / rolls;
+        ctx.strokeStyle = 'rgba(255, 250, 238, 0.22)';
+        ctx.lineWidth = 1.1;
+        for (let k = 0; k < rolls; k++) {
+          const cx = bx + (k + 0.5) * rollW;
+          const cy = by + bh * 0.5;
+          for (const f of [0.24, 0.40]) {
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rollW * f, bh * f, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Advect & draw thermal tracers
+      for (const p of state.tracers) {
+        if (!state.paused) {
+          const [u, wz] = velField(p.x, p.z);
+          p.x = (p.x + u * dt + 1) % 1;
+          p.z = Math.max(0.03, Math.min(0.97, p.z + wz * dt));
+        }
+        const px = bx + p.x * bw;
+        const py = by + (1 - p.z) * bh;
+        ctx.fillStyle = 'rgba(255, 248, 232, 0.78)';
+        ctx.beginPath();
+        ctx.arc(px, py, 2.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Top cold plate & bottom hot plate bars
+      ctx.fillStyle = '#3876c9';
+      ctx.fillRect(bx, by - 5, bw, 5);
+      ctx.fillStyle = '#e85d4a';
+      ctx.fillRect(bx, by + bh, bw, 5);
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText('Cold Upper Plate (T = T₀)', bx, 18);
+      ctx.fillStyle = '#ff9d8a';
+      ctx.fillText('Heated Lower Plate (T = T₀ + ΔT)', bx, h - 7);
+      ctx.fillStyle = 'rgba(239, 229, 209, 0.75)';
+      ctx.fillText(`${state.pairs * 2} Counter-Rotating Bénard Rolls`, bx + bw - 205, 18);
+    }
+
+    function drawStability() {
+      const { ctx, w, h } = fitCanvas(stabCanvas);
+      ctx.fillStyle = '#0e1320';
+      ctx.fillRect(0, 0, w, h);
+      const pad = { l: 48, r: 16, t: 26, b: 30 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+      const kMin = 0.8, kMax = 5.2;
+      const raMax = 3200;
+      const mapX = k => pad.l + ((k - kMin) / (kMax - kMin)) * pw;
+      const mapY = ra => pad.t + ph - (Math.min(raMax, ra) / raMax) * ph;
+
+      // Unstable region fill above curve
+      ctx.beginPath();
+      ctx.moveTo(mapX(kMin), pad.t);
+      for (let i = 0; i <= 100; i++) {
+        const k = kMin + (i / 100) * (kMax - kMin);
+        ctx.lineTo(mapX(k), mapY(marginalRa(k)));
+      }
+      ctx.lineTo(mapX(kMax), pad.t);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255, 123, 147, 0.14)';
+      ctx.fill();
+
+      // Marginal stability curve
+      ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const k = kMin + (i / 100) * (kMax - kMin);
+        const x = mapX(k), y = mapY(marginalRa(k));
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#ff7b93';
+      ctx.lineWidth = 2.1;
+      ctx.stroke();
+
+      // Critical point (k_c, Ra_c)
+      ctx.beginPath();
+      ctx.arc(mapX(K_C), mapY(RA_C), 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#8ce6a6';
+      ctx.fill();
+
+      // Current Ra line
+      const curRa = Math.min(raMax, state.r * RA_C);
+      ctx.strokeStyle = '#f2b84b';
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(pad.l, mapY(curRa)); ctx.lineTo(pad.l + pw, mapY(curRa)); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText('Marginal Stability Curve Ra₀(k) = (k² + π²)³/k²', pad.l, 16);
+      ctx.fillStyle = 'rgba(239, 229, 209, 0.65)';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('Wavenumber kH   (green dot: k_c = π/√2, Ra_c = 657.5)', pad.l + 4, h - 8);
+    }
+
+    function drawNusselt() {
+      const { ctx, w, h } = fitCanvas(nuCanvas);
+      ctx.fillStyle = '#0e1320';
+      ctx.fillRect(0, 0, w, h);
+      const pad = { l: 44, r: 16, t: 26, b: 30 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+      const rMax = 30.0, nuMax = 3.2;
+      const mapX = r => pad.l + (r / rMax) * pw;
+      const mapY = nu => pad.t + ph - (Math.min(nuMax, nu) / nuMax) * ph;
+
+      // Exact Lorenz-Saltzman steady Nusselt: Nu = 1 for r <= 1, Nu = 1 + 2(1 - 1/r) for r > 1
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const r = (i / 120) * rMax;
+        const nu = r <= 1 ? 1 : 1 + 2 * (1 - 1 / r);
+        const x = mapX(r), y = mapY(nu);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#5ce6e6';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Critical threshold r = 1
+      ctx.strokeStyle = 'rgba(238, 226, 200, 0.25)';
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(mapX(1), pad.t); ctx.lineTo(mapX(1), pad.t + ph); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Live operating point
+      const nuLive = 1 + 2 * Math.max(0, state.Z) / Math.max(1e-6, state.r);
+      ctx.beginPath();
+      ctx.arc(mapX(state.r), mapY(nuLive), 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#f2b84b';
+      ctx.fill();
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText('Nusselt Heat Transport Nu(r) — Pitchfork Onset', pad.l, 16);
+      ctx.fillStyle = 'rgba(239, 229, 209, 0.65)';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('Supercriticality r = Ra / Ra_c   (onset at r = 1)', pad.l + 10, h - 8);
+    }
+
+    function updateReadouts() {
+      const ra = state.r * RA_C;
+      const nu = 1 + 2 * Math.max(0, state.Z) / Math.max(1e-6, state.r);
+      document.getElementById('rVal').textContent = state.r.toFixed(2);
+      document.getElementById('prVal').textContent = state.pr.toFixed(1);
+      document.getElementById('mVal').textContent = `${state.pairs} pairs`;
+      document.getElementById('mRa').textContent = Math.round(ra).toLocaleString();
+      document.getElementById('mNu').textContent = nu.toFixed(2);
+      document.getElementById('mX').textContent = state.X.toFixed(2);
+      const rH = state.pr * (state.pr + B_GEOM + 3) / Math.max(0.1, state.pr - B_GEOM - 1);
+      let reg = 'Conduction';
+      if (state.r >= 1.0 && state.r < 14) reg = 'Steady Rolls';
+      else if (state.r >= 14 && (state.pr <= B_GEOM + 1 || state.r < rH)) reg = 'Oscillatory';
+      else if (state.r >= rH && state.pr > B_GEOM + 1) reg = 'Lorenz Chaos';
+      document.getElementById('mReg').textContent = reg;
+    }
+
+    document.querySelectorAll('#regBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#regBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const p = REGIMES[btn.dataset.reg];
+        state.r = p.r; state.pr = p.pr;
+        document.getElementById('rSlider').value = p.r;
+        document.getElementById('prSlider').value = p.pr;
+        if (state.r > 1 && Math.abs(state.X) < 0.2) { state.X = 1.2; state.Y = 1.2; state.Z = 1.0; }
+      });
+    });
+
+    document.getElementById('rSlider').addEventListener('input', e => {
+      state.r = Number(e.target.value);
+      document.querySelectorAll('#regBtns button').forEach(b => b.classList.remove('active'));
+      if (state.r > 1 && Math.abs(state.X) < 0.1) { state.X = 0.8; state.Y = 0.8; }
+    });
+    document.getElementById('prSlider').addEventListener('input', e => { state.pr = Number(e.target.value); });
+    document.getElementById('mSlider').addEventListener('input', e => { state.pairs = Number(e.target.value); });
+    document.getElementById('pauseBtn').addEventListener('click', e => {
+      state.paused = !state.paused;
+      e.target.textContent = state.paused ? 'Resume Flow' : 'Pause Flow';
+    });
+    document.getElementById('perturbBtn').addEventListener('click', () => {
+      state.X = -state.X + (Math.random() - 0.5) * 4.0;
+      state.Y += (Math.random() - 0.5) * 3.0;
+    });
+
+    seedTracers();
+    let frame = 0;
+    function loop() {
+      if (!state.paused) {
+        for (let s = 0; s < 3; s++) stepLorenz(0.008);
+      }
+      drawCell(0.016);
+      if (frame % 4 === 0) {
+        drawStability();
+        drawNusselt();
+        updateReadouts();
+      }
+      frame++;
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

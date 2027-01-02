@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lennard–Jones 12-6 Fluid &amp; Virial State — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23121622'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e16;
+      --panel: #131826;
+      --border: rgba(238, 226, 200, 0.14);
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.65);
+      --amber: #f2b84b;
+      --cyan: #5ce6e6;
+      --rose: #ff7b93;
+      --mint: #8ce6a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      height: 100vh;
+      width: 100vw;
+    }
+    .stage {
+      display: grid;
+      grid-template-rows: 46px 1fr;
+      gap: 8px;
+      padding: 10px 12px 10px 14px;
+      min-width: 0;
+      min-height: 0;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0 14px;
+    }
+    .title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .exhibit-tag {
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+      font-weight: 600;
+    }
+    h1 {
+      font-family: Georgia, serif;
+      font-size: 1.05rem;
+      font-weight: 400;
+    }
+    .back-link {
+      font-size: 0.76rem;
+      color: var(--amber);
+      text-decoration: none;
+    }
+    .back-link:hover { text-decoration: underline; }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 8px;
+      min-height: 0;
+    }
+    .right-col {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: 8px;
+      min-height: 0;
+    }
+    .canvas-card {
+      position: relative;
+      background: #0e1320;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .canvas-card canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow: hidden;
+    }
+    .sec-title {
+      font-size: 0.68rem;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--amber);
+      font-weight: 600;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    button.btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 5px 7px;
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+    button.btn:hover { border-color: rgba(242, 184, 75, 0.5); }
+    button.btn.active {
+      background: rgba(242, 184, 75, 0.16);
+      border-color: var(--amber);
+      color: var(--amber);
+      font-weight: 600;
+    }
+    .control {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+    }
+    .control-val {
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--amber);
+      cursor: pointer;
+      height: 15px;
+    }
+    .readout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .metric {
+      background: rgba(8, 11, 18, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+    .metric-lbl {
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+    }
+    .metric-val {
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      margin-top: 1px;
+    }
+    .formula-box {
+      background: rgba(8, 11, 18, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-family: Georgia, serif;
+      font-size: 0.74rem;
+      line-height: 1.42;
+      color: var(--muted);
+    }
+    .formula-box strong { color: var(--amber); font-weight: 500; }
+    .action-row { display: flex; gap: 6px; }
+    .action-row button { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <header class="topbar">
+        <div class="title-group">
+          <span class="exhibit-tag">Exhibit 182 · Molecular Dynamics</span>
+          <h1>Lennard–Jones 12-6 Fluid &amp; Virial State</h1>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="main-grid">
+        <div class="canvas-card">
+          <canvas id="mdCanvas"></canvas>
+        </div>
+        <div class="right-col">
+          <div class="canvas-card">
+            <canvas id="potCanvas"></canvas>
+          </div>
+          <div class="canvas-card">
+            <canvas id="grCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sec-title">Phase Presets</div>
+      <div class="preset-grid" id="phaseBtns">
+        <button class="btn active" data-phase="liquid">Dense Liquid</button>
+        <button class="btn" data-phase="crystal">2D Crystal</button>
+        <button class="btn" data-phase="gas">Dilute Gas</button>
+        <button class="btn" data-phase="super">Supercritical</button>
+      </div>
+
+      <div class="sec-title">Thermodynamic Controls</div>
+      <div class="control">
+        <div class="control-head">
+          <span>Target Temp T* = k_BT/ε</span>
+          <span class="control-val" id="tVal">0.65</span>
+        </div>
+        <input id="tSlider" type="range" min="0.08" max="2.60" step="0.02" value="0.65" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Number Density ρ* = Nσ²/A</span>
+          <span class="control-val" id="rhoVal">0.58</span>
+        </div>
+        <input id="rhoSlider" type="range" min="0.16" max="0.88" step="0.02" value="0.58" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Well Depth ε (display)</span>
+          <span class="control-val" id="epsVal">1.00</span>
+        </div>
+        <input id="epsSlider" type="range" min="0.50" max="2.00" step="0.05" value="1.00" />
+      </div>
+
+      <div class="action-row">
+        <button class="btn" id="pauseBtn">Pause MD</button>
+        <button class="btn" id="resetBtn">Re-seed</button>
+      </div>
+
+      <div class="sec-title">Virial Observables</div>
+      <div class="readout-grid">
+        <div class="metric">
+          <div class="metric-lbl">Instant T*</div>
+          <div class="metric-val" id="mTemp">0.65</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Virial P*</div>
+          <div class="metric-val" id="mPress">0.42</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Potential U*/N</div>
+          <div class="metric-val" id="mPot">-1.82</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Total E*/N</div>
+          <div class="metric-val" id="mTot">-1.17</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Well r_m / σ</div>
+          <div class="metric-val">1.1225</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Atoms N</div>
+          <div class="metric-val" id="mN">64</div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <strong>V(r) = 4ε [(σ/r)¹² − (σ/r)⁶]</strong>.<br/>
+        Steep Pauli repulsion at r &lt; σ balances London dispersion attraction, with equilibrium at <strong>r_m = 2¹/⁶σ</strong>. Pressure follows the 2D virial theorem <strong>P* = ρ*T* + W/(2A)</strong>.
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const N_ATOMS = 64;
+    const RCUT = 2.6;
+    const GR_BINS = 52;
+    const GR_MAX = 3.4;
+
+    const PHASES = {
+      liquid:  { T: 0.65, rho: 0.58 },
+      crystal: { T: 0.14, rho: 0.84 },
+      gas:     { T: 1.45, rho: 0.20 },
+      super:   { T: 2.10, rho: 0.52 }
+    };
+
+    const state = {
+      Ttarget: 0.65,
+      rho: 0.58,
+      eps: 1.0,
+      L: Math.sqrt(N_ATOMS / 0.58),
+      paused: false,
+      x: new Float64Array(N_ATOMS),
+      y: new Float64Array(N_ATOMS),
+      vx: new Float64Array(N_ATOMS),
+      vy: new Float64Array(N_ATOMS),
+      fx: new Float64Array(N_ATOMS),
+      fy: new Float64Array(N_ATOMS),
+      grAcc: new Float64Array(GR_BINS),
+      grSamples: 0,
+      Tinst: 0.65,
+      UperN: 0,
+      Pvirial: 0
+    };
+
+    function seedSystem() {
+      state.L = Math.sqrt(N_ATOMS / state.rho);
+      const cols = 8, rows = 8;
+      const dx = state.L / cols;
+      const dy = state.L / rows;
+      let idx = 0;
+      let vxm = 0, vym = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const stag = (r % 2) * 0.5 * dx;
+          state.x[idx] = (c * dx + stag + 0.25 * dx) % state.L;
+          state.y[idx] = (r * dy + 0.5 * dy) % state.L;
+          const u1 = Math.max(1e-6, Math.random()), u2 = Math.random();
+          const s = Math.sqrt(-2 * Math.log(u1));
+          const vx = s * Math.cos(2 * Math.PI * u2) * Math.sqrt(state.Ttarget);
+          const vy = s * Math.sin(2 * Math.PI * u2) * Math.sqrt(state.Ttarget);
+          state.vx[idx] = vx;
+          state.vy[idx] = vy;
+          vxm += vx;
+          vym += vy;
+          idx++;
+        }
+      }
+      vxm /= N_ATOMS; vym /= N_ATOMS;
+      for (let i = 0; i < N_ATOMS; i++) {
+        state.vx[i] -= vxm;
+        state.vy[i] -= vym;
+      }
+      state.grAcc.fill(0);
+      state.grSamples = 0;
+      computeForces(false);
+    }
+
+    function computeForces(accumulateGr) {
+      const L = state.L;
+      const halfL = 0.5 * L;
+      const rc2 = RCUT * RCUT;
+      const invRc2 = 1 / rc2;
+      const invRc6 = invRc2 * invRc2 * invRc2;
+      const vShift = 4 * state.eps * (invRc6 * invRc6 - invRc6);
+
+      state.fx.fill(0);
+      state.fy.fill(0);
+      let U = 0;
+      let W = 0;
+
+      for (let i = 0; i < N_ATOMS; i++) {
+        const xi = state.x[i], yi = state.y[i];
+        for (let j = i + 1; j < N_ATOMS; j++) {
+          let dx = xi - state.x[j];
+          let dy = yi - state.y[j];
+          if (dx > halfL) dx -= L; else if (dx < -halfL) dx += L;
+          if (dy > halfL) dy -= L; else if (dy < -halfL) dy += L;
+          const r2 = dx * dx + dy * dy;
+
+          if (accumulateGr && r2 < GR_MAX * GR_MAX) {
+            const r = Math.sqrt(r2);
+            const bin = Math.floor((r / GR_MAX) * GR_BINS);
+            if (bin >= 0 && bin < GR_BINS) state.grAcc[bin] += 2;
+          }
+
+          if (r2 < rc2) {
+            const r2Safe = Math.max(r2, 0.55);
+            const sr2 = 1 / r2Safe;
+            const sr6 = sr2 * sr2 * sr2;
+            const sr12 = sr6 * sr6;
+            const fScalar = 24 * state.eps * (2 * sr12 - sr6) * sr2;
+            const fx = fScalar * dx;
+            const fy = fScalar * dy;
+            state.fx[i] += fx;
+            state.fy[i] += fy;
+            state.fx[j] -= fx;
+            state.fy[j] -= fy;
+            U += 4 * state.eps * (sr12 - sr6) - vShift;
+            W += fScalar * r2;
+          }
+        }
+      }
+      if (accumulateGr) state.grSamples++;
+      return { U, W };
+    }
+
+    function stepMD(dt) {
+      const L = state.L;
+      // Velocity Verlet
+      for (let i = 0; i < N_ATOMS; i++) {
+        state.vx[i] += 0.5 * state.fx[i] * dt;
+        state.vy[i] += 0.5 * state.fy[i] * dt;
+        state.x[i] = (state.x[i] + state.vx[i] * dt + L * 4) % L;
+        state.y[i] = (state.y[i] + state.vy[i] * dt + L * 4) % L;
+      }
+      const { U, W } = computeForces(true);
+      let K = 0;
+      for (let i = 0; i < N_ATOMS; i++) {
+        state.vx[i] += 0.5 * state.fx[i] * dt;
+        state.vy[i] += 0.5 * state.fy[i] * dt;
+        K += 0.5 * (state.vx[i] * state.vx[i] + state.vy[i] * state.vy[i]);
+      }
+      // 2D kinetic temperature: K = N * T*
+      const Tcur = Math.max(1e-4, K / N_ATOMS);
+      // Gentle Berendsen thermostat
+      const lambda = Math.sqrt(1 + 0.08 * (state.Ttarget / Tcur - 1));
+      for (let i = 0; i < N_ATOMS; i++) {
+        state.vx[i] *= lambda;
+        state.vy[i] *= lambda;
+      }
+      state.Tinst = Tcur;
+      state.UperN = U / N_ATOMS;
+      const area = L * L;
+      state.Pvirial = (N_ATOMS * Tcur + 0.5 * W) / area;
+    }
+
+    function fitCanvas(c) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = c.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(rect.width * dpr));
+      const h = Math.max(1, Math.floor(rect.height * dpr));
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    const mdCanvas = document.getElementById('mdCanvas');
+    const potCanvas = document.getElementById('potCanvas');
+    const grCanvas = document.getElementById('grCanvas');
+
+    function drawMD() {
+      const { ctx, w, h } = fitCanvas(mdCanvas);
+      ctx.fillStyle = '#0b0f1b';
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = 28;
+      const box = Math.min(w - pad * 2, h - pad * 2 - 14);
+      const ox = (w - box) * 0.5;
+      const oy = (h - box) * 0.5 + 8;
+      const scale = box / state.L;
+
+      ctx.fillStyle = 'rgba(18, 25, 40, 0.72)';
+      ctx.fillRect(ox, oy, box, box);
+      ctx.strokeStyle = 'rgba(242, 184, 75, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(ox, oy, box, box);
+
+      // Draw neighbor bonds within r < 1.38 sigma
+      const halfL = state.L * 0.5;
+      ctx.lineWidth = 1;
+      for (let i = 0; i < N_ATOMS; i++) {
+        for (let j = i + 1; j < N_ATOMS; j++) {
+          const dx = state.x[i] - state.x[j];
+          const dy = state.y[i] - state.y[j];
+          if (Math.abs(dx) < halfL && Math.abs(dy) < halfL) {
+            const r2 = dx * dx + dy * dy;
+            if (r2 < 1.38 * 1.38) {
+              const alpha = Math.max(0.06, 0.36 * (1 - Math.sqrt(r2) / 1.38));
+              ctx.strokeStyle = `rgba(92, 230, 230, ${alpha.toFixed(2)})`;
+              ctx.beginPath();
+              ctx.moveTo(ox + state.x[i] * scale, oy + state.y[i] * scale);
+              ctx.lineTo(ox + state.x[j] * scale, oy + state.y[j] * scale);
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      // Draw atoms colored by speed
+      const rad = Math.max(4, 0.44 * scale);
+      for (let i = 0; i < N_ATOMS; i++) {
+        const px = ox + state.x[i] * scale;
+        const py = oy + state.y[i] * scale;
+        const spd = Math.hypot(state.vx[i], state.vy[i]);
+        const tNorm = Math.min(1, spd / Math.max(0.9, Math.sqrt(state.Ttarget * 3.8)));
+        const r = Math.round(92 + tNorm * 163);
+        const g = Math.round(230 - tNorm * 105);
+        const b = Math.round(230 - tNorm * 145);
+
+        const grad = ctx.createRadialGradient(px - rad * 0.25, py - rad * 0.25, rad * 0.1, px, py, rad);
+        grad.addColorStop(0, '#fff7e6');
+        grad.addColorStop(0.55, `rgb(${r},${g},${b})`);
+        grad.addColorStop(1, `rgba(${r},${g},${b},0.35)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(px, py, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11.5px system-ui, sans-serif';
+      ctx.fillText(`Periodic 2D Box (L = ${state.L.toFixed(2)} σ, ρ* = ${state.rho.toFixed(2)})`, ox, oy - 8);
+    }
+
+    function drawPotential() {
+      const { ctx, w, h } = fitCanvas(potCanvas);
+      ctx.fillStyle = '#0e1320';
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = { l: 44, r: 16, t: 26, b: 30 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      const rMin = 0.88, rMax = 2.6;
+      const vMin = -2.2, vMax = 2.4;
+      const mapX = r => pad.l + ((r - rMin) / (rMax - rMin)) * pw;
+      const mapY = v => pad.t + ph - ((v - vMin) / (vMax - vMin)) * ph;
+
+      // Zero line
+      ctx.strokeStyle = 'rgba(238, 226, 200, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(pad.l, mapY(0));
+      ctx.lineTo(pad.l + pw, mapY(0));
+      ctx.stroke();
+
+      // Potential V(r)
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i <= 140; i++) {
+        const r = rMin + (i / 140) * (rMax - rMin);
+        const sr6 = Math.pow(1 / r, 6);
+        const V = 4 * state.eps * (sr6 * sr6 - sr6);
+        if (V > vMax) continue;
+        const x = mapX(r), y = mapY(V);
+        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#f2b84b';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Force F(r) = -dV/dr (scaled by 0.25)
+      ctx.beginPath();
+      started = false;
+      for (let i = 0; i <= 140; i++) {
+        const r = rMin + (i / 140) * (rMax - rMin);
+        const sr6 = Math.pow(1 / r, 6);
+        const F = (24 * state.eps / r) * (2 * sr6 * sr6 - sr6) * 0.25;
+        if (F > vMax || F < vMin) continue;
+        const x = mapX(r), y = mapY(F);
+        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = 'rgba(92, 230, 230, 0.72)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Minimum marker r_m = 2^(1/6)
+      const rm = Math.pow(2, 1 / 6);
+      ctx.beginPath();
+      ctx.arc(mapX(rm), mapY(-state.eps), 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#8ce6a6';
+      ctx.fill();
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText('Pair Potential V(r) & Force F(r)/4', pad.l, 16);
+      ctx.fillStyle = 'rgba(239, 229, 209, 0.65)';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('Separation r / σ   (min at r_m = 1.122σ)', pad.l + 18, h - 8);
+    }
+
+    function drawGr() {
+      const { ctx, w, h } = fitCanvas(grCanvas);
+      ctx.fillStyle = '#0e1320';
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = { l: 44, r: 16, t: 26, b: 30 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      const dr = GR_MAX / GR_BINS;
+      const gr = new Float64Array(GR_BINS);
+      let maxG = 2.6;
+      const samples = Math.max(1, state.grSamples);
+      for (let b = 0; b < GR_BINS; b++) {
+        const r = (b + 0.5) * dr;
+        const shellArea = 2 * Math.PI * r * dr;
+        const ideal = state.rho * shellArea * N_ATOMS;
+        gr[b] = state.grAcc[b] / (samples * ideal);
+        if (gr[b] > maxG) maxG = Math.min(8, gr[b] * 1.08);
+      }
+
+      // g(r)=1 reference line
+      const y1 = pad.t + ph - (1 / maxG) * ph;
+      ctx.strokeStyle = 'rgba(238, 226, 200, 0.24)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(pad.l, y1);
+      ctx.lineTo(pad.l + pw, y1);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Curve
+      ctx.beginPath();
+      for (let b = 0; b < GR_BINS; b++) {
+        const x = pad.l + ((b + 0.5) / GR_BINS) * pw;
+        const y = pad.t + ph - (Math.min(maxG, gr[b]) / maxG) * ph;
+        if (b === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#5ce6e6';
+      ctx.lineWidth = 2.1;
+      ctx.stroke();
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText('Radial Distribution Function g(r)', pad.l, 16);
+      ctx.fillStyle = 'rgba(239, 229, 209, 0.65)';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('Pair Distance r / σ   (dashed: ideal gas g = 1)', pad.l + 10, h - 8);
+    }
+
+    function updateReadouts() {
+      document.getElementById('mTemp').textContent = state.Tinst.toFixed(2);
+      document.getElementById('mPress').textContent = state.Pvirial.toFixed(2);
+      document.getElementById('mPot').textContent = state.UperN.toFixed(2);
+      document.getElementById('mTot').textContent = (state.UperN + state.Tinst).toFixed(2);
+    }
+
+    document.querySelectorAll('#phaseBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#phaseBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const p = PHASES[btn.dataset.phase];
+        state.Ttarget = p.T;
+        state.rho = p.rho;
+        document.getElementById('tSlider').value = p.T;
+        document.getElementById('rhoSlider').value = p.rho;
+        document.getElementById('tVal').textContent = p.T.toFixed(2);
+        document.getElementById('rhoVal').textContent = p.rho.toFixed(2);
+        seedSystem();
+      });
+    });
+
+    document.getElementById('tSlider').addEventListener('input', e => {
+      state.Ttarget = Number(e.target.value);
+      document.getElementById('tVal').textContent = state.Ttarget.toFixed(2);
+      state.grAcc.fill(0); state.grSamples = 0;
+    });
+    document.getElementById('rhoSlider').addEventListener('input', e => {
+      state.rho = Number(e.target.value);
+      document.getElementById('rhoVal').textContent = state.rho.toFixed(2);
+      seedSystem();
+    });
+    document.getElementById('epsSlider').addEventListener('input', e => {
+      state.eps = Number(e.target.value);
+      document.getElementById('epsVal').textContent = state.eps.toFixed(2);
+      state.grAcc.fill(0); state.grSamples = 0;
+      drawPotential();
+    });
+    document.getElementById('pauseBtn').addEventListener('click', e => {
+      state.paused = !state.paused;
+      e.target.textContent = state.paused ? 'Resume MD' : 'Pause MD';
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => seedSystem());
+
+    seedSystem();
+    // Warm up 40 steps so initial g(r) is already structured
+    for (let i = 0; i < 40; i++) stepMD(0.008);
+
+    let frame = 0;
+    function loop() {
+      if (!state.paused) {
+        for (let s = 0; s < 4; s++) stepMD(0.007);
+      }
+      drawMD();
+      if (frame % 6 === 0) {
+        drawPotential();
+        drawGr();
+        updateReadouts();
+      }
+      frame++;
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

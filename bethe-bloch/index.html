@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bethe–Bloch Stopping Power &amp; Bragg Peak — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23121622'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e16;
+      --panel: #131826;
+      --border: rgba(238, 226, 200, 0.14);
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.65);
+      --amber: #f2b84b;
+      --cyan: #5ce6e6;
+      --rose: #ff7b93;
+      --mint: #8ce6a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      height: 100vh;
+      width: 100vw;
+    }
+    .stage {
+      display: grid;
+      grid-template-rows: 46px 1fr 1fr;
+      gap: 8px;
+      padding: 10px 12px 10px 14px;
+      min-width: 0;
+      min-height: 0;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0 14px;
+    }
+    .title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .exhibit-tag {
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+      font-weight: 600;
+    }
+    h1 {
+      font-family: Georgia, serif;
+      font-size: 1.05rem;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+    }
+    .back-link {
+      font-size: 0.76rem;
+      color: var(--amber);
+      text-decoration: none;
+    }
+    .back-link:hover { text-decoration: underline; }
+    .canvas-card {
+      position: relative;
+      background: #0e1320;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .canvas-card canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .bottom-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      min-height: 0;
+    }
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow: hidden;
+    }
+    .sec-title {
+      font-size: 0.68rem;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--amber);
+      font-weight: 600;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    button.btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 5px 7px;
+      font-size: 0.74rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button.btn:hover { border-color: rgba(242, 184, 75, 0.5); }
+    button.btn.active {
+      background: rgba(242, 184, 75, 0.16);
+      border-color: var(--amber);
+      color: var(--amber);
+      font-weight: 600;
+    }
+    .control {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+    }
+    .control-val {
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--amber);
+      cursor: pointer;
+      height: 15px;
+    }
+    .readout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .metric {
+      background: rgba(8, 11, 18, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+    .metric-lbl {
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+    }
+    .metric-val {
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      font-weight: 600;
+      margin-top: 1px;
+    }
+    .formula-box {
+      background: rgba(8, 11, 18, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-family: Georgia, serif;
+      font-size: 0.74rem;
+      line-height: 1.42;
+      color: var(--muted);
+    }
+    .formula-box strong { color: var(--amber); font-weight: 500; }
+    .action-row {
+      display: flex;
+      gap: 6px;
+    }
+    .action-row button { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <header class="topbar">
+        <div class="title-group">
+          <span class="exhibit-tag">Exhibit 181 · Relativistic Ionization</span>
+          <h1>Bethe–Bloch Stopping Power &amp; Bragg Peak</h1>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="canvas-card">
+        <canvas id="beamCanvas"></canvas>
+      </div>
+      <div class="bottom-row">
+        <div class="canvas-card">
+          <canvas id="braggCanvas"></canvas>
+        </div>
+        <div class="canvas-card">
+          <canvas id="betheCanvas"></canvas>
+        </div>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sec-title">Projectile Particle</div>
+      <div class="preset-grid" id="projBtns">
+        <button class="btn active" data-proj="proton">Proton (p⁺)</button>
+        <button class="btn" data-proj="alpha">Alpha (⁴He²⁺)</button>
+        <button class="btn" data-proj="carbon">Carbon (¹²C⁶⁺)</button>
+        <button class="btn" data-proj="muon">Muon (μ⁻)</button>
+      </div>
+
+      <div class="sec-title">Absorber Medium</div>
+      <div class="preset-grid" id="matBtns">
+        <button class="btn active" data-mat="water">Water (H₂O)</button>
+        <button class="btn" data-mat="silicon">Silicon (Si)</button>
+        <button class="btn" data-mat="lead">Lead (Pb)</button>
+        <button class="btn" data-mat="argon">Liquid Ar</button>
+      </div>
+
+      <div class="sec-title">Beam Parameters</div>
+      <div class="control">
+        <div class="control-head">
+          <span>Kinetic Energy / nucleon</span>
+          <span class="control-val" id="eVal">150 MeV/u</span>
+        </div>
+        <input id="eSlider" type="range" min="15" max="400" step="1" value="150" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Range Straggling σ_R</span>
+          <span class="control-val" id="sVal">1.8 %</span>
+        </div>
+        <input id="sSlider" type="range" min="0.4" max="5.0" step="0.1" value="1.8" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Beam Flux</span>
+          <span class="control-val" id="fVal">Medium</span>
+        </div>
+        <input id="fSlider" type="range" min="1" max="3" step="1" value="2" />
+      </div>
+
+      <div class="action-row">
+        <button class="btn" id="pauseBtn">Pause Beam</button>
+        <button class="btn" id="resetBtn">Reset</button>
+      </div>
+
+      <div class="sec-title">Live Dosimetry</div>
+      <div class="readout-grid">
+        <div class="metric">
+          <div class="metric-lbl">Entry β = v/c</div>
+          <div class="metric-val" id="mBeta">0.507</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Bragg Depth R</div>
+          <div class="metric-val" id="mRange">15.8 cm</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Entry dE/dx</div>
+          <div class="metric-val" id="mEntry">5.45 MeV/cm</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Peak / Entry</div>
+          <div class="metric-val" id="mRatio">4.25×</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">MIP −dE/dx</div>
+          <div class="metric-val" id="mMip">1.99 MeV/cm</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Mean Exc. I</div>
+          <div class="metric-val" id="mI">75.0 eV</div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <strong>Bethe–Bloch:</strong> −dE/dx = K z² (Z/A) β⁻² [½ ln(2mₑc²β²γ²T_max / I²) − β² − δ/2].<br/>
+        As β → 0 near rest, <strong>1/β²</strong> spikes sharply, depositing maximum dose at the <strong>Bragg peak</strong> with minimal exit dose.
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const K_CONST = 0.307075; // MeV cm^2 / mol
+    const M_E = 0.51099895;   // MeV/c^2
+
+    const PROJECTILES = {
+      proton: { name: 'Proton', z: 1, mass: 938.272, A_u: 1, color: '#5ce6e6' },
+      alpha:  { name: 'Alpha',  z: 2, mass: 3727.38, A_u: 4, color: '#f2b84b' },
+      carbon: { name: 'Carbon-12', z: 6, mass: 11177.9, A_u: 12, color: '#ff7b93' },
+      muon:   { name: 'Muon',   z: 1, mass: 105.658, A_u: 0.1126, color: '#8ce6a6' }
+    };
+
+    const MATERIALS = {
+      water:   { name: 'Water', Z_A: 0.55509, rho: 1.000, I_eV: 75.0,  C_d: 3.50, X0: 0.24, X1: 2.80, a_d: 0.091, m_d: 3.48 },
+      silicon: { name: 'Silicon', Z_A: 0.49848, rho: 2.329, I_eV: 173.0, C_d: 4.44, X0: 0.20, X1: 2.87, a_d: 0.149, m_d: 3.25 },
+      lead:    { name: 'Lead', Z_A: 0.39575, rho: 11.35, I_eV: 823.0, C_d: 6.20, X0: 0.38, X1: 3.81, a_d: 0.094, m_d: 3.16 },
+      argon:   { name: 'Liquid Ar', Z_A: 0.45059, rho: 1.396, I_eV: 188.0, C_d: 5.21, X0: 0.20, X1: 3.00, a_d: 0.196, m_d: 3.00 }
+    };
+
+    function densityEffect(bg, mat) {
+      const X = Math.log10(Math.max(bg, 1e-6));
+      if (X < mat.X0) return 0;
+      if (X < mat.X1) {
+        return 4.6052 * X - mat.C_d + mat.a_d * Math.pow(mat.X1 - X, mat.m_d);
+      }
+      return 4.6052 * X - mat.C_d;
+    }
+
+    // Mass stopping power in MeV cm^2 / g, and linear in MeV / cm
+    function stoppingPower(T_total, proj, mat) {
+      const M = proj.mass;
+      const gamma = 1 + T_total / M;
+      const beta2 = Math.max(1e-6, 1 - 1 / (gamma * gamma));
+      const beta = Math.sqrt(beta2);
+      const bg = beta * gamma;
+      const ratio = M_E / M;
+      const Tmax = (2 * M_E * beta2 * gamma * gamma) / (1 + 2 * gamma * ratio + ratio * ratio);
+      const I_MeV = mat.I_eV * 1e-6;
+      const arg = (2 * M_E * beta2 * gamma * gamma * Tmax) / (I_MeV * I_MeV);
+      const delta = densityEffect(bg, mat);
+      // Barkas/low-energy shell smooth cutoff so Bragg peak stays physical at low E
+      let bracket = 0.5 * Math.log(Math.max(arg, 1.05)) - beta2 - 0.5 * delta;
+      if (bracket < 0.08) bracket = 0.08;
+      // Effective charge (Barkas-Northcliffe) at low beta
+      const zEff = proj.z * (1 - Math.exp(-125 * beta * Math.pow(proj.z, -2 / 3)));
+      const massS = K_CONST * zEff * zEff * mat.Z_A / beta2 * bracket;
+      return {
+        massS,
+        linearS: massS * mat.rho, // MeV / cm
+        beta,
+        gamma,
+        bg
+      };
+    }
+
+    function computeBraggCurve(ePerU, proj, mat, stragglePct) {
+      const T0 = ePerU * proj.A_u;
+      const rawX = [0];
+      const rawS = [];
+      let E = T0;
+      let x = 0;
+      const s0 = stoppingPower(E, proj, mat);
+      rawS.push(s0.linearS);
+
+      const maxSteps = 2400;
+      for (let step = 0; step < maxSteps && E > 0.05 * proj.A_u; step++) {
+        const sp = stoppingPower(E, proj, mat).linearS;
+        // Adaptive step in energy: ~0.4% of remaining energy or 0.08% of T0
+        const dE = Math.min(E - 0.02 * proj.A_u, Math.max(T0 * 0.0007, Math.min(E * 0.015, T0 * 0.006)));
+        if (dE <= 0) break;
+        const spMid = stoppingPower(Math.max(0.02 * proj.A_u, E - 0.5 * dE), proj, mat).linearS;
+        const dx = dE / spMid;
+        x += dx;
+        E -= dE;
+        rawX.push(x);
+        rawS.push(stoppingPower(Math.max(0.02 * proj.A_u, E), proj, mat).linearS);
+      }
+
+      const range = x;
+      const sigma = Math.max(range * (stragglePct / 100), range * 0.005);
+      const maxX = range * 1.22;
+      const N = 260;
+      const xs = [];
+      const dose = [];
+
+      // Helper to sample rawS at depth u
+      function sampleRaw(u) {
+        if (u < 0 || u > range) return 0;
+        // Binary search
+        let lo = 0, hi = rawX.length - 1;
+        while (lo + 1 < hi) {
+          const mid = (lo + hi) >> 1;
+          if (rawX[mid] <= u) lo = mid; else hi = mid;
+        }
+        const t = (u - rawX[lo]) / Math.max(1e-9, rawX[hi] - rawX[lo]);
+        return rawS[lo] * (1 - t) + rawS[hi] * t;
+      }
+
+      // Gaussian convolution for range straggling
+      const K = 24;
+      const invSqrt2Pi = 1 / Math.sqrt(2 * Math.PI);
+      let peakDose = 0;
+      let peakDepth = range;
+
+      for (let i = 0; i <= N; i++) {
+        const xi = (i / N) * maxX;
+        let acc = 0;
+        let wsum = 0;
+        const du = (6 * sigma) / (2 * K);
+        for (let k = -K; k <= K; k++) {
+          const u = xi + k * du;
+          const z = (k * du) / sigma;
+          const w = invSqrt2Pi * Math.exp(-0.5 * z * z) * (du / sigma);
+          wsum += w;
+          if (u >= 0 && u <= range) {
+            acc += w * sampleRaw(u);
+          }
+        }
+        const d = acc / Math.max(wsum, 1e-9);
+        xs.push(xi);
+        dose.push(d);
+        if (d > peakDose) {
+          peakDose = d;
+          peakDepth = xi;
+        }
+      }
+
+      return { xs, dose, range, peakDepth, peakDose, entryDose: dose[0] || rawS[0], maxX, entryBeta: s0.beta, entryBG: s0.bg };
+    }
+
+    function computeMip(proj, mat) {
+      let minS = Infinity;
+      let minBG = 3.5;
+      for (let i = 0; i <= 160; i++) {
+        const bg = Math.pow(10, -0.5 + (i / 160) * 3.0);
+        const gamma = Math.sqrt(1 + bg * bg);
+        const T = (gamma - 1) * proj.mass;
+        const sp = stoppingPower(T, proj, mat).linearS;
+        if (sp < minS) { minS = sp; minBG = bg; }
+      }
+      return { minS, minBG };
+    }
+
+    const state = {
+      projKey: 'proton',
+      matKey: 'water',
+      ePerU: 150,
+      straggle: 1.8,
+      flux: 2,
+      paused: false,
+      bragg: null,
+      mip: null,
+      particles: []
+    };
+
+    const beamCanvas = document.getElementById('beamCanvas');
+    const braggCanvas = document.getElementById('braggCanvas');
+    const betheCanvas = document.getElementById('betheCanvas');
+
+    function recompute() {
+      const proj = PROJECTILES[state.projKey];
+      const mat = MATERIALS[state.matKey];
+      state.bragg = computeBraggCurve(state.ePerU, proj, mat, state.straggle);
+      state.mip = computeMip(proj, mat);
+
+      document.getElementById('eVal').textContent = `${state.ePerU} MeV/u`;
+      document.getElementById('sVal').textContent = `${state.straggle.toFixed(1)} %`;
+      document.getElementById('fVal').textContent = ['Low', 'Medium', 'High'][state.flux - 1];
+
+      document.getElementById('mBeta').textContent = state.bragg.entryBeta.toFixed(3);
+      document.getElementById('mRange').textContent = `${state.bragg.peakDepth.toFixed(2)} cm`;
+      document.getElementById('mEntry').textContent = `${state.bragg.entryDose.toFixed(2)} MeV/cm`;
+      document.getElementById('mRatio').textContent = `${(state.bragg.peakDose / Math.max(state.bragg.entryDose, 1e-6)).toFixed(2)}×`;
+      document.getElementById('mMip').textContent = `${state.mip.minS.toFixed(2)} MeV/cm`;
+      document.getElementById('mI').textContent = `${mat.I_eV.toFixed(1)} eV`;
+
+      drawBragg();
+      drawBethe();
+    }
+
+    function fitCanvas(c) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = c.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(rect.width * dpr));
+      const h = Math.max(1, Math.floor(rect.height * dpr));
+      if (c.width !== w || c.height !== h) {
+        c.width = w;
+        c.height = h;
+      }
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    function drawBeam(dt) {
+      const { ctx, w, h } = fitCanvas(beamCanvas);
+      const proj = PROJECTILES[state.projKey];
+      const mat = MATERIALS[state.matKey];
+      const b = state.bragg;
+
+      ctx.fillStyle = '#0b0f1b';
+      ctx.fillRect(0, 0, w, h);
+
+      const slabX = 110;
+      const slabW = w - 134;
+      const slabY = 34;
+      const slabH = h - 54;
+
+      // Absorber slab
+      const gradSlab = ctx.createLinearGradient(slabX, slabY, slabX + slabW, slabY);
+      gradSlab.addColorStop(0, 'rgba(38, 56, 84, 0.42)');
+      gradSlab.addColorStop(1, 'rgba(20, 30, 48, 0.55)');
+      ctx.fillStyle = gradSlab;
+      ctx.fillRect(slabX, slabY, slabW, slabH);
+      ctx.strokeStyle = 'rgba(238, 226, 200, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(slabX, slabY, slabW, slabH);
+
+      // Ionization glow field inside absorber proportional to Bragg dose
+      const cy = slabY + slabH * 0.5;
+      for (let i = 0; i < b.xs.length - 1; i++) {
+        const x1 = slabX + (b.xs[i] / b.maxX) * slabW;
+        const x2 = slabX + (b.xs[i + 1] / b.maxX) * slabW;
+        const norm = b.dose[i] / Math.max(b.peakDose, 1e-6);
+        const spread = 12 + (b.xs[i] / b.maxX) * 28;
+        const g = ctx.createLinearGradient(0, cy - spread * 2.2, 0, cy + spread * 2.2);
+        g.addColorStop(0, 'rgba(0,0,0,0)');
+        g.addColorStop(0.5, proj.color + Math.round(Math.min(0.65, norm * 0.62) * 255).toString(16).padStart(2, '0'));
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x1, cy - spread * 2.2, Math.max(2, x2 - x1 + 1), spread * 4.4);
+      }
+
+      // Beam nozzle on left
+      ctx.fillStyle = '#20293d';
+      ctx.fillRect(14, cy - 16, 72, 32);
+      ctx.strokeStyle = 'rgba(242, 184, 75, 0.45)';
+      ctx.strokeRect(14, cy - 16, 72, 32);
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText(proj.name, 22, cy + 4);
+
+      // Vacuum beam line
+      ctx.strokeStyle = proj.color;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(86, cy);
+      ctx.lineTo(slabX, cy);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Spawn and advance beam ions
+      const spawnRate = [12, 26, 46][state.flux - 1];
+      if (!state.paused) {
+        const toSpawn = Math.floor(spawnRate * dt) + (Math.random() < (spawnRate * dt) % 1 ? 1 : 0);
+        for (let i = 0; i < toSpawn && state.particles.length < 180; i++) {
+          // Box-Muller for range straggling
+          const u1 = Math.max(1e-6, Math.random());
+          const u2 = Math.random();
+          const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+          const stopDepth = Math.max(0.05 * b.range, b.range * (1 + (state.straggle / 100) * z));
+          state.particles.push({
+            x: -0.14 * b.maxX,
+            yOff: (Math.random() - 0.5) * 10,
+            vy: (Math.random() - 0.5) * 0.28,
+            stopDepth,
+            life: 1.0,
+            stopped: false
+          });
+        }
+      }
+
+      const speedScale = b.maxX * 1.15;
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        if (!state.paused) {
+          if (!p.stopped) {
+            const frac = Math.max(0, Math.min(0.98, p.x / p.stopDepth));
+            const v = speedScale * Math.max(0.18, Math.sqrt(1 - frac));
+            p.x += v * dt;
+            if (p.x > 0) p.yOff += p.vy * 42 * dt * (0.4 + frac);
+            if (p.x >= p.stopDepth) {
+              p.x = p.stopDepth;
+              p.stopped = true;
+            }
+          } else {
+            p.life -= dt * 1.8;
+          }
+        }
+        if (p.life <= 0) {
+          state.particles.splice(i, 1);
+          continue;
+        }
+        const px = p.x < 0 ? slabX + (p.x / (0.14 * b.maxX)) * 24 : slabX + (p.x / b.maxX) * slabW;
+        const py = cy + p.yOff;
+        ctx.beginPath();
+        ctx.arc(px, py, p.stopped ? 3.4 * p.life : 2.1, 0, Math.PI * 2);
+        ctx.fillStyle = p.stopped ? `rgba(255, 224, 150, ${p.life})` : proj.color;
+        ctx.fill();
+      }
+
+      // Bragg peak depth marker
+      const pkX = slabX + (b.peakDepth / b.maxX) * slabW;
+      ctx.strokeStyle = 'rgba(242, 184, 75, 0.78)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(pkX, slabY);
+      ctx.lineTo(pkX, slabY + slabH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Labels
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.fillText(`Absorber: ${mat.name} (ρ = ${mat.rho.toFixed(2)} g/cm³, I = ${mat.I_eV} eV)`, slabX + 10, 22);
+      ctx.fillStyle = '#f2b84b';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText(`Bragg Peak: ${b.peakDepth.toFixed(2)} cm`, Math.min(pkX + 6, w - 135), slabY + 16);
+
+      // Depth axis ruler
+      ctx.fillStyle = 'rgba(239, 229, 209, 0.6)';
+      ctx.font = '10px system-ui, sans-serif';
+      for (let t = 0; t <= 4; t++) {
+        const dVal = (t / 4) * b.maxX;
+        const tx = slabX + (t / 4) * slabW;
+        ctx.fillText(`${dVal.toFixed(1)} cm`, tx - 14, h - 6);
+      }
+    }
+
+    function drawBragg() {
+      const { ctx, w, h } = fitCanvas(braggCanvas);
+      const b = state.bragg;
+      const proj = PROJECTILES[state.projKey];
+
+      ctx.fillStyle = '#0e1320';
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = { l: 54, r: 18, t: 28, b: 34 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      // Grid
+      ctx.strokeStyle = 'rgba(238, 226, 200, 0.08)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.t + (i / 4) * ph;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      }
+      for (let i = 0; i <= 5; i++) {
+        const x = pad.l + (i / 5) * pw;
+        ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+      }
+
+      const maxD = b.peakDose * 1.14;
+      // Fill under Bragg curve
+      ctx.beginPath();
+      ctx.moveTo(pad.l, pad.t + ph);
+      for (let i = 0; i < b.xs.length; i++) {
+        const x = pad.l + (b.xs[i] / b.maxX) * pw;
+        const y = pad.t + ph - (b.dose[i] / maxD) * ph;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(pad.l + pw, pad.t + ph);
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + ph);
+      grad.addColorStop(0, proj.color + '66');
+      grad.addColorStop(1, proj.color + '08');
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Curve stroke
+      ctx.beginPath();
+      for (let i = 0; i < b.xs.length; i++) {
+        const x = pad.l + (b.xs[i] / b.maxX) * pw;
+        const y = pad.t + ph - (b.dose[i] / maxD) * ph;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = proj.color;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Peak marker dot
+      const px = pad.l + (b.peakDepth / b.maxX) * pw;
+      const py = pad.t + ph - (b.peakDose / maxD) * ph;
+      ctx.beginPath();
+      ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#f2b84b';
+      ctx.fill();
+
+      // Axes & titles
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11.5px system-ui, sans-serif';
+      ctx.fillText('Depth–Dose Profile (Bragg Curve)', pad.l, 17);
+      ctx.fillStyle = 'rgba(239, 229, 209, 0.65)';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText(`Depth x (cm)  [Peak = ${b.peakDose.toFixed(1)} MeV/cm]`, pad.l + pw * 0.25, h - 8);
+      for (let i = 0; i <= 4; i++) {
+        const val = maxD * (1 - i / 4);
+        ctx.fillText(val.toFixed(0), 10, pad.t + (i / 4) * ph + 3);
+      }
+    }
+
+    function drawBethe() {
+      const { ctx, w, h } = fitCanvas(betheCanvas);
+      const proj = PROJECTILES[state.projKey];
+      const mat = MATERIALS[state.matKey];
+      const b = state.bragg;
+
+      ctx.fillStyle = '#0e1320';
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = { l: 54, r: 18, t: 28, b: 34 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      const minLogBG = -1.0; // bg = 0.1
+      const maxLogBG = 2.6;  // bg = 400
+      const pts = [];
+      let minLogS = Infinity, maxLogS = -Infinity;
+      for (let i = 0; i <= 140; i++) {
+        const logBG = minLogBG + (i / 140) * (maxLogBG - minLogBG);
+        const bg = Math.pow(10, logBG);
+        const gamma = Math.sqrt(1 + bg * bg);
+        const T = (gamma - 1) * proj.mass;
+        const sp = stoppingPower(T, proj, mat).linearS;
+        const logS = Math.log10(Math.max(sp, 1e-3));
+        pts.push({ logBG, logS });
+        if (logS < minLogS) minLogS = logS;
+        if (logS > maxLogS) maxLogS = logS;
+      }
+      minLogS -= 0.18;
+      maxLogS += 0.18;
+
+      // Grid
+      ctx.strokeStyle = 'rgba(238, 226, 200, 0.08)';
+      ctx.lineWidth = 1;
+      for (let d = -1; d <= 2; d++) {
+        const x = pad.l + ((d - minLogBG) / (maxLogBG - minLogBG)) * pw;
+        ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+        ctx.fillStyle = 'rgba(239, 229, 209, 0.6)';
+        ctx.font = '10px system-ui, sans-serif';
+        ctx.fillText(`10^${d}`, x - 10, pad.t + ph + 13);
+      }
+
+      // Curve
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        const x = pad.l + ((pts[i].logBG - minLogBG) / (maxLogBG - minLogBG)) * pw;
+        const y = pad.t + ph - ((pts[i].logS - minLogS) / (maxLogS - minLogS)) * ph;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#f2b84b';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // MIP marker
+      const mipX = pad.l + ((Math.log10(state.mip.minBG) - minLogBG) / (maxLogBG - minLogBG)) * pw;
+      const mipY = pad.t + ph - ((Math.log10(state.mip.minS) - minLogS) / (maxLogS - minLogS)) * ph;
+      ctx.beginPath();
+      ctx.arc(mipX, mipY, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#8ce6a6';
+      ctx.fill();
+      ctx.fillStyle = '#8ce6a6';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('MIP', mipX - 8, mipY - 8);
+
+      // Current beam entry point
+      const curBG = Math.max(0.11, Math.min(350, b.entryBG));
+      const curX = pad.l + ((Math.log10(curBG) - minLogBG) / (maxLogBG - minLogBG)) * pw;
+      const curY = pad.t + ph - ((Math.log10(Math.max(b.entryDose, 1e-3)) - minLogS) / (maxLogS - minLogS)) * ph;
+      ctx.beginPath();
+      ctx.arc(curX, curY, 5, 0, Math.PI * 2);
+      ctx.fillStyle = proj.color;
+      ctx.fill();
+      ctx.strokeStyle = '#0e1320';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11.5px system-ui, sans-serif';
+      ctx.fillText('Log–Log Stopping Power −dE/dx vs βγ', pad.l, 17);
+      ctx.fillStyle = 'rgba(239, 229, 209, 0.65)';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('Relativistic Momentum βγ = p / Mc', pad.l + pw * 0.24, h - 6);
+    }
+
+    // Wire UI
+    document.querySelectorAll('#projBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#projBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.projKey = btn.dataset.proj;
+        state.particles = [];
+        recompute();
+      });
+    });
+
+    document.querySelectorAll('#matBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#matBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.matKey = btn.dataset.mat;
+        state.particles = [];
+        recompute();
+      });
+    });
+
+    document.getElementById('eSlider').addEventListener('input', e => {
+      state.ePerU = Number(e.target.value);
+      recompute();
+    });
+    document.getElementById('sSlider').addEventListener('input', e => {
+      state.straggle = Number(e.target.value);
+      recompute();
+    });
+    document.getElementById('fSlider').addEventListener('input', e => {
+      state.flux = Number(e.target.value);
+      recompute();
+    });
+    document.getElementById('pauseBtn').addEventListener('click', e => {
+      state.paused = !state.paused;
+      e.target.textContent = state.paused ? 'Resume Beam' : 'Pause Beam';
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      state.projKey = 'proton';
+      state.matKey = 'water';
+      state.ePerU = 150;
+      state.straggle = 1.8;
+      state.flux = 2;
+      state.paused = false;
+      state.particles = [];
+      document.getElementById('eSlider').value = 150;
+      document.getElementById('sSlider').value = 1.8;
+      document.getElementById('fSlider').value = 2;
+      document.getElementById('pauseBtn').textContent = 'Pause Beam';
+      document.querySelectorAll('#projBtns button').forEach(b => b.classList.toggle('active', b.dataset.proj === 'proton'));
+      document.querySelectorAll('#matBtns button').forEach(b => b.classList.toggle('active', b.dataset.mat === 'water'));
+      recompute();
+    });
+
+    window.addEventListener('resize', () => {
+      drawBragg();
+      drawBethe();
+    });
+
+    recompute();
+    let lastT = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      drawBeam(dt);
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

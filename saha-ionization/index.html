@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Saha Thermal Ionization &amp; Stellar Spectra — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23121622'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e16;
+      --panel: #131826;
+      --border: rgba(238, 226, 200, 0.14);
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.65);
+      --amber: #f2b84b;
+      --cyan: #5ce6e6;
+      --rose: #ff7b93;
+      --mint: #8ce6a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      height: 100vh;
+      width: 100vw;
+    }
+    .stage {
+      display: grid;
+      grid-template-rows: 46px 190px 1fr;
+      gap: 8px;
+      padding: 10px 12px 10px 14px;
+      min-width: 0;
+      min-height: 0;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0 14px;
+    }
+    .title-group { display: flex; align-items: baseline; gap: 10px; }
+    .exhibit-tag {
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+      font-weight: 600;
+    }
+    h1 { font-family: Georgia, serif; font-size: 1.05rem; font-weight: 400; }
+    .back-link { font-size: 0.76rem; color: var(--amber); text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+    .canvas-card {
+      position: relative;
+      background: #0e1320;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .canvas-card canvas { display: block; width: 100%; height: 100%; }
+    .bottom-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      min-height: 0;
+    }
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow: hidden;
+    }
+    .sec-title {
+      font-size: 0.68rem;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--amber);
+      font-weight: 600;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    button.btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 5px 4px;
+      font-size: 0.73rem;
+      cursor: pointer;
+    }
+    button.btn:hover { border-color: rgba(242, 184, 75, 0.5); }
+    button.btn.active {
+      background: rgba(242, 184, 75, 0.16);
+      border-color: var(--amber);
+      color: var(--amber);
+      font-weight: 600;
+    }
+    .control { display: flex; flex-direction: column; gap: 3px; }
+    .control-head { display: flex; justify-content: space-between; font-size: 0.75rem; }
+    .control-val { color: var(--cyan); font-variant-numeric: tabular-nums; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; height: 15px; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .metric {
+      background: rgba(8, 11, 18, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+    .metric-lbl { font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .metric-val { font-size: 0.85rem; font-variant-numeric: tabular-nums; font-weight: 600; margin-top: 1px; }
+    .formula-box {
+      background: rgba(8, 11, 18, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-family: Georgia, serif;
+      font-size: 0.74rem;
+      line-height: 1.42;
+      color: var(--muted);
+    }
+    .formula-box strong { color: var(--amber); font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <header class="topbar">
+        <div class="title-group">
+          <span class="exhibit-tag">Exhibit 183 · Stellar Astrophysics</span>
+          <h1>Saha Ionization Equilibrium &amp; Stellar Spectral Classes</h1>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="canvas-card">
+        <canvas id="specCanvas"></canvas>
+      </div>
+      <div class="bottom-row">
+        <div class="canvas-card">
+          <canvas id="balmerCanvas"></canvas>
+        </div>
+        <div class="canvas-card">
+          <canvas id="ionCanvas"></canvas>
+        </div>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sec-title">Harvard Spectral Presets</div>
+      <div class="preset-grid" id="classBtns">
+        <button class="btn" data-t="34000">O5</button>
+        <button class="btn" data-t="18000">B3</button>
+        <button class="btn active" data-t="9800">A0</button>
+        <button class="btn" data-t="6800">F2</button>
+        <button class="btn" data-t="5780">G2 ☉</button>
+        <button class="btn" data-t="4400">K5</button>
+        <button class="btn" data-t="3300">M2</button>
+        <button class="btn" data-t="25000">B0</button>
+      </div>
+
+      <div class="sec-title">Photosphere Parameters</div>
+      <div class="control">
+        <div class="control-head">
+          <span>Photosphere Temp T</span>
+          <span class="control-val" id="tVal">9,800 K</span>
+        </div>
+        <input id="tSlider" type="range" min="3000" max="38000" step="100" value="9800" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Electron Pressure log₁₀(Pₑ / Pa)</span>
+          <span class="control-val" id="pVal">1.30 (20 Pa)</span>
+        </div>
+        <input id="pSlider" type="range" min="-1.0" max="3.0" step="0.05" value="1.30" />
+      </div>
+
+      <div class="sec-title">Ionization &amp; Excitation State</div>
+      <div class="readout-grid">
+        <div class="metric">
+          <div class="metric-lbl">Spectral Class</div>
+          <div class="metric-val" id="mClass">A0 (Vega)</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">H II / H_tot</div>
+          <div class="metric-val" id="mHII">54.2 %</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Balmer n=2 Frac</div>
+          <div class="metric-val" id="mN2">8.4×10⁻⁶</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">He II / He_tot</div>
+          <div class="metric-val" id="mHeII">0.01 %</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Ca II / Ca_tot</div>
+          <div class="metric-val" id="mCaII">12.5 %</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Electron nₑ</div>
+          <div class="metric-val" id="mNe">1.5×10²⁰ m⁻³</div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <strong>Saha–Boltzmann:</strong> N_{i+1}/N_i = (2Z_{i+1}/(Z_i Pₑ)) · (2πmₑ/h²)^{3/2} (k_BT)^{5/2} e^{−χ_i / k_BT}.<br/>
+        <strong>Hydrogen Balmer lines</strong> peak sharply in <strong>A0 stars (~9,900 K)</strong>: cooler stars leave H in n=1; hotter stars ionize H into bare protons.
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const K_B = 1.380649e-23;    // J/K
+    const K_B_EV = 8.617333e-5;  // eV/K
+    const M_E = 9.1093837e-31;   // kg
+    const H_P = 6.62607015e-34;  // J s
+    const SAHA_PRE = Math.pow(2 * Math.PI * M_E / (H_P * H_P), 1.5); // m^-3 J^-3/2
+
+    // Saha ratio N_{i+1}/N_i given T (K), Pe (Pa), chi (eV), and ratio Z_{i+1}/Z_i
+    function sahaRatio(T, Pe, chi_eV, zRatio) {
+      const kT = K_B * T;
+      return (2 * zRatio / Pe) * SAHA_PRE * Math.pow(kT, 2.5) * Math.exp(-chi_eV / (K_B_EV * T));
+    }
+
+    function computeState(T, Pe) {
+      // Hydrogen: Z_I ~ 2, Z_II = 1, chi = 13.598 eV
+      const rH = sahaRatio(T, Pe, 13.598, 1 / 2);
+      const fracHII = rH / (1 + rH);
+      const fracHI = 1 / (1 + rH);
+      // Boltzmann n=2 in HI: g2=8, g1=2, E2=10.199 eV
+      const boltz21 = 4 * Math.exp(-10.199 / (K_B_EV * T));
+      const fracHn2 = fracHI * (boltz21 / (1 + boltz21));
+
+      // Helium: He I (Z=1) -> He II (Z=2, chi=24.587) -> He III (Z=1, chi=54.418)
+      const rHe12 = sahaRatio(T, Pe, 24.587, 2 / 1);
+      const rHe23 = sahaRatio(T, Pe, 54.418, 1 / 2);
+      const dHe = 1 + rHe12 + rHe12 * rHe23;
+      const fracHeI = 1 / dHe;
+      const fracHeII = rHe12 / dHe;
+      const fracHeIII = (rHe12 * rHe23) / dHe;
+
+      // Calcium: Ca I (Z=1.32) -> Ca II (Z=2.30, chi=6.113) -> Ca III (Z=1, chi=11.872)
+      const rCa12 = sahaRatio(T, Pe, 6.113, 2.30 / 1.32);
+      const rCa23 = sahaRatio(T, Pe, 11.872, 1 / 2.30);
+      const dCa = 1 + rCa12 + rCa12 * rCa23;
+      const fracCaI = 1 / dCa;
+      const fracCaII = rCa12 / dCa;
+      const fracCaIII = (rCa12 * rCa23) / dCa;
+
+      return { fracHI, fracHII, fracHn2, fracHeI, fracHeII, fracHeIII, fracCaI, fracCaII, fracCaIII, ne: Pe / (K_B * T) };
+    }
+
+    function spectralLabel(T) {
+      if (T >= 30000) return 'O-type (Blue)';
+      if (T >= 11000) return 'B-type (Blue-White)';
+      if (T >= 7500)  return 'A-type (White)';
+      if (T >= 6000)  return 'F-type (Yellow-White)';
+      if (T >= 5200)  return 'G-type (Solar)';
+      if (T >= 3800)  return 'K-type (Orange)';
+      return 'M-type (Red)';
+    }
+
+    // Approximate star RGB from blackbody temperature
+    function tempToRGB(T) {
+      const t = T / 100;
+      let r, g, b;
+      if (t <= 66) {
+        r = 255;
+        g = Math.max(0, Math.min(255, 99.4708 * Math.log(t) - 161.1196));
+        b = t <= 19 ? 0 : Math.max(0, Math.min(255, 138.5177 * Math.log(t - 10) - 305.0448));
+      } else {
+        r = Math.max(0, Math.min(255, 329.6987 * Math.pow(t - 60, -0.1332)));
+        g = Math.max(0, Math.min(255, 288.1222 * Math.pow(t - 60, -0.0755)));
+        b = 255;
+      }
+      return `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+    }
+
+    // Wavelength (nm) to approximate visible RGB
+    function wlToRGB(nm) {
+      let r = 0, g = 0, b = 0;
+      if (nm >= 380 && nm < 440) { r = -(nm - 440) / 60; b = 1; }
+      else if (nm < 490) { g = (nm - 440) / 50; b = 1; }
+      else if (nm < 510) { g = 1; b = -(nm - 510) / 20; }
+      else if (nm < 580) { r = (nm - 510) / 70; g = 1; }
+      else if (nm < 645) { r = 1; g = -(nm - 645) / 65; }
+      else if (nm <= 700) { r = 1; }
+      let factor = 1;
+      if (nm < 420) factor = 0.3 + 0.7 * (nm - 380) / 40;
+      else if (nm > 660) factor = 0.3 + 0.7 * (700 - nm) / 40;
+      return [Math.round(255 * Math.pow(r * factor, 0.85)), Math.round(255 * Math.pow(g * factor, 0.85)), Math.round(255 * Math.pow(b * factor, 0.85))];
+    }
+
+    const state = { T: 9800, logPe: 1.30 };
+
+    const specCanvas = document.getElementById('specCanvas');
+    const balmerCanvas = document.getElementById('balmerCanvas');
+    const ionCanvas = document.getElementById('ionCanvas');
+
+    function fitCanvas(c) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = c.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(rect.width * dpr));
+      const h = Math.max(1, Math.floor(rect.height * dpr));
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    function drawSpectrum(st) {
+      const { ctx, w, h } = fitCanvas(specCanvas);
+      ctx.fillStyle = '#0b0f1b';
+      ctx.fillRect(0, 0, w, h);
+
+      // Left star orb
+      const cx = 74, cy = h * 0.54, R = 44;
+      const col = tempToRGB(state.T);
+      const glow = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.9);
+      glow.addColorStop(0, '#ffffff');
+      glow.addColorStop(0.45, col);
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(cx, cy, R * 1.9, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${state.T.toLocaleString()} K`, cx, 22);
+      ctx.textAlign = 'left';
+
+      // Right optical absorption spectrum (385–685 nm)
+      const sx = 152, sy = 34, sw = w - 172, sh = h - 72;
+      const wlMin = 385, wlMax = 685;
+
+      // Absorption lines: wavelength, label, optical depth proxy
+      const balmerStrength = Math.min(1, st.fracHn2 / 8.5e-6);
+      const caIIStrength = Math.min(1, st.fracCaII * 1.05);
+      const heIStrength = Math.min(1, st.fracHeI * Math.exp(-20.9 / (K_B_EV * state.T)) * 1.5e6);
+      const heIIStrength = Math.min(1, st.fracHeII * 0.9);
+
+      const lines = [
+        { nm: 393.4, lbl: 'Ca II K', depth: caIIStrength * 0.92, width: 3.4 },
+        { nm: 396.8, lbl: 'Ca II H', depth: caIIStrength * 0.85, width: 3.1 },
+        { nm: 410.2, lbl: 'Hδ',      depth: balmerStrength * 0.72, width: 2.8 },
+        { nm: 434.0, lbl: 'Hγ',      depth: balmerStrength * 0.82, width: 3.0 },
+        { nm: 447.1, lbl: 'He I',    depth: heIStrength * 0.78, width: 2.2 },
+        { nm: 468.6, lbl: 'He II',   depth: heIIStrength * 0.80, width: 2.2 },
+        { nm: 486.1, lbl: 'Hβ',      depth: balmerStrength * 0.90, width: 3.4 },
+        { nm: 587.6, lbl: 'He I D3', depth: heIStrength * 0.75, width: 2.2 },
+        { nm: 656.3, lbl: 'Hα',      depth: balmerStrength * 0.95, width: 3.8 }
+      ];
+
+      for (let px = 0; px < sw; px++) {
+        const nm = wlMin + (px / sw) * (wlMax - wlMin);
+        const [r, g, b] = wlToRGB(nm);
+        let trans = 1.0;
+        for (const ln of lines) {
+          const d = (nm - ln.nm) / ln.width;
+          trans *= 1 - ln.depth * Math.exp(-0.5 * d * d);
+        }
+        ctx.fillStyle = `rgb(${Math.round(r * trans)},${Math.round(g * trans)},${Math.round(b * trans)})`;
+        ctx.fillRect(sx + px, sy, 1.5, sh);
+      }
+      ctx.strokeStyle = 'rgba(238, 226, 200, 0.28)';
+      ctx.strokeRect(sx, sy, sw, sh);
+
+      // Line labels
+      ctx.font = '10px system-ui, sans-serif';
+      for (const ln of lines) {
+        if (ln.depth < 0.08) continue;
+        const lx = sx + ((ln.nm - wlMin) / (wlMax - wlMin)) * sw;
+        ctx.strokeStyle = 'rgba(242, 184, 75, 0.7)';
+        ctx.beginPath(); ctx.moveTo(lx, sy + sh); ctx.lineTo(lx, sy + sh + 6); ctx.stroke();
+        ctx.fillStyle = '#efe5d1';
+        ctx.textAlign = 'center';
+        ctx.fillText(ln.lbl, lx, sy + sh + 17);
+      }
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11.5px system-ui, sans-serif';
+      ctx.fillText('Synthetic Photospheric Absorption Spectrum (385–685 nm)', sx, 22);
+    }
+
+    function drawBalmer(Pe) {
+      const { ctx, w, h } = fitCanvas(balmerCanvas);
+      ctx.fillStyle = '#0e1320';
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = { l: 48, r: 16, t: 28, b: 32 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      const tMin = 3000, tMax = 24000;
+      const pts = [];
+      let maxVal = 1e-12;
+      let peakT = 9800;
+      for (let i = 0; i <= 140; i++) {
+        const T = tMin + (i / 140) * (tMax - tMin);
+        const s = computeState(T, Pe);
+        pts.push({ T, n2: s.fracHn2, hi: s.fracHI });
+        if (s.fracHn2 > maxVal) { maxVal = s.fracHn2; peakT = T; }
+      }
+
+      // Grid
+      ctx.strokeStyle = 'rgba(238, 226, 200, 0.08)';
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.t + (i / 4) * ph;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      }
+
+      // Neutral HI fraction (dashed)
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        const x = pad.l + ((pts[i].T - tMin) / (tMax - tMin)) * pw;
+        const y = pad.t + ph - pts[i].hi * ph;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = 'rgba(140, 230, 166, 0.48)';
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Balmer n=2 population (normalized to peak)
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        const x = pad.l + ((pts[i].T - tMin) / (tMax - tMin)) * pw;
+        const y = pad.t + ph - (pts[i].n2 / maxVal) * ph * 0.94;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#5ce6e6';
+      ctx.lineWidth = 2.3;
+      ctx.stroke();
+
+      // Current T cursor
+      if (state.T >= tMin && state.T <= tMax) {
+        const cx = pad.l + ((state.T - tMin) / (tMax - tMin)) * pw;
+        ctx.strokeStyle = 'rgba(242, 184, 75, 0.78)';
+        ctx.beginPath(); ctx.moveTo(cx, pad.t); ctx.lineTo(cx, pad.t + ph); ctx.stroke();
+      }
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11.5px system-ui, sans-serif';
+      ctx.fillText(`Hydrogen Balmer n=2 Peak (T_peak ≈ ${Math.round(peakT)} K)`, pad.l, 17);
+      ctx.fillStyle = 'rgba(239, 229, 209, 0.65)';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('Temperature T (K)   [cyan: N₂/N_H · dashed: H I]', pad.l + 10, h - 8);
+    }
+
+    function drawIonization(Pe) {
+      const { ctx, w, h } = fitCanvas(ionCanvas);
+      ctx.fillStyle = '#0e1320';
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = { l: 44, r: 16, t: 28, b: 32 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      const tMin = 3000, tMax = 38000;
+      const series = [
+        { key: 'fracCaII', col: '#f2b84b', lbl: 'Ca II' },
+        { key: 'fracHII',  col: '#5ce6e6', lbl: 'H II' },
+        { key: 'fracHeII', col: '#ff7b93', lbl: 'He II' },
+        { key: 'fracHeIII', col: '#8ce6a6', lbl: 'He III' }
+      ];
+
+      ctx.strokeStyle = 'rgba(238, 226, 200, 0.08)';
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.t + (i / 4) * ph;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      }
+
+      for (const s of series) {
+        ctx.beginPath();
+        for (let i = 0; i <= 140; i++) {
+          const T = tMin + (i / 140) * (tMax - tMin);
+          const st = computeState(T, Pe);
+          const x = pad.l + ((T - tMin) / (tMax - tMin)) * pw;
+          const y = pad.t + ph - st[s.key] * ph;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = s.col;
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+      }
+
+      // Current T line
+      const cx = pad.l + ((state.T - tMin) / (tMax - tMin)) * pw;
+      ctx.strokeStyle = 'rgba(239, 229, 209, 0.72)';
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, pad.t); ctx.lineTo(cx, pad.t + ph); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Legend
+      let lx = pad.l + 6;
+      ctx.font = '10px system-ui, sans-serif';
+      for (const s of series) {
+        ctx.fillStyle = s.col;
+        ctx.fillText(s.lbl, lx, pad.t + 14);
+        lx += 44;
+      }
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11.5px system-ui, sans-serif';
+      ctx.fillText('Ionization Fractions vs Temperature', pad.l, 17);
+      ctx.fillStyle = 'rgba(239, 229, 209, 0.65)';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('3,000 K → 38,000 K (M → O Spectral Sequence)', pad.l + 24, h - 8);
+    }
+
+    function renderAll() {
+      const Pe = Math.pow(10, state.logPe);
+      const st = computeState(state.T, Pe);
+      document.getElementById('tVal').textContent = `${state.T.toLocaleString()} K`;
+      document.getElementById('pVal').textContent = `${state.logPe.toFixed(2)} (${Pe.toFixed(1)} Pa)`;
+      document.getElementById('mClass').textContent = spectralLabel(state.T);
+      document.getElementById('mHII').textContent = `${(st.fracHII * 100).toFixed(1)} %`;
+      document.getElementById('mN2').textContent = st.fracHn2.toExponential(2);
+      document.getElementById('mHeII').textContent = `${(st.fracHeII * 100).toFixed(1)} %`;
+      document.getElementById('mCaII').textContent = `${(st.fracCaII * 100).toFixed(1)} %`;
+      document.getElementById('mNe').textContent = `${st.ne.toExponential(2)} m⁻³`;
+
+      drawSpectrum(st);
+      drawBalmer(Pe);
+      drawIonization(Pe);
+    }
+
+    document.querySelectorAll('#classBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#classBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.T = Number(btn.dataset.t);
+        document.getElementById('tSlider').value = state.T;
+        renderAll();
+      });
+    });
+
+    document.getElementById('tSlider').addEventListener('input', e => {
+      state.T = Number(e.target.value);
+      document.querySelectorAll('#classBtns button').forEach(b => b.classList.remove('active'));
+      renderAll();
+    });
+    document.getElementById('pSlider').addEventListener('input', e => {
+      state.logPe = Number(e.target.value);
+      renderAll();
+    });
+    window.addEventListener('resize', renderAll);
+    renderAll();
+  </script>
+</body>
+</html>

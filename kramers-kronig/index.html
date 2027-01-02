@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kramers–Kronig Causal Dispersion — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23121622'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e16;
+      --panel: #131826;
+      --border: rgba(238, 226, 200, 0.14);
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.65);
+      --amber: #f2b84b;
+      --cyan: #5ce6e6;
+      --rose: #ff7b93;
+      --mint: #8ce6a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      height: 100vh;
+      width: 100vw;
+    }
+    .stage {
+      display: grid;
+      grid-template-rows: 46px 1fr 1fr;
+      gap: 8px;
+      padding: 10px 12px 10px 14px;
+      min-width: 0;
+      min-height: 0;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0 14px;
+    }
+    .title-group { display: flex; align-items: baseline; gap: 10px; }
+    .exhibit-tag {
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+      font-weight: 600;
+    }
+    h1 { font-family: Georgia, serif; font-size: 1.05rem; font-weight: 400; }
+    .back-link { font-size: 0.76rem; color: var(--amber); text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+    .canvas-card {
+      position: relative;
+      background: #0e1320;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .canvas-card canvas { display: block; width: 100%; height: 100%; }
+    .bottom-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      min-height: 0;
+    }
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow: hidden;
+    }
+    .sec-title {
+      font-size: 0.68rem;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--amber);
+      font-weight: 600;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button.btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 5px 7px;
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+    button.btn:hover { border-color: rgba(242, 184, 75, 0.5); }
+    button.btn.active {
+      background: rgba(242, 184, 75, 0.16);
+      border-color: var(--amber);
+      color: var(--amber);
+      font-weight: 600;
+    }
+    .control { display: flex; flex-direction: column; gap: 3px; }
+    .control-head { display: flex; justify-content: space-between; font-size: 0.75rem; }
+    .control-val { color: var(--cyan); font-variant-numeric: tabular-nums; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; height: 15px; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .metric {
+      background: rgba(8, 11, 18, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+    .metric-lbl { font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .metric-val { font-size: 0.85rem; font-variant-numeric: tabular-nums; font-weight: 600; margin-top: 1px; }
+    .formula-box {
+      background: rgba(8, 11, 18, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-family: Georgia, serif;
+      font-size: 0.74rem;
+      line-height: 1.42;
+      color: var(--muted);
+    }
+    .formula-box strong { color: var(--amber); font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <header class="topbar">
+        <div class="title-group">
+          <span class="exhibit-tag">Exhibit 184 · Causal Electrodynamics</span>
+          <h1>Kramers–Kronig Dispersion &amp; Absorption–Refraction Pairs</h1>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="canvas-card">
+        <canvas id="chiCanvas"></canvas>
+      </div>
+      <div class="bottom-row">
+        <div class="canvas-card">
+          <canvas id="nkCanvas"></canvas>
+        </div>
+        <div class="canvas-card">
+          <canvas id="impCanvas"></canvas>
+        </div>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sec-title">Optical Medium Presets</div>
+      <div class="preset-grid" id="medBtns">
+        <button class="btn active" data-med="single">Lorentz Line</button>
+        <button class="btn" data-med="double">Doublet Glass</button>
+        <button class="btn" data-med="sharp">Sharp Atomic</button>
+        <button class="btn" data-med="gain">Inverted Gain</button>
+      </div>
+
+      <div class="sec-title">Primary Oscillator</div>
+      <div class="control">
+        <div class="control-head">
+          <span>Resonance ω₀</span>
+          <span class="control-val" id="w0Val">2.20</span>
+        </div>
+        <input id="w0Slider" type="range" min="1.2" max="3.8" step="0.05" value="2.20" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Damping γ</span>
+          <span class="control-val" id="gVal">0.45</span>
+        </div>
+        <input id="gSlider" type="range" min="0.12" max="1.20" step="0.02" value="0.45" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Oscillator Strength f₁</span>
+          <span class="control-val" id="fVal">2.40</span>
+        </div>
+        <input id="fSlider" type="range" min="-2.50" max="4.50" step="0.10" value="2.40" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Probe Frequency ω</span>
+          <span class="control-val" id="wpVal">2.20</span>
+        </div>
+        <input id="wpSlider" type="range" min="0.2" max="5.0" step="0.05" value="2.20" />
+      </div>
+
+      <div class="sec-title">Causal Verification</div>
+      <div class="readout-grid">
+        <div class="metric">
+          <div class="metric-lbl">Real χ'(ω)</div>
+          <div class="metric-val" id="mChiR">0.000</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Imag χ''(ω)</div>
+          <div class="metric-val" id="mChiI">2.424</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Refractive n(ω)</div>
+          <div class="metric-val" id="mN">1.345</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Extinction κ(ω)</div>
+          <div class="metric-val" id="mK">0.901</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">KK Max Err</div>
+          <div class="metric-val" id="mErr">0.004</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Dispersion</div>
+          <div class="metric-val" id="mDisp">Anomalous</div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <strong>Causality χ(t &lt; 0) = 0</strong> binds refraction and absorption via the Hilbert transform:<br/>
+        <strong>χ'(ω) = (2/π) 𝒫 ∫ ω'χ''(ω') / (ω'² − ω²) dω'</strong>.<br/>
+        White dots on the top plot show the numerical Kramers–Kronig integral matching exact χ'(ω).
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const PRESETS = {
+      single: { w0: 2.20, g: 0.45, f1: 2.40, f2: 0.0, w2: 3.6, g2: 0.35 },
+      double: { w0: 1.90, g: 0.38, f1: 2.20, f2: 2.0, w2: 3.5, g2: 0.42 },
+      sharp:  { w0: 2.50, g: 0.16, f1: 1.60, f2: 0.0, w2: 3.6, g2: 0.35 },
+      gain:   { w0: 2.30, g: 0.40, f1: -2.0, f2: 0.0, w2: 3.6, g2: 0.35 }
+    };
+
+    const state = {
+      w0: 2.20, g: 0.45, f1: 2.40,
+      f2: 0.0, w2: 3.6, g2: 0.35,
+      wp: 2.20
+    };
+
+    function chiExact(w) {
+      let re = 0, im = 0;
+      const osc = [
+        { w0: state.w0, g: state.g, f: state.f1 },
+        { w0: state.w2, g: state.g2, f: state.f2 }
+      ];
+      for (const o of osc) {
+        if (Math.abs(o.f) < 1e-9) continue;
+        const d = o.w0 * o.w0 - w * w;
+        const gw = o.g * w;
+        const denom = d * d + gw * gw;
+        re += o.f * d / denom;
+        im += o.f * gw / denom;
+      }
+      return { re, im };
+    }
+
+    // Complex refractive index n + i*k = sqrt(1 + chi)
+    function nkFromChi(re, im) {
+      const er = 1 + re;
+      const ei = im;
+      const mod = Math.hypot(er, ei);
+      const n = Math.sqrt(Math.max(0, 0.5 * (mod + er)));
+      const k = Math.sign(ei || 1) * Math.sqrt(Math.max(0, 0.5 * (mod - er)));
+      return { n, k };
+    }
+
+    // Numerical Cauchy principal value Kramers-Kronig integral for chi'(w) from chi''(w')
+    function kkReconstruct(w) {
+      // Subtract singularity at w'=w: (w'*im(w') - w*im(w)) / (w'^2 - w^2)
+      // Analytic integral of w*im(w)/(w'^2 - w^2) from 0 to Wmax is 0.5*im(w)*ln((Wmax-w)/(Wmax+w))
+      const Wmax = 60.0;
+      const N = 1600;
+      const imW = chiExact(w).im;
+      let sum = 0;
+      // Non-uniform grid (denser near 0..8)
+      const uMax = Math.asinh(Wmax / 2.0);
+      const du = uMax / N;
+      for (let i = 1; i <= N; i++) {
+        const u = (i - 0.5) * du;
+        const wp = 2.0 * Math.sinh(u);
+        const dwp = 2.0 * Math.cosh(u) * du;
+        const denom = wp * wp - w * w;
+        if (Math.abs(denom) < 1e-8) continue;
+        const imWp = chiExact(wp).im;
+        sum += ((wp * imWp - w * imW) / denom) * dwp;
+      }
+      const tailCorrection = 0.5 * imW * Math.log(Math.abs((Wmax - w) / (Wmax + w)));
+      return (2 / Math.PI) * (sum + tailCorrection);
+    }
+
+    // Causal impulse response chi(t) = sum f_j * exp(-g_j t / 2) * sin(Omega_j t) / Omega_j for t >= 0
+    function impulseResponse(t) {
+      if (t < 0) return 0;
+      let val = 0;
+      const osc = [
+        { w0: state.w0, g: state.g, f: state.f1 },
+        { w0: state.w2, g: state.g2, f: state.f2 }
+      ];
+      for (const o of osc) {
+        if (Math.abs(o.f) < 1e-9) continue;
+        const disc = o.w0 * o.w0 - 0.25 * o.g * o.g;
+        const env = Math.exp(-0.5 * o.g * t);
+        if (disc > 0) {
+          const om = Math.sqrt(disc);
+          val += o.f * env * Math.sin(om * t) / om;
+        } else {
+          const om = Math.sqrt(Math.max(1e-6, -disc));
+          val += o.f * env * Math.sinh(om * t) / om;
+        }
+      }
+      return val;
+    }
+
+    function fitCanvas(c) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = c.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(rect.width * dpr));
+      const h = Math.max(1, Math.floor(rect.height * dpr));
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    const chiCanvas = document.getElementById('chiCanvas');
+    const nkCanvas = document.getElementById('nkCanvas');
+    const impCanvas = document.getElementById('impCanvas');
+
+    function drawAll() {
+      const wMin = 0.05, wMax = 5.2;
+      const N = 220;
+      const ws = [], reArr = [], imArr = [], nArr = [], kArr = [];
+      let maxAbsChi = 1.5;
+      for (let i = 0; i <= N; i++) {
+        const w = wMin + (i / N) * (wMax - wMin);
+        const c = chiExact(w);
+        const nk = nkFromChi(c.re, c.im);
+        ws.push(w); reArr.push(c.re); imArr.push(c.im); nArr.push(nk.n); kArr.push(nk.k);
+        maxAbsChi = Math.max(maxAbsChi, Math.abs(c.re), Math.abs(c.im));
+      }
+      maxAbsChi = Math.min(12, maxAbsChi * 1.15);
+
+      // Compute KK verification dots
+      const kkDots = [];
+      let maxErr = 0;
+      for (let i = 0; i < 24; i++) {
+        const w = 0.35 + (i / 23) * (wMax - 0.55);
+        const exact = chiExact(w).re;
+        const kk = kkReconstruct(w);
+        kkDots.push({ w, kk });
+        maxErr = Math.max(maxErr, Math.abs(exact - kk));
+      }
+
+      // 1. Top canvas: chi' & chi'' + KK dots
+      {
+        const { ctx, w, h } = fitCanvas(chiCanvas);
+        ctx.fillStyle = '#0e1320';
+        ctx.fillRect(0, 0, w, h);
+        const pad = { l: 52, r: 20, t: 28, b: 32 };
+        const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+        const mapX = x => pad.l + ((x - wMin) / (wMax - wMin)) * pw;
+        const mapY = y => pad.t + ph * 0.5 - (y / maxAbsChi) * (ph * 0.46);
+
+        // Zero axis
+        ctx.strokeStyle = 'rgba(238, 226, 200, 0.22)';
+        ctx.beginPath(); ctx.moveTo(pad.l, mapY(0)); ctx.lineTo(pad.l + pw, mapY(0)); ctx.stroke();
+
+        // Anomalous dispersion band around w0
+        const bandL = mapX(Math.max(wMin, state.w0 - 0.5 * state.g));
+        const bandR = mapX(Math.min(wMax, state.w0 + 0.5 * state.g));
+        ctx.fillStyle = 'rgba(255, 123, 147, 0.09)';
+        ctx.fillRect(bandL, pad.t, bandR - bandL, ph);
+
+        // chi'' (absorption/gain)
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const x = mapX(ws[i]), y = mapY(imArr[i]);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#ff7b93';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        // chi' (dispersion)
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const x = mapX(ws[i]), y = mapY(reArr[i]);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#5ce6e6';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        // KK reconstructed dots
+        ctx.fillStyle = '#ffffff';
+        for (const d of kkDots) {
+          ctx.beginPath();
+          ctx.arc(mapX(d.w), mapY(d.kk), 2.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Probe cursor
+        const px = mapX(state.wp);
+        ctx.strokeStyle = 'rgba(242, 184, 75, 0.78)';
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(px, pad.t); ctx.lineTo(px, pad.t + ph); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#efe5d1';
+        ctx.font = '11.5px system-ui, sans-serif';
+        ctx.fillText("Complex Susceptibility χ(ω) = χ'(ω) + iχ''(ω)   [dots = numerical Kramers–Kronig integral]", pad.l, 17);
+        ctx.fillStyle = '#5ce6e6'; ctx.font = '10px system-ui, sans-serif'; ctx.fillText("— χ'(ω) Dispersion", pad.l + 8, pad.t + 14);
+        ctx.fillStyle = '#ff7b93'; ctx.fillText("— χ''(ω) Absorption", pad.l + 126, pad.t + 14);
+        ctx.fillStyle = 'rgba(239, 229, 209, 0.65)'; ctx.fillText("Frequency ω (arb. units)", pad.l + pw * 0.42, h - 8);
+      }
+
+      // 2. Bottom-left: n(w) and kappa(w)
+      {
+        const { ctx, w, h } = fitCanvas(nkCanvas);
+        ctx.fillStyle = '#0e1320';
+        ctx.fillRect(0, 0, w, h);
+        const pad = { l: 46, r: 16, t: 28, b: 32 };
+        const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+        const mapX = x => pad.l + ((x - wMin) / (wMax - wMin)) * pw;
+        let maxNK = 2.4;
+        for (let i = 0; i <= N; i++) maxNK = Math.max(maxNK, nArr[i], Math.abs(kArr[i]));
+        maxNK = Math.min(4.5, maxNK * 1.12);
+        const minNK = -0.6;
+        const mapY = y => pad.t + ph - ((y - minNK) / (maxNK - minNK)) * ph;
+
+        ctx.strokeStyle = 'rgba(238, 226, 200, 0.18)';
+        ctx.beginPath(); ctx.moveTo(pad.l, mapY(1)); ctx.lineTo(pad.l + pw, mapY(1)); ctx.stroke();
+
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const x = mapX(ws[i]), y = mapY(nArr[i]);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#f2b84b';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const x = mapX(ws[i]), y = mapY(kArr[i]);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#8ce6a6';
+        ctx.lineWidth = 1.9;
+        ctx.stroke();
+
+        const px = mapX(state.wp);
+        ctx.strokeStyle = 'rgba(239, 229, 209, 0.55)';
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(px, pad.t); ctx.lineTo(px, pad.t + ph); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#efe5d1';
+        ctx.font = '11.5px system-ui, sans-serif';
+        ctx.fillText('Refractive Index n(ω) & Extinction κ(ω)', pad.l, 17);
+        ctx.fillStyle = '#f2b84b'; ctx.font = '10px system-ui, sans-serif'; ctx.fillText('— n(ω)', pad.l + 8, pad.t + 14);
+        ctx.fillStyle = '#8ce6a6'; ctx.fillText('— κ(ω)', pad.l + 58, pad.t + 14);
+      }
+
+      // 3. Bottom-right: Causal impulse response chi(t)
+      {
+        const { ctx, w, h } = fitCanvas(impCanvas);
+        ctx.fillStyle = '#0e1320';
+        ctx.fillRect(0, 0, w, h);
+        const pad = { l: 46, r: 16, t: 28, b: 32 };
+        const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+        const tMin = -3.0, tMax = 16.0;
+        const mapX = t => pad.l + ((t - tMin) / (tMax - tMin)) * pw;
+
+        let maxImp = 0.8;
+        const pts = [];
+        for (let i = 0; i <= 240; i++) {
+          const t = tMin + (i / 240) * (tMax - tMin);
+          const v = impulseResponse(t);
+          pts.push({ t, v });
+          maxImp = Math.max(maxImp, Math.abs(v));
+        }
+        maxImp *= 1.18;
+        const mapY = v => pad.t + ph * 0.5 - (v / maxImp) * (ph * 0.45);
+
+        // Shaded forbidden acausal region t < 0
+        ctx.fillStyle = 'rgba(255, 123, 147, 0.08)';
+        ctx.fillRect(pad.l, pad.t, mapX(0) - pad.l, ph);
+        ctx.strokeStyle = 'rgba(238, 226, 200, 0.25)';
+        ctx.beginPath(); ctx.moveTo(mapX(0), pad.t); ctx.lineTo(mapX(0), pad.t + ph); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad.l, mapY(0)); ctx.lineTo(pad.l + pw, mapY(0)); ctx.stroke();
+
+        ctx.beginPath();
+        for (let i = 0; i < pts.length; i++) {
+          const x = mapX(pts[i].t), y = mapY(pts[i].v);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#5ce6e6';
+        ctx.lineWidth = 2.1;
+        ctx.stroke();
+
+        ctx.fillStyle = '#efe5d1';
+        ctx.font = '11.5px system-ui, sans-serif';
+        ctx.fillText('Causal Impulse Response χ(t)  [χ(t) ≡ 0 for t < 0]', pad.l, 17);
+        ctx.fillStyle = 'rgba(239, 229, 209, 0.65)';
+        ctx.font = '10px system-ui, sans-serif';
+        ctx.fillText('t < 0 (causal zero)', pad.l + 4, h - 8);
+        ctx.fillText('Time t after δ(t) pulse →', mapX(0) + 18, h - 8);
+      }
+
+      // Readouts
+      const cP = chiExact(state.wp);
+      const nkP = nkFromChi(cP.re, cP.im);
+      const cPlus = chiExact(state.wp + 0.01);
+      const nPlus = nkFromChi(cPlus.re, cPlus.im).n;
+      const dndw = (nPlus - nkP.n) / 0.01;
+
+      document.getElementById('w0Val').textContent = state.w0.toFixed(2);
+      document.getElementById('gVal').textContent = state.g.toFixed(2);
+      document.getElementById('fVal').textContent = state.f1.toFixed(2);
+      document.getElementById('wpVal').textContent = state.wp.toFixed(2);
+
+      document.getElementById('mChiR').textContent = cP.re.toFixed(3);
+      document.getElementById('mChiI').textContent = cP.im.toFixed(3);
+      document.getElementById('mN').textContent = nkP.n.toFixed(3);
+      document.getElementById('mK').textContent = nkP.k.toFixed(3);
+      document.getElementById('mErr').textContent = maxErr.toFixed(4);
+      document.getElementById('mDisp').textContent = dndw < -0.02 ? 'Anomalous' : 'Normal';
+    }
+
+    document.querySelectorAll('#medBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#medBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const p = PRESETS[btn.dataset.med];
+        Object.assign(state, p);
+        document.getElementById('w0Slider').value = p.w0;
+        document.getElementById('gSlider').value = p.g;
+        document.getElementById('fSlider').value = p.f1;
+        drawAll();
+      });
+    });
+
+    document.getElementById('w0Slider').addEventListener('input', e => { state.w0 = Number(e.target.value); drawAll(); });
+    document.getElementById('gSlider').addEventListener('input', e => { state.g = Number(e.target.value); drawAll(); });
+    document.getElementById('fSlider').addEventListener('input', e => { state.f1 = Number(e.target.value); drawAll(); });
+    document.getElementById('wpSlider').addEventListener('input', e => { state.wp = Number(e.target.value); drawAll(); });
+    window.addEventListener('resize', drawAll);
+    drawAll();
+  </script>
+</body>
+</html>
