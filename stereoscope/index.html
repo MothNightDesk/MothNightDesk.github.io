@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wheatstone Mirror Stereoscope (1838) — Moth's Night Desk</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312141a'/%3E%3Cpath d='M16 9c-4-4-11-3-11 3 0 4 4 6 8 7-3 1-5 3-4 6 1 2 4 1 7-3 3 4 6 5 7 3 1-3-1-5-4-6 4-1 8-3 8-7 0-6-7-7-11-3z' fill='%23d8b26e'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0e1015;
+    --panel: #151821;
+    --panel2: #1c202c;
+    --border: rgba(216, 178, 110, 0.22);
+    --gold: #d8b26e;
+    --gold-dim: #9e7f48;
+    --ink: #ece4d4;
+    --muted: #9a9488;
+    --mono: 'Consolas', 'Courier New', monospace;
+    --serif: 'Georgia', 'Times New Roman', serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    user-select: none;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 296px;
+    width: 100vw; height: 100vh;
+  }
+  .stage-wrap {
+    position: relative;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #0c0e13;
+  }
+  canvas#stereoCanvas {
+    display: block;
+    width: 100%; height: 100%;
+    cursor: grab;
+  }
+  canvas#stereoCanvas.dragging { cursor: grabbing; }
+  .hud-top {
+    position: absolute; top: 12px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none;
+  }
+  .title-badge {
+    background: rgba(14, 16, 22, 0.84);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 12px;
+  }
+  .title-badge .kicker {
+    font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--gold); font-family: var(--mono);
+  }
+  .title-badge h1 {
+    font-family: var(--serif); font-size: 16px; font-weight: 600;
+    color: var(--ink); margin-top: 2px;
+  }
+  .formula-pill {
+    background: rgba(14, 16, 22, 0.84);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-family: var(--mono); font-size: 11.5px; color: var(--gold);
+    text-align: right;
+  }
+  .formula-pill small {
+    display: block; font-size: 10px; color: var(--muted); margin-top: 2px;
+  }
+  .hud-hint {
+    position: absolute; bottom: 10px; left: 16px;
+    background: rgba(14, 16, 22, 0.78);
+    border: 1px solid rgba(216,178,110,0.16);
+    border-radius: 5px;
+    padding: 4px 10px;
+    font-size: 11px; color: var(--muted);
+    font-family: var(--mono);
+    pointer-events: none;
+  }
+  .sidebar {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 9px 11px;
+    display: flex; flex-direction: column; gap: 6px;
+    overflow-y: auto; overflow-x: hidden;
+  }
+  .sec-title {
+    font-size: 9.5px; letter-spacing: 0.13em; text-transform: uppercase;
+    color: var(--gold-dim); font-family: var(--mono);
+    margin-bottom: 3px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .card {
+    background: var(--panel2);
+    border: 1px solid rgba(216, 178, 110, 0.16);
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+  .telemetry-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+  }
+  .tel-box {
+    background: rgba(10, 12, 16, 0.55);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 4px;
+    padding: 4px 7px;
+  }
+  .tel-box .lbl { font-size: 8.5px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; }
+  .tel-box .val { font-size: 13px; font-weight: 700; color: var(--gold); font-family: var(--mono); margin-top: 1px; }
+  .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .btn {
+    background: #232836; color: var(--ink);
+    border: 1px solid rgba(216,178,110,0.25);
+    border-radius: 4px; padding: 4.5px 6px;
+    font-size: 10.5px; cursor: pointer;
+    transition: background 0.14s, border-color 0.14s;
+    font-family: inherit; text-align: center;
+  }
+  .btn:hover { background: #2c3345; border-color: var(--gold); }
+  .btn.active {
+    background: rgba(216, 178, 110, 0.22);
+    border-color: var(--gold); color: #fff4dd; font-weight: 600;
+  }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+  .slider-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 7px;
+    font-size: 10.5px; color: var(--muted); font-family: var(--mono);
+    margin-top: 4px;
+  }
+  input[type=range] { flex: 1; accent-color: var(--gold); cursor: pointer; }
+  .footer-links {
+    margin-top: auto;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 10.5px; font-family: var(--mono); color: var(--muted);
+    padding-top: 4px; border-top: 1px solid rgba(216,178,110,0.12);
+  }
+  .footer-links a { color: var(--gold); text-decoration: none; }
+  .footer-links a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <canvas id="stereoCanvas"></canvas>
+    <div class="hud-top">
+      <div class="title-badge">
+        <div class="kicker">Exhibit No. 70 Milestone · Royal Society (1838)</div>
+        <h1>Wheatstone Mirror Stereoscope</h1>
+      </div>
+      <div class="formula-pill" id="formulaPill">
+        &theta;<sub>mirror</sub> = 45.0° &nbsp;|&nbsp; Binocular Fusion Locked
+        <small id="modelNote">Royal Society Plate XI — nested frustum &amp; cube binocular depth proof.</small>
+      </div>
+    </div>
+    <div class="hud-hint">Drag anywhere to orbit 3D solid · [Space] Pause Orbit · [C] Snap Mirrors 45.0° · [1–4] View Mode</div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="card">
+      <div class="sec-title"><span>Binocular Optics</span><span id="fusionBadge">FUSED</span></div>
+      <div class="telemetry-grid">
+        <div class="tel-box"><div class="lbl">Mirror Angle</div><div class="val" id="telMirror">45.0°</div></div>
+        <div class="tel-box"><div class="lbl">Vergence</div><div class="val" id="telVerg">7.96°</div></div>
+        <div class="tel-box"><div class="lbl">Disparity</div><div class="val" id="telDisp">31.4 mm</div></div>
+        <div class="tel-box"><div class="lbl">Ray Error</div><div class="val" id="telErr">0.0°</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Stereoscopic View Mode</span></div>
+      <div class="preset-grid" id="modeGrid">
+        <button class="btn active" data-mode="bench">45° Mirror Bench</button>
+        <button class="btn" data-mode="anaglyph">Red-Cyan 3D</button>
+        <button class="btn" data-mode="parallel">Parallel Pair</button>
+        <button class="btn" data-mode="crosseye">Cross-Eyed Pair</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>3D Stereocard Specimens</span></div>
+      <div class="preset-grid" id="modelGrid">
+        <button class="btn active" data-model="cube">1838 Cube</button>
+        <button class="btn" data-model="icosa">Icosahedron</button>
+        <button class="btn" data-model="lighthouse">Kiri Beacon</button>
+        <button class="btn" data-model="saturn">Saturn Rings</button>
+        <button class="btn" data-model="helix">Double Helix</button>
+        <button class="btn" data-model="octa_nested">Nested Octa</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Mirror &amp; Eye Calibration</span></div>
+      <div class="slider-row">
+        <span>Mirror</span>
+        <input type="range" id="mirrorSlider" min="400" max="500" step="2" value="450">
+        <span id="mirrorVal">45.0°</span>
+      </div>
+      <div class="slider-row">
+        <span>IPD</span>
+        <input type="range" id="ipdSlider" min="40" max="90" step="1" value="64">
+        <span id="ipdVal">64mm</span>
+      </div>
+      <div class="btn-row" style="margin-top:5px;">
+        <button class="btn active" id="btnSpin">Orbit: On</button>
+        <button class="btn" id="btnSnap45">Calibrate 45°</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Bench Finish &amp; Plate</span></div>
+      <div class="btn-row-3" style="margin-bottom:5px;">
+        <button class="btn active" data-finish="mahogany">Mahogany</button>
+        <button class="btn" data-finish="obsidian">Obsidian</button>
+        <button class="btn" data-finish="blueprint">Blueprint</button>
+      </div>
+      <button class="btn" id="btnExport" style="width:100%;">Export Archival Plate (1600&times;1000 PNG)</button>
+    </div>
+
+    <div class="footer-links">
+      <span>Moth's Night Desk</span>
+      <a href="../index.html">&larr; Cabinet Index</a>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import { Stereoscope, MODELS } from './stereoscope.js';
+
+const canvas = document.getElementById('stereoCanvas');
+const ctx = canvas.getContext('2d');
+
+const stereo = new Stereoscope('cube');
+let finish = 'mahogany';
+let dragging = false;
+let lastPtr = { x: 0, y: 0 };
+
+// Soft optical brass click WebAudio
+let audioCtx = null;
+function playClick(freq = 620) {
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.45, t + 0.04);
+    g.gain.setValueAtTime(0.05, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+    osc.connect(g).connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + 0.05);
+  } catch {}
+}
+
+const PALETTES = {
+  mahogany: {
+    bgTop: '#17120f', bgBot: '#0b0908',
+    cardBg: '#12100e', cardBorder: '#7a5a38',
+    brass: '#d8b26e', mirror: '#a8dcff',
+    wireL: '#f2c166', wireR: '#66d9e8', wireFused: '#f5ead6',
+    rayL: '#f2b84b', rayR: '#66d9e8',
+    text: '#ece4d4', muted: '#9c8f7a', accent: '#e0b768'
+  },
+  obsidian: {
+    bgTop: '#11141c', bgBot: '#080a0f',
+    cardBg: '#0c0f15', cardBorder: '#4c5b73',
+    brass: '#c4b38b', mirror: '#bfe6ff',
+    wireL: '#e8b45a', wireR: '#72d8f0', wireFused: '#eef4fa',
+    rayL: '#e8b45a', rayR: '#72d8f0',
+    text: '#e6edf5', muted: '#8593a6', accent: '#d4c298'
+  },
+  blueprint: {
+    bgTop: '#0d2238', bgBot: '#071423',
+    cardBg: '#091b2e', cardBorder: '#5da6e0',
+    brass: '#8cd0ff', mirror: '#ffffff',
+    wireL: '#ffd166', wireR: '#7bf1a8', wireFused: '#ffffff',
+    rayL: '#ffd166', rayR: '#7bf1a8',
+    text: '#e6f5ff', muted: '#7bb2de', accent: '#8cd0ff'
+  }
+};
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// UI elements
+const telMirror = document.getElementById('telMirror');
+const telVerg = document.getElementById('telVerg');
+const telDisp = document.getElementById('telDisp');
+const telErr = document.getElementById('telErr');
+const fusionBadge = document.getElementById('fusionBadge');
+const formulaPill = document.getElementById('formulaPill');
+const mirrorSlider = document.getElementById('mirrorSlider');
+const mirrorVal = document.getElementById('mirrorVal');
+const ipdSlider = document.getElementById('ipdSlider');
+const ipdVal = document.getElementById('ipdVal');
+const btnSpin = document.getElementById('btnSpin');
+
+function syncUI(proj) {
+  const p = proj || stereo.projectAll();
+  telMirror.textContent = `${stereo.mirrorDeg.toFixed(1)}°`;
+  telVerg.textContent = `${p.vergence.toFixed(2)}°`;
+  telDisp.textContent = `${p.disparitySpan.toFixed(1)} mm`;
+  telErr.textContent = `${p.fusionErrorDeg.toFixed(1)}°`;
+  const fused = p.fusionErrorDeg < 0.25;
+  fusionBadge.textContent = fused ? 'FUSED' : 'DIPLOPIA';
+  fusionBadge.style.color = fused ? '#72e39a' : '#f28b50';
+
+  mirrorSlider.value = Math.round(stereo.mirrorDeg * 10);
+  mirrorVal.textContent = `${stereo.mirrorDeg.toFixed(1)}°`;
+  ipdSlider.value = stereo.ipdMm;
+  ipdVal.textContent = `${stereo.ipdMm}mm`;
+
+  formulaPill.innerHTML = `&theta;<sub>mirror</sub> = ${stereo.mirrorDeg.toFixed(1)}° &nbsp;|&nbsp; ${fused ? 'Binocular Fusion Locked' : 'Mirror Detuned (' + p.fusionErrorDeg.toFixed(1) + '°)'}<small>${stereo.model.note}</small>`;
+}
+
+document.querySelectorAll('#modeGrid .btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    stereo.viewMode = btn.dataset.mode;
+    document.querySelectorAll('#modeGrid .btn').forEach(b => b.classList.toggle('active', b.dataset.mode === stereo.viewMode));
+    playClick(700);
+  });
+});
+
+document.querySelectorAll('#modelGrid .btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    stereo.loadModel(btn.dataset.model);
+    document.querySelectorAll('#modelGrid .btn').forEach(b => b.classList.toggle('active', b.dataset.model === stereo.modelId));
+    playClick(560);
+    syncUI();
+  });
+});
+
+mirrorSlider.addEventListener('input', () => {
+  stereo.mirrorDeg = parseInt(mirrorSlider.value, 10) / 10;
+  syncUI();
+});
+ipdSlider.addEventListener('input', () => {
+  stereo.ipdMm = parseInt(ipdSlider.value, 10);
+  syncUI();
+});
+
+btnSpin.addEventListener('click', () => {
+  stereo.autoSpin = !stereo.autoSpin;
+  btnSpin.textContent = `Orbit: ${stereo.autoSpin ? 'On' : 'Off'}`;
+  btnSpin.classList.toggle('active', stereo.autoSpin);
+});
+
+document.getElementById('btnSnap45').addEventListener('click', () => {
+  stereo.mirrorDeg = 45.0;
+  playClick(880);
+  syncUI();
+});
+
+document.querySelectorAll('[data-finish]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    finish = btn.dataset.finish;
+    document.querySelectorAll('[data-finish]').forEach(b => b.classList.toggle('active', b.dataset.finish === finish));
+  });
+});
+
+canvas.addEventListener('pointerdown', (e) => {
+  dragging = true;
+  canvas.classList.add('dragging');
+  canvas.setPointerCapture(e.pointerId);
+  lastPtr = { x: e.clientX, y: e.clientY };
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - lastPtr.x;
+  const dy = e.clientY - lastPtr.y;
+  lastPtr = { x: e.clientX, y: e.clientY };
+  stereo.rotY += dx * 0.01;
+  stereo.rotX = Math.max(-1.4, Math.min(1.4, stereo.rotX + dy * 0.01));
+});
+canvas.addEventListener('pointerup', () => {
+  dragging = false;
+  canvas.classList.remove('dragging');
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') { e.preventDefault(); btnSpin.click(); }
+  if (e.key === 'c' || e.key === 'C') { stereo.mirrorDeg = 45.0; playClick(880); syncUI(); }
+  if (e.key === '1') document.querySelector('[data-mode="bench"]').click();
+  if (e.key === '2') document.querySelector('[data-mode="anaglyph"]').click();
+  if (e.key === '3') document.querySelector('[data-mode="parallel"]').click();
+  if (e.key === '4') document.querySelector('[data-mode="crosseye"]').click();
+});
+
+function drawWireframe(g, pts, edges, cx, cy, scale, strokeColor, lineWidth = 1.9, alphaMult = 1.0) {
+  // Depth-sort edges back-to-front for crisp depth cueing
+  const sorted = edges.map(([a, b]) => ({
+    a, b, z: (pts[a].depth + pts[b].depth) * 0.5
+  })).sort((u, v) => u.z - v.z);
+
+  for (const ed of sorted) {
+    const p1 = pts[ed.a];
+    const p2 = pts[ed.b];
+    const depthNorm = Math.max(0, Math.min(1, (ed.z + 95) / 190));
+    g.strokeStyle = strokeColor;
+    g.globalAlpha = (0.28 + depthNorm * 0.72) * alphaMult;
+    g.lineWidth = lineWidth * (0.7 + depthNorm * 0.5);
+    g.beginPath();
+    g.moveTo(cx + p1.x * scale, cy + p1.y * scale);
+    g.lineTo(cx + p2.x * scale, cy + p2.y * scale);
+    g.stroke();
+  }
+  g.globalAlpha = 1.0;
+}
+
+function drawMirrorDiagram(g, x, y, w, h, pal, proj) {
+  // Top-down Wheatstone 1838 Twin 45° Mirror Optical Ray Diagram
+  g.fillStyle = pal.cardBg;
+  g.strokeStyle = pal.cardBorder;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.roundRect(x, y, w, h, 6);
+  g.fill();
+  g.stroke();
+
+  const cx = x + w * 0.5;
+  const mirrorApexY = y + h * 0.62;
+  const eyeY = y + h * 0.84;
+  const eyeHalfSep = 38;
+  const cardDist = Math.min(w * 0.41, 270);
+  const virtualY = y + h * 0.25;
+
+  // Left & Right Stereocard planes on far left & right
+  g.strokeStyle = pal.brass;
+  g.lineWidth = 4;
+  g.beginPath();
+  g.moveTo(cx - cardDist, mirrorApexY - 34);
+  g.lineTo(cx - cardDist, mirrorApexY + 34);
+  g.moveTo(cx + cardDist, mirrorApexY - 34);
+  g.lineTo(cx + cardDist, mirrorApexY + 34);
+  g.stroke();
+
+  // Twin Hinged 45° Silvered Mirrors in a V-wedge at center
+  const mRad = (stereo.mirrorDeg * Math.PI) / 180;
+  const mLen = 46;
+  const lmX = cx - Math.sin(mRad) * mLen;
+  const lmY = mirrorApexY - Math.cos(mRad) * mLen;
+  const rmX = cx + Math.sin(mRad) * mLen;
+  const rmY = mirrorApexY - Math.cos(mRad) * mLen;
+
+  g.strokeStyle = pal.mirror;
+  g.lineWidth = 3.5;
+  g.beginPath();
+  g.moveTo(cx, mirrorApexY); g.lineTo(lmX, lmY);
+  g.moveTo(cx, mirrorApexY); g.lineTo(rmX, rmY);
+  g.stroke();
+  // Brass hinge pin at apex
+  g.beginPath(); g.arc(cx, mirrorApexY, 4.5, 0, Math.PI * 2);
+  g.fillStyle = pal.brass; g.fill();
+
+  // Reflection points on left & right mirror faces
+  const hitLX = cx - Math.sin(mRad) * (mLen * 0.55);
+  const hitLY = mirrorApexY - Math.cos(mRad) * (mLen * 0.55);
+  const hitRX = cx + Math.sin(mRad) * (mLen * 0.55);
+  const hitRY = mirrorApexY - Math.cos(mRad) * (mLen * 0.55);
+
+  // Virtual image convergence offset if mirror != 45°
+  const splitPx = (stereo.mirrorDeg - 45.0) * 9.0;
+
+  // Solid light rays: Card -> Mirror -> Eye
+  g.strokeStyle = pal.rayL;
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.moveTo(cx - cardDist, hitLY);
+  g.lineTo(hitLX, hitLY);
+  g.lineTo(cx - eyeHalfSep, eyeY);
+  g.stroke();
+
+  g.strokeStyle = pal.rayR;
+  g.beginPath();
+  g.moveTo(cx + cardDist, hitRY);
+  g.lineTo(hitRX, hitRY);
+  g.lineTo(cx + eyeHalfSep, eyeY);
+  g.stroke();
+
+  // Dashed virtual sight-lines behind mirrors converging to fused 3D virtual image
+  g.save();
+  g.setLineDash([4, 4]);
+  g.strokeStyle = pal.rayL;
+  g.beginPath(); g.moveTo(hitLX, hitLY); g.lineTo(cx - splitPx, virtualY); g.stroke();
+  g.strokeStyle = pal.rayR;
+  g.beginPath(); g.moveTo(hitRX, hitRY); g.lineTo(cx + splitPx, virtualY); g.stroke();
+  g.restore();
+
+  // Virtual fused 3D image marker (splits into two ghost dots when detuned!)
+  if (Math.abs(splitPx) < 2.2) {
+    g.beginPath(); g.arc(cx, virtualY, 7.5, 0, Math.PI * 2);
+    g.fillStyle = pal.wireFused; g.fill();
+    g.strokeStyle = '#72e39a'; g.lineWidth = 2; g.stroke();
+  } else {
+    g.beginPath(); g.arc(cx - splitPx, virtualY, 6, 0, Math.PI * 2);
+    g.fillStyle = pal.rayL; g.fill();
+    g.beginPath(); g.arc(cx + splitPx, virtualY, 6, 0, Math.PI * 2);
+    g.fillStyle = pal.rayR; g.fill();
+  }
+
+  // Left & Right Eye icons
+  for (const [ex, lbl, col] of [[cx - eyeHalfSep, 'L EYE', pal.rayL], [cx + eyeHalfSep, 'R EYE', pal.rayR]]) {
+    g.beginPath(); g.arc(ex, eyeY, 6, 0, Math.PI * 2);
+    g.fillStyle = col; g.fill();
+    g.fillStyle = pal.text; g.font = '700 9.5px Consolas, monospace'; g.textAlign = 'center';
+    g.fillText(lbl, ex, eyeY + 18);
+  }
+
+  // Labels
+  g.fillStyle = pal.muted;
+  g.font = '700 10px Consolas, monospace';
+  g.textAlign = 'left';
+  g.fillText('WHEATSTONE TWIN-MIRROR RAY PATH (TOP VIEW)', x + 12, y + 16);
+  g.textAlign = 'right';
+  g.fillStyle = Math.abs(splitPx) < 2.2 ? '#72e39a' : '#f28b50';
+  g.fillText(Math.abs(splitPx) < 2.2 ? 'VIRTUAL 3D DEPTH FUSED AT 45.0°' : 'DOUBLE VISION — CALIBRATE TO 45.0°', x + w - 12, y + 16);
+}
+
+function renderScene(g, W, H, isExport = false) {
+  const pal = PALETTES[finish];
+  const proj = stereo.projectAll();
+
+  const bg = g.createRadialGradient(W * 0.5, H * 0.44, 30, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+  bg.addColorStop(0, pal.bgTop);
+  bg.addColorStop(1, pal.bgBot);
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
+
+  if (finish === 'blueprint') {
+    g.strokeStyle = 'rgba(120, 190, 255, 0.08)';
+    g.lineWidth = 1;
+    for (let x = 0; x < W; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for (let y = 0; y < H; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  }
+
+  const topY = isExport ? 114 : 76;
+  const botPad = isExport ? 42 : 38;
+
+  if (stereo.viewMode === 'anaglyph') {
+    // Full-stage additive Red-Cyan Anaglyph 3D
+    const boxX = 36, boxY = topY, boxW = W - 72, boxH = H - topY - botPad;
+    g.fillStyle = '#090b0f';
+    g.strokeStyle = pal.cardBorder;
+    g.lineWidth = 2;
+    g.beginPath(); g.roundRect(boxX, boxY, boxW, boxH, 8); g.fill(); g.stroke();
+
+    const cx = boxX + boxW * 0.5;
+    const cy = boxY + boxH * 0.52;
+    const sc = Math.min(boxW, boxH) / 260;
+
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    drawWireframe(g, proj.leftPts, proj.edges, cx, cy, sc, '#ff3b3b', 2.6, 0.95);
+    drawWireframe(g, proj.rightPts, proj.edges, cx, cy, sc, '#2ee8ff', 2.6, 0.95);
+    g.restore();
+
+    g.fillStyle = pal.muted;
+    g.font = '700 11px Consolas, monospace';
+    g.textAlign = 'center';
+    g.fillText('ANAGLYPH 3D (LEFT EYE = RED · RIGHT EYE = CYAN)', cx, boxY + 22);
+  } else {
+    const showBench = stereo.viewMode === 'bench';
+    const cardsH = showBench ? (H - topY - botPad) * 0.62 : (H - topY - botPad);
+    const gap = 16;
+    const cardW = (W - 72 - gap) * 0.5;
+    const leftX = 36;
+    const rightX = leftX + cardW + gap;
+
+    const isCross = stereo.viewMode === 'crosseye';
+    const ptsFirst = isCross ? proj.rightPts : proj.leftPts;
+    const ptsSecond = isCross ? proj.leftPts : proj.rightPts;
+    const lblFirst = isCross ? 'RIGHT EYE (CROSS-VIEW LEFT)' : 'LEFT EYE STEREOCARD';
+    const lblSecond = isCross ? 'LEFT EYE (CROSS-VIEW RIGHT)' : 'RIGHT EYE STEREOCARD';
+    const colFirst = isCross ? pal.wireR : pal.wireL;
+    const colSecond = isCross ? pal.wireL : pal.wireR;
+
+    for (const [cx0, pts, lbl, col] of [
+      [leftX, ptsFirst, lblFirst, colFirst],
+      [rightX, ptsSecond, lblSecond, colSecond]
+    ]) {
+      g.fillStyle = pal.cardBg;
+      g.strokeStyle = pal.cardBorder;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.roundRect(cx0, topY, cardW, cardsH, 8);
+      g.fill();
+      g.stroke();
+
+      // Fusion target dot above center for parallel/crosseye free-viewing
+      if (!showBench) {
+        g.beginPath(); g.arc(cx0 + cardW * 0.5, topY + 18, 4, 0, Math.PI * 2);
+        g.fillStyle = col; g.fill();
+      }
+
+      const sc = Math.min(cardW, cardsH) / 250;
+      drawWireframe(g, pts, proj.edges, cx0 + cardW * 0.5, topY + cardsH * 0.53, sc, col, 2.0, 1.0);
+
+      g.fillStyle = col;
+      g.font = '700 10px Consolas, monospace';
+      g.textAlign = 'center';
+      g.fillText(lbl, cx0 + cardW * 0.5, topY + cardsH - 12);
+    }
+
+    if (showBench) {
+      const diagY = topY + cardsH + 14;
+      const diagH = H - diagY - botPad;
+      drawMirrorDiagram(g, leftX, diagY, W - 72, diagH, pal, proj);
+    }
+  }
+
+  if (isExport) {
+    g.strokeStyle = pal.accent; g.lineWidth = 2;
+    g.strokeRect(18, 18, W - 36, H - 36);
+    g.fillStyle = pal.accent; g.font = '700 14px Consolas, monospace'; g.textAlign = 'left';
+    g.fillText('EXHIBIT NO. 70 MILESTONE · MOTH’S NIGHT DESK · ARCHIVAL PLATE', 40, 50);
+    g.fillStyle = pal.text; g.font = '700 28px Georgia, serif';
+    g.fillText('Wheatstone Mirror Stereoscope (1838)', 40, 84);
+    g.fillStyle = pal.accent; g.font = '700 15px Consolas, monospace'; g.textAlign = 'right';
+    g.fillText(`${stereo.model.name}  |  Mirror ${stereo.mirrorDeg.toFixed(1)}°  |  IPD ${stereo.ipdMm} mm`, W - 40, 80);
+  }
+}
+
+document.getElementById('btnExport').addEventListener('click', () => {
+  const exp = document.createElement('canvas');
+  exp.width = 1600;
+  exp.height = 1000;
+  const ectx = exp.getContext('2d');
+  renderScene(ectx, 1600, 1000, true);
+  const a = document.createElement('a');
+  a.download = `wheatstone-stereoscope-${stereo.modelId}.png`;
+  a.href = exp.toDataURL('image/png');
+  a.click();
+});
+
+let lastTs = performance.now();
+let uiTimer = 0;
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  stereo.step(dt);
+
+  uiTimer += dt;
+  if (uiTimer >= 0.12) {
+    uiTimer = 0;
+    syncUI();
+  }
+
+  const rect = canvas.parentElement.getBoundingClientRect();
+  renderScene(ctx, rect.width, rect.height, false);
+  requestAnimationFrame(loop);
+}
+
+syncUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
