@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hertz Spark-Gap Dipole &amp; Electromagnetic Wave Bench — Exhibit No. 80 · Moth Night Desk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%230c0e14' stroke='%237cc7ff' stroke-width='2.2'/%3E%3Cpath d='M10 16h5l2-5 2 10 2-5h5' fill='none' stroke='%23e9b55c' stroke-width='2'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #0c0e14;
+    --panel: #141721;
+    --panel-alt: #1b1f2c;
+    --border: #31384c;
+    --ink: #ecf0f8;
+    --muted: #939eb5;
+    --accent: #e5b158;
+    --accent-dim: #755320;
+    --spark: #7dd3ff;
+    --violet: #a896ff;
+    --font-serif: "Georgia", "Times New Roman", serif;
+    --font-mono: "Consolas", "SFMono-Regular", monospace;
+  }
+  body.theme-darkroom {
+    --bg: #07080c;
+    --panel: #0e1016;
+    --panel-alt: #141720;
+    --border: #262b3a;
+    --ink: #e4e9f4;
+    --muted: #8690a6;
+    --accent: #f0bc62;
+    --accent-dim: #61441a;
+  }
+  body.theme-blueprint {
+    --bg: #0a1826;
+    --panel: #0f2236;
+    --panel-alt: #142c44;
+    --border: #2a5074;
+    --ink: #e4f0fb;
+    --muted: #8ab0d2;
+    --accent: #74d2ff;
+    --accent-dim: #2b6485;
+    --spark: #a6ecff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-serif);
+    overflow: hidden;
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  .stage-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: radial-gradient(circle at 20% 42%, rgba(125,211,255,0.07), transparent 55%), var(--bg);
+    border-right: 1px solid var(--border);
+  }
+
+  .stage-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .title-block { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .exhibit-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--spark);
+    border: 1px solid rgba(125,211,255,0.45);
+    padding: 2px 6px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .title-block h1 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .subtitle {
+    font-size: 11px;
+    color: var(--muted);
+    font-style: italic;
+    white-space: nowrap;
+  }
+
+  .head-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .btn {
+    background: var(--panel-alt);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    padding: 4px 9px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.active { background: var(--accent-dim); border-color: var(--accent); color: #fff; }
+  .btn-back {
+    text-decoration: none;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 7px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+  }
+  .btn-back:hover { color: var(--ink); border-color: var(--border); }
+
+  .canvas-area {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+  }
+  canvas#stage {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: ew-resize;
+  }
+
+  .stage-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .readout-pill { color: var(--ink); }
+  .readout-pill strong { color: var(--spark); font-weight: 600; }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    padding: 8px 11px;
+    gap: 6.5px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-height: 0;
+  }
+
+  .sec {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .sec-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .sec-val { color: var(--accent); font-weight: 600; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+
+  .pill-btn {
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4.5px 5px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .pill-btn:hover { border-color: var(--accent); }
+  .pill-btn.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .ctrl-row { display: flex; flex-direction: column; gap: 2px; }
+  .ctrl-head {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink);
+  }
+  .ctrl-head .val { color: var(--accent); }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    height: 13px;
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .metric-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 7px;
+  }
+  .metric-k {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .metric-v {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink);
+    margin-top: 1px;
+  }
+  .metric-v.accent { color: var(--accent); }
+  .metric-v.spark { color: var(--spark); }
+
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 58vh 1fr; }
+    .stage-wrap { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <div class="stage-head">
+      <div class="title-block">
+        <a class="btn-back" href="../index.html" title="Back to Moth Night Desk">&larr; Desk</a>
+        <span class="exhibit-tag">EXHIBIT 80 &middot; MILESTONE</span>
+        <h1>Hertz Spark-Gap Dipole &amp; EM Wave Bench</h1>
+        <span class="subtitle">Karlsruhe, 1887 &middot; Heinrich Hertz</span>
+      </div>
+      <div class="head-actions">
+        <button class="btn active" id="btnMirror">Zinc Mirror: On</button>
+        <button class="btn" id="btnSound">Audio: Off</button>
+        <button class="btn" id="btnExport">PNG</button>
+      </div>
+    </div>
+
+    <div class="canvas-area">
+      <canvas id="stage"></canvas>
+    </div>
+
+    <div class="stage-foot">
+      <div class="readout-pill">Ring x = <strong id="footX">2.10 m</strong> &middot; Pol &theta; = <strong id="footPol">0&deg;</strong></div>
+      <div class="readout-pill">Induced = <strong id="footKv">1.76 kV</strong> &middot; Spark = <strong id="footSpark">ACTIVE</strong></div>
+      <div class="readout-pill">Drag brass ring resonator across bench or press &larr;/&rarr;</div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sec">
+      <div class="sec-label"><span>Karlsruhe 1887 Trials</span><span class="sec-val" id="trialBadge">Standing Wave</span></div>
+      <div class="grid-2">
+        <button class="pill-btn active" data-trial="standing">Standing Wave</button>
+        <button class="pill-btn" data-trial="node">Node Null (&lambda;/2)</button>
+        <button class="pill-btn" data-trial="cross">90&deg; Cross-Pol</button>
+        <button class="pill-btn" data-trial="free">Free-Space Wave</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label"><span>Dipole Oscillator</span><span class="sec-val" id="freqBadge">249.8 MHz</span></div>
+      <div class="ctrl-row">
+        <div class="ctrl-head"><span>Wavelength &lambda;</span><span class="val" id="valLam">1.20 m</span></div>
+        <input type="range" id="slLam" min="0.50" max="2.20" step="0.05" value="1.20" />
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl-head"><span>Ruhmkorff Coil Drive</span><span class="val" id="valPow">100%</span></div>
+        <input type="range" id="slPow" min="30" max="150" step="5" value="100" />
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label"><span>Brass Ring-Resonator Probe</span><span class="sec-val" id="sparkBadge">SPARKING</span></div>
+      <div class="ctrl-row">
+        <div class="ctrl-head"><span>Bench Position x</span><span class="val" id="valRx">2.10 m</span></div>
+        <input type="range" id="slRx" min="0.35" max="2.95" step="0.01" value="2.10" />
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl-head"><span>Polarization Angle &theta;</span><span class="val" id="valPol">0&deg; (Co-Pol)</span></div>
+        <input type="range" id="slPol" min="0" max="90" step="1" value="0" />
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl-head"><span>Micrometer Gap d</span><span class="val" id="valGap">0.25 mm</span></div>
+        <input type="range" id="slGap" min="0.08" max="0.60" step="0.01" value="0.25" />
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label"><span>Speed-of-Light Caliper (c = f&middot;2&Delta;x)</span></div>
+      <div class="grid-3">
+        <button class="pill-btn" id="btnMarkA">Mark Node A</button>
+        <button class="pill-btn" id="btnMarkB">Mark Node B</button>
+        <button class="pill-btn" id="btnClearM">Clear</button>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-k">Node A / B (m)</div>
+          <div class="metric-v" id="metAB">&mdash; / &mdash;</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-k">Measured c</div>
+          <div class="metric-v spark" id="metC">&mdash;</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-k">Spacing &lambda;/2</div>
+          <div class="metric-v accent" id="metHalf">0.600 m</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-k">Malus |cos &theta;|</div>
+          <div class="metric-v" id="metCos">1.000</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label"><span>Studio Finish</span></div>
+      <div class="grid-3">
+        <button class="pill-btn active" data-theme="karlsruhe">Karlsruhe</button>
+        <button class="pill-btn" data-theme="darkroom">Darkroom</button>
+        <button class="pill-btn" data-theme="blueprint">Blueprint</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import {
+  C_LIGHT, DEFAULTS, frequencyMHz,
+  electricFieldAt, fieldEnvelopeAt,
+  nodePositions, antinodePositions,
+  receiverState, solveWaveSpeed
+} from './hertz.js';
+
+const params = { ...DEFAULTS };
+let theme = 'karlsruhe';
+let soundOn = false;
+let phaseRad = 0;
+let markA = null;
+let markB = null;
+let sparkTimer = 0;
+
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+
+let audioCtx = null;
+function playSparkCrackle(intensity) {
+  if (!soundOn || intensity <= 0.02) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const len = Math.floor(audioCtx.sampleRate * 0.028);
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const env = Math.exp(-i / (len * 0.22));
+      data[i] = (Math.random() * 2 - 1) * env * 0.14 * intensity;
+    }
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    const hp = audioCtx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 1800;
+    src.connect(hp).connect(audioCtx.destination);
+    src.start();
+  } catch (_) {}
+}
+
+function getPalette() {
+  if (theme === 'darkroom') {
+    return {
+      bg: '#07080c', panel: '#0f1118', border: '#262b3a', ink: '#e4e9f4', muted: '#8690a6',
+      brass: '#c99749', brassLight: '#f3d189', brassDark: '#573d17',
+      zinc: '#8f9eb0', zincLight: '#c8d6e6', spark: '#7dd3ff', accent: '#f0bc62'
+    };
+  }
+  if (theme === 'blueprint') {
+    return {
+      bg: '#0a1826', panel: '#10243a', border: '#2a5074', ink: '#e4f0fb', muted: '#8ab0d2',
+      brass: '#5bb4e5', brassLight: '#a6e1ff', brassDark: '#1f4e70',
+      zinc: '#6eb4d8', zincLight: '#bceaff', spark: '#b2f4ff', accent: '#74d2ff'
+    };
+  }
+  return {
+    bg: '#0c0e14', panel: '#141721', border: '#31384c', ink: '#ecf0f8', muted: '#939eb5',
+    brass: '#c89545', brassLight: '#f0cf87', brassDark: '#5a3e17',
+    zinc: '#8c9bab', zincLight: '#ccd8e6', spark: '#7dd3ff', accent: '#e5b158'
+  };
+}
+
+let benchGeom = { x0: 120, x1: 720, yTop: 40, yBot: 360 };
+
+function drawJaggedSpark(targetCtx, x1, y1, x2, y2, intensity, seed) {
+  if (intensity <= 0.01) return;
+  targetCtx.save();
+  const segs = 6;
+  const glowR = 14 + intensity * 18;
+  const mx = (x1 + x2) * 0.5;
+  const my = (y1 + y2) * 0.5;
+  const grd = targetCtx.createRadialGradient(mx, my, 1, mx, my, glowR);
+  grd.addColorStop(0, `rgba(220, 245, 255, ${(0.85 * intensity).toFixed(2)})`);
+  grd.addColorStop(0.45, `rgba(125, 211, 255, ${(0.45 * intensity).toFixed(2)})`);
+  grd.addColorStop(1, 'rgba(125, 211, 255, 0)');
+  targetCtx.fillStyle = grd;
+  targetCtx.beginPath();
+  targetCtx.arc(mx, my, glowR, 0, Math.PI * 2);
+  targetCtx.fill();
+
+  targetCtx.beginPath();
+  targetCtx.moveTo(x1, y1);
+  for (let i = 1; i < segs; i++) {
+    const t = i / segs;
+    const j = Math.sin(seed * 17.3 + i * 9.1) * (3 + 4 * intensity);
+    targetCtx.lineTo(x1 + (x2 - x1) * t + j * 0.5, y1 + (y2 - y1) * t + j);
+  }
+  targetCtx.lineTo(x2, y2);
+  targetCtx.strokeStyle = '#ffffff';
+  targetCtx.lineWidth = 1.4 + intensity * 1.4;
+  targetCtx.stroke();
+  targetCtx.restore();
+}
+
+function drawScene(targetCtx, W, H, isExport = false) {
+  const pal = getPalette();
+  const rx = receiverState(params);
+  const nodes = params.mirrorOn ? nodePositions(params) : [];
+  const antis = params.mirrorOn ? antinodePositions(params) : [];
+
+  targetCtx.save();
+  targetCtx.fillStyle = pal.bg;
+  targetCtx.fillRect(0, 0, W, H);
+
+  // Subtle drafting grid
+  targetCtx.strokeStyle = theme === 'blueprint' ? 'rgba(116,210,255,0.06)' : 'rgba(125,211,255,0.035)';
+  targetCtx.lineWidth = 1;
+  for (let x = 36; x < W; x += 36) {
+    targetCtx.beginPath(); targetCtx.moveTo(x, 0); targetCtx.lineTo(x, H); targetCtx.stroke();
+  }
+  for (let y = 36; y < H; y += 36) {
+    targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.lineTo(W, y); targetCtx.stroke();
+  }
+
+  const pad = Math.round(Math.min(W, H) * 0.035);
+  const benchH = Math.round((H - pad * 2 - 14) * 0.64);
+  const benchY = pad;
+  const benchX = pad;
+  const benchW = W - pad * 2;
+
+  // --- 1. TOP: 2D ELECTROMAGNETIC WAVE BENCH ---
+  targetCtx.fillStyle = pal.panel;
+  targetCtx.strokeStyle = pal.border;
+  targetCtx.lineWidth = 1;
+  targetCtx.beginPath();
+  targetCtx.roundRect(benchX, benchY, benchW, benchH, 6);
+  targetCtx.fill();
+  targetCtx.stroke();
+
+  const txX = benchX + 86;
+  const wallX = benchX + benchW - 56;
+  const midY = benchY + benchH * 0.52;
+  const mapX = xM => txX + (xM / params.xWallM) * (wallX - txX);
+  if (!isExport) benchGeom = { x0: txX, x1: wallX, yTop: benchY, yBot: benchY + benchH };
+
+  targetCtx.fillStyle = pal.muted;
+  targetCtx.font = '10px Consolas, monospace';
+  targetCtx.textAlign = 'left';
+  targetCtx.fillText(`KARLSRUHE 1887 EM WAVE BENCH · λ = ${params.lambdaM.toFixed(2)} m · f = ${frequencyMHz(params.lambdaM).toFixed(1)} MHz`, benchX + 14, benchY + 18);
+
+  // Render animated 2D electromagnetic wave field columns between transmitter and zinc mirror
+  const fieldTop = benchY + 34;
+  const fieldBot = benchY + benchH - 36;
+  const fieldH = fieldBot - fieldTop;
+  const cols = 120;
+  const dxPx = (wallX - txX) / cols;
+
+  for (let i = 1; i < cols; i++) {
+    const xM = (i / cols) * params.xWallM;
+    const px = txX + i * dxPx;
+    const eVal = electricFieldAt(xM, phaseRad, params);
+    const norm = Math.max(-1, Math.min(1, eVal / 1.8));
+    const absN = Math.abs(norm);
+    if (absN > 0.03) {
+      const col = norm >= 0
+        ? `rgba(125, 211, 255, ${(absN * 0.24).toFixed(3)})`
+        : `rgba(229, 177, 88, ${(absN * 0.22).toFixed(3)})`;
+      targetCtx.fillStyle = col;
+      // Dipole vertical envelope slightly stronger near axis
+      const hFrac = 0.35 + 0.65 * Math.min(1, xM / 0.8);
+      const colH = fieldH * hFrac;
+      targetCtx.fillRect(px, midY - colH * 0.5, dxPx + 0.8, colH);
+    }
+  }
+
+  // Standing-wave nodal lines (when mirror is ON)
+  if (params.mirrorOn) {
+    targetCtx.save();
+    targetCtx.setLineDash([4, 4]);
+    targetCtx.strokeStyle = 'rgba(255,255,255,0.22)';
+    targetCtx.lineWidth = 1;
+    targetCtx.font = '9.5px Consolas, monospace';
+    targetCtx.fillStyle = 'rgba(255,255,255,0.52)';
+    targetCtx.textAlign = 'center';
+    for (const nd of nodes) {
+      if (nd.n === 0) continue;
+      const nx = mapX(nd.x);
+      targetCtx.beginPath();
+      targetCtx.moveTo(nx, fieldTop + 4);
+      targetCtx.lineTo(nx, fieldBot - 4);
+      targetCtx.stroke();
+      targetCtx.fillText(`N${nd.n}`, nx, fieldTop + 13);
+    }
+    targetCtx.setLineDash([]);
+    targetCtx.fillStyle = 'rgba(125,211,255,0.65)';
+    for (const an of antis) {
+      const ax = mapX(an.x);
+      targetCtx.fillText(`A${an.n + 1}`, ax, fieldBot - 6);
+    }
+    targetCtx.restore();
+  }
+
+  // Meter scale ruler along bench bottom
+  targetCtx.strokeStyle = pal.border;
+  targetCtx.lineWidth = 1;
+  targetCtx.beginPath();
+  targetCtx.moveTo(txX, fieldBot + 10);
+  targetCtx.lineTo(wallX, fieldBot + 10);
+  targetCtx.stroke();
+  targetCtx.fillStyle = pal.muted;
+  targetCtx.font = '9.5px Consolas, monospace';
+  targetCtx.textAlign = 'center';
+  for (let m = 0; m <= 3.01; m += 0.5) {
+    const px = mapX(m);
+    targetCtx.beginPath();
+    targetCtx.moveTo(px, fieldBot + 6);
+    targetCtx.lineTo(px, fieldBot + 14);
+    targetCtx.stroke();
+    targetCtx.fillText(`${m.toFixed(1)}m`, px, fieldBot + 25);
+  }
+
+  // --- TRANSMITTER: HERTZ BRASS SPARK-GAP DIPOLE ---
+  const rodLen = Math.min(72, fieldH * 0.30);
+  // Top & bottom brass dipole rods
+  targetCtx.strokeStyle = pal.brassLight;
+  targetCtx.lineWidth = 5;
+  targetCtx.beginPath();
+  targetCtx.moveTo(txX, midY - 9);
+  targetCtx.lineTo(txX, midY - rodLen);
+  targetCtx.moveTo(txX, midY + 9);
+  targetCtx.lineTo(txX, midY + rodLen);
+  targetCtx.stroke();
+
+  // Large capacitive brass loading spheres at ends
+  for (const sy of [midY - rodLen - 12, midY + rodLen + 12]) {
+    const sg = targetCtx.createRadialGradient(txX - 4, sy - 4, 2, txX, sy, 16);
+    sg.addColorStop(0, pal.brassLight);
+    sg.addColorStop(0.6, pal.brass);
+    sg.addColorStop(1, pal.brassDark);
+    targetCtx.fillStyle = sg;
+    targetCtx.beginPath();
+    targetCtx.arc(txX, sy, 15, 0, Math.PI * 2);
+    targetCtx.fill();
+  }
+  // Small spark-gap brass knobs
+  for (const sy of [midY - 9, midY + 9]) {
+    targetCtx.fillStyle = pal.brassLight;
+    targetCtx.beginPath();
+    targetCtx.arc(txX, sy, 4.5, 0, Math.PI * 2);
+    targetCtx.fill();
+  }
+  // Transmitter active high-voltage spark
+  drawJaggedSpark(targetCtx, txX, midY - 6, txX, midY + 6, Math.min(1, params.txPower * 0.9), phaseRad);
+
+  // Ruhmkorff coil label above top loading sphere
+  targetCtx.fillStyle = pal.accent;
+  targetCtx.font = '9.5px Consolas, monospace';
+  targetCtx.textAlign = 'center';
+  targetCtx.fillText('DIPOLE TX', txX, midY - rodLen - 33);
+
+  // --- ZINC SHEET REFLECTING MIRROR ---
+  if (params.mirrorOn) {
+    const zg = targetCtx.createLinearGradient(wallX - 6, 0, wallX + 10, 0);
+    zg.addColorStop(0, pal.zincLight);
+    zg.addColorStop(0.5, pal.zinc);
+    zg.addColorStop(1, '#465260');
+    targetCtx.fillStyle = zg;
+    targetCtx.fillRect(wallX - 4, fieldTop, 12, fieldH);
+    targetCtx.strokeStyle = pal.zincLight;
+    targetCtx.lineWidth = 1.2;
+    targetCtx.strokeRect(wallX - 4, fieldTop, 12, fieldH);
+    targetCtx.save();
+    targetCtx.translate(wallX + 20, midY);
+    targetCtx.rotate(-Math.PI / 2);
+    targetCtx.fillStyle = pal.zincLight;
+    targetCtx.font = '10px Consolas, monospace';
+    targetCtx.textAlign = 'center';
+    targetCtx.fillText('ZINC REFLECTOR SHEET (E = 0)', 0, 0);
+    targetCtx.restore();
+  } else {
+    targetCtx.setLineDash([5, 5]);
+    targetCtx.strokeStyle = 'rgba(255,255,255,0.18)';
+    targetCtx.beginPath();
+    targetCtx.moveTo(wallX, fieldTop);
+    targetCtx.lineTo(wallX, fieldBot);
+    targetCtx.stroke();
+    targetCtx.setLineDash([]);
+    targetCtx.save();
+    targetCtx.translate(wallX + 18, midY);
+    targetCtx.rotate(-Math.PI / 2);
+    targetCtx.fillStyle = pal.muted;
+    targetCtx.font = '10px Consolas, monospace';
+    targetCtx.textAlign = 'center';
+    targetCtx.fillText('OPEN FREE SPACE (NO MIRROR)', 0, 0);
+    targetCtx.restore();
+  }
+
+  // --- MOVABLE BRASS RING-RESONATOR RECEIVER ---
+  const rxPx = mapX(params.rxPosM);
+  const ringR = 28;
+  const polScale = Math.max(0.22, Math.cos((params.polDeg * Math.PI) / 180));
+
+  // Vertical guide line
+  targetCtx.strokeStyle = 'rgba(229,177,88,0.35)';
+  targetCtx.lineWidth = 1;
+  targetCtx.beginPath();
+  targetCtx.moveTo(rxPx, fieldTop);
+  targetCtx.lineTo(rxPx, fieldBot + 10);
+  targetCtx.stroke();
+
+  // Brass loop foreshortened horizontally by polarization angle (visualizes rotating ring out of E-plane!)
+  targetCtx.save();
+  targetCtx.translate(rxPx, midY);
+  targetCtx.scale(polScale, 1);
+  targetCtx.strokeStyle = pal.brassLight;
+  targetCtx.lineWidth = 4.2;
+  targetCtx.beginPath();
+  // Leave small micrometer gap at the right (angle 0)
+  targetCtx.arc(0, 0, ringR, 0.16, Math.PI * 2 - 0.16);
+  targetCtx.stroke();
+  // Micrometer brass balls at the gap
+  targetCtx.fillStyle = pal.brassLight;
+  targetCtx.beginPath();
+  targetCtx.arc(ringR * Math.cos(0.16), ringR * Math.sin(0.16), 3.6, 0, Math.PI * 2);
+  targetCtx.arc(ringR * Math.cos(-0.16), ringR * Math.sin(-0.16), 3.6, 0, Math.PI * 2);
+  targetCtx.fill();
+  targetCtx.restore();
+
+  // Receiver spark across micrometer gap
+  if (rx.sparking) {
+    const gx = rxPx + ringR * polScale;
+    drawJaggedSpark(targetCtx, gx, midY - 4.5, gx, midY + 4.5, rx.sparkIntensity, phaseRad * 1.3 + 2.1);
+  }
+
+  // Receiver handle label
+  targetCtx.fillStyle = rx.sparking ? pal.spark : pal.muted;
+  targetCtx.font = 'bold 10px Consolas, monospace';
+  targetCtx.textAlign = 'center';
+  targetCtx.fillText(`RX (${params.rxPosM.toFixed(2)}m · ${params.polDeg}°)`, rxPx, midY - ringR - 10);
+
+  // --- 2. BOTTOM: STANDING-WAVE ENVELOPE E_env(x) & INSTANTANEOUS E(x,t) ---
+  const oscX = benchX;
+  const oscY = benchY + benchH + 14;
+  const oscW = benchW;
+  const oscH = H - oscY - pad;
+
+  targetCtx.fillStyle = pal.panel;
+  targetCtx.strokeStyle = pal.border;
+  targetCtx.lineWidth = 1;
+  targetCtx.beginPath();
+  targetCtx.roundRect(oscX, oscY, oscW, oscH, 6);
+  targetCtx.fill();
+  targetCtx.stroke();
+
+  targetCtx.fillStyle = pal.muted;
+  targetCtx.font = '10px Consolas, monospace';
+  targetCtx.textAlign = 'left';
+  targetCtx.fillText('STANDING-WAVE ENVELOPE ±E_env(x) & INSTANTANEOUS E(x, t) · ALONG BENCH AXIS', oscX + 14, oscY + 17);
+
+  const ogY = oscY + 28;
+  const ogH = oscH - 40;
+  const ogMid = ogY + ogH * 0.5;
+  const maxAmp = 2.6;
+
+  // Zero axis
+  targetCtx.strokeStyle = pal.border;
+  targetCtx.beginPath();
+  targetCtx.moveTo(txX, ogMid);
+  targetCtx.lineTo(wallX, ogMid);
+  targetCtx.stroke();
+
+  // Marked Node A & B calipers
+  for (const [mk, col, lbl] of [[markA, '#6fbdb0', 'A'], [markB, '#ff8e72', 'B']]) {
+    if (mk !== null) {
+      const px = mapX(mk);
+      targetCtx.strokeStyle = col;
+      targetCtx.setLineDash([3, 3]);
+      targetCtx.beginPath();
+      targetCtx.moveTo(px, ogY);
+      targetCtx.lineTo(px, ogY + ogH);
+      targetCtx.stroke();
+      targetCtx.setLineDash([]);
+      targetCtx.fillStyle = col;
+      targetCtx.font = 'bold 10px Consolas, monospace';
+      targetCtx.textAlign = 'center';
+      targetCtx.fillText(`${lbl} (${mk.toFixed(2)}m)`, px, ogY + 10);
+    }
+  }
+
+  // Envelope +E_env and -E_env
+  targetCtx.strokeStyle = 'rgba(229, 177, 88, 0.55)';
+  targetCtx.lineWidth = 1.4;
+  for (const sign of [1, -1]) {
+    targetCtx.beginPath();
+    for (let i = 0; i <= 160; i++) {
+      const xM = (i / 160) * params.xWallM;
+      const env = fieldEnvelopeAt(xM, params);
+      const px = mapX(xM);
+      const py = ogMid - sign * Math.min(1, env / maxAmp) * (ogH * 0.45);
+      if (i === 0) targetCtx.moveTo(px, py);
+      else targetCtx.lineTo(px, py);
+    }
+    targetCtx.stroke();
+  }
+
+  // Live instantaneous wave E(x, t)
+  targetCtx.strokeStyle = pal.spark;
+  targetCtx.lineWidth = 2.0;
+  targetCtx.beginPath();
+  for (let i = 0; i <= 180; i++) {
+    const xM = (i / 180) * params.xWallM;
+    const eVal = electricFieldAt(xM, phaseRad, params);
+    const px = mapX(xM);
+    const py = ogMid - Math.max(-1, Math.min(1, eVal / maxAmp)) * (ogH * 0.45);
+    if (i === 0) targetCtx.moveTo(px, py);
+    else targetCtx.lineTo(px, py);
+  }
+  targetCtx.stroke();
+
+  // Receiver probe dot on envelope
+  const rxEnvY = ogMid - Math.min(1, rx.env / maxAmp) * (ogH * 0.45);
+  targetCtx.beginPath();
+  targetCtx.arc(rxPx, rxEnvY, 5, 0, Math.PI * 2);
+  targetCtx.fillStyle = rx.sparking ? '#ffffff' : pal.muted;
+  targetCtx.fill();
+  targetCtx.strokeStyle = pal.accent;
+  targetCtx.lineWidth = 1.6;
+  targetCtx.stroke();
+
+  if (isExport) {
+    targetCtx.fillStyle = pal.muted;
+    targetCtx.font = '12px Georgia, serif';
+    targetCtx.textAlign = 'right';
+    targetCtx.fillText('Exhibit No. 80 (Milestone) · Hertz Spark-Gap Dipole & EM Wave Bench · Moth Night Desk', W - 24, H - 12);
+  }
+  targetCtx.restore();
+}
+
+function updateUI() {
+  const rx = receiverState(params);
+  const fMHz = frequencyMHz(params.lambdaM);
+
+  document.getElementById('footX').textContent = `${params.rxPosM.toFixed(2)} m`;
+  document.getElementById('footPol').textContent = `${params.polDeg}°`;
+  document.getElementById('footKv').textContent = `${rx.inducedKv.toFixed(2)} kV`;
+  document.getElementById('footSpark').textContent = rx.sparking ? `ACTIVE (${Math.round(rx.sparkIntensity * 100)}%)` : 'QUIET';
+
+  document.getElementById('freqBadge').textContent = `${fMHz.toFixed(1)} MHz`;
+  document.getElementById('valLam').textContent = `${params.lambdaM.toFixed(2)} m`;
+  document.getElementById('valPow').textContent = `${Math.round(params.txPower * 100)}%`;
+  document.getElementById('valRx').textContent = `${params.rxPosM.toFixed(2)} m`;
+  document.getElementById('valPol').textContent = `${params.polDeg}° ${params.polDeg === 0 ? '(Co-Pol)' : params.polDeg === 90 ? '(Cross-Null)' : ''}`;
+  document.getElementById('valGap').textContent = `${params.gapMm.toFixed(2)} mm`;
+  document.getElementById('sparkBadge').textContent = rx.sparking ? 'SPARKING' : 'NO SPARK';
+
+  document.getElementById('metHalf').textContent = `${(params.lambdaM * 0.5).toFixed(3)} m`;
+  document.getElementById('metCos').textContent = rx.polFactor.toFixed(3);
+
+  const aStr = markA !== null ? markA.toFixed(2) : '—';
+  const bStr = markB !== null ? markB.toFixed(2) : '—';
+  document.getElementById('metAB').textContent = `${aStr} / ${bStr}`;
+  if (markA !== null && markB !== null && Math.abs(markB - markA) > 0.05) {
+    const res = solveWaveSpeed(markA, markB, params.lambdaM);
+    document.getElementById('metC').textContent = `${(res.measC / 1e8).toFixed(3)}×10⁸ m/s`;
+  } else {
+    document.getElementById('metC').textContent = '—';
+  }
+}
+
+function syncControls() {
+  document.getElementById('slLam').value = params.lambdaM;
+  document.getElementById('slPow').value = Math.round(params.txPower * 100);
+  document.getElementById('slRx').value = params.rxPosM;
+  document.getElementById('slPol').value = params.polDeg;
+  document.getElementById('slGap').value = params.gapMm;
+  const mb = document.getElementById('btnMirror');
+  mb.textContent = params.mirrorOn ? 'Zinc Mirror: On' : 'Zinc Mirror: Off';
+  mb.classList.toggle('active', params.mirrorOn);
+  document.querySelectorAll('[data-theme]').forEach(b => b.classList.toggle('active', b.dataset.theme === theme));
+}
+
+function applyTrial(id) {
+  document.querySelectorAll('[data-trial]').forEach(b => b.classList.toggle('active', b.dataset.trial === id));
+  if (id === 'standing') {
+    params.lambdaM = 1.20; params.mirrorOn = true; params.rxPosM = 2.10; params.polDeg = 0; params.gapMm = 0.25; params.txPower = 1.0;
+    document.getElementById('trialBadge').textContent = 'Standing Wave';
+  } else if (id === 'node') {
+    params.lambdaM = 1.20; params.mirrorOn = true; params.rxPosM = 2.40; params.polDeg = 0; params.gapMm = 0.25; params.txPower = 1.0;
+    document.getElementById('trialBadge').textContent = 'Node Null';
+  } else if (id === 'cross') {
+    params.lambdaM = 1.20; params.mirrorOn = true; params.rxPosM = 2.10; params.polDeg = 90; params.gapMm = 0.25; params.txPower = 1.0;
+    document.getElementById('trialBadge').textContent = '90° Cross-Pol';
+  } else if (id === 'free') {
+    params.lambdaM = 1.20; params.mirrorOn = false; params.rxPosM = 1.65; params.polDeg = 0; params.gapMm = 0.25; params.txPower = 1.0;
+    document.getElementById('trialBadge').textContent = 'Free Space';
+  }
+  syncControls();
+  updateUI();
+}
+
+document.querySelectorAll('[data-trial]').forEach(b => b.addEventListener('click', () => applyTrial(b.dataset.trial)));
+document.querySelectorAll('[data-theme]').forEach(b => b.addEventListener('click', () => {
+  theme = b.dataset.theme;
+  document.body.className = theme === 'karlsruhe' ? '' : `theme-${theme}`;
+  syncControls();
+}));
+
+document.getElementById('slLam').addEventListener('input', e => { params.lambdaM = parseFloat(e.target.value); updateUI(); });
+document.getElementById('slPow').addEventListener('input', e => { params.txPower = parseInt(e.target.value, 10) / 100; updateUI(); });
+document.getElementById('slRx').addEventListener('input', e => { params.rxPosM = parseFloat(e.target.value); updateUI(); });
+document.getElementById('slPol').addEventListener('input', e => { params.polDeg = parseInt(e.target.value, 10); updateUI(); });
+document.getElementById('slGap').addEventListener('input', e => { params.gapMm = parseFloat(e.target.value); updateUI(); });
+
+document.getElementById('btnMirror').addEventListener('click', () => {
+  params.mirrorOn = !params.mirrorOn;
+  syncControls();
+  updateUI();
+});
+document.getElementById('btnMarkA').addEventListener('click', () => { markA = params.rxPosM; updateUI(); });
+document.getElementById('btnMarkB').addEventListener('click', () => { markB = params.rxPosM; updateUI(); });
+document.getElementById('btnClearM').addEventListener('click', () => { markA = null; markB = null; updateUI(); });
+
+document.getElementById('btnSound').addEventListener('click', e => {
+  soundOn = !soundOn;
+  e.target.textContent = soundOn ? 'Audio: On' : 'Audio: Off';
+  e.target.classList.toggle('active', soundOn);
+});
+document.getElementById('btnExport').addEventListener('click', () => {
+  const exp = document.createElement('canvas');
+  exp.width = 1600; exp.height = 1000;
+  drawScene(exp.getContext('2d'), 1600, 1000, true);
+  const a = document.createElement('a');
+  a.download = 'exhibit-80-hertz-dipole.png';
+  a.href = exp.toDataURL('image/png');
+  a.click();
+});
+
+// Drag ring resonator directly on bench
+let dragging = false;
+function setRxFromPointer(clientX) {
+  const rect = canvas.getBoundingClientRect();
+  const px = clientX - rect.left;
+  const frac = (px - benchGeom.x0) / Math.max(1, benchGeom.x1 - benchGeom.x0);
+  params.rxPosM = Number(Math.max(0.35, Math.min(2.95, frac * params.xWallM)).toFixed(2));
+  document.getElementById('slRx').value = params.rxPosM;
+  updateUI();
+}
+canvas.addEventListener('pointerdown', e => {
+  dragging = true;
+  canvas.setPointerCapture(e.pointerId);
+  setRxFromPointer(e.clientX);
+});
+canvas.addEventListener('pointermove', e => { if (dragging) setRxFromPointer(e.clientX); });
+canvas.addEventListener('pointerup', () => { dragging = false; });
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') {
+    params.rxPosM = Number(Math.max(0.35, params.rxPosM - 0.02).toFixed(2));
+    document.getElementById('slRx').value = params.rxPosM;
+    updateUI();
+  } else if (e.key === 'ArrowRight') {
+    params.rxPosM = Number(Math.min(2.95, params.rxPosM + 0.02).toFixed(2));
+    document.getElementById('slRx').value = params.rxPosM;
+    updateUI();
+  }
+});
+
+let lastTs = performance.now();
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  phaseRad += dt * 5.2;
+  sparkTimer += dt;
+  if (sparkTimer > 0.14) {
+    sparkTimer = 0;
+    const rx = receiverState(params);
+    if (rx.sparking) playSparkCrackle(rx.sparkIntensity);
+  }
+
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(320, Math.floor(rect.width));
+  const h = Math.max(260, Math.floor(rect.height));
+  if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawScene(ctx, w, h, false);
+  requestAnimationFrame(loop);
+}
+
+applyTrial('standing');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
