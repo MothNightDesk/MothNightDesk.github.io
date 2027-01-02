@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brass Cipher Rotor Machine — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2312100e'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23f5c45e'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0f0d0b;
+      --panel: #171411;
+      --border: rgba(218, 177, 102, 0.25);
+      --text: #f0e5d1;
+      --muted: #9e8f7b;
+      --accent: #e5b75e;
+      --accent-soft: rgba(229, 183, 94, 0.16);
+      --btn-bg: rgba(255, 255, 255, 0.04);
+      --btn-hover: rgba(229, 183, 94, 0.18);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 304px;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #221c16 0%, #0d0b09 80%);
+    }
+
+    canvas#cipher-bench {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 10px;
+    }
+
+    .title-chip {
+      background: rgba(16, 13, 10, 0.84);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+    }
+
+    .title-chip .kicker {
+      font-size: 9.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+
+    .title-chip h1 {
+      font-size: 15.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--text);
+    }
+
+    .readout-pill {
+      display: flex;
+      gap: 14px;
+      background: rgba(16, 13, 10, 0.84);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      backdrop-filter: blur(6px);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .readout-item {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .readout-item span.lbl {
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .readout-item span.val {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .sb-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sb-head a {
+      font-size: 11px;
+      color: var(--accent);
+      text-decoration: none;
+      letter-spacing: 0.04em;
+    }
+
+    .sb-head a:hover { text-decoration: underline; }
+
+    .sb-head .badge {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .group-title {
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .group-title strong {
+      color: var(--accent);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .seg-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    .seg-grid.three {
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    button.ctrl {
+      appearance: none;
+      background: var(--btn-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11px;
+      padding: 5px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s;
+      text-align: center;
+    }
+
+    button.ctrl:hover {
+      background: var(--btn-hover);
+      border-color: rgba(229, 183, 94, 0.55);
+    }
+
+    button.ctrl.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #fff5df;
+      font-weight: 600;
+    }
+
+    .tx-row {
+      display: flex;
+      gap: 5px;
+    }
+
+    input.msg-input {
+      flex: 1;
+      min-width: 0;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      font-size: 11.5px;
+      padding: 5px 8px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    input.msg-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    button.btn-go {
+      appearance: none;
+      background: linear-gradient(180deg, #d4a650 0%, #9b732c 100%);
+      border: 1px solid #f0cb7f;
+      color: #161109;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    button.btn-go:hover { filter: brightness(1.08); }
+
+    .tape-box {
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      min-height: 58px;
+      max-height: 58px;
+      overflow: hidden;
+      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      font-size: 10.5px;
+      line-height: 1.42;
+      color: #f3d79d;
+      letter-spacing: 0.07em;
+      word-break: break-word;
+    }
+
+    .tape-sub {
+      color: var(--muted);
+      font-size: 9.5px;
+      margin-bottom: 2px;
+    }
+
+    .plug-line {
+      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    button.export-btn {
+      grid-column: 1 / -1;
+      background: var(--accent-soft);
+      border: 1px solid rgba(229, 183, 94, 0.65);
+      color: #fff3d6;
+      font-weight: 600;
+      padding: 6px 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <canvas id="cipher-bench"></canvas>
+
+      <div class="hud-top">
+        <div class="title-chip">
+          <div class="kicker">Exhibit No. 60 &middot; Milestone &middot; 3-Rotor Reciprocal Cipher</div>
+          <h1>Brass Cipher Rotor Machine</h1>
+        </div>
+        <div class="readout-pill">
+          <div class="readout-item">
+            <span class="lbl">Rotor Window</span>
+            <span class="val" id="val-win">M &middot; O &middot; T</span>
+          </div>
+          <div class="readout-item">
+            <span class="lbl">Last Lamp</span>
+            <span class="val" id="val-lamp">&mdash;</span>
+          </div>
+          <div class="readout-item">
+            <span class="lbl">Steps</span>
+            <span class="val" id="val-steps">0</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sb-head">
+        <a href="../index.html">&larr; Night Desk</a>
+        <span class="badge">Exhibit No. 60</span>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>Auto-Key Dispatch</span><strong id="lbl-state">READY</strong></div>
+        <div class="tx-row">
+          <input class="msg-input" id="msg-input" type="text" maxlength="36" value="CAPE KIRI SIXTY EXHIBITS" />
+          <button class="btn-go" id="btn-enc">Run</button>
+        </div>
+        <div class="seg-grid">
+          <button class="ctrl" id="btn-decrypt">Reset &amp; Decrypt</button>
+          <button class="ctrl" id="btn-double">Double-Step Demo</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>Rotor Order &amp; Reflector</span></div>
+        <div class="seg-grid three" id="order-btns">
+          <button class="ctrl active" data-order="I,II,III">I-II-III</button>
+          <button class="ctrl" data-order="II,IV,V">II-IV-V</button>
+          <button class="ctrl" data-order="III,I,V">III-I-V</button>
+        </div>
+        <div class="seg-grid" id="ref-btns">
+          <button class="ctrl active" data-ref="B">Reflector UKW-B</button>
+          <button class="ctrl" data-ref="C">Reflector UKW-C</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>Plugboard (Steckerbrett)</span></div>
+        <div class="seg-grid three" id="plug-btns">
+          <button class="ctrl" data-plug="none">None</button>
+          <button class="ctrl active" data-plug="capekiri">Cape Kiri</button>
+          <button class="ctrl" data-plug="admiralty">Admiralty</button>
+        </div>
+        <div class="plug-line" id="plug-line">AK BE CM DN FO GP</div>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>Cabinet Finish</span></div>
+        <div class="seg-grid three" id="theme-btns">
+          <button class="ctrl active" data-theme="oak">Oak &amp; Brass</button>
+          <button class="ctrl" data-theme="bakelite">Bakelite</button>
+          <button class="ctrl" data-theme="blueprint">Blueprint</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>5-Letter Cipher Tape</span><button class="ctrl" id="btn-clear" style="padding:2px 7px;font-size:10px;">Clear</button></div>
+        <div class="tape-box" id="tape-box">
+          <div class="tape-sub" id="tape-in">IN: —</div>
+          <div id="tape-out">OUT: —</div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="ctrl active" id="btn-sound">Sound: On</button>
+        <button class="ctrl" id="btn-reset-key">Reset Key (MOT)</button>
+        <button class="ctrl export-btn" id="btn-export">Export 1600&times;1000 Archival Plate</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      ALPHABET,
+      ROTOR_SPECS,
+      PLUGBOARD_PRESETS,
+      buildPlugboardMap,
+      createCipherState,
+      pressKey,
+      formatFiveGroups,
+      rotorWindowString
+    } from './cipher.js';
+
+    const KEY_ROWS = [
+      'QWERTZUIO',
+      'ASDFGHJK',
+      'PYXCVBNML'
+    ];
+
+    const THEMES = {
+      oak: {
+        bgTop: '#241c15',
+        bgBot: '#0d0b09',
+        caseHi: '#3d2a1c',
+        caseLo: '#1c130d',
+        deckHi: '#1f1c19',
+        deckLo: '#110f0d',
+        brassHi: '#f3d48c',
+        brassMid: '#b98c3f',
+        brassLo: '#573d18',
+        lampOff: '#1c1915',
+        lampOnCore: '#fff9df',
+        lampOnGlow: '#f5b84b',
+        fwdWire: '#f3c462',
+        retWire: '#6ed0ff',
+        keyBg: '#231e19',
+        keyRing: '#d9b162',
+        tapePaper: '#efe5ce',
+        tapeInk: '#251c14',
+        text: '#ede0c8',
+        muted: '#9b8d79'
+      },
+      bakelite: {
+        bgTop: '#1a1c21',
+        bgBot: '#090a0d',
+        caseHi: '#23262d',
+        caseLo: '#111317',
+        deckHi: '#16181d',
+        deckLo: '#0c0d10',
+        brassHi: '#e6d6b0',
+        brassMid: '#a6946b',
+        brassLo: '#4a4230',
+        lampOff: '#17191f',
+        lampOnCore: '#ffffff',
+        lampOnGlow: '#f2c15a',
+        fwdWire: '#f2c15a',
+        retWire: '#72d5ff',
+        keyBg: '#1c1e24',
+        keyRing: '#c4b89c',
+        tapePaper: '#ece8dd',
+        tapeInk: '#1b1d22',
+        text: '#e4e6eb',
+        muted: '#8f96a3'
+      },
+      blueprint: {
+        bgTop: '#0e253d',
+        bgBot: '#061321',
+        caseHi: '#14385c',
+        caseLo: '#0a1f36',
+        deckHi: '#0d2945',
+        deckLo: '#07192b',
+        brassHi: '#c9e8ff',
+        brassMid: '#68a6d9',
+        brassLo: '#244e73',
+        lampOff: '#0a2036',
+        lampOnCore: '#f5fcff',
+        lampOnGlow: '#52ccff',
+        fwdWire: '#ffd97a',
+        retWire: '#6ee2ff',
+        keyBg: '#0c243c',
+        keyRing: '#82c5f2',
+        tapePaper: '#0b233b',
+        tapeInk: '#c4e8ff',
+        text: '#d9f1ff',
+        muted: '#7eb2d6'
+      }
+    };
+
+    const canvas = document.getElementById('cipher-bench');
+    const ctx = canvas.getContext('2d');
+
+    const state = createCipherState({
+      rotors: ['I', 'II', 'III'],
+      positions: [12, 14, 19], // M O T
+      reflector: 'B',
+      plugPairs: PLUGBOARD_PRESETS.capekiri.pairs
+    });
+
+    let currentTheme = 'oak';
+    let soundOn = true;
+    let audioCtx = null;
+    let lampGlow = 0;
+    let pressedKeyChar = '';
+    let keyReleaseTimer = 0;
+    let autoQueue = [];
+    let autoTimer = 0;
+    let hitRegions = [];
+
+    // Pre-encrypt a short opening greeting so the lampboard, X-Ray wires, and embossed paper tape open alive!
+    for (const ch of 'CAPEKIRI') {
+      pressKey(state, ch);
+    }
+    lampGlow = 1.0;
+
+    function ensureAudio() {
+      if (!soundOn) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playKeyClack(doubleStepped) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(doubleStepped ? 620 : 880, now);
+        osc.frequency.exponentialRampToValueAtTime(190, now + 0.032);
+        gain.gain.setValueAtTime(0.065, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.038);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.042);
+      } catch {}
+    }
+
+    let dpr = 1;
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.lineTo(x + w - r, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r);
+      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c.lineTo(x + r, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r);
+      c.lineTo(x, y + r);
+      c.quadraticCurveTo(x, y, x + r, y);
+      c.closePath();
+    }
+
+    function renderScene(c, W, H, isExport = false) {
+      const th = THEMES[currentTheme];
+      if (!isExport) hitRegions = [];
+
+      // Darkened studio backdrop
+      const bgGrad = c.createRadialGradient(W * 0.5, H * 0.42, W * 0.08, W * 0.5, H * 0.48, W * 0.78);
+      bgGrad.addColorStop(0, th.bgTop);
+      bgGrad.addColorStop(1, th.bgBot);
+      c.fillStyle = bgGrad;
+      c.fillRect(0, 0, W, H);
+
+      const padX = Math.max(18, W * 0.032);
+      const topY = isExport ? 64 : 68;
+      const cabW = W - padX * 2;
+      const cabH = H - topY - (isExport ? 26 : 16);
+
+      // Oak / Bakelite outer cabinet
+      const caseGrad = c.createLinearGradient(padX, topY, padX, topY + cabH);
+      caseGrad.addColorStop(0, th.caseHi);
+      caseGrad.addColorStop(1, th.caseLo);
+      c.fillStyle = caseGrad;
+      roundRect(c, padX, topY, cabW, cabH, 14);
+      c.fill();
+      c.strokeStyle = th.brassLo;
+      c.lineWidth = 2;
+      c.stroke();
+
+      // Inner dark instrument deck
+      const deckX = padX + 12;
+      const deckY = topY + 12;
+      const deckW = cabW - 24;
+      const deckH = cabH - 24;
+      const deckGrad = c.createLinearGradient(deckX, deckY, deckX, deckY + deckH);
+      deckGrad.addColorStop(0, th.deckHi);
+      deckGrad.addColorStop(1, th.deckLo);
+      c.fillStyle = deckGrad;
+      roundRect(c, deckX, deckY, deckW, deckH, 9);
+      c.fill();
+
+      // --- TOP BAND: 3 BRASS ROTORS (Left) + LIVE X-RAY SIGNAL PATH (Right) ---
+      const band1Y = deckY + 12;
+      const band1H = deckH * 0.34;
+      const rotorBoxW = Math.min(deckW * 0.41, 355);
+      const xrayX = deckX + 14 + rotorBoxW + 14;
+      const xrayW = deckW - rotorBoxW - 42;
+
+      drawRotorAssembly(c, deckX + 14, band1Y, rotorBoxW, band1H, th, isExport);
+      drawSignalXRay(c, xrayX, band1Y, xrayW, band1H, th);
+
+      // --- MIDDLE BAND: GLOWING AMBER LAMPBOARD ---
+      const lampY = band1Y + band1H + 12;
+      const lampH = deckH * 0.255;
+      drawKeyOrLampBoard(c, deckX + 14, lampY, deckW - 28, lampH, th, 'lamp', isExport);
+
+      // --- LOWER BAND: TACTILE MECHANICAL KEYBOARD ---
+      const keyY = lampY + lampH + 10;
+      const keyH = deckH * 0.245;
+      drawKeyOrLampBoard(c, deckX + 14, keyY, deckW - 28, keyH, th, 'key', isExport);
+
+      // --- BOTTOM STRIP: EMBOSSED 5-LETTER PAPER TAPE ---
+      const tapeY = keyY + keyH + 8;
+      const tapeH = Math.max(30, deckY + deckH - tapeY - 8);
+      drawPaperTape(c, deckX + 14, tapeY, deckW - 28, tapeH, th);
+
+      if (isExport) {
+        c.fillStyle = th.text;
+        c.font = '600 13px "Segoe UI", sans-serif';
+        c.textAlign = 'left';
+        c.fillText("MOTH'S NIGHT DESK · EXHIBIT NO. 60 MILESTONE · BRASS CIPHER ROTOR MACHINE", padX, 38);
+        c.textAlign = 'right';
+        c.fillText(`ROTORS ${state.rotors.join('-')} · UKW-${state.reflector} · WINDOW ${rotorWindowString(state)} · STEPS: ${state.stepCount}`, padX + cabW, 38);
+      }
+    }
+
+    function drawRotorAssembly(c, x, y, w, h, th, isExport) {
+      c.save();
+      c.fillStyle = 'rgba(0,0,0,0.32)';
+      roundRect(c, x, y, w, h, 8);
+      c.fill();
+      c.strokeStyle = th.brassLo;
+      c.lineWidth = 1.4;
+      c.stroke();
+
+      c.fillStyle = th.muted;
+      c.font = '600 9.5px "Segoe UI", sans-serif';
+      c.textAlign = 'left';
+      c.fillText('THREE BRASS ROTORS · CLICK ▲/▼ TO SET KEY', x + 10, y + 15);
+
+      const colW = (w - 20) / 3;
+      const labels = ['LEFT', 'MID', 'RIGHT'];
+
+      for (let i = 0; i < 3; i++) {
+        const cx = x + 10 + colW * (i + 0.5);
+        const rId = state.rotors[i];
+        const notchCh = ROTOR_SPECS[rId].notch;
+        const pos = state.positions[i];
+        const ch = ALPHABET[pos];
+        const atNotch = ch === notchCh;
+
+        // Knurled brass thumbwheel strip on right side of each rotor window
+        const wheelX = cx + 22;
+        const wheelY = y + 26;
+        const wheelH = h - 42;
+        const wg = c.createLinearGradient(wheelX, wheelY, wheelX + 14, wheelY);
+        wg.addColorStop(0, th.brassLo);
+        wg.addColorStop(0.5, th.brassHi);
+        wg.addColorStop(1, th.brassLo);
+        c.fillStyle = wg;
+        roundRect(c, wheelX, wheelY, 14, wheelH, 4);
+        c.fill();
+
+        // Knurling ridges
+        c.strokeStyle = 'rgba(0,0,0,0.35)';
+        c.lineWidth = 1;
+        for (let ky = wheelY + 5; ky < wheelY + wheelH - 4; ky += 6) {
+          c.beginPath();
+          c.moveTo(wheelX + 2, ky);
+          c.lineTo(wheelX + 12, ky);
+          c.stroke();
+        }
+
+        // Up / Down step buttons
+        const btnW = 36, btnH = 20;
+        const bx = cx - 22;
+        const upY = y + 26;
+        const dnY = y + h - 36;
+
+        for (const [by, dir, sym] of [[upY, 1, '▲'], [dnY, -1, '▼']]) {
+          c.fillStyle = 'rgba(229, 183, 94, 0.14)';
+          roundRect(c, bx, by, btnW, btnH, 4);
+          c.fill();
+          c.strokeStyle = th.brassMid;
+          c.lineWidth = 1;
+          c.stroke();
+          c.fillStyle = th.brassHi;
+          c.font = '700 10px "Segoe UI", sans-serif';
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillText(sym, bx + btnW * 0.5, by + btnH * 0.5 + 0.5);
+          if (!isExport) {
+            hitRegions.push({ type: 'rotor', idx: i, dir, x: bx, y: by, w: btnW, h: btnH });
+          }
+        }
+
+        // Ivory letter window
+        const winH = Math.max(36, dnY - (upY + btnH) - 10);
+        const winY = upY + btnH + 5;
+        c.fillStyle = atNotch ? '#fff4d1' : '#ece2cc';
+        roundRect(c, bx, winY, btnW, winH, 5);
+        c.fill();
+        c.strokeStyle = atNotch ? th.lampOnGlow : th.brassMid;
+        c.lineWidth = atNotch ? 2.2 : 1.5;
+        c.stroke();
+
+        c.fillStyle = '#18120c';
+        c.font = `700 ${Math.min(26, Math.round(winH * 0.58))}px Georgia, serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(ch, bx + btnW * 0.5, winY + winH * 0.52);
+
+        // Rotor ID & Notch indicator
+        c.fillStyle = atNotch ? th.lampOnGlow : th.muted;
+        c.font = '600 9px ui-monospace, Consolas, monospace';
+        c.textBaseline = 'alphabetic';
+        c.fillText(`${labels[i]} ${rId} (${notchCh})`, cx + 4, y + h - 5);
+      }
+      c.restore();
+    }
+
+    function drawSignalXRay(c, x, y, w, h, th) {
+      c.save();
+      c.fillStyle = 'rgba(0,0,0,0.34)';
+      roundRect(c, x, y, w, h, 8);
+      c.fill();
+      c.strokeStyle = th.brassLo;
+      c.lineWidth = 1.4;
+      c.stroke();
+
+      c.fillStyle = th.muted;
+      c.font = '600 9.5px "Segoe UI", sans-serif';
+      c.textAlign = 'left';
+      c.fillText('ELECTRICAL SIGNAL X-RAY · GOLD = FORWARD · CYAN = REFLECTED RETURN', x + 10, y + 15);
+
+      const cols = [
+        { lbl: `UKW-${state.reflector}`, x: x + w * 0.08 },
+        { lbl: `L (${state.rotors[0]})`, x: x + w * 0.27 },
+        { lbl: `M (${state.rotors[1]})`, x: x + w * 0.46 },
+        { lbl: `R (${state.rotors[2]})`, x: x + w * 0.65 },
+        { lbl: 'PLUG', x: x + w * 0.82 },
+        { lbl: 'KEY/LAMP', x: x + w * 0.94 }
+      ];
+
+      const topPad = y + 26;
+      const botPad = y + h - 22;
+      const spanH = botPad - topPad;
+      const yFor = (idx) => topPad + (idx / 25) * spanH;
+
+      // Vertical brass contact bus bars
+      for (const col of cols) {
+        c.strokeStyle = 'rgba(229, 183, 94, 0.22)';
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.moveTo(col.x, topPad);
+        c.lineTo(col.x, botPad);
+        c.stroke();
+
+        c.fillStyle = th.muted;
+        c.font = '600 8.5px ui-monospace, Consolas, monospace';
+        c.textAlign = 'center';
+        c.fillText(col.lbl, col.x, y + h - 6);
+      }
+
+      // Faint background internal wiring mesh
+      c.strokeStyle = 'rgba(229, 183, 94, 0.06)';
+      c.lineWidth = 0.8;
+      for (let i = 0; i < 26; i += 2) {
+        c.beginPath();
+        c.moveTo(cols[0].x, yFor(i));
+        c.lineTo(cols[5].x, yFor(i));
+        c.stroke();
+      }
+
+      // Illuminated live trace from last keypress!
+      const tr = state.lastTrace;
+      if (tr) {
+        const fwdPts = [
+          [cols[5].x, yFor(tr.input)],
+          [cols[4].x, yFor(tr.plugIn)],
+          [cols[3].x, yFor(tr.fR)],
+          [cols[2].x, yFor(tr.fM)],
+          [cols[1].x, yFor(tr.fL)],
+          [cols[0].x, yFor(tr.fL)]
+        ];
+        const retPts = [
+          [cols[0].x, yFor(tr.refOut)],
+          [cols[1].x, yFor(tr.bL)],
+          [cols[2].x, yFor(tr.bM)],
+          [cols[3].x, yFor(tr.bR)],
+          [cols[4].x, yFor(tr.plugOut)],
+          [cols[5].x, yFor(tr.plugOut)]
+        ];
+
+        // Forward golden wire
+        c.save();
+        c.strokeStyle = th.fwdWire;
+        c.shadowColor = th.fwdWire;
+        c.shadowBlur = 8;
+        c.lineWidth = 2.4;
+        c.beginPath();
+        fwdPts.forEach(([px, py], i) => i === 0 ? c.moveTo(px, py) : c.lineTo(px, py));
+        c.stroke();
+
+        // Reflector turnaround loop arc on UKW column
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = 2.2;
+        const rY1 = yFor(tr.fL);
+        const rY2 = yFor(tr.refOut);
+        c.beginPath();
+        c.moveTo(cols[0].x, rY1);
+        c.bezierCurveTo(cols[0].x - 22, rY1, cols[0].x - 22, rY2, cols[0].x, rY2);
+        c.stroke();
+
+        // Return cyan wire
+        c.strokeStyle = th.retWire;
+        c.shadowColor = th.retWire;
+        c.shadowBlur = 8;
+        c.lineWidth = 2.4;
+        c.beginPath();
+        retPts.forEach(([px, py], i) => i === 0 ? c.moveTo(px, py) : c.lineTo(px, py));
+        c.stroke();
+
+        // Input & Output letter callouts
+        c.shadowBlur = 0;
+        c.font = '700 10px ui-monospace, Consolas, monospace';
+        c.textAlign = 'left';
+        c.fillStyle = th.fwdWire;
+        c.fillText(tr.inputChar, cols[5].x + 5, yFor(tr.input) + 3);
+        c.fillStyle = th.retWire;
+        c.fillText(tr.lampChar, cols[5].x + 5, yFor(tr.plugOut) + 3);
+        c.restore();
+      }
+
+      c.restore();
+    }
+
+    function drawKeyOrLampBoard(c, x, y, w, h, th, kind, isExport) {
+      c.save();
+      c.fillStyle = 'rgba(0,0,0,0.22)';
+      roundRect(c, x, y, w, h, 8);
+      c.fill();
+      c.strokeStyle = 'rgba(229, 183, 94, 0.16)';
+      c.lineWidth = 1;
+      c.stroke();
+
+      c.fillStyle = th.muted;
+      c.font = '600 9px "Segoe UI", sans-serif';
+      c.textAlign = 'left';
+      c.fillText(kind === 'lamp' ? 'ILLUMINATED LAMPBOARD' : 'MECHANICAL KEYBOARD · CLICK OR TYPE A–Z', x + 10, y + 13);
+
+      const topPad = y + 20;
+      const rowH = (h - 24) / 3;
+      const r = Math.min(rowH * 0.41, (w / 10.5) * 0.42);
+      const spacing = Math.min((w - 40) / 9.2, r * 2.75);
+
+      for (let row = 0; row < 3; row++) {
+        const letters = KEY_ROWS[row];
+        const rowW = (letters.length - 1) * spacing;
+        const startX = x + (w - rowW) * 0.5;
+        const cy = topPad + rowH * (row + 0.5);
+
+        for (let col = 0; col < letters.length; col++) {
+          const ch = letters[col];
+          const cx = startX + col * spacing;
+
+          if (kind === 'lamp') {
+            const isLit = ch === state.lastLamp && lampGlow > 0.05;
+            if (isLit) {
+              const g = c.createRadialGradient(cx, cy, 2, cx, cy, r * 1.9);
+              g.addColorStop(0, th.lampOnCore);
+              g.addColorStop(0.4, th.lampOnGlow);
+              g.addColorStop(1, 'rgba(245,184,75,0)');
+              c.fillStyle = g;
+              c.beginPath();
+              c.arc(cx, cy, r * 1.9, 0, Math.PI * 2);
+              c.fill();
+            }
+
+            c.fillStyle = isLit ? th.lampOnCore : th.lampOff;
+            c.beginPath();
+            c.arc(cx, cy, r, 0, Math.PI * 2);
+            c.fill();
+            c.strokeStyle = isLit ? th.lampOnGlow : th.brassLo;
+            c.lineWidth = isLit ? 2 : 1.3;
+            c.stroke();
+
+            c.fillStyle = isLit ? '#1a1208' : th.muted;
+            c.font = `700 ${Math.round(r * 0.95)}px Georgia, serif`;
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.fillText(ch, cx, cy + 0.5);
+          } else {
+            const isDown = ch === pressedKeyChar;
+            const dy = isDown ? 2.5 : 0;
+
+            // Brass rim shadow
+            c.fillStyle = 'rgba(0,0,0,0.55)';
+            c.beginPath();
+            c.arc(cx, cy + 3, r, 0, Math.PI * 2);
+            c.fill();
+
+            // Key cap
+            c.fillStyle = isDown ? th.brassMid : th.keyBg;
+            c.beginPath();
+            c.arc(cx, cy + dy, r, 0, Math.PI * 2);
+            c.fill();
+            c.strokeStyle = isDown ? th.brassHi : th.keyRing;
+            c.lineWidth = 2;
+            c.stroke();
+
+            c.fillStyle = isDown ? '#140f0a' : th.text;
+            c.font = `700 ${Math.round(r * 0.9)}px "Segoe UI", sans-serif`;
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.fillText(ch, cx, cy + dy + 0.5);
+
+            if (!isExport) {
+              hitRegions.push({ type: 'key', char: ch, cx, cy, r: r * 1.15 });
+            }
+          }
+        }
+      }
+      c.restore();
+    }
+
+    function drawPaperTape(c, x, y, w, h, th) {
+      c.save();
+      c.fillStyle = th.tapePaper;
+      roundRect(c, x, y, w, h, 4);
+      c.fill();
+      c.strokeStyle = th.brassLo;
+      c.lineWidth = 1.2;
+      c.stroke();
+
+      c.fillStyle = th.tapeInk;
+      c.font = `700 ${Math.min(14, Math.round(h * 0.44))}px ui-monospace, Consolas, monospace`;
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      const grouped = formatFiveGroups(state.cipherTape);
+      const display = grouped.length > 64 ? '… ' + grouped.slice(-62) : (grouped || 'AWAITING CIPHER GROUPS...');
+      c.fillText(`EMBOSSED TAPE:  ${display}`, x + 12, y + h * 0.52);
+      c.restore();
+    }
+
+    function triggerKey(ch) {
+      const tr = pressKey(state, ch);
+      if (!tr) return;
+      pressedKeyChar = ch;
+      keyReleaseTimer = 0.14;
+      lampGlow = 1.0;
+      playKeyClack(tr.doubleStepped);
+      updateHUD();
+    }
+
+    canvas.addEventListener('click', (e) => {
+      ensureAudio();
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      for (const hr of hitRegions) {
+        if (hr.type === 'rotor') {
+          if (x >= hr.x && x <= hr.x + hr.w && y >= hr.y && y <= hr.y + hr.h) {
+            state.positions[hr.idx] = (state.positions[hr.idx] + hr.dir + 26) % 26;
+            state.startPositions = [...state.positions];
+            playKeyClack(false);
+            updateHUD();
+            return;
+          }
+        } else if (hr.type === 'key') {
+          if (Math.hypot(x - hr.cx, y - hr.cy) <= hr.r) {
+            autoQueue = [];
+            triggerKey(hr.char);
+            return;
+          }
+        }
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement === msgInput) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const ch = e.key.toUpperCase();
+      if (ch.length === 1 && ch >= 'A' && ch <= 'Z') {
+        ensureAudio();
+        autoQueue = [];
+        triggerKey(ch);
+      }
+    });
+
+    // --- UI BINDINGS ---
+    const valWin = document.getElementById('val-win');
+    const valLamp = document.getElementById('val-lamp');
+    const valSteps = document.getElementById('val-steps');
+    const lblState = document.getElementById('lbl-state');
+    const msgInput = document.getElementById('msg-input');
+    const plugLine = document.getElementById('plug-line');
+    const tapeIn = document.getElementById('tape-in');
+    const tapeOut = document.getElementById('tape-out');
+
+    function updateHUD() {
+      const w = rotorWindowString(state);
+      valWin.textContent = `${w[0]} · ${w[1]} · ${w[2]}`;
+      valLamp.textContent = state.lastTrace ? `${state.lastTrace.inputChar} → ${state.lastTrace.lampChar}` : '—';
+      valSteps.textContent = String(state.stepCount);
+      lblState.textContent = autoQueue.length > 0 ? 'KEYING...' : (state.doubleStepped ? 'DOUBLE-STEP!' : 'READY');
+      const p = formatFiveGroups(state.plainTape);
+      const c = formatFiveGroups(state.cipherTape);
+      tapeIn.textContent = `IN:  ${p.length > 34 ? '…' + p.slice(-33) : (p || '—')}`;
+      tapeOut.textContent = `OUT: ${c.length > 34 ? '…' + c.slice(-33) : (c || '—')}`;
+    }
+
+    function queueString(str) {
+      const clean = String(str || '').toUpperCase().replace(/[^A-Z]/g, '');
+      autoQueue = clean.split('');
+      autoTimer = 0;
+    }
+
+    document.getElementById('btn-enc').addEventListener('click', () => {
+      ensureAudio();
+      state.startPositions = [...state.positions];
+      state.plainTape = '';
+      state.cipherTape = '';
+      queueString(msgInput.value);
+      updateHUD();
+    });
+
+    document.getElementById('btn-decrypt').addEventListener('click', () => {
+      ensureAudio();
+      const ct = state.cipherTape;
+      if (!ct) return;
+      state.positions = [...state.startPositions];
+      state.plainTape = '';
+      state.cipherTape = '';
+      queueString(ct);
+      updateHUD();
+    });
+
+    document.getElementById('btn-double').addEventListener('click', () => {
+      ensureAudio();
+      // Set I-II-III to ADU (0,3,20) so 3 presses demonstrate ADU -> ADV -> AEW -> BFX
+      state.rotors = ['I', 'II', 'III'];
+      state.positions = [0, 3, 20];
+      state.startPositions = [0, 3, 20];
+      state.plainTape = '';
+      state.cipherTape = '';
+      document.querySelectorAll('#order-btns button').forEach(b => b.classList.toggle('active', b.dataset.order === 'I,II,III'));
+      queueString('AAA');
+      updateHUD();
+    });
+
+    document.querySelectorAll('#order-btns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.rotors = btn.dataset.order.split(',');
+        document.querySelectorAll('#order-btns button').forEach(b => b.classList.toggle('active', b === btn));
+        updateHUD();
+      });
+    });
+
+    document.querySelectorAll('#ref-btns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.reflector = btn.dataset.ref;
+        document.querySelectorAll('#ref-btns button').forEach(b => b.classList.toggle('active', b === btn));
+        updateHUD();
+      });
+    });
+
+    document.querySelectorAll('#plug-btns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = PLUGBOARD_PRESETS[btn.dataset.plug];
+        state.plugPairs = p.pairs;
+        state.plugMap = buildPlugboardMap(p.pairs);
+        plugLine.textContent = p.pairs || 'DIRECT (NO SWAPS)';
+        document.querySelectorAll('#plug-btns button').forEach(b => b.classList.toggle('active', b === btn));
+        updateHUD();
+      });
+    });
+
+    document.querySelectorAll('#theme-btns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentTheme = btn.dataset.theme;
+        document.querySelectorAll('#theme-btns button').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      autoQueue = [];
+      state.plainTape = '';
+      state.cipherTape = '';
+      state.lastTrace = null;
+      state.lastLamp = '';
+      updateHUD();
+    });
+
+    document.getElementById('btn-reset-key').addEventListener('click', () => {
+      autoQueue = [];
+      state.positions = [12, 14, 19]; // M O T
+      state.startPositions = [12, 14, 19];
+      state.stepCount = 0;
+      state.doubleStepped = false;
+      updateHUD();
+    });
+
+    const btnSound = document.getElementById('btn-sound');
+    btnSound.addEventListener('click', () => {
+      soundOn = !soundOn;
+      btnSound.classList.toggle('active', soundOn);
+      btnSound.textContent = `Sound: ${soundOn ? 'On' : 'Off'}`;
+      if (soundOn) { ensureAudio(); playKeyClack(false); }
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const exp = document.createElement('canvas');
+      exp.width = 1600;
+      exp.height = 1000;
+      const ectx = exp.getContext('2d');
+      renderScene(ectx, 1600, 1000, true);
+      const a = document.createElement('a');
+      a.download = `brass-cipher-rotor-${rotorWindowString(state)}.png`;
+      a.href = exp.toDataURL('image/png');
+      a.click();
+    });
+
+    updateHUD();
+
+    let lastTs = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      if (keyReleaseTimer > 0) {
+        keyReleaseTimer -= dt;
+        if (keyReleaseTimer <= 0) pressedKeyChar = '';
+      }
+
+      if (autoQueue.length > 0) {
+        autoTimer -= dt;
+        if (autoTimer <= 0) {
+          const nextCh = autoQueue.shift();
+          triggerKey(nextCh);
+          autoTimer = 0.16;
+        }
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      renderScene(ctx, canvas.width / dpr, canvas.height / dpr, false);
+      ctx.restore();
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
