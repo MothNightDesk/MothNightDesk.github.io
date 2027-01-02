@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bézier–de Casteljau Spline &amp; Curvature Comb Drafting Table — Paris, 1959 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070c14'/%3E%3Cpath d='M5 24 C8 6, 24 26, 27 8' fill='none' stroke='%235ce1e6' stroke-width='2.4'/%3E%3Ccircle cx='5' cy='24' r='2.5' fill='%23f5c35c'/%3E%3Ccircle cx='27' cy='8' r='2.5' fill='%23f5c35c'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070c14;
+      --panel: #0f1724;
+      --border: #20344d;
+      --text: #edf4fa;
+      --muted: #8aa4be;
+      --accent: #f5c35c;
+      --cyan: #5ce1e6;
+      --mint: #4ef2a8;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #262636;
+      --accent: #f0b868; --cyan: #82d8e8;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #ffd479; --cyan: #8cf2ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(11, 18, 29, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+    canvas.dragging { cursor: grabbing; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 10px 12px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(7, 12, 20, 0.58); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 7px; font-size: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: rgba(245, 195, 92, 0.18);
+      border-color: var(--accent); color: #fff; font-weight: 600;
+    }
+    .slider-row { margin-bottom: 6px; }
+    .slider-row:last-child { margin-bottom: 0; }
+    .slider-label {
+      display: flex; justify-content: space-between; font-size: 11px;
+      color: var(--muted); margin-bottom: 2px;
+    }
+    .slider-label span:last-child { color: var(--text); font-family: monospace; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .metric {
+      background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 6px; padding: 5px 7px;
+    }
+    .metric .mlabel { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .metric .mval { font-size: 12.5px; font-family: monospace; font-weight: 700; color: var(--cyan); margin-top: 2px; }
+    .metric .mval.gold { color: var(--accent); }
+    .metric .mval.mint { color: var(--mint); }
+    .btn-row { display: flex; gap: 5px; }
+    .btn-row button { flex: 1; }
+    .formula-box {
+      font-family: Georgia, serif; font-size: 11px; line-height: 1.4;
+      color: var(--muted);
+    }
+    .formula-box b { color: var(--text); }
+    .theme-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">Exhibit 119</span>
+          <h1>Bézier–de Casteljau Spline &amp; Curvature Comb</h1>
+          <span class="sub">Paris, 1959 · Drag Control Points P₀…Pₙ · Recursive Interpolation &amp; Curvature κ(t)</span>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="canvas-wrap">
+        <canvas id="stage"></canvas>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>Drafting Templates</span><span id="degBadge">CUBIC (n=3)</span></div>
+        <div class="preset-grid" id="presetGrid">
+          <button data-preset="scurve" class="active">Citroën S-Curve</button>
+          <button data-preset="loop">Ribbon Loop</button>
+          <button data-preset="arch">Cape Kiri Arch</button>
+          <button data-preset="fhole">Violin F-Hole</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>de Casteljau Parameter</span><span id="tVal">t = 0.42</span></div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Parameter t ∈ [0, 1]</span><span id="tPct">42%</span></div>
+          <input id="tSlider" type="range" min="0" max="1" step="0.005" value="0.42" />
+        </div>
+        <div class="btn-row" style="margin-top:6px;">
+          <button id="playBtn">Pause</button>
+          <button id="combBtn" class="active">Comb: On</button>
+          <button id="oscBtn" class="active">Osc. Circle</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Differential Geometry</span></div>
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="mlabel">Curvature κ(t)</div>
+            <div class="mval gold" id="mKappa">0.000</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">Radius R = 1/|κ|</div>
+            <div class="mval" id="mRadius">∞</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">Speed ||B'(t)||</div>
+            <div class="mval mint" id="mSpeed">0.000</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">Arc Length L</div>
+            <div class="mval" id="mLength">0.000</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>de Casteljau &amp; Curvature</span></div>
+        <div class="formula-box">
+          <b>P<sub>i</sub><sup>(k)</sup> = (1−t)P<sub>i</sub><sup>(k−1)</sup> + tP<sub>i+1</sub><sup>(k−1)</sup></b>. Nested linear interpolations converge to <b>B(t)</b>, while the comb plots <b>κ(t) = (x'y'' − y'x'') / ||B'||³</b>.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Studio Finish &amp; Plate</span></div>
+        <div class="theme-row" style="margin-bottom:6px;">
+          <button data-theme="" class="active">Night Desk</button>
+          <button data-theme="theme-darkroom">Darkroom</button>
+          <button data-theme="theme-blueprint">Blueprint</button>
+        </div>
+        <div class="btn-row">
+          <button id="exportBtn">Export 1600×1000 PNG</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      PRESETS,
+      deCasteljau,
+      evalBernstein,
+      evalCurvature,
+      computeArcLength,
+    } from './bezier_engine.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    let points = PRESETS.scurve.points.map((p) => ({ ...p }));
+    let tParam = 0.42;
+    let playing = true;
+    let dir = 1;
+    let showComb = true;
+    let showOsc = true;
+    let dragIdx = -1;
+
+    function getTransform(W, H) {
+      const scale = Math.min(W * 0.42, H * 0.44);
+      return { cx: W * 0.5, cy: H * 0.52, scale };
+    }
+
+    function toScreen(p, tf) {
+      return { x: tf.cx + p.x * tf.scale, y: tf.cy + p.y * tf.scale };
+    }
+
+    function fromScreen(sx, sy, tf) {
+      return { x: (sx - tf.cx) / tf.scale, y: (sy - tf.cy) / tf.scale };
+    }
+
+    function drawStage(targetCtx, W, H) {
+      const style = getComputedStyle(document.body);
+      const bg = style.getPropertyValue('--bg').trim() || '#070c14';
+      const gold = style.getPropertyValue('--accent').trim() || '#f5c35c';
+      const cyan = style.getPropertyValue('--cyan').trim() || '#5ce1e6';
+      const mint = style.getPropertyValue('--mint').trim() || '#4ef2a8';
+
+      targetCtx.fillStyle = bg;
+      targetCtx.fillRect(0, 0, W, H);
+
+      // Architectural drafting grid
+      targetCtx.strokeStyle = 'rgba(120, 165, 215, 0.07)';
+      targetCtx.lineWidth = 1;
+      for (let x = 0; x < W; x += 36) {
+        targetCtx.beginPath(); targetCtx.moveTo(x, 0); targetCtx.lineTo(x, H); targetCtx.stroke();
+      }
+      for (let y = 0; y < H; y += 36) {
+        targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.lineTo(W, y); targetCtx.stroke();
+      }
+
+      const tf = getTransform(W, H);
+
+      // 1. Curvature Comb radiating perpendicular to the curve
+      if (showComb) {
+        const combN = 72;
+        const combScale = 0.085;
+        const envPts = [];
+        targetCtx.strokeStyle = 'rgba(245, 195, 92, 0.34)';
+        targetCtx.lineWidth = 1.0;
+        for (let i = 0; i <= combN; i++) {
+          const u = i / combN;
+          const bp = evalBernstein(points, u);
+          const { kappa, nx, ny } = evalCurvature(points, u);
+          const clampedK = Math.max(-4.5, Math.min(4.5, kappa));
+          const tip = { x: bp.x - nx * clampedK * combScale, y: bp.y - ny * clampedK * combScale };
+          const s0 = toScreen(bp, tf);
+          const s1 = toScreen(tip, tf);
+          envPts.push(s1);
+          targetCtx.beginPath();
+          targetCtx.moveTo(s0.x, s0.y);
+          targetCtx.lineTo(s1.x, s1.y);
+          targetCtx.stroke();
+        }
+        targetCtx.strokeStyle = 'rgba(245, 195, 92, 0.78)';
+        targetCtx.lineWidth = 1.4;
+        targetCtx.beginPath();
+        envPts.forEach((p, idx) => (idx === 0 ? targetCtx.moveTo(p.x, p.y) : targetCtx.lineTo(p.x, p.y)));
+        targetCtx.stroke();
+      }
+
+      // 2. de Casteljau recursive interpolation scaffold levels
+      const dc = deCasteljau(points, tParam);
+      const levelColors = [
+        'rgba(138, 164, 190, 0.45)',
+        'rgba(78, 242, 168, 0.62)',
+        'rgba(245, 195, 92, 0.78)',
+        'rgba(242, 109, 125, 0.86)',
+      ];
+      for (let lv = 0; lv < dc.levels.length - 1; lv++) {
+        const arr = dc.levels[lv];
+        targetCtx.strokeStyle = levelColors[Math.min(lv, levelColors.length - 1)];
+        targetCtx.lineWidth = lv === 0 ? 1.4 : 1.7;
+        if (lv === 0) targetCtx.setLineDash([5, 5]);
+        targetCtx.beginPath();
+        arr.forEach((pt, idx) => {
+          const s = toScreen(pt, tf);
+          if (idx === 0) targetCtx.moveTo(s.x, s.y);
+          else targetCtx.lineTo(s.x, s.y);
+        });
+        targetCtx.stroke();
+        targetCtx.setLineDash([]);
+
+        if (lv > 0) {
+          targetCtx.fillStyle = levelColors[Math.min(lv, levelColors.length - 1)];
+          for (const pt of arr) {
+            const s = toScreen(pt, tf);
+            targetCtx.beginPath();
+            targetCtx.arc(s.x, s.y, 3.6, 0, Math.PI * 2);
+            targetCtx.fill();
+          }
+        }
+      }
+
+      // 3. Full Bézier curve (muted) + traced segment [0, t] (luminous cyan)
+      targetCtx.strokeStyle = 'rgba(92, 225, 230, 0.34)';
+      targetCtx.lineWidth = 2.0;
+      targetCtx.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const s = toScreen(evalBernstein(points, i / 140), tf);
+        if (i === 0) targetCtx.moveTo(s.x, s.y);
+        else targetCtx.lineTo(s.x, s.y);
+      }
+      targetCtx.stroke();
+
+      targetCtx.strokeStyle = cyan;
+      targetCtx.lineWidth = 3.2;
+      targetCtx.beginPath();
+      const tSteps = Math.max(2, Math.round(140 * tParam));
+      for (let i = 0; i <= tSteps; i++) {
+        const s = toScreen(evalBernstein(points, (i / tSteps) * tParam), tf);
+        if (i === 0) targetCtx.moveTo(s.x, s.y);
+        else targetCtx.lineTo(s.x, s.y);
+      }
+      targetCtx.stroke();
+
+      // 4. Osculating circle at B(t)
+      const curv = evalCurvature(points, tParam);
+      if (showOsc && Math.abs(curv.kappa) > 0.15) {
+        const R = 1 / curv.kappa;
+        const center = { x: dc.point.x + curv.nx * R, y: dc.point.y + curv.ny * R };
+        const sc = toScreen(center, tf);
+        const radPx = Math.abs(R) * tf.scale;
+        if (radPx < W * 1.1) {
+          targetCtx.strokeStyle = 'rgba(78, 242, 168, 0.36)';
+          targetCtx.setLineDash([4, 4]);
+          targetCtx.lineWidth = 1.3;
+          targetCtx.beginPath();
+          targetCtx.arc(sc.x, sc.y, radPx, 0, Math.PI * 2);
+          targetCtx.stroke();
+          targetCtx.setLineDash([]);
+        }
+      }
+
+      // 5. Draggable control points P_0 .. P_n
+      for (let i = 0; i < points.length; i++) {
+        const s = toScreen(points[i], tf);
+        targetCtx.fillStyle = '#0f1724';
+        targetCtx.strokeStyle = gold;
+        targetCtx.lineWidth = 2.2;
+        targetCtx.beginPath();
+        targetCtx.arc(s.x, s.y, 7.5, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.stroke();
+
+        targetCtx.fillStyle = '#fff5df';
+        targetCtx.font = 'bold 10px monospace';
+        targetCtx.fillText(`P${i}`, s.x + 10, s.y - 8);
+      }
+
+      // 6. Glowing curve point B(t)
+      const bs = toScreen(dc.point, tf);
+      targetCtx.fillStyle = mint;
+      targetCtx.beginPath();
+      targetCtx.arc(bs.x, bs.y, 5.8, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.strokeStyle = '#fff';
+      targetCtx.lineWidth = 1.5;
+      targetCtx.stroke();
+
+      targetCtx.fillStyle = 'rgba(215, 232, 248, 0.84)';
+      targetCtx.font = '11px Inter, sans-serif';
+      targetCtx.fillText(`DEGREE n = ${points.length - 1} BÉZIER SPLINE · DRAG ANY GOLDEN CONTROL POINT P₀…P${points.length - 1}`, 18, 22);
+    }
+
+    function updateTelemetry() {
+      const curv = evalCurvature(points, tParam);
+      const len = computeArcLength(points, 80);
+      document.getElementById('tVal').textContent = `t = ${tParam.toFixed(2)}`;
+      document.getElementById('tPct').textContent = `${Math.round(tParam * 100)}%`;
+      document.getElementById('tSlider').value = String(tParam);
+      document.getElementById('mKappa').textContent = curv.kappa.toFixed(3);
+      document.getElementById('mRadius').textContent = Math.abs(curv.kappa) > 0.01 ? (1 / Math.abs(curv.kappa)).toFixed(3) : '∞';
+      document.getElementById('mSpeed').textContent = curv.speed.toFixed(3);
+      document.getElementById('mLength').textContent = len.toFixed(3);
+      document.getElementById('degBadge').textContent = points.length === 4 ? 'CUBIC (n=3)' : 'QUARTIC (n=4)';
+    }
+
+    // Pointer dragging for control points
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      const tf = getTransform(rect.width, rect.height);
+      for (let i = 0; i < points.length; i++) {
+        const s = toScreen(points[i], tf);
+        if (Math.hypot(mx - s.x, my - s.y) < 16) {
+          dragIdx = i;
+          canvas.classList.add('dragging');
+          return;
+        }
+      }
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (dragIdx < 0) return;
+      const rect = canvas.getBoundingClientRect();
+      const tf = getTransform(rect.width, rect.height);
+      const p = fromScreen(e.clientX - rect.left, e.clientY - rect.top, tf);
+      points[dragIdx] = {
+        x: Math.max(-1.05, Math.min(1.05, p.x)),
+        y: Math.max(-0.92, Math.min(0.92, p.y)),
+      };
+      updateTelemetry();
+    });
+    window.addEventListener('pointerup', () => {
+      dragIdx = -1;
+      canvas.classList.remove('dragging');
+    });
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (playing && dragIdx < 0) {
+        tParam += dt * 0.22 * dir;
+        if (tParam >= 1) { tParam = 1; dir = -1; }
+        if (tParam <= 0) { tParam = 0; dir = 1; }
+      }
+      updateTelemetry();
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawStage(ctx, rect.width, rect.height);
+      requestAnimationFrame(tick);
+    }
+
+    document.querySelectorAll('#presetGrid button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#presetGrid button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        points = PRESETS[btn.dataset.preset].points.map((p) => ({ ...p }));
+        updateTelemetry();
+      });
+    });
+
+    document.getElementById('tSlider').addEventListener('input', (e) => {
+      tParam = Number(e.target.value);
+      playing = false;
+      document.getElementById('playBtn').textContent = 'Resume';
+      updateTelemetry();
+    });
+    document.getElementById('playBtn').addEventListener('click', (e) => {
+      playing = !playing;
+      e.target.textContent = playing ? 'Pause' : 'Resume';
+    });
+    document.getElementById('combBtn').addEventListener('click', (e) => {
+      showComb = !showComb;
+      e.target.textContent = showComb ? 'Comb: On' : 'Comb: Off';
+      e.target.classList.toggle('active', showComb);
+    });
+    document.getElementById('oscBtn').addEventListener('click', (e) => {
+      showOsc = !showOsc;
+      e.target.classList.toggle('active', showOsc);
+    });
+
+    document.querySelectorAll('.theme-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.theme-row button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.body.className = btn.dataset.theme || '';
+      });
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = 1600; off.height = 1000;
+      const octx = off.getContext('2d');
+      drawStage(octx, 1600, 1000);
+      const a = document.createElement('a');
+      a.download = `bezier-casteljau-n${points.length - 1}.png`;
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    window.addEventListener('resize', resize);
+    resize();
+    updateTelemetry();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
