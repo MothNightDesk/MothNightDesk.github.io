@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Onsager 2D Ising Ferromagnetic Lattice — 1925 / 1944 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23090d16'/%3E%3Crect x='5' y='5' width='10' height='10' fill='%23f5b84b'/%3E%3Crect x='17' y='17' width='10' height='10' fill='%23f5b84b'/%3E%3Crect x='17' y='5' width='10' height='10' fill='%23234778'/%3E%3Crect x='5' y='17' width='10' height='10' fill='%23234778'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #080c15;
+      --panel: #101624;
+      --border: #22304b;
+      --text: #eff2f8;
+      --muted: #8ea0be;
+      --accent: #f5b84b;
+      --cyan: #5ce1e6;
+      --emerald: #4ef2a8;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #252534;
+      --accent: #ffc259; --cyan: #72e6ff;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #ffd479; --cyan: #8cf2ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(12, 17, 29, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 9px;
+      padding: 10px 12px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(8, 12, 21, 0.58); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 7px; font-size: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active { background: rgba(245, 184, 75, 0.20); border-color: var(--accent); color: #fff4dd; font-weight: 600; }
+    .note { font-size: 10.5px; line-height: 1.38; color: var(--muted); margin-top: 6px; }
+    .ctrl { margin-bottom: 6px; }
+    .ctrl:last-child { margin-bottom: 0; }
+    .ctrl-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px; }
+    .ctrl-val { font-family: 'JetBrains Mono', Consolas, monospace; color: var(--accent); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); height: 4px; cursor: pointer; }
+    .btn-row { display: flex; gap: 6px; margin-top: 5px; }
+    .btn-row button { flex: 1; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .metric { background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 5px; padding: 5px 7px; }
+    .metric-label { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .metric-val { font-size: 12px; font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 700; color: var(--text); margin-top: 1px; }
+    .metric-val.gold { color: var(--accent); }
+    .metric-val.cyan { color: var(--cyan); }
+    .metric-val.emerald { color: var(--emerald); }
+    .theme-row { display: flex; gap: 5px; margin-top: 5px; }
+    .theme-row button { flex: 1; font-size: 10.5px; padding: 4px 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">EXHIBIT NO. 104</span>
+          <h1>Onsager 2D Ising Ferromagnetic Phase-Transition Lattice</h1>
+          <span class="sub">Ernst Ising (1925) &amp; Lars Onsager (1944) &middot; T_c = 2 / ln(1 + √2) = 2.269</span>
+        </div>
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      </header>
+      <div class="canvas-wrap"><canvas id="stage"></canvas></div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>PHASE REGIMES</span><span>48&times;48 SPINS</span></div>
+        <div class="preset-grid" id="trial-btns"></div>
+        <p class="note" id="trial-note"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>THERMAL BATH</span><span>METROPOLIS MC</span></div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Temperature k_B T / J</span><span class="ctrl-val" id="val-t">2.269</span></div>
+          <input type="range" id="sl-t" min="0.8" max="4.5" step="0.01" value="2.269" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>External Field h / J</span><span class="ctrl-val" id="val-h">0.00</span></div>
+          <input type="range" id="sl-h" min="-1.0" max="1.0" step="0.05" value="0" />
+        </div>
+        <div class="btn-row">
+          <button id="btn-rand">Randomize</button>
+          <button id="btn-align">Align +1</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>LATTICE TELEMETRY</span><span>T_c = 2.269</span></div>
+        <div class="readout-grid">
+          <div class="metric"><div class="metric-label">MAGNETIZATION M</div><div class="metric-val gold" id="m-mag">0.000</div></div>
+          <div class="metric"><div class="metric-label">ONSAGER |M|_ex</div><div class="metric-val cyan" id="m-exact">0.000</div></div>
+          <div class="metric"><div class="metric-label">ENERGY E / N²</div><div class="metric-val emerald" id="m-e">-1.414</div></div>
+          <div class="metric"><div class="metric-label">PHASE STATE</div><div class="metric-val" id="m-phase">CRITICAL</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>BENCH &amp; PLATE</span><span>TOOLS</span></div>
+        <div class="btn-row">
+          <button id="btn-export">Export 1600&times;1000 PNG</button>
+        </div>
+        <div class="theme-row">
+          <button class="active" data-theme="">Curie</button>
+          <button data-theme="theme-darkroom">Darkroom</button>
+          <button data-theme="theme-blueprint">Blueprint</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      T_CRIT, TRIALS, onsagerMagnetization, createLattice, measureLattice, metropolisSweep
+    } from './ising.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+    const N = 48;
+
+    const state = {
+      temp: 2.269,
+      field: 0.0,
+      trialId: 'critical',
+      grid: createLattice(N, 'random'),
+      history: [],
+      dragging: false
+    };
+
+    // Warm up lattice slightly so critical domains look rich on first frame
+    for (let k = 0; k < 28; k++) metropolisSweep(state.grid, N, state.temp, state.field);
+
+    const slT = document.getElementById('sl-t');
+    const slH = document.getElementById('sl-h');
+    const trialBtns = document.getElementById('trial-btns');
+    const trialNote = document.getElementById('trial-note');
+
+    function updateReadouts(meas) {
+      document.getElementById('val-t').textContent = state.temp.toFixed(3);
+      document.getElementById('val-h').textContent = `${state.field >= 0 ? '+' : ''}${state.field.toFixed(2)}`;
+      document.getElementById('m-mag').textContent = `${meas.magnetization >= 0 ? '+' : ''}${meas.magnetization.toFixed(3)}`;
+      document.getElementById('m-exact').textContent = onsagerMagnetization(state.temp).toFixed(3);
+      document.getElementById('m-e').textContent = meas.energyPerSpin.toFixed(3);
+      const ph = Math.abs(state.temp - T_CRIT) < 0.08
+        ? 'CRITICAL'
+        : (state.temp < T_CRIT ? 'FERRO' : 'PARA');
+      document.getElementById('m-phase').textContent = ph;
+    }
+
+    TRIALS.forEach((tr) => {
+      const b = document.createElement('button');
+      b.textContent = tr.name;
+      if (tr.id === state.trialId) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state.trialId = tr.id;
+        state.temp = tr.temp;
+        state.field = tr.field;
+        slT.value = tr.temp;
+        slH.value = tr.field;
+        trialBtns.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        trialNote.textContent = tr.note;
+      });
+      trialBtns.appendChild(b);
+    });
+    trialNote.textContent = TRIALS[0].note;
+
+    slT.addEventListener('input', () => { state.temp = parseFloat(slT.value); });
+    slH.addEventListener('input', () => { state.field = parseFloat(slH.value); });
+    document.getElementById('btn-rand').addEventListener('click', () => { state.grid = createLattice(N, 'random'); });
+    document.getElementById('btn-align').addEventListener('click', () => { state.grid = createLattice(N, 'up'); });
+
+    document.querySelectorAll('.theme-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.body.className = btn.dataset.theme;
+        document.querySelectorAll('.theme-row button').forEach((x) => x.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = 1600; off.height = 1000;
+      drawScene(off.getContext('2d'), 1600, 1000, measureLattice(state.grid, N, state.field));
+      const a = document.createElement('a');
+      a.download = 'exhibit-104-ising-ferromagnet.png';
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    // Click/drag on the spin lattice to flip a local 5x5 patch to +1
+    let lastBox = { x: 0, y: 0, size: 1 };
+    function paintSpinAt(ev) {
+      const rect = canvas.getBoundingClientRect();
+      const mx = ev.clientX - rect.left;
+      const my = ev.clientY - rect.top;
+      const gx = Math.floor(((mx - lastBox.x) / lastBox.size) * N);
+      const gy = Math.floor(((my - lastBox.y) / lastBox.size) * N);
+      if (gx >= 0 && gx < N && gy >= 0 && gy < N) {
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            const x = (gx + dx + N) % N;
+            const y = (gy + dy + N) % N;
+            state.grid[y * N + x] = 1;
+          }
+        }
+      }
+    }
+    canvas.addEventListener('pointerdown', (e) => { state.dragging = true; paintSpinAt(e); });
+    window.addEventListener('pointerup', () => { state.dragging = false; });
+    canvas.addEventListener('pointermove', (e) => { if (state.dragging) paintSpinAt(e); });
+
+    function drawScene(c, W, H, meas) {
+      const cs = getComputedStyle(document.body);
+      const bg = cs.getPropertyValue('--bg').trim() || '#080c15';
+      const accent = cs.getPropertyValue('--accent').trim() || '#f5b84b';
+      const cyan = cs.getPropertyValue('--cyan').trim() || '#5ce1e6';
+      const emerald = cs.getPropertyValue('--emerald').trim() || '#4ef2a8';
+
+      c.fillStyle = bg;
+      c.fillRect(0, 0, W, H);
+
+      // === LEFT: 48x48 Spin Lattice ===
+      const pad = Math.min(W, H) * 0.04;
+      const latSize = Math.min(W * 0.52, H * 0.80);
+      const lx = pad;
+      const ly = H * 0.10;
+      lastBox = { x: lx, y: ly, size: latSize };
+
+      c.fillStyle = '#eff2f8';
+      c.font = `600 ${Math.round(H * 0.021)}px Georgia, serif`;
+      c.fillText('2D Square-Lattice Ising Spins (Gold = ↑ +1 · Indigo = ↓ −1)', lx, H * 0.06);
+
+      const cell = latSize / N;
+      for (let y = 0; y < N; y++) {
+        const row = y * N;
+        for (let x = 0; x < N; x++) {
+          c.fillStyle = state.grid[row + x] === 1 ? accent : '#162846';
+          c.fillRect(lx + x * cell, ly + y * cell, cell - 0.35, cell - 0.35);
+        }
+      }
+      c.strokeStyle = 'rgba(255,255,255,0.22)';
+      c.lineWidth = 1.5;
+      c.strokeRect(lx, ly, latSize, latSize);
+
+      // === TOP RIGHT: Exact Onsager Phase Diagram |M|(T) ===
+      const rx = lx + latSize + W * 0.04;
+      const rw = W - rx - pad;
+      const ry = ly;
+      const rh = latSize * 0.52;
+
+      c.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.beginPath(); c.roundRect(rx - 8, ry - 18, rw + 16, rh + 34, 8); c.fill(); c.stroke();
+      c.fillStyle = '#eff2f8';
+      c.font = '700 10px monospace';
+      c.fillText('ONSAGER PHASE TRANSITION |M|(T)', rx, ry - 4);
+
+      const tMin = 0.8, tMax = 4.5;
+      const xOfT = (t) => rx + ((t - tMin) / (tMax - tMin)) * rw;
+      const yOfM = (m) => ry + rh - m * (rh - 14);
+
+      // Critical vertical line T_c = 2.269
+      c.strokeStyle = 'rgba(255, 107, 129, 0.55)';
+      c.setLineDash([4, 4]);
+      c.beginPath(); c.moveTo(xOfT(T_CRIT), ry); c.lineTo(xOfT(T_CRIT), ry + rh); c.stroke();
+      c.setLineDash([]);
+      c.fillStyle = '#ff8599';
+      c.font = '600 9.5px monospace';
+      c.fillText('T_c = 2.269', xOfT(T_CRIT) + 5, ry + 14);
+
+      // Exact Onsager curve
+      c.strokeStyle = cyan;
+      c.lineWidth = 2.2;
+      c.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const t = tMin + (i / 140) * (tMax - tMin);
+        const px = xOfT(t);
+        const py = yOfM(onsagerMagnetization(t));
+        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      c.stroke();
+
+      // Current (T, |M|) dot
+      c.fillStyle = accent;
+      c.beginPath(); c.arc(xOfT(state.temp), yOfM(Math.abs(meas.magnetization)), 6, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = 1.5;
+      c.stroke();
+
+      // === BOTTOM RIGHT: Live M(t) Magnetization Strip ===
+      const sy = ry + rh + 36;
+      const sh = latSize - rh - 36;
+      c.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.beginPath(); c.roundRect(rx - 8, sy - 18, rw + 16, sh + 26, 8); c.fill(); c.stroke();
+      c.fillStyle = '#eff2f8';
+      c.font = '700 10px monospace';
+      c.fillText('LIVE MAGNETIZATION M(t) ∈ [−1, +1]', rx, sy - 4);
+
+      const yZero = sy + sh * 0.5;
+      c.strokeStyle = 'rgba(255,255,255,0.14)';
+      c.beginPath(); c.moveTo(rx, yZero); c.lineTo(rx + rw, yZero); c.stroke();
+
+      if (state.history.length > 1) {
+        c.strokeStyle = emerald;
+        c.lineWidth = 1.8;
+        c.beginPath();
+        state.history.forEach((m, i) => {
+          const px = rx + (i / Math.max(1, state.history.length - 1)) * rw;
+          const py = yZero - m * (sh * 0.44);
+          if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        });
+        c.stroke();
+      }
+
+      // Footer plaque
+      c.fillStyle = 'rgba(255,255,255,0.06)';
+      c.strokeStyle = 'rgba(255,255,255,0.12)';
+      c.beginPath(); c.roundRect(lx, H - 30, W * 0.66, 22, 5); c.fill(); c.stroke();
+      c.fillStyle = '#c4d2e8';
+      c.font = '10.5px sans-serif';
+      c.fillText(
+        'H = −J Σ s_i s_j − h Σ s_i · Click & drag across the spin crystal to nucleate +1 ferromagnetic domains',
+        lx + 10, H - 15
+      );
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function loop() {
+      metropolisSweep(state.grid, N, state.temp, state.field);
+      const meas = measureLattice(state.grid, N, state.field);
+      state.history.push(meas.magnetization);
+      if (state.history.length > 140) state.history.shift();
+      updateReadouts(meas);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawScene(ctx, rect.width, rect.height, meas);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

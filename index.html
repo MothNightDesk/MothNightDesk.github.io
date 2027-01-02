@@ -33,7 +33,7 @@
 
     <section class="tapes" aria-label="Night Desk Tapes">
       <div class="tapes-left">
-        <span class="kicker">NIGHT DESK TAPES &middot; 103-TRACK ORIGINAL LO-FI COLLECTION</span>
+        <span class="kicker">NIGHT DESK TAPES &middot; 104-TRACK ORIGINAL LO-FI COLLECTION</span>
         <div class="track-buttons">
           <button class="track-btn active" data-src="audio/lantern-snow.mp3" data-title="01. Lantern Snow (80 BPM)">01 &middot; Lantern Snow</button>
           <button class="track-btn" data-src="audio/cape-kiri-3am.mp3" data-title="02. Cape Kiri at 3AM (72 BPM)">02 &middot; Cape Kiri at 3AM</button>
@@ -138,6 +138,7 @@
           <button class="track-btn" data-src="audio/101-mount-wilson-and-seventy-km-per-sec.mp3" data-title="101. Mount Wilson &amp; Seventy Kilometers per Second (74 BPM)">101 &middot; Mount Wilson &amp; Seventy km/s</button>
           <button class="track-btn" data-src="audio/102-one-point-three-three-seven-seconds.mp3" data-title="102. One Point Three Three Seven Seconds (76 BPM)">102 &middot; 1.337 Seconds (CP 1919)</button>
           <button class="track-btn" data-src="audio/103-holmdel-horn-and-2-725-kelvin.mp3" data-title="103. Holmdel Horn &amp; 2.725 Kelvin (70 BPM)">103 &middot; Holmdel Horn &amp; 2.725 K</button>
+          <button class="track-btn" data-src="audio/104-curie-point-and-two-point-two-six-nine.mp3" data-title="104. Curie Point &amp; 2.269 (78 BPM)">104 &middot; Curie Point &amp; 2.269</button>
         </div>
       </div>
       <div class="tapes-player">
@@ -149,8 +150,28 @@
     <section class="shelf" aria-label="Interactive Works">
       <div class="section-head">
         <h2>On the Desk Tonight</h2>
-        <span>One hundred three interactive exhibits &middot; <a href="atlas/index.html" style="color: var(--amber); text-decoration: none; font-weight: 500;">Cape Kiri Atlas &rarr;</a></span>
+        <span>One hundred four interactive exhibits &middot; <a href="atlas/index.html" style="color: var(--amber); text-decoration: none; font-weight: 500;">Cape Kiri Atlas &rarr;</a></span>
       </div>
+
+      <a class="card" href="ising-lattice/index.html" style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); margin-bottom: 18px; border-color: rgba(245, 184, 75, 0.90); background: linear-gradient(135deg, rgba(16, 22, 36, 0.97), rgba(8, 12, 21, 0.98));">
+        <div class="thumb" style="height: 100%; min-height: 220px;">
+          <img src="ising-lattice/preview_ising.png" alt="Onsager 2D Ising Ferromagnetic Phase-Transition Lattice (1925/1944) showing fractal gold and indigo spin domains right at Onsager's exact critical temperature T_c = 2.269, alongside the exact [1 - sinh^-4(2/T)]^(1/8) spontaneous magnetization phase curve and live M(t) trace" />
+          <span class="pill" style="background: rgba(245, 184, 75, 0.22); border-color: rgba(245, 184, 75, 0.90); color: #fff5df;">Exhibit No. 104</span>
+        </div>
+        <div class="card-body" style="display: flex; flex-direction: column; justify-content: center;">
+          <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.14em; color: #f5b84b; margin-bottom: 6px;">Exhibit No. 104 &middot; 1925 / 1944 &middot; Ernst Ising &amp; Lars Onsager</div>
+          <h3 style="font-size: 1.42rem;">Onsager 2D Ising Ferromagnetic Lattice</h3>
+          <p>
+            Run live Metropolis&ndash;Hastings Monte Carlo sweeps on a <code>48&times;48</code>
+            square spin crystal across Onsager&rsquo;s exact critical temperature
+            <code>T<sub>c</sub> = 2 / ln(1 + &radic;2) = 2.269</code>: watch scale-invariant fractal
+            spin islands flash at criticality, compare against the exact
+            <code>[1 &minus; sinh<sup>&minus;4</sup>(2/T)]<sup>1/8</sup></code> phase curve, and
+            click-drag to nucleate ferromagnetic domains.
+          </p>
+          <span class="cta">Cross the Curie Point &rarr;</span>
+        </div>
+      </a>
 
       <a class="card" href="cmb-horn/index.html" style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); margin-bottom: 18px; border-color: rgba(245, 184, 75, 0.90); background: linear-gradient(135deg, rgba(24, 18, 14, 0.97), rgba(8, 11, 20, 0.98));">
         <div class="thumb" style="height: 100%; min-height: 220px;">
