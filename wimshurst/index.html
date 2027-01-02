@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wimshurst Electrostatic Machine (1883) — Exhibit No. 61 · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23141826'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23e0b362'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0e0b09;
+      --panel: #16110e;
+      --panel-2: #1e1712;
+      --border: rgba(224, 179, 98, 0.24);
+      --brass: #e0b362;
+      --brass-dim: #9c7a3e;
+      --spark: #9cc6ff;
+      --violet: #b68cff;
+      --text: #f3eadb;
+      --muted: #a69782;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 318px;
+      width: 100vw; height: 100vh;
+    }
+    .stage-wrap {
+      position: relative;
+      display: flex; flex-direction: column;
+      background: radial-gradient(circle at 50% 42%, #1d1510 0%, #0d0a08 78%);
+      overflow: hidden;
+    }
+    .topbar {
+      position: absolute; top: 10px; left: 14px; right: 14px; z-index: 5;
+      display: flex; align-items: center; justify-content: space-between;
+      pointer-events: none;
+    }
+    .topbar > * { pointer-events: auto; }
+    .back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 999px;
+      background: rgba(18, 14, 11, 0.82); border: 1px solid var(--border);
+      color: var(--brass); text-decoration: none; font-size: 12px; letter-spacing: 0.04em;
+      backdrop-filter: blur(6px);
+    }
+    .back-link:hover { border-color: var(--brass); color: #fff5df; }
+    .title-pill {
+      padding: 5px 13px; border-radius: 999px;
+      background: rgba(18, 14, 11, 0.82); border: 1px solid var(--border);
+      font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--muted); backdrop-filter: blur(6px);
+    }
+    .title-pill strong { color: var(--brass); font-weight: 600; }
+    canvas#stage {
+      width: 100%; height: 100%; display: block; cursor: grab;
+    }
+    canvas#stage:active { cursor: grabbing; }
+    .hint-bar {
+      position: absolute; bottom: 10px; left: 14px; right: 14px; z-index: 5;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; color: var(--muted); pointer-events: none;
+    }
+    .hint-chip {
+      padding: 4px 10px; border-radius: 6px;
+      background: rgba(14, 11, 9, 0.78); border: 1px solid rgba(224, 179, 98, 0.16);
+    }
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex; flex-direction: column; gap: 9px;
+      overflow: hidden;
+    }
+    .sb-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      border-bottom: 1px solid var(--border); padding-bottom: 7px;
+    }
+    .sb-head h1 {
+      font-size: 15px; font-weight: 600; color: #fbf2e1; letter-spacing: 0.02em;
+    }
+    .sb-head span {
+      font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass);
+    }
+    .telemetry {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    }
+    .stat {
+      background: var(--panel-2); border: 1px solid rgba(224, 179, 98, 0.16);
+      border-radius: 7px; padding: 6px 7px; text-align: center;
+    }
+    .stat .lbl {
+      font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+    }
+    .stat .val {
+      font-size: 13.5px; font-weight: 600; color: #fff4df; margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat .val.spark-col { color: var(--spark); }
+    .sec-title {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em;
+      color: var(--brass-dim); margin-bottom: 4px;
+    }
+    .presets {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+    }
+    .btn {
+      appearance: none; background: var(--panel-2); color: var(--text);
+      border: 1px solid rgba(224, 179, 98, 0.22); border-radius: 6px;
+      padding: 6px 8px; font-size: 11px; cursor: pointer; text-align: left;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .btn:hover { border-color: var(--brass); background: #261d17; }
+    .btn.active {
+      border-color: var(--brass); background: rgba(224, 179, 98, 0.16); color: #fff8e8;
+    }
+    .btn small { display: block; font-size: 9.5px; color: var(--muted); margin-top: 1px; }
+    .ctrl-group { display: flex; flex-direction: column; gap: 6px; }
+    .slider-row { display: flex; flex-direction: column; gap: 2px; }
+    .slider-top {
+      display: flex; justify-content: space-between; font-size: 11px; color: #e2d5c1;
+    }
+    .slider-top span:last-child {
+      color: var(--brass); font-variant-numeric: tabular-nums; font-weight: 500;
+    }
+    input[type="range"] {
+      width: 100%; accent-color: var(--brass); height: 4px; cursor: pointer;
+    }
+    .toggle-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    }
+    .btn.center { text-align: center; font-weight: 500; padding: 6px 6px; }
+    .btn.on {
+      border-color: #8fb8ff; background: rgba(143, 184, 255, 0.16); color: #e6f0ff;
+    }
+    .finish-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+    }
+    .action-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    }
+    .spark-log {
+      background: #100c0a; border: 1px solid rgba(224, 179, 98, 0.15);
+      border-radius: 7px; padding: 6px 8px; flex: 1; min-height: 54px;
+      display: flex; flex-direction: column; gap: 3px; overflow: hidden;
+    }
+    .log-row {
+      display: flex; justify-content: space-between; font-size: 10.5px;
+      color: var(--muted); font-variant-numeric: tabular-nums;
+    }
+    .log-row strong { color: var(--spark); font-weight: 500; }
+    .btn.export-btn {
+      text-align: center; font-weight: 600; color: #19120b;
+      background: linear-gradient(135deg, #e7be73, #c89643);
+      border-color: #f3d28f; padding: 7px 10px;
+    }
+    .btn.export-btn:hover { filter: brightness(1.07); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage-wrap">
+      <div class="topbar">
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+        <div class="title-pill"><strong>Exhibit No. 61</strong> &middot; Wimshurst Machine &middot; London 1883</div>
+      </div>
+      <canvas id="stage"></canvas>
+      <div class="hint-bar">
+        <span class="hint-chip">Drag Brass Spheres to set Spark Gap &middot; Hold <b>Space</b> or Drag Crank to boost RPM</span>
+        <span class="hint-chip" id="status-chip">Self-exciting induction active</span>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sb-head">
+        <h1>Wimshurst Machine</h1>
+        <span>1883 &middot; HV</span>
+      </div>
+
+      <div class="telemetry">
+        <div class="stat">
+          <div class="lbl">Potential</div>
+          <div class="val spark-col" id="val-kv">0.0 kV</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">Breakdown</div>
+          <div class="val" id="val-vb">64.0 kV</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">Stored E</div>
+          <div class="val" id="val-ej">0 mJ</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Laboratory Presets</div>
+        <div class="presets">
+          <button class="btn active" data-preset="leyden">Leyden Thunder<small>24 mm · Jars ON</small></button>
+          <button class="btn" data-preset="brush">Violet Brush<small>10 mm · Jars OFF</small></button>
+          <button class="btn" data-preset="maxgap">95 kV Max Arc<small>40 mm · Dry air</small></button>
+          <button class="btn" data-preset="fog">Cape Kiri Fog<small>76% RH · Corona</small></button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="slider-row">
+          <div class="slider-top"><span>Spark Gap (25 mm Spheres)</span><span id="lbl-gap">24 mm</span></div>
+          <input id="sl-gap" type="range" min="2" max="45" step="1" value="24" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-top"><span>Crank Speed</span><span id="lbl-rpm">72 RPM</span></div>
+          <input id="sl-rpm" type="range" min="0" max="130" step="2" value="72" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-top"><span>Air Humidity (RH)</span><span id="lbl-rh">32%</span></div>
+          <input id="sl-rh" type="range" min="15" max="88" step="1" value="32" />
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Apparatus Switches</div>
+        <div class="toggle-row">
+          <button class="btn center on" id="btn-leyden">Leyden Jars: ON</button>
+          <button class="btn center on" id="btn-xray">Charge X-Ray: ON</button>
+          <button class="btn center" id="btn-invert">Invert Polarity</button>
+          <button class="btn center" id="btn-ground">Ground / Drain</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Bench Finish</div>
+        <div class="finish-row">
+          <button class="btn center active" data-finish="mahogany">Mahogany</button>
+          <button class="btn center" data-finish="ebonite">Ebonite</button>
+          <button class="btn center" data-finish="blueprint">Blueprint</button>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn center on" id="btn-sound">Spark Audio: ON</button>
+        <button class="btn center" id="btn-crank">Crank Impulse</button>
+      </div>
+
+      <div>
+        <div class="sec-title">Discharge Ledger (<span id="spark-count">0</span> sparks)</div>
+        <div class="spark-log" id="spark-log">
+          <div class="log-row"><span>Awaiting dielectric breakdown&hellip;</span><span></span></div>
+        </div>
+      </div>
+
+      <button class="btn export-btn" id="btn-export">Export 1600&times;1000 Archival Plate PNG</button>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      WimshurstMachine,
+      NUM_SECTORS,
+      SECTOR_STEP,
+      FRONT_NEUT_ANGLES,
+      REAR_NEUT_ANGLES,
+      generateSparkPath,
+    } from './wimshurst.js';
+
+    const THEMES = {
+      mahogany: {
+        bgTop: '#1c140f', bgBot: '#0a0807',
+        woodTop: '#5b311d', woodMid: '#3d1f12', woodDark: '#231009',
+        brassHi: '#f4d38a', brassMid: '#cf9e4c', brassDark: '#725120',
+        glassFill: 'rgba(182, 212, 218, 0.14)', glassRim: 'rgba(220, 238, 240, 0.42)',
+        jarGlass: 'rgba(162, 208, 214, 0.18)', foil: '#aeb6be',
+        posCol: 'rgba(255, 138, 86, 0.72)', negCol: 'rgba(110, 186, 255, 0.76)',
+        textCol: '#f2e6d0', mutedCol: '#a7957d',
+      },
+      ebonite: {
+        bgTop: '#12151d', bgBot: '#07090d',
+        woodTop: '#262b35', woodMid: '#181c24', woodDark: '#0e1116',
+        brassHi: '#e6c989', brassMid: '#b59250', brassDark: '#5d4723',
+        glassFill: 'rgba(42, 48, 60, 0.44)', glassRim: 'rgba(170, 192, 224, 0.36)',
+        jarGlass: 'rgba(140, 185, 225, 0.16)', foil: '#b9c4d0',
+        posCol: 'rgba(255, 125, 100, 0.78)', negCol: 'rgba(116, 196, 255, 0.82)',
+        textCol: '#e9eef6', mutedCol: '#8b99ad',
+      },
+      blueprint: {
+        bgTop: '#102845', bgBot: '#08172b',
+        woodTop: '#19416c', woodMid: '#112f52', woodDark: '#0a1e38',
+        brassHi: '#eef7ff', brassMid: '#9ac6f0', brassDark: '#4776a8',
+        glassFill: 'rgba(165, 212, 255, 0.10)', glassRim: 'rgba(190, 226, 255, 0.52)',
+        jarGlass: 'rgba(165, 212, 255, 0.14)', foil: '#a9d0f5',
+        posCol: 'rgba(255, 196, 118, 0.78)', negCol: 'rgba(128, 228, 255, 0.82)',
+        textCol: '#eaf5ff', mutedCol: '#8bb3da',
+      },
+    };
+
+    const machine = new WimshurstMachine();
+    let finish = 'mahogany';
+    let showXray = true;
+    let soundOn = true;
+    let draggingMode = null; // 'gap' | 'crank' | null
+    let lastCrankAngle = 0;
+
+    // WebAudio spark synthesizer
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playSparkSound(spark) {
+      if (!soundOn || !audioCtx || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+      const energyNorm = Math.min(1, Math.sqrt(spark.energyMj / 420));
+
+      // 1. Crisp broadband plasma snap
+      const dur = spark.leyden ? 0.11 : 0.045;
+      const bufLen = Math.floor(audioCtx.sampleRate * dur);
+      const buf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufLen; i++) {
+        const env = Math.pow(1 - i / bufLen, spark.leyden ? 3.2 : 4.5);
+        data[i] = (Math.random() * 2 - 1) * env;
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buf;
+
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(spark.leyden ? 2100 : 4200, now);
+      bp.Q.value = 0.85;
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.14 + 0.24 * energyNorm, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      noise.connect(bp).connect(gain).connect(audioCtx.destination);
+      noise.start(now);
+
+      // 2. Leyden jar low-mid thunder thump
+      if (spark.leyden) {
+        const osc = audioCtx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(190 + 90 * energyNorm, now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.09);
+        const og = audioCtx.createGain();
+        og.gain.setValueAtTime(0.18 * energyNorm, now);
+        og.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+        osc.connect(og).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+    }
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Compute instrument geometry relative to viewport (w, h)
+    function getGeom(w, h) {
+      const cx = w * 0.5;
+      const cy = h * 0.54;
+      const R = Math.min(w * 0.22, h * 0.30);
+      const baseY = cy + R * 1.18;
+      const gapY = cy - R * 1.24;
+      const maxGapPx = R * 0.72;
+      const gapPx = (machine.gapMm / 45) * maxGapPx;
+      const leftSphereX = cx - gapPx * 0.5 - 12;
+      const rightSphereX = cx + gapPx * 0.5 + 12;
+      const crankX = cx + R * 1.66;
+      const crankY = baseY - R * 0.24;
+      return { cx, cy, R, baseY, gapY, gapPx, leftSphereX, rightSphereX, crankX, crankY };
+    }
+
+    function drawBrassGrad(g, x0, y0, x1, y1, T) {
+      const gr = g.createLinearGradient(x0, y0, x1, y1);
+      gr.addColorStop(0, T.brassDark);
+      gr.addColorStop(0.38, T.brassHi);
+      gr.addColorStop(0.65, T.brassMid);
+      gr.addColorStop(1, T.brassDark);
+      return gr;
+    }
+
+    function drawInstrument(g, w, h, T, isPlate = false) {
+      const { cx, cy, R, baseY, gapY, leftSphereX, rightSphereX, crankX, crankY } = getGeom(w, h);
+
+      // Background
+      const bg = g.createRadialGradient(cx, cy - R * 0.3, R * 0.15, cx, cy, Math.max(w, h) * 0.75);
+      bg.addColorStop(0, T.bgTop);
+      bg.addColorStop(1, T.bgBot);
+      g.fillStyle = bg;
+      g.fillRect(0, 0, w, h);
+
+      // Subtle blueprint grid if blueprint finish
+      if (finish === 'blueprint') {
+        g.save();
+        g.strokeStyle = 'rgba(154, 198, 240, 0.08)';
+        g.lineWidth = 1;
+        const step = 32;
+        for (let x = 0; x < w; x += step) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+        for (let y = 0; y < h; y += step) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+        g.restore();
+      }
+
+      // Momentary blue-white ambient flash during spark
+      const sparkAlpha = machine.activeSpark
+        ? Math.max(0, machine.activeSpark.ttl / machine.activeSpark.maxTtl)
+        : 0;
+      if (sparkAlpha > 0) {
+        const fg = g.createRadialGradient(cx, gapY, 4, cx, gapY, R * 2.2);
+        fg.addColorStop(0, `rgba(175, 210, 255, ${0.34 * sparkAlpha})`);
+        fg.addColorStop(0.45, `rgba(130, 145, 255, ${0.14 * sparkAlpha})`);
+        fg.addColorStop(1, 'rgba(90, 100, 255, 0)');
+        g.fillStyle = fg;
+        g.fillRect(0, 0, w, h);
+      }
+
+      // 1. Mahogany Base Plinth & A-frame stanchion
+      const baseW = R * 3.4;
+      const baseH = R * 0.24;
+      const baseX = cx - baseW * 0.5;
+      const wg = g.createLinearGradient(baseX, baseY - 4, baseX, baseY + baseH);
+      wg.addColorStop(0, T.woodTop);
+      wg.addColorStop(0.4, T.woodMid);
+      wg.addColorStop(1, T.woodDark);
+      g.fillStyle = wg;
+      g.beginPath();
+      g.roundRect(baseX, baseY, baseW, baseH, 8);
+      g.fill();
+      g.strokeStyle = 'rgba(255, 224, 170, 0.18)';
+      g.lineWidth = 1.2;
+      g.stroke();
+
+      // Brass nameplate on plinth
+      const plW = R * 1.15;
+      const plH = baseH * 0.52;
+      g.fillStyle = drawBrassGrad(g, cx - plW * 0.5, baseY + baseH * 0.24, cx + plW * 0.5, baseY + baseH * 0.76, T);
+      g.beginPath();
+      g.roundRect(cx - plW * 0.5, baseY + baseH * 0.24, plW, plH, 3);
+      g.fill();
+      g.fillStyle = '#1b1208';
+      g.font = `600 ${Math.max(8, Math.round(R * 0.056))}px Georgia, serif`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('J. WIMSHURST · LONDON 1883', cx, baseY + baseH * 0.51);
+
+      // Central wooden A-frame pillar behind disks
+      g.fillStyle = T.woodMid;
+      g.beginPath();
+      g.moveTo(cx - R * 0.22, baseY);
+      g.lineTo(cx - R * 0.09, cy);
+      g.lineTo(cx + R * 0.09, cy);
+      g.lineTo(cx + R * 0.22, baseY);
+      g.closePath();
+      g.fill();
+
+      // 2. Twin Leyden Jars (Left & Right of disks)
+      const jarOffset = R * 1.26;
+      const jarW = R * 0.38;
+      const jarH = R * 0.86;
+      const jarTopY = baseY - jarH;
+      const energyGlow = Math.min(1, machine.storedEnergyMj / 320);
+
+      for (const side of [-1, 1]) {
+        const jx = cx + side * jarOffset;
+        const polaritySign = side * (machine.voltageKv >= 0 ? 1 : -1);
+        // Glass cylinder
+        g.save();
+        g.fillStyle = T.jarGlass;
+        g.strokeStyle = T.glassRim;
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.roundRect(jx - jarW * 0.5, jarTopY, jarW, jarH, [6, 6, 3, 3]);
+        g.fill();
+        g.stroke();
+
+        // Outer tin-foil coating (lower 62% of jar)
+        const foilH = jarH * 0.62;
+        const fg = g.createLinearGradient(jx - jarW * 0.5, 0, jx + jarW * 0.5, 0);
+        fg.addColorStop(0, '#5a6169');
+        fg.addColorStop(0.35, T.foil);
+        fg.addColorStop(0.7, '#7c858f');
+        fg.addColorStop(1, '#444a52');
+        g.fillStyle = fg;
+        g.fillRect(jx - jarW * 0.48, baseY - foilH, jarW * 0.96, foilH - 2);
+
+        // Energy aura inside jar when Leyden jars are connected
+        if (machine.leydenConnected && energyGlow > 0.04) {
+          const glowCol = polaritySign >= 0
+            ? `rgba(255, 162, 102, ${0.35 * energyGlow})`
+            : `rgba(120, 195, 255, ${0.42 * energyGlow})`;
+          g.fillStyle = glowCol;
+          g.fillRect(jx - jarW * 0.44, baseY - foilH + 4, jarW * 0.88, foilH - 8);
+        }
+
+        // Brass rod rising out of jar to prime conductor
+        g.strokeStyle = drawBrassGrad(g, jx - 4, 0, jx + 4, 0, T);
+        g.lineWidth = 4.5;
+        g.beginPath();
+        g.moveTo(jx, baseY - foilH * 0.4);
+        g.lineTo(jx, cy);
+        g.stroke();
+
+        // Brass cap on jar lip
+        g.fillStyle = T.brassMid;
+        g.beginPath();
+        g.ellipse(jx, jarTopY, jarW * 0.46, 5, 0, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
+
+      // Leyden Jar Base Interconnect Knife-Switch (links outer foils when ON)
+      g.save();
+      g.strokeStyle = machine.leydenConnected ? T.brassHi : 'rgba(160, 140, 110, 0.35)';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(cx - jarOffset, baseY - 4);
+      g.lineTo(cx - R * 0.28, baseY - 4);
+      g.moveTo(cx + jarOffset, baseY - 4);
+      g.lineTo(cx + R * 0.28, baseY - 4);
+      g.stroke();
+      // Knife blade
+      g.strokeStyle = T.brassHi;
+      g.lineWidth = 3.2;
+      g.beginPath();
+      g.moveTo(cx - R * 0.28, baseY - 4);
+      if (machine.leydenConnected) {
+        g.lineTo(cx + R * 0.28, baseY - 4);
+      } else {
+        g.lineTo(cx + R * 0.16, baseY - 22);
+      }
+      g.stroke();
+      g.restore();
+
+      // 3. Rear Neutralizing Rod (-45° / +135°) drawn BEHIND disks
+      const drawNeutralizingRod = (angles, alpha) => {
+        g.save();
+        g.globalAlpha = alpha;
+        const a0 = angles[0];
+        const a1 = angles[1];
+        const rTip = R * 0.94;
+        g.strokeStyle = drawBrassGrad(g, cx - rTip, cy - rTip, cx + rTip, cy + rTip, T);
+        g.lineWidth = 4.2;
+        g.beginPath();
+        g.moveTo(cx + Math.cos(a0) * rTip, cy + Math.sin(a0) * rTip);
+        g.lineTo(cx + Math.cos(a1) * rTip, cy + Math.sin(a1) * rTip);
+        g.stroke();
+        // Tinsel brushes at both tips
+        for (const ang of angles) {
+          const bx = cx + Math.cos(ang) * rTip;
+          const by = cy + Math.sin(ang) * rTip;
+          g.fillStyle = T.brassHi;
+          g.beginPath();
+          g.arc(bx, by, 4.5, 0, Math.PI * 2);
+          g.fill();
+        }
+        g.restore();
+      };
+      drawNeutralizingRod(REAR_NEUT_ANGLES, 0.55);
+
+      // 4. Rear Counter-Rotating Glass Disk (CCW)
+      const drawDisk = (angle, charges, isFront) => {
+        const dx = isFront ? 0 : -4;
+        const dy = isFront ? 0 : -3;
+        g.save();
+        g.translate(cx + dx, cy + dy);
+
+        // Glass plate
+        g.fillStyle = T.glassFill;
+        g.strokeStyle = T.glassRim;
+        g.lineWidth = isFront ? 2.2 : 1.4;
+        g.beginPath();
+        g.arc(0, 0, R, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+
+        // 24 radial brass foil sectors
+        const rIn = R * 0.56;
+        const rOut = R * 0.90;
+        const halfArc = SECTOR_STEP * 0.24;
+        for (let i = 0; i < NUM_SECTORS; i++) {
+          const a = angle + i * SECTOR_STEP;
+          g.save();
+          g.rotate(a);
+          g.beginPath();
+          g.moveTo(rIn, -Math.sin(halfArc) * rIn);
+          g.lineTo(rOut, -Math.sin(halfArc) * rOut);
+          g.arc(0, 0, rOut, -halfArc, halfArc);
+          g.lineTo(rIn, Math.sin(halfArc) * rIn);
+          g.arc(0, 0, rIn, halfArc, -halfArc, true);
+          g.closePath();
+
+          g.fillStyle = isFront ? T.brassMid : 'rgba(180, 142, 74, 0.45)';
+          g.fill();
+
+          if (showXray) {
+            const q = charges[i];
+            if (Math.abs(q) > 0.05) {
+              g.fillStyle = q > 0 ? T.posCol : T.negCol;
+              g.globalAlpha = Math.min(0.85, Math.abs(q) * (isFront ? 0.78 : 0.42));
+              g.fill();
+            }
+          }
+          g.restore();
+        }
+
+        // Specular glass sheen on front disk
+        if (isFront) {
+          const sheen = g.createLinearGradient(-R, -R, R, R);
+          sheen.addColorStop(0, 'rgba(255,255,255,0.14)');
+          sheen.addColorStop(0.45, 'rgba(255,255,255,0.02)');
+          sheen.addColorStop(0.75, 'rgba(255,255,255,0.08)');
+          sheen.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = sheen;
+          g.beginPath();
+          g.arc(0, 0, R - 1, 0, Math.PI * 2);
+          g.fill();
+        }
+        g.restore();
+      };
+
+      drawDisk(machine.rearAngle, machine.rearQ, false);
+      drawDisk(machine.frontAngle, machine.frontQ, true);
+
+      // 5. Front Neutralizing Rod (-135° / +45°) & Brass Hub Boss
+      drawNeutralizingRod(FRONT_NEUT_ANGLES, 0.96);
+      g.fillStyle = drawBrassGrad(g, cx - 18, cy - 18, cx + 18, cy + 18, T);
+      g.beginPath();
+      g.arc(cx, cy, R * 0.12, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = '#2c1e0c';
+      g.lineWidth = 1.5;
+      g.stroke();
+
+      // 6. Horizontal Collecting Combs (0° Right & 180° Left) + Prime Conductor Spheres
+      for (const side of [-1, 1]) {
+        const combOuterX = cx + side * jarOffset;
+        const combInnerX = cx + side * (R * 0.72);
+        g.strokeStyle = drawBrassGrad(g, combOuterX, cy - 8, combOuterX, cy + 8, T);
+        g.lineWidth = 5;
+        g.beginPath();
+        g.moveTo(combOuterX, cy);
+        g.lineTo(combInnerX, cy);
+        g.stroke();
+
+        // Comb teeth pointing at disk
+        g.strokeStyle = T.brassHi;
+        g.lineWidth = 1.5;
+        for (let t = 0; t < 5; t++) {
+          const tx = combInnerX + side * (t * R * 0.06);
+          g.beginPath();
+          g.moveTo(tx, cy - 7);
+          g.lineTo(tx, cy + 7);
+          g.stroke();
+        }
+
+        // Prime conductor brass junction sphere
+        const sg = g.createRadialGradient(combOuterX - 4, cy - 4, 2, combOuterX, cy, 13);
+        sg.addColorStop(0, '#fff4d4');
+        sg.addColorStop(0.45, T.brassMid);
+        sg.addColorStop(1, T.brassDark);
+        g.fillStyle = sg;
+        g.beginPath();
+        g.arc(combOuterX, cy, 12, 0, Math.PI * 2);
+        g.fill();
+
+        // St. Elmo's fire corona glow on comb tips
+        if (machine.coronaIntensity > 0.05) {
+          const cg = g.createRadialGradient(combInnerX, cy, 1, combInnerX, cy, 24 * machine.coronaIntensity);
+          cg.addColorStop(0, `rgba(186, 165, 255, ${0.65 * machine.coronaIntensity})`);
+          cg.addColorStop(1, 'rgba(130, 120, 255, 0)');
+          g.fillStyle = cg;
+          g.beginPath();
+          g.arc(combInnerX, cy, 24 * machine.coronaIntensity, 0, Math.PI * 2);
+          g.fill();
+        }
+
+        // Curved brass discharger arm rising to spark gap sphere
+        const sphereX = side < 0 ? leftSphereX : rightSphereX;
+        g.strokeStyle = drawBrassGrad(g, combOuterX, cy, sphereX, gapY, T);
+        g.lineWidth = 4.2;
+        g.beginPath();
+        g.moveTo(combOuterX, cy - 10);
+        g.quadraticCurveTo(combOuterX, gapY, sphereX, gapY);
+        g.stroke();
+
+        // Ebonite insulated handle sticking outward from discharger elbow with brass ferrule
+        const hX0 = combOuterX;
+        const hY0 = cy - R * 0.52;
+        const hX1 = combOuterX + side * R * 0.22;
+        const hY1 = cy - R * 0.72;
+        g.strokeStyle = '#3b3633';
+        g.lineWidth = 8.5;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(hX0, hY0);
+        g.lineTo(hX1, hY1);
+        g.stroke();
+        g.strokeStyle = 'rgba(255, 240, 210, 0.22)';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(hX0, hY0 - 1.5);
+        g.lineTo(hX1, hY1 - 1.5);
+        g.stroke();
+        // Brass collar ferrule
+        g.fillStyle = T.brassHi;
+        g.beginPath();
+        g.arc(hX0, hY0, 4.5, 0, Math.PI * 2);
+        g.fill();
+        g.lineCap = 'butt';
+      }
+
+      // 7. Polished 25 mm Brass Spark-Gap Spheres
+      const sphereR = Math.max(10, R * 0.088);
+      for (const [sx, side] of [[leftSphereX, -1], [rightSphereX, 1]]) {
+        // Corona halo right before spark
+        if (machine.coronaIntensity > 0.08) {
+          const glowR = sphereR * (1.8 + 1.4 * machine.coronaIntensity);
+          const cg = g.createRadialGradient(sx, gapY, sphereR * 0.5, sx, gapY, glowR);
+          cg.addColorStop(0, `rgba(176, 154, 255, ${0.55 * machine.coronaIntensity})`);
+          cg.addColorStop(1, 'rgba(120, 140, 255, 0)');
+          g.fillStyle = cg;
+          g.beginPath();
+          g.arc(sx, gapY, glowR, 0, Math.PI * 2);
+          g.fill();
+        }
+
+        const sg = g.createRadialGradient(sx - sphereR * 0.32, gapY - sphereR * 0.32, 2, sx, gapY, sphereR);
+        sg.addColorStop(0, '#fff7e0');
+        sg.addColorStop(0.42, T.brassHi);
+        sg.addColorStop(0.75, T.brassMid);
+        sg.addColorStop(1, T.brassDark);
+        g.fillStyle = sg;
+        g.beginPath();
+        g.arc(sx, gapY, sphereR, 0, Math.PI * 2);
+        g.fill();
+
+        // Polarity badge (+/-) above sphere
+        const isPos = (side > 0) ? (machine.voltageKv >= 0) : (machine.voltageKv < 0);
+        g.fillStyle = isPos ? '#ff9d6c' : '#85c7ff';
+        g.font = `700 ${Math.max(11, Math.round(R * 0.08))}px system-ui, sans-serif`;
+        g.textAlign = 'center';
+        g.fillText(isPos ? '+' : '−', sx, gapY - sphereR - 10);
+      }
+
+      // 8. Dielectric Breakdown Plasma Spark!
+      if (machine.activeSpark) {
+        const sp = machine.activeSpark;
+        const a = Math.max(0, sp.ttl / sp.maxTtl);
+        const x1 = leftSphereX + sphereR * 0.85;
+        const x2 = rightSphereX - sphereR * 0.85;
+        const bolt = generateSparkPath(x1, gapY, x2, gapY, sp.seed, sp.leyden ? 0.24 : 0.16, sp.leyden ? 3 : 2);
+
+        const strokePath = (pts, color, width) => {
+          g.beginPath();
+          for (let i = 0; i < pts.length; i++) {
+            if (i === 0) g.moveTo(pts[i].x, pts[i].y);
+            else g.lineTo(pts[i].x, pts[i].y);
+          }
+          g.strokeStyle = color;
+          g.lineWidth = width;
+          g.lineJoin = 'round';
+          g.lineCap = 'round';
+          g.stroke();
+        };
+
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        const fat = sp.fatness;
+        // Outer violet plasma bloom
+        strokePath(bolt.main, `rgba(148, 122, 255, ${0.42 * a})`, 16 * fat);
+        // Mid electric cyan-blue sheath
+        strokePath(bolt.main, `rgba(142, 206, 255, ${0.78 * a})`, 6.5 * fat);
+        // Razor-sharp incandescent white core
+        strokePath(bolt.main, `rgba(255, 255, 255, ${0.98 * a})`, 2.4 * fat);
+
+        // Branched streamers
+        for (const br of bolt.branches) {
+          strokePath(br, `rgba(150, 125, 255, ${0.34 * a})`, 5.5 * fat);
+          strokePath(br, `rgba(215, 236, 255, ${0.75 * a})`, 1.4 * fat);
+        }
+        g.restore();
+      }
+
+      // 9. Interactive Hand-Crank Wheel (bottom right of plinth)
+      const crR = R * 0.20;
+      g.save();
+      g.translate(crankX, crankY);
+      g.strokeStyle = drawBrassGrad(g, -crR, -crR, crR, crR, T);
+      g.lineWidth = 4;
+      g.beginPath();
+      g.arc(0, 0, crR, 0, Math.PI * 2);
+      g.stroke();
+      const ca = machine.frontAngle * 2.0;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(Math.cos(ca) * crR, Math.sin(ca) * crR);
+      g.stroke();
+      // Wooden handle knob
+      g.fillStyle = T.woodTop;
+      g.beginPath();
+      g.arc(Math.cos(ca) * crR, Math.sin(ca) * crR, 6.5, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = T.brassHi;
+      g.lineWidth = 1.4;
+      g.stroke();
+      g.restore();
+
+      // 10. Braun Electrostatic Kilovoltmeter Dial (top-left of stage)
+      const dialR = Math.min(54, R * 0.34);
+      const dialX = isPlate ? 115 : Math.max(82, cx - R * 1.46);
+      const dialY = isPlate ? 135 : Math.max(110, cy - R * 0.96);
+      g.save();
+      g.translate(dialX, dialY);
+      g.fillStyle = 'rgba(15, 12, 10, 0.84)';
+      g.strokeStyle = T.brassMid;
+      g.lineWidth = 2.6;
+      g.beginPath();
+      g.arc(0, 0, dialR, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+
+      // Scale ticks 0..100 kV
+      const startA = Math.PI * 0.78;
+      const sweepA = Math.PI * 1.44;
+      for (let kv = 0; kv <= 100; kv += 10) {
+        const a = startA + (kv / 100) * sweepA;
+        const inner = kv % 20 === 0 ? dialR * 0.74 : dialR * 0.82;
+        g.strokeStyle = kv >= machine.breakdownKv ? '#ff7d6b' : T.brassHi;
+        g.lineWidth = kv % 20 === 0 ? 1.8 : 1;
+        g.beginPath();
+        g.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+        g.lineTo(Math.cos(a) * dialR * 0.92, Math.sin(a) * dialR * 0.92);
+        g.stroke();
+      }
+      // Breakdown redline marker
+      const vbA = startA + Math.min(1, machine.breakdownKv / 100) * sweepA;
+      g.strokeStyle = '#ff6b5b';
+      g.lineWidth = 2.2;
+      g.beginPath();
+      g.moveTo(Math.cos(vbA) * dialR * 0.62, Math.sin(vbA) * dialR * 0.62);
+      g.lineTo(Math.cos(vbA) * dialR * 0.94, Math.sin(vbA) * dialR * 0.94);
+      g.stroke();
+
+      // Electrometer needle
+      const vA = startA + Math.min(1, machine.absVoltageKv / 100) * sweepA;
+      g.strokeStyle = '#9cc6ff';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(Math.cos(vA) * dialR * 0.78, Math.sin(vA) * dialR * 0.78);
+      g.stroke();
+      g.fillStyle = T.brassHi;
+      g.beginPath();
+      g.arc(0, 0, 4, 0, Math.PI * 2);
+      g.fill();
+
+      g.fillStyle = T.mutedCol;
+      g.font = '600 9px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.fillText('kV', 0, dialR * 0.44);
+      g.fillStyle = T.textCol;
+      g.font = '600 10.5px system-ui, sans-serif';
+      g.fillText(`${machine.absVoltageKv.toFixed(0)}`, 0, dialR * 0.68);
+      g.restore();
+    }
+
+    // Pointer interaction on canvas (drag spark-gap spheres or hand-crank)
+    canvas.addEventListener('pointerdown', (e) => {
+      ensureAudio();
+      const rect = canvas.getBoundingClientRect();
+      const dpr = canvas.width / rect.width;
+      const mx = (e.clientX - rect.left) * dpr;
+      const my = (e.clientY - rect.top) * dpr;
+      const G = getGeom(canvas.width, canvas.height);
+
+      if (Math.hypot(mx - G.leftSphereX, my - G.gapY) < 38 * dpr || Math.hypot(mx - G.rightSphereX, my - G.gapY) < 38 * dpr) {
+        draggingMode = 'gap';
+        canvas.setPointerCapture(e.pointerId);
+      } else if (Math.hypot(mx - G.crankX, my - G.crankY) < G.R * 0.32) {
+        draggingMode = 'crank';
+        lastCrankAngle = Math.atan2(my - G.crankY, mx - G.crankX);
+        canvas.setPointerCapture(e.pointerId);
+      } else {
+        machine.addManualCrank(35);
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!draggingMode) return;
+      const rect = canvas.getBoundingClientRect();
+      const dpr = canvas.width / rect.width;
+      const mx = (e.clientX - rect.left) * dpr;
+      const my = (e.clientY - rect.top) * dpr;
+      const G = getGeom(canvas.width, canvas.height);
+
+      if (draggingMode === 'gap') {
+        const halfGapPx = Math.max(0, Math.abs(mx - G.cx) - 12);
+        const maxGapPx = G.R * 0.72;
+        const mm = Math.round(Math.max(2, Math.min(45, ((halfGapPx * 2) / maxGapPx) * 45)));
+        machine.setGapMm(mm);
+        syncUI();
+      } else if (draggingMode === 'crank') {
+        const a = Math.atan2(my - G.crankY, mx - G.crankX);
+        let da = a - lastCrankAngle;
+        if (da > Math.PI) da -= Math.PI * 2;
+        if (da < -Math.PI) da += Math.PI * 2;
+        lastCrankAngle = a;
+        machine.addManualCrank(Math.abs(da) * 90);
+      }
+    });
+
+    canvas.addEventListener('pointerup', () => { draggingMode = null; });
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        ensureAudio();
+        machine.addManualCrank(42);
+      }
+    });
+
+    // Sidebar controls
+    const slGap = document.getElementById('sl-gap');
+    const slRpm = document.getElementById('sl-rpm');
+    const slRh = document.getElementById('sl-rh');
+    const lblGap = document.getElementById('lbl-gap');
+    const lblRpm = document.getElementById('lbl-rpm');
+    const lblRh = document.getElementById('lbl-rh');
+    const btnLeyden = document.getElementById('btn-leyden');
+    const btnXray = document.getElementById('btn-xray');
+    const btnSound = document.getElementById('btn-sound');
+
+    function syncUI() {
+      slGap.value = String(machine.gapMm);
+      slRpm.value = String(machine.rpm);
+      slRh.value = String(machine.humidityPct);
+      lblGap.textContent = `${machine.gapMm} mm`;
+      lblRpm.textContent = `${Math.round(machine.effectiveRpm)} RPM`;
+      lblRh.textContent = `${machine.humidityPct}%`;
+      btnLeyden.textContent = `Leyden Jars: ${machine.leydenConnected ? 'ON' : 'OFF'}`;
+      btnLeyden.classList.toggle('on', machine.leydenConnected);
+      btnXray.textContent = `Charge X-Ray: ${showXray ? 'ON' : 'OFF'}`;
+      btnXray.classList.toggle('on', showXray);
+      btnSound.textContent = `Spark Audio: ${soundOn ? 'ON' : 'OFF'}`;
+      btnSound.classList.toggle('on', soundOn);
+    }
+
+    slGap.addEventListener('input', () => { machine.setGapMm(Number(slGap.value)); syncUI(); });
+    slRpm.addEventListener('input', () => { machine.setRpm(Number(slRpm.value)); syncUI(); });
+    slRh.addEventListener('input', () => { machine.setHumidityPct(Number(slRh.value)); syncUI(); });
+
+    btnLeyden.addEventListener('click', () => {
+      ensureAudio();
+      machine.setLeydenConnected(!machine.leydenConnected);
+      syncUI();
+    });
+    btnXray.addEventListener('click', () => { showXray = !showXray; syncUI(); });
+    btnSound.addEventListener('click', () => { ensureAudio(); soundOn = !soundOn; syncUI(); });
+    document.getElementById('btn-invert').addEventListener('click', () => { machine.invertPolarity(); });
+    document.getElementById('btn-ground').addEventListener('click', () => { machine.groundDischarge(); });
+    document.getElementById('btn-crank').addEventListener('click', () => { ensureAudio(); machine.addManualCrank(65); });
+
+    document.querySelectorAll('[data-preset]').forEach((b) => {
+      b.addEventListener('click', () => {
+        ensureAudio();
+        document.querySelectorAll('[data-preset]').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        machine.applyPreset(b.dataset.preset);
+        syncUI();
+      });
+    });
+
+    document.querySelectorAll('[data-finish]').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('[data-finish]').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        finish = b.dataset.finish;
+      });
+    });
+
+    // Export 1600x1000 Archival Plate PNG
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const oc = document.createElement('canvas');
+      oc.width = 1600; oc.height = 1000;
+      const og = oc.getContext('2d');
+      const T = THEMES[finish];
+      drawInstrument(og, 1600, 1000, T, true);
+
+      // Archival museum border & title block
+      og.strokeStyle = T.brassMid;
+      og.lineWidth = 3;
+      og.strokeRect(24, 24, 1552, 952);
+      og.strokeStyle = 'rgba(224, 179, 98, 0.35)';
+      og.lineWidth = 1;
+      og.strokeRect(32, 32, 1536, 936);
+
+      og.fillStyle = T.textCol;
+      og.font = '600 22px Georgia, serif';
+      og.textAlign = 'left';
+      og.fillText('PLATE LXI · WIMSHURST ELECTROSTATIC INFLUENCE MACHINE (1883)', 56, 68);
+      og.fillStyle = T.mutedCol;
+      og.font = '500 14px system-ui, sans-serif';
+      og.fillText(
+        `Gap: ${machine.gapMm} mm  ·  Breakdown: ${machine.breakdownKv.toFixed(1)} kV  ·  Leyden Jars: ${machine.leydenConnected ? '180 pF ON' : '14 pF OFF'}  ·  RH: ${machine.humidityPct}%  ·  Sparks: ${machine.sparkCount}`,
+        56, 956
+      );
+      og.textAlign = 'right';
+      og.fillText("Moth's Night Desk · Cape Kiri", 1544, 956);
+
+      const link = document.createElement('a');
+      link.download = `wimshurst-plate-61-${machine.gapMm}mm.png`;
+      link.href = oc.toDataURL('image/png');
+      link.click();
+    });
+
+    // Update Spark Ledger DOM
+    const elKv = document.getElementById('val-kv');
+    const elVb = document.getElementById('val-vb');
+    const elEj = document.getElementById('val-ej');
+    const elCount = document.getElementById('spark-count');
+    const elLog = document.getElementById('spark-log');
+    const elStatus = document.getElementById('status-chip');
+
+    function renderLog() {
+      elCount.textContent = String(machine.sparkCount);
+      if (machine.sparkHistory.length === 0) return;
+      elLog.innerHTML = machine.sparkHistory.slice(0, 4).map((r) =>
+        `<div class="log-row"><span>#${r.n} &middot; ${r.gapMm} mm &middot; ${r.leyden ? 'Leyden' : 'Brush'}</span><strong>${r.kv.toFixed(1)} kV · ${r.energyMj.toFixed(0)} mJ</strong></div>`
+      ).join('');
+    }
+
+    // Main animation loop
+    let lastTs = performance.now();
+    // Pre-warm slightly so opening frame already shows crisp sector charges & active electrometer reading
+    for (let i = 0; i < 95; i++) machine.step(1 / 60);
+    syncUI();
+    renderLog();
+
+    function frame(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      const spark = machine.step(dt);
+      if (spark) {
+        playSparkSound(spark);
+        renderLog();
+      }
+
+      drawInstrument(ctx, canvas.width, canvas.height, THEMES[finish], false);
+
+      elKv.textContent = `${machine.absVoltageKv.toFixed(1)} kV`;
+      elVb.textContent = `${machine.breakdownKv.toFixed(1)} kV`;
+      elEj.textContent = `${machine.storedEnergyMj.toFixed(0)} mJ`;
+      lblRpm.textContent = `${Math.round(machine.effectiveRpm)} RPM`;
+      if (machine.activeSpark) {
+        elStatus.textContent = `DISCHARGE: ${machine.activeSpark.kv.toFixed(1)} kV (${machine.activeSpark.energyMj.toFixed(0)} mJ)`;
+      } else if (machine.coronaIntensity > 0.25) {
+        elStatus.textContent = `St. Elmo's corona active (${Math.round(machine.coronaIntensity * 100)}%)`;
+      } else if (machine.effectiveRpm < 1) {
+        elStatus.textContent = 'Disks stationary — turn crank or raise RPM';
+      } else {
+        elStatus.textContent = `Charging ${machine.leydenConnected ? 'twin Leyden jars (180 pF)' : 'stray capacitance (14 pF)'}`;
+      }
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    // Expose handle for Playwright visual verification
+    window.__wimshurst = machine;
+  </script>
+</body>
+</html>
