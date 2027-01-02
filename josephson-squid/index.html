@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Josephson Superconducting Tunnel Junction &amp; SQUID — Cambridge, 1962 | Moth Night Desk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b111c'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2378f0ff' stroke-width='2.2'/%3E%3Cpath d='M5 16 L9 16 M23 16 L27 16' stroke='%23f2c15a' stroke-width='2.2'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #0b1019;
+    --panel: #121927;
+    --panel2: #182234;
+    --border: #2a3a56;
+    --text: #edf3fa;
+    --muted: #93a6c2;
+    --accent: #78f0ff;
+    --accent2: #f2c15a;
+    --font-serif: Georgia, 'Times New Roman', serif;
+    --font-mono: 'Cascadia Mono', 'Consolas', monospace;
+  }
+  [data-theme="darkroom"] { --bg: #06090f; --panel: #0d121c; --panel2: #131a29; --border: #25304a; --text: #eef5ff; --muted: #8496b2; --accent: #7cf7e0; --accent2: #ffad66; }
+  [data-theme="blueprint"] { --bg: #0a192e; --panel: #102542; --panel2: #153156; --border: #275187; --text: #e8f3ff; --muted: #8db5e0; --accent: #82e9ff; --accent2: #ffd97d; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 12px; }
+  .app { display: grid; grid-template-columns: 1fr 318px; width: 100vw; height: 100vh; overflow: hidden; }
+  .stage-wrap { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); border-right: 1px solid var(--border); }
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 7px 14px; background: var(--panel); border-bottom: 1px solid var(--border); gap: 10px; flex-shrink: 0; }
+  .title-block { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .exhibit-no { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em; color: var(--accent2); text-transform: uppercase; }
+  h1 { font-family: var(--font-serif); font-size: 15.5px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .subtitle { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .back-link { font-size: 11px; color: var(--muted); text-decoration: none; border: 1px solid var(--border); padding: 3px 8px; border-radius: 4px; transition: color 0.15s, border-color 0.15s; white-space: nowrap; }
+  .back-link:hover { color: var(--accent); border-color: var(--accent); }
+  .canvas-box { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .stage-note { position: absolute; left: 12px; bottom: 8px; font-size: 10.5px; color: var(--muted); background: rgba(11, 16, 25, 0.85); border: 1px solid var(--border); padding: 3px 8px; border-radius: 4px; pointer-events: none; }
+  .sidebar { background: var(--panel); padding: 8px 11px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; overflow-x: hidden; min-height: 0; }
+  .sec { background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: 6.5px 9px; display: flex; flex-direction: column; gap: 4.5px; }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent2); }
+  .sec-note { font-size: 10.5px; color: var(--muted); line-height: 1.28; }
+  .trial-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+  button { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 4px 5px; font-size: 11px; cursor: pointer; transition: background 0.12s, border-color 0.12s, color 0.12s; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.active { background: rgba(120, 240, 255, 0.16); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .ctrl { display: flex; flex-direction: column; gap: 1.5px; }
+  .ctrl-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; }
+  .ctrl-val { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+  input[type="range"] { width: 100%; height: 4px; accent-color: var(--accent); cursor: pointer; }
+  .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 4px 6px; }
+  .card-lbl { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .card-val { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--text); margin-top: 1px; }
+  .card-val.hi { color: var(--accent); }
+  .card-val.gold { color: var(--accent2); }
+</style>
+</head>
+<body data-theme="cryostat">
+<div class="app">
+  <div class="stage-wrap">
+    <header class="topbar">
+      <div class="title-block">
+        <span class="exhibit-no">Exhibit No. 96</span>
+        <h1>Josephson Superconducting Tunnel Junction &amp; SQUID</h1>
+        <span class="subtitle">Cambridge · Brian D. Josephson · 1962 (Liquid Helium 4.2 K)</span>
+      </div>
+      <a class="back-link" href="../index.html">← Night Desk</a>
+    </header>
+    <div class="canvas-box">
+      <canvas id="stage"></canvas>
+      <div class="stage-note">I_max(Φ) = 2 I_c |cos(πΦ/Φ₀)| · Φ₀ = h/(2e) = 2.068×10⁻¹⁵ Wb · AC Josephson f_J = (2e/h)V = 483.6 GHz/mV</div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sec">
+      <div class="sec-head"><span>Cryostat Trials</span><span>Nb 4.2 K</span></div>
+      <div class="trial-grid" id="trialBtns"></div>
+      <div class="sec-note" id="trialNote"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>Flux &amp; Bias Current</span><span id="stateTag">V = 0 Supercurrent</span></div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Magnetic Flux Φ / Φ₀</span><span class="ctrl-val" id="fVal">0.00 Φ₀</span></div>
+        <input type="range" id="fSlider" min="-3.5" max="3.5" step="0.02" value="0.0" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Bias Current I_bias</span><span class="ctrl-val" id="iVal">65 µA</span></div>
+        <input type="range" id="iSlider" min="0" max="280" step="2" value="65" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Single Junction I_c</span><span class="ctrl-val" id="cVal">50 µA</span></div>
+        <input type="range" id="cSlider" min="20" max="80" step="2" value="50" />
+      </div>
+      <button id="sweepBtn">Auto-Sweep Φ</button>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>Macroscopic Quantum</span><span>SQUID</span></div>
+      <div class="readout-grid">
+        <div class="card"><div class="card-lbl">Critical I_max(Φ)</div><div class="card-val hi" id="rImax">100.0 µA</div></div>
+        <div class="card"><div class="card-lbl">Junction Voltage V</div><div class="card-val gold" id="rVolt">0.000 mV</div></div>
+        <div class="card"><div class="card-lbl">AC Freq f_J</div><div class="card-val hi" id="rFreq">0.0 GHz</div></div>
+        <div class="card"><div class="card-lbl">Flux Φ (fWb)</div><div class="card-val" id="rWb">0.00 fWb</div></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>Cryostat &amp; Plate</span><span>Bench</span></div>
+      <div class="btn-row">
+        <button id="audioBtn">Audio: Off</button>
+        <button id="exportBtn">Export PNG</button>
+      </div>
+      <div class="btn-row-3">
+        <button data-finish="cryostat" class="active">Cryostat</button>
+        <button data-finish="darkroom">Darkroom</button>
+        <button data-finish="blueprint">Blueprint</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import { TRIALS, rcsjVoltageMv, sampleFluxCurve, evaluateState } from './josephson.js';
+
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+
+const state = {
+  fluxPhi0: 0.0,
+  biasUa: 65,
+  icUa: 50,
+  rOhm: 4.0,
+  activeTrial: 'zero-flux',
+  sweeping: false,
+  sweepDir: 1,
+  audioOn: false,
+  finish: 'cryostat',
+  time: 0
+};
+
+let audioCtx = null, osc = null, gain = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    osc = audioCtx.createOscillator();
+    gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 260;
+    gain.gain.value = 0;
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function updateAudio(ev) {
+  if (!audioCtx || !gain || !osc) return;
+  const now = audioCtx.currentTime;
+  if (!state.audioOn) { gain.gain.setTargetAtTime(0, now, 0.05); return; }
+  osc.frequency.setTargetAtTime(ev.superconducting ? 180 : 320 + Math.min(480, ev.freqGhz * 0.8), now, 0.04);
+  gain.gain.setTargetAtTime(0.022, now, 0.04);
+}
+
+const trialBtns = document.getElementById('trialBtns');
+const trialNote = document.getElementById('trialNote');
+const fSlider = document.getElementById('fSlider');
+const iSlider = document.getElementById('iSlider');
+const cSlider = document.getElementById('cSlider');
+const fVal = document.getElementById('fVal');
+const iVal = document.getElementById('iVal');
+const cVal = document.getElementById('cVal');
+const stateTag = document.getElementById('stateTag');
+const sweepBtn = document.getElementById('sweepBtn');
+const rImax = document.getElementById('rImax');
+const rVolt = document.getElementById('rVolt');
+const rFreq = document.getElementById('rFreq');
+const rWb = document.getElementById('rWb');
+
+TRIALS.forEach((t) => {
+  const b = document.createElement('button');
+  b.textContent = t.name;
+  b.dataset.trial = t.id;
+  b.addEventListener('click', () => loadTrial(t.id));
+  trialBtns.appendChild(b);
+});
+
+function loadTrial(id) {
+  const t = TRIALS.find((x) => x.id === id) || TRIALS[0];
+  state.activeTrial = t.id;
+  state.fluxPhi0 = t.fluxPhi0;
+  state.biasUa = t.biasUa;
+  state.icUa = t.icUa;
+  state.rOhm = t.rOhm;
+  state.sweeping = false;
+  syncUI();
+}
+
+function syncUI() {
+  fSlider.value = state.fluxPhi0;
+  iSlider.value = state.biasUa;
+  cSlider.value = state.icUa;
+  fVal.textContent = `${state.fluxPhi0 >= 0 ? '+' : ''}${state.fluxPhi0.toFixed(2)} Φ₀`;
+  iVal.textContent = `${state.biasUa} µA`;
+  cVal.textContent = `${state.icUa} µA`;
+  sweepBtn.classList.toggle('active', state.sweeping);
+  sweepBtn.textContent = state.sweeping ? 'Stop Sweep' : 'Auto-Sweep Φ';
+
+  const ev = evaluateState(state.fluxPhi0, state.biasUa, state.icUa, state.rOhm);
+  stateTag.textContent = ev.superconducting ? 'V = 0 Supercurrent' : 'AC Voltage State';
+  rImax.textContent = `${ev.iMaxUa.toFixed(1)} µA`;
+  rVolt.textContent = `${ev.vMv.toFixed(3)} mV`;
+  rFreq.textContent = `${ev.freqGhz.toFixed(1)} GHz`;
+  rWb.textContent = `${(ev.fluxWb * 1e15).toFixed(2)} fWb`;
+
+  [...trialBtns.children].forEach((b) => b.classList.toggle('active', b.dataset.trial === state.activeTrial));
+  const activeT = TRIALS.find((x) => x.id === state.activeTrial);
+  trialNote.textContent = activeT ? activeT.note : 'Custom DC SQUID flux and bias current.';
+  updateAudio(ev);
+}
+
+fSlider.addEventListener('input', () => { state.fluxPhi0 = parseFloat(fSlider.value); state.activeTrial = ''; state.sweeping = false; syncUI(); });
+iSlider.addEventListener('input', () => { state.biasUa = parseFloat(iSlider.value); state.activeTrial = ''; syncUI(); });
+cSlider.addEventListener('input', () => { state.icUa = parseFloat(cSlider.value); state.activeTrial = ''; syncUI(); });
+sweepBtn.addEventListener('click', () => { state.sweeping = !state.sweeping; syncUI(); });
+document.getElementById('audioBtn').addEventListener('click', (e) => {
+  state.audioOn = !state.audioOn;
+  if (state.audioOn) ensureAudio();
+  e.target.textContent = state.audioOn ? 'Audio: On' : 'Audio: Off';
+  e.target.classList.toggle('active', state.audioOn);
+  syncUI();
+});
+document.querySelectorAll('[data-finish]').forEach((b) => {
+  b.addEventListener('click', () => {
+    state.finish = b.dataset.finish;
+    document.body.dataset.theme = state.finish;
+    document.querySelectorAll('[data-finish]').forEach((x) => x.classList.toggle('active', x === b));
+  });
+});
+
+function getPalette() {
+  if (state.finish === 'darkroom') return { bg: '#06090f', card: '#0d121c', border: '#25304a', accent: '#7cf7e0', gold: '#ffad66', text: '#eef5ff', muted: '#8496b2' };
+  if (state.finish === 'blueprint') return { bg: '#0a192e', card: '#102645', border: '#2a5691', accent: '#82e9ff', gold: '#ffd97d', text: '#e8f3ff', muted: '#8db5e0' };
+  return { bg: '#0b1019', card: '#131b2b', border: '#2a3a56', accent: '#78f0ff', gold: '#f2c15a', text: '#edf3fa', muted: '#93a6c2' };
+}
+
+function drawScene(c, W, H, isExport = false) {
+  const pal = getPalette();
+  const ev = evaluateState(state.fluxPhi0, state.biasUa, state.icUa, state.rOhm);
+  const fluxCurve = sampleFluxCurve(state.icUa, 3.5, 221);
+
+  c.save();
+  c.fillStyle = pal.bg;
+  c.fillRect(0, 0, W, H);
+
+  c.strokeStyle = 'rgba(255,255,255,0.03)';
+  c.lineWidth = 1;
+  const gStep = Math.round(W / 24);
+  for (let x = gStep; x < W; x += gStep) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+  for (let y = gStep; y < H; y += gStep) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+
+  const pad = Math.round(W * 0.022);
+  const leftW = Math.round(W * 0.44);
+  const rightX = leftW + pad;
+  const rightW = W - rightX - pad;
+
+  // --- LEFT: SUPERCONDUCTING DC SQUID RING ---
+  c.fillStyle = pal.text;
+  c.font = `600 ${Math.max(11, Math.round(W * 0.012))}px Georgia, serif`;
+  c.textAlign = 'left';
+  c.fillText('Niobium DC SQUID Loop (4.2 K)', pad, pad + 14);
+
+  const cx = Math.round(leftW * 0.52);
+  const cy = Math.round(H * 0.50);
+  const R = Math.min(leftW * 0.36, H * 0.30);
+
+  // Input/output bias leads
+  c.strokeStyle = pal.accent;
+  c.lineWidth = 4;
+  c.beginPath();
+  c.moveTo(cx, cy - R - 56); c.lineTo(cx, cy - R);
+  c.moveTo(cx, cy + R); c.lineTo(cx, cy + R + 56);
+  c.stroke();
+
+  // Superconducting ring
+  c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2);
+  c.lineWidth = 8;
+  c.strokeStyle = ev.superconducting ? pal.accent : pal.gold;
+  c.stroke();
+
+  // Twin Josephson Oxide Tunnel Barriers (X marks on left & right arms)
+  const drawJJ = (jx, jy, lbl) => {
+    c.fillStyle = pal.bg;
+    c.fillRect(jx - 12, jy - 8, 24, 16);
+    c.strokeStyle = pal.gold;
+    c.lineWidth = 2.6;
+    c.beginPath();
+    c.moveTo(jx - 8, jy - 8); c.lineTo(jx + 8, jy + 8);
+    c.moveTo(jx + 8, jy - 8); c.lineTo(jx - 8, jy + 8);
+    c.stroke();
+    c.fillStyle = pal.muted; c.font = '9.5px Consolas, monospace'; c.textAlign = 'center';
+    c.fillText(lbl, jx + (jx < cx ? -24 : 24), jy + 3);
+  };
+  drawJJ(cx - R, cy, 'JJ₁');
+  drawJJ(cx + R, cy, 'JJ₂');
+
+  // Animated Cooper pairs flowing around both branches
+  const spd = ev.superconducting ? 0.55 : 1.3;
+  for (let i = 0; i < 6; i++) {
+    const u = (((state.time * spd + i / 6) % 1) + 1) % 1;
+    const angL = -Math.PI * 0.5 - u * Math.PI;
+    const angR = -Math.PI * 0.5 + u * Math.PI;
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.arc(cx + Math.cos(angL) * R, cy + Math.sin(angL) * R, 3.2, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(cx + Math.cos(angR) * R, cy + Math.sin(angR) * R, 3.2, 0, Math.PI * 2); c.fill();
+  }
+
+  // Magnetic flux center badge
+  c.fillStyle = 'rgba(120, 240, 255, 0.10)';
+  c.beginPath(); c.arc(cx, cy, R * 0.52, 0, Math.PI * 2); c.fill();
+  c.fillStyle = pal.gold;
+  c.font = '700 13px Consolas, monospace';
+  c.textAlign = 'center';
+  c.fillText(`Φ = ${state.fluxPhi0.toFixed(2)} Φ₀`, cx, cy - 4);
+  c.fillStyle = ev.superconducting ? pal.accent : '#ff9a62';
+  c.font = '10.5px Consolas, monospace';
+  c.fillText(ev.superconducting ? 'V = 0.000 mV' : `V = ${ev.vMv.toFixed(3)} mV`, cx, cy + 16);
+
+  // --- RIGHT TOP: SQUID FLUX INTERFERENCE I_max(Phi) ---
+  const spY = pad + 6;
+  const spH = Math.round(H * 0.48);
+  c.fillStyle = pal.card;
+  c.strokeStyle = pal.border;
+  c.lineWidth = 1.2;
+  c.beginPath(); c.roundRect(rightX, spY, rightW, spH, 6); c.fill(); c.stroke();
+  c.fillStyle = pal.gold;
+  c.font = `700 ${Math.max(10, Math.round(W * 0.0098))}px sans-serif`;
+  c.textAlign = 'left';
+  c.fillText('SQUID QUANTUM INTERFERENCE  I_max(Φ / Φ₀)', rightX + 12, spY + 20);
+
+  const gx = rightX + 42, gy = spY + 34, gw = rightW - 56, gh = spH - 58;
+  const mapF = (f) => gx + ((f + 3.5) / 7.0) * gw;
+  const mapI = (i) => gy + gh - (i / (2.15 * state.icUa)) * gh;
+
+  c.strokeStyle = 'rgba(255,255,255,0.08)';
+  for (let k = 0; k <= 4; k++) {
+    const yy = gy + (gh * k) / 4;
+    c.beginPath(); c.moveTo(gx, yy); c.lineTo(gx + gw, yy); c.stroke();
+  }
+  c.beginPath();
+  fluxCurve.forEach((pt, idx) => {
+    const x = mapF(pt.fluxPhi0), y = mapI(pt.iMaxUa);
+    if (idx === 0) c.moveTo(x, y); else c.lineTo(x, y);
+  });
+  c.strokeStyle = pal.accent;
+  c.lineWidth = 2.2;
+  c.stroke();
+
+  c.beginPath();
+  c.arc(mapF(state.fluxPhi0), mapI(ev.iMaxUa), 5.5, 0, Math.PI * 2);
+  c.fillStyle = pal.gold; c.fill();
+
+  c.fillStyle = pal.muted; c.font = '9.5px Consolas, monospace'; c.textAlign = 'center';
+  for (const f of [-3, -2, -1, 0, 1, 2, 3]) c.fillText(`${f}Φ₀`, mapF(f), gy + gh + 15);
+  c.textAlign = 'right';
+  c.fillText(`${2 * state.icUa}µA`, gx - 5, mapI(2 * state.icUa) + 4);
+  c.fillText('0', gx - 5, gy + gh + 3);
+
+  // --- RIGHT BOTTOM: RCSJ I-V CHARACTERISTIC ---
+  const ivY = spY + spH + 12;
+  const ivH = H - ivY - pad - 18;
+  c.fillStyle = pal.card;
+  c.strokeStyle = pal.border;
+  c.beginPath(); c.roundRect(rightX, ivY, rightW, ivH, 6); c.fill(); c.stroke();
+  c.fillStyle = pal.gold;
+  c.font = `700 ${Math.max(10, Math.round(W * 0.0098))}px sans-serif`;
+  c.textAlign = 'left';
+  c.fillText('RCSJ SUPERCURRENT & VOLTAGE  V(I_bias)', rightX + 12, ivY + 19);
+
+  const gx2 = rightX + 42, gy2 = ivY + 32, gw2 = rightW - 56, gh2 = ivH - 54;
+  const mapBias = (i) => gx2 + (i / 280) * gw2;
+  const mapV = (v) => gy2 + gh2 - (Math.min(1.2, v) / 1.2) * gh2;
+
+  c.beginPath();
+  for (let i = 0; i <= 140; i++) {
+    const ib = (280 * i) / 140;
+    const vv = rcsjVoltageMv(ib, ev.iMaxUa, state.rOhm);
+    const x = mapBias(ib), y = mapV(vv);
+    if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+  }
+  c.strokeStyle = pal.gold;
+  c.lineWidth = 2.3;
+  c.stroke();
+
+  c.beginPath();
+  c.arc(mapBias(state.biasUa), mapV(ev.vMv), 5.5, 0, Math.PI * 2);
+  c.fillStyle = pal.accent; c.fill();
+
+  c.fillStyle = pal.muted; c.font = '9.5px Consolas, monospace'; c.textAlign = 'center';
+  for (const ib of [0, 70, 140, 210, 280]) c.fillText(`${ib}µA`, mapBias(ib), gy2 + gh2 + 15);
+  c.textAlign = 'right';
+  c.fillText('1.2mV', gx2 - 5, gy2 + 6);
+  c.fillText('0mV', gx2 - 5, gy2 + gh2 + 3);
+
+  if (isExport) {
+    c.fillStyle = 'rgba(11, 16, 25, 0.88)';
+    c.fillRect(0, H - 34, W, 34);
+    c.fillStyle = pal.gold; c.font = '600 13px Georgia, serif'; c.textAlign = 'left';
+    c.fillText('Moth Night Desk · Exhibit No. 96 — Josephson Superconducting Tunnel Junction & SQUID (1962)', 18, H - 12);
+    c.fillStyle = pal.muted; c.textAlign = 'right'; c.font = '12px Consolas, monospace';
+    c.fillText(`Φ=${state.fluxPhi0.toFixed(2)}Φ₀ · I_max=${ev.iMaxUa.toFixed(1)}µA · V=${ev.vMv.toFixed(3)}mV · f_J=${ev.freqGhz.toFixed(1)}GHz`, W - 18, H - 12);
+  }
+  c.restore();
+}
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const off = document.createElement('canvas');
+  off.width = 1600; off.height = 1000;
+  drawScene(off.getContext('2d'), 1600, 1000, true);
+  const a = document.createElement('a');
+  a.download = 'exhibit-96-josephson-squid.png';
+  a.href = off.toDataURL('image/png');
+  a.click();
+});
+
+let lastT = performance.now();
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(300, Math.round(rect.width * dpr));
+  canvas.height = Math.max(200, Math.round(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+loadTrial('zero-flux');
+
+function frame(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastT) / 1000));
+  lastT = now;
+  state.time += dt;
+  if (state.sweeping) {
+    state.fluxPhi0 += state.sweepDir * dt * 0.9;
+    if (state.fluxPhi0 >= 3.5) { state.fluxPhi0 = 3.5; state.sweepDir = -1; }
+    if (state.fluxPhi0 <= -3.5) { state.fluxPhi0 = -3.5; state.sweepDir = 1; }
+    syncUI();
+  }
+  const rect = canvas.parentElement.getBoundingClientRect();
+  drawScene(ctx, rect.width, rect.height, false);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
