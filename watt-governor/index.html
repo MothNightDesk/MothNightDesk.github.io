@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Watt Flyball Governor &amp; Steam Indicator (1788) — Exhibit No. 62 · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23141826'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23e0b362'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0e0b09;
+      --panel: #16110e;
+      --panel-2: #1f1813;
+      --border: rgba(224, 179, 98, 0.25);
+      --brass: #e0b362;
+      --brass-dim: #9c7a3e;
+      --steam: #f4d6a0;
+      --crimson: #e06d5a;
+      --text: #f3eadb;
+      --muted: #a69782;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 318px;
+      width: 100vw; height: 100vh;
+    }
+    .stage-wrap {
+      position: relative; display: flex; flex-direction: column;
+      background: #0e0b09; overflow: hidden;
+    }
+    .topbar {
+      position: absolute; top: 10px; left: 14px; right: 14px; z-index: 5;
+      display: flex; align-items: center; justify-content: space-between;
+      pointer-events: none;
+    }
+    .topbar > * { pointer-events: auto; }
+    .back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 999px;
+      background: rgba(18, 14, 11, 0.84); border: 1px solid var(--border);
+      color: var(--brass); text-decoration: none; font-size: 12px; letter-spacing: 0.04em;
+      backdrop-filter: blur(6px);
+    }
+    .back-link:hover { border-color: var(--brass); color: #fff5df; }
+    .title-pill {
+      padding: 5px 13px; border-radius: 999px;
+      background: rgba(18, 14, 11, 0.84); border: 1px solid var(--border);
+      font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--muted); backdrop-filter: blur(6px);
+    }
+    .title-pill strong { color: var(--brass); font-weight: 600; }
+    canvas#stage { width: 100%; height: 100%; display: block; }
+    .hint-bar {
+      position: absolute; bottom: 10px; left: 14px; right: 14px; z-index: 5;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; color: var(--muted); pointer-events: none;
+    }
+    .hint-chip {
+      padding: 4px 10px; border-radius: 6px;
+      background: rgba(14, 11, 9, 0.80); border: 1px solid rgba(224, 179, 98, 0.16);
+    }
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex; flex-direction: column; gap: 8px;
+      overflow: hidden;
+    }
+    .sb-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      border-bottom: 1px solid var(--border); padding-bottom: 6px;
+    }
+    .sb-head h1 { font-size: 14.5px; font-weight: 600; color: #fbf2e1; }
+    .sb-head span { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass); }
+    .telemetry { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .stat {
+      background: var(--panel-2); border: 1px solid rgba(224, 179, 98, 0.16);
+      border-radius: 7px; padding: 5px 6px; text-align: center;
+    }
+    .stat .lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .stat .val { font-size: 13px; font-weight: 600; color: #fff4df; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .stat .val.hi { color: var(--brass); }
+    .sec-title {
+      font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.12em;
+      color: var(--brass-dim); margin-bottom: 4px;
+    }
+    .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .btn {
+      appearance: none; background: var(--panel-2); color: var(--text);
+      border: 1px solid rgba(224, 179, 98, 0.22); border-radius: 6px;
+      padding: 6px 8px; font-size: 11px; cursor: pointer; text-align: left;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .btn:hover { border-color: var(--brass); background: #261d17; }
+    .btn.active { border-color: var(--brass); background: rgba(224, 179, 98, 0.16); color: #fff8e8; }
+    .btn small { display: block; font-size: 9.5px; color: var(--muted); margin-top: 1px; }
+    .btn.center { text-align: center; font-weight: 500; padding: 6px 6px; }
+    .btn.on { border-color: #e5b762; background: rgba(229, 183, 98, 0.18); color: #fff5df; }
+    .btn.warn { border-color: var(--crimson); background: rgba(224, 109, 90, 0.18); color: #ffdfd9; }
+    .ctrl-group { display: flex; flex-direction: column; gap: 5px; }
+    .slider-row { display: flex; flex-direction: column; gap: 2px; }
+    .slider-top { display: flex; justify-content: space-between; font-size: 11px; color: #e2d5c1; }
+    .slider-top span:last-child { color: var(--brass); font-variant-numeric: tabular-nums; font-weight: 500; }
+    input[type="range"] { width: 100%; accent-color: var(--brass); height: 4px; cursor: pointer; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .finish-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .info-box {
+      background: #100c0a; border: 1px solid rgba(224, 179, 98, 0.16);
+      border-radius: 7px; padding: 7px 9px; font-size: 10.5px; line-height: 1.42;
+      color: var(--muted); flex: 1;
+    }
+    .info-box strong { color: var(--steam); }
+    .btn.export-btn {
+      text-align: center; font-weight: 600; color: #19120b;
+      background: linear-gradient(135deg, #e7be73, #c89643);
+      border-color: #f3d28f; padding: 7px 10px;
+    }
+    .btn.export-btn:hover { filter: brightness(1.07); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage-wrap">
+      <div class="topbar">
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+        <div class="title-pill"><strong>Exhibit No. 62</strong> &middot; Watt Flyball Governor &amp; Steam Indicator &middot; 1788</div>
+      </div>
+      <canvas id="stage"></canvas>
+      <div class="hint-bar">
+        <span class="hint-chip">Press <b>Space</b> for +30% Mill Load Surge &middot; Watch Flyballs dip &amp; Butterfly Valve open</span>
+        <span class="hint-chip" id="status-chip">Closed-loop proportional regulation active</span>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sb-head">
+        <h1>Watt Flyball Governor</h1>
+        <span>Soho &middot; 1788</span>
+      </div>
+
+      <div class="telemetry">
+        <div class="stat">
+          <div class="lbl">Flywheel</div>
+          <div class="val hi" id="val-rpm">72.0 RPM</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">Throttle</div>
+          <div class="val" id="val-thr">52%</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">Power</div>
+          <div class="val" id="val-ihp">44 IHP</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Soho Mill Regimes</div>
+        <div class="presets">
+          <button class="btn active" data-preset="steady">Soho Steady<small>90 psi · 45% load</small></button>
+          <button class="btn" data-preset="surge">Timber Surge<small>115 psi · 82% load</small></button>
+          <button class="btn" data-preset="hunting">Gain Hunting<small>High gain · oscillation</small></button>
+          <button class="btn" data-preset="runaway">Unregulated<small>Governor OFF · open</small></button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="slider-row">
+          <div class="slider-top"><span>Boiler Steam Pressure</span><span id="lbl-psi">90 psi</span></div>
+          <input id="sl-psi" type="range" min="35" max="140" step="1" value="90" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-top"><span>Mill Shaft Load Torque</span><span id="lbl-load">45%</span></div>
+          <input id="sl-load" type="range" min="5" max="95" step="1" value="45" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-top"><span>Slide-Valve Cutoff</span><span id="lbl-cut">36%</span></div>
+          <input id="sl-cut" type="range" min="20" max="70" step="1" value="36" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-top"><span>Linkage Gain (K<sub>p</sub>)</span><span id="lbl-gain">1.00&times;</span></div>
+          <input id="sl-gain" type="range" min="0.4" max="2.5" step="0.05" value="1.0" />
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Control &amp; Impulse</div>
+        <div class="two-col">
+          <button class="btn center on" id="btn-gov">Governor: ON</button>
+          <button class="btn center" id="btn-surge">+30% Load Surge</button>
+          <button class="btn center on" id="btn-sound">Steam Audio: ON</button>
+          <button class="btn center" id="btn-drop">-30% Drop Load</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Engine House Finish</div>
+        <div class="finish-row">
+          <button class="btn center active" data-finish="soho">Soho Brass</button>
+          <button class="btn center" data-finish="iron">Cast Iron</button>
+          <button class="btn center" data-finish="blueprint">Blueprint</button>
+        </div>
+      </div>
+
+      <div class="info-box">
+        <strong>Centrifugal Equilibrium:</strong> cos(&theta;) = g / (&omega;&sup2;L).
+        Rising flyballs lift the brass collar sleeve, throttling steam admission so
+        the <strong>P&ndash;V Indicator Card</strong> shrinks its area (&oint;P&thinsp;dV = MEP) to match mill load.
+      </div>
+
+      <button class="btn export-btn" id="btn-export">Export 1600&times;1000 Archival Plate PNG</button>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      WattGovernorEngine,
+      computeIndicatorCycle,
+      indicatorPoint,
+    } from './governor.js';
+
+    const THEMES = {
+      soho: {
+        bgTop: '#1b140f', bgBot: '#090706',
+        iron: '#2d2b2b', ironHi: '#524f4e', ironDark: '#161515',
+        brassHi: '#f4d38a', brassMid: '#cf9e4c', brassDark: '#6e4e1e',
+        copper: '#b86843',
+        cardBg: '#f3ead4', cardGrid: 'rgba(92, 72, 46, 0.22)', cardInk: '#2c1e12',
+        cardFill: 'rgba(210, 128, 60, 0.24)', cardTrace: '#b53a28',
+        textCol: '#f2e6d0', mutedCol: '#a7957d',
+      },
+      iron: {
+        bgTop: '#16191e', bgBot: '#090b0e',
+        iron: '#323a44', ironHi: '#626f7e', ironDark: '#15191f',
+        brassHi: '#ecd091', brassMid: '#bc9652', brassDark: '#5b4620',
+        copper: '#a86548',
+        cardBg: '#efe9dc', cardGrid: 'rgba(65, 76, 92, 0.22)', cardInk: '#1c2430',
+        cardFill: 'rgba(94, 146, 198, 0.22)', cardTrace: '#2a5a8a',
+        textCol: '#e9eef6', mutedCol: '#8b99ad',
+      },
+      blueprint: {
+        bgTop: '#102845', bgBot: '#08172b',
+        iron: '#183f69', ironHi: '#4a80b8', ironDark: '#0b1e36',
+        brassHi: '#eef7ff', brassMid: '#9ac6f0', brassDark: '#3f6fa1',
+        copper: '#7eb6e8',
+        cardBg: '#0c2340', cardGrid: 'rgba(154, 198, 240, 0.20)', cardInk: '#e8f4ff',
+        cardFill: 'rgba(154, 198, 240, 0.18)', cardTrace: '#ffd27d',
+        textCol: '#eaf5ff', mutedCol: '#8bb3da',
+      },
+    };
+
+    const engine = new WattGovernorEngine();
+    let finish = 'soho';
+    let soundOn = true;
+    const steamPuffs = [];
+
+    // WebAudio steam chuff synthesizer
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
+
+    function playSteamChuff() {
+      if (!soundOn || !audioCtx || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+      const dur = 0.085;
+      const len = Math.floor(audioCtx.sampleRate * dur);
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        const t = i / len;
+        const env = Math.sin(t * Math.PI) * Math.pow(1 - t, 1.4);
+        d[i] = (Math.random() * 2 - 1) * env;
+      }
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(520 + engine.admissionPsi * 6, now);
+      bp.Q.value = 1.4;
+
+      const g = audioCtx.createGain();
+      const amp = Math.min(0.14, 0.035 + (engine.admissionPsi / 140) * 0.09);
+      g.gain.setValueAtTime(amp, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      src.connect(bp).connect(g).connect(audioCtx.destination);
+      src.start(now);
+    }
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function brassGrad(g, x0, y0, x1, y1, T) {
+      const gr = g.createLinearGradient(x0, y0, x1, y1);
+      gr.addColorStop(0, T.brassDark);
+      gr.addColorStop(0.38, T.brassHi);
+      gr.addColorStop(0.68, T.brassMid);
+      gr.addColorStop(1, T.brassDark);
+      return gr;
+    }
+
+    function drawScene(g, w, h, T, isPlate = false) {
+      // Background
+      const bg = g.createRadialGradient(w * 0.36, h * 0.44, 40, w * 0.45, h * 0.5, Math.max(w, h) * 0.78);
+      bg.addColorStop(0, T.bgTop);
+      bg.addColorStop(1, T.bgBot);
+      g.fillStyle = bg;
+      g.fillRect(0, 0, w, h);
+
+      if (finish === 'blueprint') {
+        g.strokeStyle = 'rgba(154, 198, 240, 0.08)';
+        g.lineWidth = 1;
+        for (let x = 0; x < w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+        for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+      }
+
+      const scale = Math.min(w / 960, h / 700);
+      const govX = w * 0.255;
+      const govTopY = h * 0.175;
+      const govBaseY = h * 0.625;
+      const armL = 132 * scale;
+      const collarY = govTopY + 2 * armL * 0.52 * Math.cos(engine.theta);
+
+      // 1. Cast-Iron Engine House Bedplate
+      const bedY = h * 0.84;
+      g.fillStyle = T.ironDark;
+      g.fillRect(w * 0.04, bedY, w * 0.55, 22 * scale);
+      g.strokeStyle = T.ironHi;
+      g.lineWidth = 1.5;
+      g.strokeRect(w * 0.04, bedY, w * 0.55, 22 * scale);
+
+      // 2. Steam Supply Pipe & Cutaway Butterfly Throttle Valve (linking Governor to Cylinder)
+      const pipeY = h * 0.52;
+      const pipeX0 = govX + 108 * scale;
+      const pipeX1 = w * 0.455;
+      const pipeH = 26 * scale;
+
+      // Steam supply pipe body + continuous copper/brass steam chest drop to cylinder
+      const cylTopX = w * 0.08 + 74 * scale;
+      const cylTopY = h * 0.695 - 33 * scale;
+      g.strokeStyle = T.brassDark;
+      g.lineWidth = 14 * scale;
+      g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(pipeX1 - 6 * scale, pipeY);
+      g.lineTo(pipeX1 + 14 * scale, pipeY);
+      g.lineTo(pipeX1 + 14 * scale, pipeY + 46 * scale);
+      g.lineTo(cylTopX, pipeY + 46 * scale);
+      g.lineTo(cylTopX, cylTopY);
+      g.stroke();
+      g.strokeStyle = T.brassMid;
+      g.lineWidth = 9 * scale;
+      g.stroke();
+
+      g.fillStyle = T.iron;
+      g.strokeStyle = T.brassMid;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.roundRect(pipeX0, pipeY - pipeH * 0.5, pipeX1 - pipeX0, pipeH, 5);
+      g.fill();
+      g.stroke();
+
+      // Steam glow inside pipe (brighter upstream, modulated downstream by throttle)
+      const valveX = (pipeX0 + pipeX1) * 0.5;
+      const boilerGlow = Math.min(0.65, (engine.boilerPsi / 140) * 0.6);
+      const admGlow = Math.min(0.65, (engine.admissionPsi / 140) * 0.6);
+      g.fillStyle = `rgba(255, 214, 148, ${boilerGlow})`;
+      g.fillRect(pipeX0 + 3, pipeY - pipeH * 0.36, valveX - pipeX0 - 3, pipeH * 0.72);
+      g.fillStyle = `rgba(255, 214, 148, ${admGlow})`;
+      g.fillRect(valveX, pipeY - pipeH * 0.36, pipeX1 - valveX - 3, pipeH * 0.72);
+
+      // Butterfly throttle disc rotating from closed (vertical) to open (horizontal)
+      const discAngle = (1 - engine.throttle) * (Math.PI * 0.46);
+      g.save();
+      g.translate(valveX, pipeY);
+      g.rotate(discAngle);
+      g.strokeStyle = T.brassHi;
+      g.lineWidth = 4.5 * scale;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(-pipeH * 0.44, 0);
+      g.lineTo(pipeH * 0.44, 0);
+      g.stroke();
+      g.restore();
+
+      // Label cleanly below valve body (never crossed by vertical throttle rod)
+      g.fillStyle = T.mutedCol;
+      g.font = `600 ${Math.round(10 * scale)}px system-ui, sans-serif`;
+      g.textAlign = 'center';
+      g.fillText(`THROTTLE ${Math.round(engine.throttle * 100)}%`, valveX, pipeY + pipeH * 0.96);
+
+      // 3. Bell-Crank Linkage from Sliding Collar to Butterfly Valve
+      const pivotX = govX + 82 * scale;
+      const pivotY = govTopY + 128 * scale;
+      const leverRightX = valveX;
+      const leverRightY = pivotY - (collarY - pivotY) * 0.55;
+      g.strokeStyle = brassGrad(g, govX, collarY, leverRightX, pipeY, T);
+      g.lineWidth = 4 * scale;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(govX + 12 * scale, collarY);
+      g.lineTo(pivotX, pivotY);
+      g.lineTo(leverRightX, leverRightY);
+      g.lineTo(valveX, pipeY - pipeH * 0.55);
+      g.stroke();
+      // Pivot boss
+      g.fillStyle = T.brassHi;
+      g.beginPath();
+      g.arc(pivotX, pivotY, 5.5 * scale, 0, Math.PI * 2);
+      g.fill();
+
+      // 4. Watt Flyball Governor Pedestal & Rotating Spindle
+      // Pedestal column
+      g.fillStyle = T.iron;
+      g.beginPath();
+      g.moveTo(govX - 24 * scale, bedY);
+      g.lineTo(govX - 13 * scale, govBaseY);
+      g.lineTo(govX + 13 * scale, govBaseY);
+      g.lineTo(govX + 24 * scale, bedY);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = T.ironHi;
+      g.lineWidth = 1.5;
+      g.stroke();
+
+      // Central vertical brass spindle
+      g.strokeStyle = brassGrad(g, govX - 5 * scale, 0, govX + 5 * scale, 0, T);
+      g.lineWidth = 7 * scale;
+      g.beginPath();
+      g.moveTo(govX, govTopY - 12 * scale);
+      g.lineTo(govX, govBaseY + 12 * scale);
+      g.stroke();
+
+      // Bevel gear pair at spindle base
+      g.fillStyle = T.brassMid;
+      g.beginPath();
+      g.ellipse(govX, govBaseY, 18 * scale, 7 * scale, 0, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = T.brassDark;
+      g.stroke();
+
+      // 3D-projected spinning flyballs (sorted back-to-front by sin(angle))
+      const sinA = Math.sin(engine.theta);
+      const cosA = Math.cos(engine.theta);
+      const ballOrbitR = armL * sinA;
+      const ballY = govTopY + armL * cosA;
+      const elbowY = govTopY + armL * 0.52 * cosA;
+      const elbowOrbitR = armL * 0.52 * sinA;
+
+      const balls = [0, Math.PI].map((offset) => {
+        const ang = engine.govSpinAngle + offset;
+        const proj = Math.cos(ang); // -1..+1 horizontal projection
+        const depth = Math.sin(ang); // -1 (back) .. +1 (front)
+        return {
+          bx: govX + proj * ballOrbitR,
+          by: ballY + depth * 9 * scale,
+          ex: govX + proj * elbowOrbitR,
+          ey: elbowY + depth * 4.5 * scale,
+          depth,
+        };
+      });
+      balls.sort((a, b) => a.depth - b.depth);
+
+      // Draw sliding brass collar sleeve
+      g.fillStyle = brassGrad(g, govX - 15 * scale, collarY - 9 * scale, govX + 15 * scale, collarY + 9 * scale, T);
+      g.beginPath();
+      g.roundRect(govX - 14 * scale, collarY - 8 * scale, 28 * scale, 16 * scale, 4);
+      g.fill();
+      g.strokeStyle = T.brassDark;
+      g.lineWidth = 1.4;
+      g.stroke();
+
+      // Draw flyball arms, lower rhombus links, and 3D-shaded cast-iron/brass spheres
+      for (const b of balls) {
+        // Upper arm
+        g.strokeStyle = brassGrad(g, govX, govTopY, b.bx, b.by, T);
+        g.lineWidth = 4.2 * scale;
+        g.beginPath();
+        g.moveTo(govX, govTopY);
+        g.lineTo(b.bx, b.by);
+        g.stroke();
+
+        // Lower rhombus link to sliding collar
+        g.strokeStyle = T.brassMid;
+        g.lineWidth = 3 * scale;
+        g.beginPath();
+        g.moveTo(b.ex, b.ey);
+        g.lineTo(govX, collarY);
+        g.stroke();
+
+        // Flyball sphere (radius scales subtly with 3D depth)
+        const rBall = (18 + b.depth * 2.4) * scale;
+        const sg = g.createRadialGradient(b.bx - rBall * 0.34, b.by - rBall * 0.34, 2, b.bx, b.by, rBall);
+        sg.addColorStop(0, '#fff7de');
+        sg.addColorStop(0.36, T.brassHi);
+        sg.addColorStop(0.74, T.brassMid);
+        sg.addColorStop(1, T.brassDark);
+        g.fillStyle = sg;
+        g.beginPath();
+        g.arc(b.bx, b.by, rBall, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = 'rgba(20, 14, 8, 0.45)';
+        g.lineWidth = 1.2;
+        g.stroke();
+      }
+
+      // Crown finial cap on top of governor spindle
+      g.fillStyle = T.brassHi;
+      g.beginPath();
+      g.arc(govX, govTopY - 12 * scale, 9 * scale, 0, Math.PI * 2);
+      g.fill();
+
+      // Angle arc annotation
+      g.fillStyle = T.mutedCol;
+      g.font = `600 ${Math.round(10.5 * scale)}px system-ui, sans-serif`;
+      g.textAlign = 'center';
+      g.fillText(`θ = ${(engine.theta * 180 / Math.PI).toFixed(1)}°`, govX, govTopY - 28 * scale);
+
+      // 5. Cutaway Double-Acting Brass Steam Cylinder + Spoked Cast-Iron Flywheel
+      const cylX = w * 0.08;
+      const cylY = h * 0.695;
+      const cylW = 148 * scale;
+      const cylH = 66 * scale;
+      const strokeFrac = 0.5 * (1 - Math.cos(engine.crankAngle)); // 0..1
+      const pistonX = cylX + 20 * scale + strokeFrac * (cylW - 44 * scale);
+
+      // Steam chamber fill (left = active power side, right = exhaust/return)
+      const ptNow = indicatorPoint(engine.crankAngle, engine.admissionPsi, engine.cutoff, 4.0);
+      const leftGlow = Math.min(0.82, (ptNow.pPsi / 140) * 0.82);
+      const rightGlow = engine.crankAngle > Math.PI ? Math.min(0.75, (engine.admissionPsi / 140) * 0.6) : 0.14;
+
+      g.fillStyle = '#181412';
+      g.fillRect(cylX, cylY - cylH * 0.5, cylW, cylH);
+      g.fillStyle = `rgba(246, 186, 102, ${leftGlow})`;
+      g.fillRect(cylX + 3, cylY - cylH * 0.44, Math.max(2, pistonX - cylX - 8 * scale), cylH * 0.88);
+      g.fillStyle = `rgba(195, 215, 232, ${rightGlow * 0.65})`;
+      g.fillRect(pistonX + 8 * scale, cylY - cylH * 0.44, Math.max(2, cylX + cylW - pistonX - 11 * scale), cylH * 0.88);
+
+      // Cylinder brass casing outline
+      g.strokeStyle = T.brassMid;
+      g.lineWidth = 4 * scale;
+      g.strokeRect(cylX, cylY - cylH * 0.5, cylW, cylH);
+
+      // Piston head
+      g.fillStyle = brassGrad(g, pistonX - 8 * scale, cylY - cylH * 0.45, pistonX + 8 * scale, cylY + cylH * 0.45, T);
+      g.fillRect(pistonX - 8 * scale, cylY - cylH * 0.45, 16 * scale, cylH * 0.9);
+
+      // Spoked Cast-Iron Soho Flywheel
+      const fwX = w * 0.485;
+      const fwY = cylY;
+      const fwR = 82 * scale;
+      const crankR = 32 * scale;
+      const crankPinX = fwX + Math.cos(engine.crankAngle) * crankR;
+      const crankPinY = fwY + Math.sin(engine.crankAngle) * crankR;
+
+      // Connecting rod from piston to crankpin
+      g.strokeStyle = T.brassHi;
+      g.lineWidth = 5 * scale;
+      g.beginPath();
+      g.moveTo(pistonX + 8 * scale, cylY);
+      g.lineTo(crankPinX, crankPinY);
+      g.stroke();
+
+      // Flywheel spokes & heavy rim
+      g.save();
+      g.translate(fwX, fwY);
+      g.rotate(engine.crankAngle);
+      g.strokeStyle = T.ironHi;
+      g.lineWidth = 6 * scale;
+      for (let s = 0; s < 6; s++) {
+        const a = (s / 6) * Math.PI * 2;
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.lineTo(Math.cos(a) * (fwR - 8 * scale), Math.sin(a) * (fwR - 8 * scale));
+        g.stroke();
+      }
+      g.strokeStyle = T.iron;
+      g.lineWidth = 14 * scale;
+      g.beginPath();
+      g.arc(0, 0, fwR, 0, Math.PI * 2);
+      g.stroke();
+      g.strokeStyle = T.brassMid;
+      g.lineWidth = 2.2 * scale;
+      g.beginPath();
+      g.arc(0, 0, fwR + 6 * scale, 0, Math.PI * 2);
+      g.stroke();
+      // Hub
+      g.fillStyle = T.brassHi;
+      g.beginPath();
+      g.arc(0, 0, 12 * scale, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+
+      // Crankpin brass boss
+      g.fillStyle = T.brassHi;
+      g.beginPath();
+      g.arc(crankPinX, crankPinY, 5.5 * scale, 0, Math.PI * 2);
+      g.fill();
+
+      // Rising exhaust steam puffs above cylinder
+      for (const p of steamPuffs) {
+        g.fillStyle = `rgba(235, 228, 218, ${p.a * 0.38})`;
+        g.beginPath();
+        g.arc(cylX + cylW * 0.5 + p.dx * scale, cylY - cylH * 0.55 - p.dy * scale, p.r * scale, 0, Math.PI * 2);
+        g.fill();
+      }
+
+      // 6. Upper-Right Inset: Live Watt-Southern Steam Engine P-V Indicator Card
+      const cardX = w * 0.61;
+      const cardY = isPlate ? h * 0.13 : h * 0.12;
+      const cardW = w * 0.35;
+      const cardH = h * 0.43;
+
+      // Brass card-drum border
+      g.fillStyle = T.cardBg;
+      g.strokeStyle = T.brassMid;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.roundRect(cardX, cardY, cardW, cardH, 8);
+      g.fill();
+      g.stroke();
+
+      // Card header
+      g.fillStyle = T.cardInk;
+      g.font = `700 ${Math.round(12 * scale)}px Georgia, serif`;
+      g.textAlign = 'left';
+      g.fillText('WATT-SOUTHERN P–V INDICATOR CARD', cardX + 14, cardY + 22);
+      g.font = `500 ${Math.round(10 * scale)}px system-ui, sans-serif`;
+      g.fillText(`MEP: ${engine.mepPsi.toFixed(1)} psi  ·  Cutoff: ${Math.round(engine.cutoff * 100)}%`, cardX + 14, cardY + 37);
+
+      // Plot axes inside card
+      const px0 = cardX + 40;
+      const py0 = cardY + cardH - 34;
+      const pw = cardW - 58;
+      const ph = cardH - 86;
+
+      // Grid lines (0..140 psi, 0..100% V)
+      g.strokeStyle = T.cardGrid;
+      g.lineWidth = 1;
+      g.font = `500 ${Math.round(9 * scale)}px system-ui, sans-serif`;
+      g.fillStyle = T.cardInk;
+      g.textAlign = 'right';
+      for (let psi = 0; psi <= 140; psi += 35) {
+        const y = py0 - (psi / 140) * ph;
+        g.beginPath(); g.moveTo(px0, y); g.lineTo(px0 + pw, y); g.stroke();
+        g.fillText(`${psi}`, px0 - 6, y + 3);
+      }
+      g.textAlign = 'center';
+      for (let v = 0; v <= 100; v += 25) {
+        const x = px0 + (v / 100) * pw;
+        g.beginPath(); g.moveTo(x, py0); g.lineTo(x, py0 - ph); g.stroke();
+        g.fillText(`${v}%`, x, py0 + 14);
+      }
+      g.fillText('Piston Stroke Volume (V)', px0 + pw * 0.5, py0 + 27);
+
+      // Draw full P-V indicator loop
+      const { pts } = computeIndicatorCycle(engine.admissionPsi, engine.cutoff, 4.0, 100);
+      g.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        const x = px0 + pts[i].vNorm * pw;
+        const y = py0 - Math.min(1, pts[i].pPsi / 140) * ph;
+        if (i === 0) g.moveTo(x, y);
+        else g.lineTo(x, y);
+      }
+      g.closePath();
+      g.fillStyle = T.cardFill;
+      g.fill();
+      g.strokeStyle = T.cardTrace;
+      g.lineWidth = 2.4;
+      g.stroke();
+
+      // Live stylus dot at current crank angle
+      const sx = px0 + ptNow.vNorm * pw;
+      const sy = py0 - Math.min(1, ptNow.pPsi / 140) * ph;
+      g.fillStyle = T.cardTrace;
+      g.beginPath();
+      g.arc(sx, sy, 5 * scale, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = T.cardBg;
+      g.lineWidth = 1.6;
+      g.stroke();
+
+      // 7. Lower-Right Strip: Live Governor Speed & Throttle Chart
+      const chX = cardX;
+      const chY = cardY + cardH + 16;
+      const chW = cardW;
+      const chH = h * 0.27;
+      g.fillStyle = 'rgba(14, 11, 9, 0.78)';
+      g.strokeStyle = 'rgba(224, 179, 98, 0.34)';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.roundRect(chX, chY, chW, chH, 8);
+      g.fill();
+      g.stroke();
+
+      g.fillStyle = T.textCol;
+      g.font = `600 ${Math.round(10.5 * scale)}px system-ui, sans-serif`;
+      g.textAlign = 'left';
+      g.fillText('GOVERNOR REGULATION STRIP (RPM · GOLD  /  THROTTLE · CYAN)', chX + 12, chY + 19);
+
+      const gx0 = chX + 14;
+      const gy0 = chY + chH - 16;
+      const gw = chW - 28;
+      const gh = chH - 44;
+
+      // Nominal 72 RPM reference dashed line
+      const refY = gy0 - ((72 - 15) / 145) * gh;
+      g.save();
+      g.setLineDash([4, 4]);
+      g.strokeStyle = 'rgba(224, 179, 98, 0.30)';
+      g.beginPath(); g.moveTo(gx0, refY); g.lineTo(gx0 + gw, refY); g.stroke();
+      g.restore();
+
+      const hist = engine.rpmHistory;
+      if (hist.length > 1) {
+        // Throttle curve (cyan)
+        g.beginPath();
+        for (let i = 0; i < hist.length; i++) {
+          const x = gx0 + (i / 89) * gw;
+          const y = gy0 - hist[i].throttle * gh;
+          if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.strokeStyle = 'rgba(126, 206, 240, 0.78)';
+        g.lineWidth = 1.8;
+        g.stroke();
+
+        // RPM curve (gold)
+        g.beginPath();
+        for (let i = 0; i < hist.length; i++) {
+          const x = gx0 + (i / 89) * gw;
+          const y = gy0 - Math.max(0, Math.min(1, (hist[i].rpm - 15) / 145)) * gh;
+          if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.strokeStyle = T.brassHi;
+        g.lineWidth = 2.4;
+        g.stroke();
+      }
+    }
+
+    // UI Binding
+    const slPsi = document.getElementById('sl-psi');
+    const slLoad = document.getElementById('sl-load');
+    const slCut = document.getElementById('sl-cut');
+    const slGain = document.getElementById('sl-gain');
+    const lblPsi = document.getElementById('lbl-psi');
+    const lblLoad = document.getElementById('lbl-load');
+    const lblCut = document.getElementById('lbl-cut');
+    const lblGain = document.getElementById('lbl-gain');
+    const btnGov = document.getElementById('btn-gov');
+    const btnSound = document.getElementById('btn-sound');
+
+    function syncUI() {
+      slPsi.value = String(Math.round(engine.boilerPsi));
+      slLoad.value = String(Math.round(engine.loadPct));
+      slCut.value = String(Math.round(engine.cutoff * 100));
+      slGain.value = String(engine.gain.toFixed(2));
+      lblPsi.textContent = `${Math.round(engine.boilerPsi)} psi`;
+      lblLoad.textContent = `${Math.round(engine.loadPct)}%`;
+      lblCut.textContent = `${Math.round(engine.cutoff * 100)}%`;
+      lblGain.textContent = `${engine.gain.toFixed(2)}×`;
+      btnGov.textContent = `Governor: ${engine.governorOn ? 'ON' : 'OFF'}`;
+      btnGov.classList.toggle('on', engine.governorOn);
+      btnGov.classList.toggle('warn', !engine.governorOn);
+      btnSound.textContent = `Steam Audio: ${soundOn ? 'ON' : 'OFF'}`;
+      btnSound.classList.toggle('on', soundOn);
+    }
+
+    slPsi.addEventListener('input', () => { engine.boilerPsi = Number(slPsi.value); syncUI(); });
+    slLoad.addEventListener('input', () => { engine.loadPct = Number(slLoad.value); syncUI(); });
+    slCut.addEventListener('input', () => { engine.cutoff = Number(slCut.value) / 100; syncUI(); });
+    slGain.addEventListener('input', () => { engine.gain = Number(slGain.value); syncUI(); });
+
+    btnGov.addEventListener('click', () => { ensureAudio(); engine.governorOn = !engine.governorOn; syncUI(); });
+    btnSound.addEventListener('click', () => { ensureAudio(); soundOn = !soundOn; syncUI(); });
+    document.getElementById('btn-surge').addEventListener('click', () => { ensureAudio(); engine.applyLoadImpulse(30); syncUI(); });
+    document.getElementById('btn-drop').addEventListener('click', () => { ensureAudio(); engine.applyLoadImpulse(-30); syncUI(); });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        ensureAudio();
+        engine.applyLoadImpulse(30);
+        syncUI();
+      }
+    });
+
+    document.querySelectorAll('[data-preset]').forEach((b) => {
+      b.addEventListener('click', () => {
+        ensureAudio();
+        document.querySelectorAll('[data-preset]').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        engine.applyPreset(b.dataset.preset);
+        syncUI();
+      });
+    });
+
+    document.querySelectorAll('[data-finish]').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('[data-finish]').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        finish = b.dataset.finish;
+      });
+    });
+
+    // Export 1600x1000 Archival Plate PNG
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const oc = document.createElement('canvas');
+      oc.width = 1600; oc.height = 1000;
+      const og = oc.getContext('2d');
+      const T = THEMES[finish];
+      drawScene(og, 1600, 1000, T, true);
+
+      og.strokeStyle = T.brassMid;
+      og.lineWidth = 3;
+      og.strokeRect(24, 24, 1552, 952);
+      og.strokeStyle = 'rgba(224, 179, 98, 0.35)';
+      og.lineWidth = 1;
+      og.strokeRect(32, 32, 1536, 936);
+
+      og.fillStyle = T.textCol;
+      og.font = '600 22px Georgia, serif';
+      og.textAlign = 'left';
+      og.fillText('PLATE LXII · WATT CENTRIFUGAL FLYBALL GOVERNOR & STEAM INDICATOR (1788)', 56, 68);
+      og.fillStyle = T.mutedCol;
+      og.font = '500 14px system-ui, sans-serif';
+      og.fillText(
+        `Boiler: ${Math.round(engine.boilerPsi)} psi  ·  MEP: ${engine.mepPsi.toFixed(1)} psi  ·  Speed: ${engine.rpm.toFixed(1)} RPM  ·  Throttle: ${Math.round(engine.throttle * 100)}%  ·  Power: ${engine.indicatedHp.toFixed(1)} IHP`,
+        56, 956
+      );
+      og.textAlign = 'right';
+      og.fillText("Moth's Night Desk · Cape Kiri", 1544, 956);
+
+      const link = document.createElement('a');
+      link.download = `watt-governor-plate-62.png`;
+      link.href = oc.toDataURL('image/png');
+      link.click();
+    });
+
+    // Pre-warm simulation with a gentle load step so the regulation strip opens with a graceful curve
+    for (let i = 0; i < 140; i++) engine.step(1 / 60);
+    engine.loadPct = 62;
+    for (let i = 0; i < 90; i++) engine.step(1 / 60);
+    engine.loadPct = 45;
+    for (let i = 0; i < 90; i++) engine.step(1 / 60);
+    syncUI();
+
+    const elRpm = document.getElementById('val-rpm');
+    const elThr = document.getElementById('val-thr');
+    const elIhp = document.getElementById('val-ihp');
+    const elStatus = document.getElementById('status-chip');
+
+    let lastTs = performance.now();
+    function frame(ts) {
+      const dt = Math.min(0.04, (ts - lastTs) / 1000);
+      lastTs = ts;
+      const chuff = engine.step(dt);
+      if (chuff) {
+        playSteamChuff();
+        steamPuffs.push({ dx: (Math.random() - 0.5) * 14, dy: 0, r: 9 + Math.random() * 6, a: 0.9 });
+      }
+      for (let i = steamPuffs.length - 1; i >= 0; i--) {
+        steamPuffs[i].dy += 48 * dt;
+        steamPuffs[i].r += 16 * dt;
+        steamPuffs[i].a -= 1.15 * dt;
+        if (steamPuffs[i].a <= 0) steamPuffs.splice(i, 1);
+      }
+
+      drawScene(ctx, canvas.width, canvas.height, THEMES[finish], false);
+
+      elRpm.textContent = `${engine.rpm.toFixed(1)} RPM`;
+      elThr.textContent = `${Math.round(engine.throttle * 100)}%`;
+      elIhp.textContent = `${engine.indicatedHp.toFixed(0)} IHP`;
+      elStatus.textContent = engine.governorOn
+        ? `Governor active · MEP ${engine.mepPsi.toFixed(1)} psi · θ = ${(engine.theta * 180 / Math.PI).toFixed(1)}°`
+        : `WARNING: Governor disconnected · Flywheel unregulated (${engine.rpm.toFixed(0)} RPM)`;
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    window.__governor = engine;
+  </script>
+</body>
+</html>
