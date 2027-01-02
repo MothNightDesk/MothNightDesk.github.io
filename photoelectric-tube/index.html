@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Millikan–Einstein Photoelectric Phototube — Ryerson, 1916 | Moth Night Desk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2310111c'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23a68cff' stroke-width='2'/%3E%3Cpath d='M7 11 L15 16 L24 12' fill='none' stroke='%23f2c15a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #0d0f18;
+    --panel: #141726;
+    --panel2: #1b2033;
+    --border: #2e3754;
+    --text: #eef0f7;
+    --muted: #98a2bd;
+    --accent: #a68cff;
+    --accent2: #f2c15a;
+    --font-serif: Georgia, 'Times New Roman', serif;
+    --font-mono: 'Cascadia Mono', 'Consolas', monospace;
+  }
+  [data-theme="darkroom"] {
+    --bg: #07070d;
+    --panel: #0e0e19;
+    --panel2: #151526;
+    --border: #2a2847;
+    --text: #eef0ff;
+    --muted: #8a88b0;
+    --accent: #b89eff;
+    --accent2: #ffad66;
+  }
+  [data-theme="blueprint"] {
+    --bg: #0a192e;
+    --panel: #102542;
+    --panel2: #153156;
+    --border: #275187;
+    --text: #e8f3ff;
+    --muted: #8db5e0;
+    --accent: #82e9ff;
+    --accent2: #ffd97d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 12px;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 318px;
+    width: 100vw; height: 100vh;
+    overflow: hidden;
+  }
+  .stage-wrap {
+    position: relative;
+    display: flex; flex-direction: column;
+    min-width: 0; min-height: 0;
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    gap: 10px; flex-shrink: 0;
+  }
+  .title-block { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .exhibit-no {
+    font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em;
+    color: var(--accent2); text-transform: uppercase;
+  }
+  h1 {
+    font-family: var(--font-serif); font-size: 15.5px; font-weight: 600;
+    color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .subtitle { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .back-link {
+    font-size: 11px; color: var(--muted); text-decoration: none;
+    border: 1px solid var(--border); padding: 3px 8px; border-radius: 4px;
+    transition: color 0.15s, border-color 0.15s; white-space: nowrap;
+  }
+  .back-link:hover { color: var(--accent); border-color: var(--accent); }
+  .canvas-box { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .stage-note {
+    position: absolute; left: 12px; bottom: 8px;
+    font-size: 10.5px; color: var(--muted);
+    background: rgba(11, 13, 22, 0.84);
+    border: 1px solid var(--border);
+    padding: 3px 8px; border-radius: 4px;
+    pointer-events: none;
+  }
+  .sidebar {
+    background: var(--panel);
+    padding: 8px 11px;
+    display: flex; flex-direction: column;
+    gap: 6px;
+    overflow-y: auto; overflow-x: hidden;
+    min-height: 0;
+  }
+  .sec {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6.5px 9px;
+    display: flex; flex-direction: column;
+    gap: 4.5px;
+  }
+  .sec-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--accent2);
+  }
+  .sec-note { font-size: 10.5px; color: var(--muted); line-height: 1.28; }
+  .trial-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .btn-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3.5px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5px; }
+  button {
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 4px 5px; font-size: 11px; cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.active {
+    background: rgba(166, 140, 255, 0.18);
+    border-color: var(--accent); color: var(--accent); font-weight: 600;
+  }
+  .ctrl { display: flex; flex-direction: column; gap: 1.5px; }
+  .ctrl-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; }
+  .ctrl-val { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+  input[type="range"] { width: 100%; height: 4px; accent-color: var(--accent); cursor: pointer; }
+  .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 6px;
+  }
+  .card-lbl { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .card-val { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--text); margin-top: 1px; }
+  .card-val.hi { color: var(--accent); }
+  .card-val.gold { color: var(--accent2); }
+</style>
+</head>
+<body data-theme="ryerson">
+<div class="app">
+  <div class="stage-wrap">
+    <header class="topbar">
+      <div class="title-block">
+        <span class="exhibit-no">Exhibit No. 86</span>
+        <h1>Millikan–Einstein Photoelectric Phototube</h1>
+        <span class="subtitle">Ryerson Laboratory · Albert Einstein (1905) &amp; Robert Millikan (1916)</span>
+      </div>
+      <a class="back-link" href="../index.html">← Night Desk</a>
+    </header>
+    <div class="canvas-box">
+      <canvas id="stage"></canvas>
+      <div class="stage-note">K_max = hν − φ · Slope of V_s(ν) directly measures h/e = 4.136×10⁻¹⁵ V·s</div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sec">
+      <div class="sec-head"><span>Ryerson Trials</span><span>1916 Hg Lines</span></div>
+      <div class="trial-grid" id="trialBtns"></div>
+      <div class="sec-note" id="trialNote"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>Photocathode &amp; Light</span><span id="phiTag">φ = 2.28 eV</span></div>
+      <div class="btn-row-4" id="metalBtns"></div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Wavelength λ</span><span class="ctrl-val" id="lamVal">365.0 nm</span></div>
+        <input type="range" id="lamSlider" min="200" max="660" step="0.5" value="365" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Collector Bias V</span><span class="ctrl-val" id="vVal">-0.40 V</span></div>
+        <input type="range" id="vSlider" min="-3.6" max="3.0" step="0.02" value="-0.40" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Light Intensity</span><span class="ctrl-val" id="intVal">75%</span></div>
+        <input type="range" id="intSlider" min="0" max="1" step="0.01" value="0.75" />
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>Quantum Readout</span><span>Einstein</span></div>
+      <div class="readout-grid">
+        <div class="card"><div class="card-lbl">Photon hν</div><div class="card-val hi" id="rEphot">3.397 eV</div></div>
+        <div class="card"><div class="card-lbl">Stopping V_s</div><div class="card-val gold" id="rVs">1.117 V</div></div>
+        <div class="card"><div class="card-lbl">Current I</div><div class="card-val hi" id="rCurr">8.42 µA</div></div>
+        <div class="card"><div class="card-lbl">Cutoff λ₀</div><div class="card-val" id="rCut">543.8 nm</div></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>Bench &amp; Plate</span><span>Tools</span></div>
+      <div class="btn-row">
+        <button id="findStopBtn">Lock V = −V_s</button>
+        <button id="audioBtn">Audio: Off</button>
+      </div>
+      <div class="btn-row-3">
+        <button data-finish="ryerson" class="active">Ryerson</button>
+        <button data-finish="darkroom">Darkroom</button>
+        <button data-finish="blueprint">Blueprint</button>
+      </div>
+      <button id="exportBtn">Export 1600×1000 Plate PNG</button>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import {
+  METALS,
+  HG_LINES,
+  TRIALS,
+  photocurrentUa,
+  fitPlanckFromHgLines,
+  wavelengthToColor,
+  evaluateState
+} from './photoelectric.js';
+
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+
+const state = {
+  metal: 'Na',
+  wavelengthNm: 365.0,
+  voltageV: -0.40,
+  intensity: 0.75,
+  activeTrial: 'na-365',
+  audioOn: false,
+  finish: 'ryerson',
+  time: 0,
+  electrons: []
+};
+
+// Spawn photoelectron pool
+for (let i = 0; i < 26; i++) {
+  state.electrons.push({
+    x: Math.random(),
+    y: 0.25 + Math.random() * 0.5,
+    vx: 0.35 + Math.random() * 0.65,
+    kFrac: 0.25 + Math.random() * 0.75,
+    phase: Math.random() * 10
+  });
+}
+
+// WebAudio gentle photocurrent tone
+let audioCtx = null, osc = null, gain = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    osc = audioCtx.createOscillator();
+    gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 320;
+    gain.gain.value = 0;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function updateAudio(currentUa) {
+  if (!audioCtx || !gain || !osc) return;
+  const now = audioCtx.currentTime;
+  if (!state.audioOn || currentUa <= 0.01) {
+    gain.gain.setTargetAtTime(0, now, 0.05);
+    return;
+  }
+  const n = Math.min(1, currentUa / 16.0);
+  osc.frequency.setTargetAtTime(240 + n * 380, now, 0.05);
+  gain.gain.setTargetAtTime(0.014 + n * 0.045, now, 0.05);
+}
+
+// DOM bindings
+const trialBtns = document.getElementById('trialBtns');
+const trialNote = document.getElementById('trialNote');
+const metalBtns = document.getElementById('metalBtns');
+const phiTag = document.getElementById('phiTag');
+const lamSlider = document.getElementById('lamSlider');
+const vSlider = document.getElementById('vSlider');
+const intSlider = document.getElementById('intSlider');
+const lamVal = document.getElementById('lamVal');
+const vVal = document.getElementById('vVal');
+const intVal = document.getElementById('intVal');
+const rEphot = document.getElementById('rEphot');
+const rVs = document.getElementById('rVs');
+const rCurr = document.getElementById('rCurr');
+const rCut = document.getElementById('rCut');
+const findStopBtn = document.getElementById('findStopBtn');
+const audioBtn = document.getElementById('audioBtn');
+const exportBtn = document.getElementById('exportBtn');
+
+TRIALS.forEach((t) => {
+  const b = document.createElement('button');
+  b.textContent = t.name;
+  b.dataset.trial = t.id;
+  b.addEventListener('click', () => loadTrial(t.id));
+  trialBtns.appendChild(b);
+});
+
+Object.values(METALS).forEach((m) => {
+  const b = document.createElement('button');
+  b.textContent = m.id;
+  b.dataset.metal = m.id;
+  b.addEventListener('click', () => {
+    state.metal = m.id;
+    state.activeTrial = '';
+    syncUI();
+  });
+  metalBtns.appendChild(b);
+});
+
+function loadTrial(id) {
+  const t = TRIALS.find((x) => x.id === id) || TRIALS[0];
+  state.activeTrial = t.id;
+  state.metal = t.metal;
+  state.wavelengthNm = t.wavelengthNm;
+  state.voltageV = t.voltageV;
+  state.intensity = t.intensity;
+  syncUI();
+}
+
+function syncUI() {
+  lamSlider.value = state.wavelengthNm;
+  vSlider.value = state.voltageV;
+  intSlider.value = state.intensity;
+  lamVal.textContent = `${state.wavelengthNm.toFixed(1)} nm`;
+  vVal.textContent = `${state.voltageV >= 0 ? '+' : ''}${state.voltageV.toFixed(2)} V`;
+  intVal.textContent = `${Math.round(state.intensity * 100)}%`;
+
+  const ev = evaluateState(state.voltageV, state.wavelengthNm, state.intensity, state.metal);
+  phiTag.textContent = `φ = ${ev.metal.phiEv.toFixed(2)} eV`;
+  rEphot.textContent = `${ev.photonEnergyEv.toFixed(3)} eV`;
+  rVs.textContent = `${ev.stoppingPotentialV.toFixed(3)} V`;
+  rCurr.textContent = `${ev.currentUa.toFixed(2)} µA`;
+  rCut.textContent = `${ev.cutoffWavelengthNm.toFixed(1)} nm`;
+
+  [...trialBtns.children].forEach((b) => b.classList.toggle('active', b.dataset.trial === state.activeTrial));
+  [...metalBtns.children].forEach((b) => b.classList.toggle('active', b.dataset.metal === state.metal));
+  const activeT = TRIALS.find((x) => x.id === state.activeTrial);
+  trialNote.textContent = activeT ? activeT.note : `${ev.metal.name}: ${ev.emitting ? 'Photoelectrons emitted.' : 'Photon energy hν < φ (below cutoff).'}`;
+  updateAudio(ev.currentUa);
+}
+
+lamSlider.addEventListener('input', () => { state.wavelengthNm = parseFloat(lamSlider.value); state.activeTrial = ''; syncUI(); });
+vSlider.addEventListener('input', () => { state.voltageV = parseFloat(vSlider.value); state.activeTrial = ''; syncUI(); });
+intSlider.addEventListener('input', () => { state.intensity = parseFloat(intSlider.value); state.activeTrial = ''; syncUI(); });
+findStopBtn.addEventListener('click', () => {
+  const ev = evaluateState(state.voltageV, state.wavelengthNm, state.intensity, state.metal);
+  state.voltageV = Number((-ev.stoppingPotentialV).toFixed(2));
+  syncUI();
+});
+audioBtn.addEventListener('click', () => {
+  state.audioOn = !state.audioOn;
+  if (state.audioOn) ensureAudio();
+  audioBtn.textContent = state.audioOn ? 'Audio: On' : 'Audio: Off';
+  audioBtn.classList.toggle('active', state.audioOn);
+  syncUI();
+});
+document.querySelectorAll('[data-finish]').forEach((b) => {
+  b.addEventListener('click', () => {
+    state.finish = b.dataset.finish;
+    document.body.dataset.theme = state.finish;
+    document.querySelectorAll('[data-finish]').forEach((x) => x.classList.toggle('active', x === b));
+  });
+});
+
+function getPalette() {
+  if (state.finish === 'darkroom') {
+    return { bg: '#07070d', card: '#10101c', border: '#2a2847', brass: '#c99352', accent: '#b89eff', gold: '#ffad66', text: '#eef0ff', muted: '#8a88b0' };
+  }
+  if (state.finish === 'blueprint') {
+    return { bg: '#0a192e', card: '#102645', border: '#2a5691', brass: '#8cc0f0', accent: '#82e9ff', gold: '#ffd97d', text: '#e8f3ff', muted: '#8db5e0' };
+  }
+  return { bg: '#0d0f18', card: '#151929', border: '#2e3754', brass: '#cfa052', accent: '#a68cff', gold: '#f2c15a', text: '#eef0f7', muted: '#98a2bd' };
+}
+
+function drawScene(c, W, H, isExport = false) {
+  const pal = getPalette();
+  const ev = evaluateState(state.voltageV, state.wavelengthNm, state.intensity, state.metal);
+  const beamCol = wavelengthToColor(state.wavelengthNm);
+  const fit = fitPlanckFromHgLines(state.metal);
+
+  c.save();
+  c.fillStyle = pal.bg;
+  c.fillRect(0, 0, W, H);
+
+  // Subtle grid
+  c.strokeStyle = 'rgba(255,255,255,0.03)';
+  c.lineWidth = 1;
+  const gStep = Math.round(W / 24);
+  for (let x = gStep; x < W; x += gStep) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+  for (let y = gStep; y < H; y += gStep) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+
+  const pad = Math.round(W * 0.022);
+  const topH = Math.round(H * 0.50);
+
+  // --- TOP: EVACUATED QUARTZ PHOTOTUBE BENCH ---
+  const tubeX = pad + 8;
+  const tubeY = pad + 26;
+  const tubeW = W - pad * 2 - 16;
+  const tubeH = topH - pad - 30;
+
+  c.fillStyle = pal.text;
+  c.font = `600 ${Math.max(11, Math.round(W * 0.012))}px Georgia, serif`;
+  c.textAlign = 'left';
+  c.fillText(`Quartz-Window Vacuum Phototube · ${ev.metal.name} Cathode`, tubeX, pad + 14);
+
+  // Quartz glass envelope
+  const envX = tubeX + tubeW * 0.17;
+  const envY = tubeY + tubeH * 0.12;
+  const envW = tubeW * 0.66;
+  const envH = tubeH * 0.76;
+
+  const envGrad = c.createRadialGradient(envX + envW * 0.5, envY + envH * 0.45, 20, envX + envW * 0.5, envY + envH * 0.5, envW * 0.55);
+  envGrad.addColorStop(0, 'rgba(38, 44, 72, 0.34)');
+  envGrad.addColorStop(1, 'rgba(14, 17, 29, 0.76)');
+  c.fillStyle = envGrad;
+  c.strokeStyle = 'rgba(200, 220, 255, 0.38)';
+  c.lineWidth = 2.2;
+  c.beginPath();
+  c.roundRect(envX, envY, envW, envH, envH * 0.46);
+  c.fill();
+  c.stroke();
+
+  // Hg Monochromator lamp housing on top-left shining onto curved cathode on left
+  const lampX = envX + envW * 0.52;
+  const lampY = tubeY - 2;
+  const cathX = envX + envW * 0.18;
+  const cathY = envY + envH * 0.5;
+  const cathH = envH * 0.56;
+  const anX = envX + envW * 0.80;
+  const anH = envH * 0.46;
+
+  // Incident photon light cone from lamp onto cathode
+  if (state.intensity > 0.01) {
+    c.save();
+    const coneGrad = c.createLinearGradient(lampX, lampY, cathX, cathY);
+    coneGrad.addColorStop(0, beamCol + 'cc');
+    coneGrad.addColorStop(1, beamCol + '22');
+    c.fillStyle = coneGrad;
+    c.globalAlpha = 0.25 + 0.55 * state.intensity;
+    c.beginPath();
+    c.moveTo(lampX - 10, lampY + 12);
+    c.lineTo(lampX + 10, lampY + 12);
+    c.lineTo(cathX + 6, cathY + cathH * 0.42);
+    c.lineTo(cathX + 6, cathY - cathH * 0.42);
+    c.closePath();
+    c.fill();
+
+    // Animated photon wave packets traveling from lamp to cathode
+    c.globalAlpha = 0.9;
+    c.strokeStyle = beamCol;
+    c.lineWidth = 2;
+    const pCount = Math.max(2, Math.round(3 + state.intensity * 6));
+    for (let i = 0; i < pCount; i++) {
+      const u = (((state.time * 0.65 + i / pCount) % 1) + 1) % 1;
+      const px = lampX + (cathX + 4 - lampX) * u;
+      const py = (lampY + 14) + (cathY + Math.sin(i * 2.3) * cathH * 0.24 - (lampY + 14)) * u;
+      c.beginPath();
+      c.arc(px, py, 3.2, 0, Math.PI * 2);
+      c.fillStyle = beamCol;
+      c.fill();
+    }
+    c.restore();
+  }
+
+  // Lamp brass barrel
+  c.fillStyle = pal.brass;
+  c.strokeStyle = '#20180d';
+  c.lineWidth = 1.4;
+  c.beginPath();
+  c.roundRect(lampX - 18, lampY - 4, 36, 20, 4);
+  c.fill();
+  c.stroke();
+
+  // Curved alkali photocathode (left)
+  c.save();
+  c.strokeStyle = ev.metal.color;
+  c.lineWidth = 8;
+  c.lineCap = 'round';
+  c.beginPath();
+  c.arc(cathX + 34, cathY, cathH * 0.56, Math.PI * 0.72, Math.PI * 1.28);
+  c.stroke();
+  c.restore();
+
+  // Collector anode plate (right)
+  c.fillStyle = pal.brass;
+  c.fillRect(anX - 4, cathY - anH / 2, 8, anH);
+  c.strokeStyle = '#241a0d';
+  c.lineWidth = 1.2;
+  c.strokeRect(anX - 4, cathY - anH / 2, 8, anH);
+
+  // Photoelectrons flying (or turning back under retarding bias!)
+  if (ev.emitting) {
+    const spanX = anX - (cathX + 12);
+    const activeCount = Math.max(3, Math.round(state.intensity * state.electrons.length));
+    for (let i = 0; i < activeCount; i++) {
+      const e = state.electrons[i];
+      const eKin = Math.max(0.05, ev.kMaxEv * e.kFrac);
+      // Distance reached against retarding potential (-V > 0)
+      let reach = 1.0;
+      if (state.voltageV < 0) {
+        const retard = -state.voltageV;
+        if (retard >= eKin) {
+          reach = Math.max(0.08, Math.min(0.95, eKin / retard));
+        }
+      }
+      const cyc = (((state.time * (0.45 + 0.35 * e.vx) + e.phase) % 1) + 1) % 1;
+      let u;
+      if (reach < 0.999) {
+        // Parabolic turnaround back to cathode!
+        u = 4 * cyc * (1 - cyc) * reach;
+      } else {
+        u = cyc;
+      }
+      const ex = cathX + 10 + u * spanX;
+      const ey = envY + envH * (0.24 + 0.52 * e.y);
+      c.beginPath();
+      c.arc(ex, ey, 3.2, 0, Math.PI * 2);
+      c.fillStyle = reach >= 0.999 ? '#7cf7ff' : '#ff9a62';
+      c.fill();
+    }
+  } else {
+    c.fillStyle = pal.gold;
+    c.font = `600 ${Math.max(11, Math.round(W * 0.0115))}px 'Cascadia Mono', Consolas, monospace`;
+    c.textAlign = 'center';
+    c.fillText(`hν (${ev.photonEnergyEv.toFixed(2)} eV) < φ (${ev.metal.phiEv.toFixed(2)} eV) — NO EMISSION`, envX + envW * 0.5, cathY + 4);
+  }
+
+  // Brass microammeter badge on right of tube
+  const amX = envX + envW + 38;
+  const amY = cathY;
+  c.beginPath();
+  c.arc(amX, amY, 34, 0, Math.PI * 2);
+  c.fillStyle = pal.card;
+  c.fill();
+  c.lineWidth = 2.2;
+  c.strokeStyle = pal.brass;
+  c.stroke();
+  c.fillStyle = pal.muted;
+  c.font = '9.5px Consolas, monospace';
+  c.textAlign = 'center';
+  c.fillText('µA METER', amX, amY - 12);
+  c.fillStyle = pal.accent;
+  c.font = '700 12px Consolas, monospace';
+  c.fillText(ev.currentUa.toFixed(2), amX, amY + 6);
+  c.fillStyle = pal.muted;
+  c.font = '9px Consolas, monospace';
+  c.fillText(`V=${state.voltageV >= 0 ? '+' : ''}${state.voltageV.toFixed(2)}V`, amX, amY + 20);
+
+  // --- BOTTOM SPLIT: LEFT = I(V) CURVE, RIGHT = MILLIKAN V_s(nu) PLANCK FIT ---
+  const botY = topH + 6;
+  const botH = H - botY - pad - 20;
+  const halfW = Math.round((W - pad * 3) / 2);
+
+  // 1. I(V) Photocurrent vs Collector Bias
+  const ivX = pad;
+  c.fillStyle = pal.card;
+  c.strokeStyle = pal.border;
+  c.lineWidth = 1.2;
+  c.beginPath();
+  c.roundRect(ivX, botY, halfW, botH, 6);
+  c.fill();
+  c.stroke();
+
+  c.fillStyle = pal.gold;
+  c.font = `700 ${Math.max(10, Math.round(W * 0.0098))}px sans-serif`;
+  c.textAlign = 'left';
+  c.fillText('PHOTOCURRENT  I(V) vs COLLECTOR BIAS', ivX + 12, botY + 19);
+
+  const gx1 = ivX + 40, gy1 = botY + 32, gw1 = halfW - 54, gh1 = botH - 58;
+  const vMin = -3.6, vMax = 3.0, iMax = 20.0;
+  const mapV = (v) => gx1 + ((v - vMin) / (vMax - vMin)) * gw1;
+  const mapI = (i) => gy1 + gh1 - (Math.min(iMax, i) / iMax) * gh1;
+
+  // Grid + V=0 axis
+  c.strokeStyle = 'rgba(255,255,255,0.08)';
+  c.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) {
+    const yy = gy1 + (gh1 * k) / 4;
+    c.beginPath(); c.moveTo(gx1, yy); c.lineTo(gx1 + gw1, yy); c.stroke();
+  }
+  c.strokeStyle = 'rgba(255,255,255,0.2)';
+  c.beginPath(); c.moveTo(mapV(0), gy1); c.lineTo(mapV(0), gy1 + gh1); c.stroke();
+
+  // Stopping potential dashed marker
+  if (ev.stoppingPotentialV > 0.01) {
+    const sx = mapV(-ev.stoppingPotentialV);
+    c.save();
+    c.setLineDash([4, 4]);
+    c.strokeStyle = pal.gold;
+    c.beginPath(); c.moveTo(sx, gy1); c.lineTo(sx, gy1 + gh1); c.stroke();
+    c.fillStyle = pal.gold;
+    c.font = '9.5px Consolas, monospace';
+    c.textAlign = 'center';
+    c.fillText(`-V_s=${(-ev.stoppingPotentialV).toFixed(2)}V`, sx, gy1 - 4);
+    c.restore();
+  }
+
+  // I(V) curve
+  c.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const vv = vMin + (i / 120) * (vMax - vMin);
+    const ii = photocurrentUa(vv, state.wavelengthNm, state.intensity, state.metal);
+    const x = mapV(vv), y = mapI(ii);
+    if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+  }
+  c.strokeStyle = beamCol;
+  c.lineWidth = 2.2;
+  c.stroke();
+
+  // Current operating point
+  c.beginPath();
+  c.arc(mapV(state.voltageV), mapI(ev.currentUa), 5, 0, Math.PI * 2);
+  c.fillStyle = pal.gold;
+  c.fill();
+
+  c.fillStyle = pal.muted;
+  c.font = '9.5px Consolas, monospace';
+  c.textAlign = 'center';
+  for (const v of [-3, -2, -1, 0, 1, 2, 3]) c.fillText(`${v}V`, mapV(v), gy1 + gh1 + 15);
+  c.textAlign = 'right';
+  c.fillText('20µA', gx1 - 5, gy1 + 5);
+  c.fillText('0', gx1 - 5, gy1 + gh1 + 3);
+
+  // 2. Millikan V_s(nu) Straight-Line Fit for Planck's Constant h
+  const plX = pad * 2 + halfW;
+  c.fillStyle = pal.card;
+  c.strokeStyle = pal.border;
+  c.lineWidth = 1.2;
+  c.beginPath();
+  c.roundRect(plX, botY, halfW, botH, 6);
+  c.fill();
+  c.stroke();
+
+  c.fillStyle = pal.gold;
+  c.font = `700 ${Math.max(10, Math.round(W * 0.0098))}px sans-serif`;
+  c.textAlign = 'left';
+  c.fillText('MILLIKAN PLOT  V_s(ν) = (h/e)ν − φ/e', plX + 12, botY + 19);
+
+  const gx2 = plX + 40, gy2 = botY + 32, gw2 = halfW - 54, gh2 = botH - 58;
+  const fMin = 400, fMax = 1350, vsMax = 4.0;
+  const mapF = (f) => gx2 + ((f - fMin) / (fMax - fMin)) * gw2;
+  const mapVs = (vs) => gy2 + gh2 - (Math.max(0, Math.min(vsMax, vs)) / vsMax) * gh2;
+
+  c.strokeStyle = 'rgba(255,255,255,0.08)';
+  for (let k = 0; k <= 4; k++) {
+    const yy = gy2 + (gh2 * k) / 4;
+    c.beginPath(); c.moveTo(gx2, yy); c.lineTo(gx2 + gw2, yy); c.stroke();
+  }
+
+  // Theoretical straight line from cutoff frequency nu_0 up to fMax
+  const nu0Thz = (2.99792458e8 / (ev.cutoffWavelengthNm * 1e-9)) * 1e-12;
+  const xStart = Math.max(fMin, nu0Thz);
+  const yStart = Math.max(0, (4.1356677e-3) * (xStart - nu0Thz));
+  const yEnd = Math.max(0, (4.1356677e-3) * (fMax - nu0Thz));
+  c.strokeStyle = pal.accent;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(mapF(xStart), mapVs(yStart));
+  c.lineTo(mapF(fMax), mapVs(yEnd));
+  c.stroke();
+
+  // Plot Hg spectral line points
+  for (const pt of fit.pts) {
+    if (pt.nuThz >= fMin && pt.nuThz <= fMax) {
+      c.beginPath();
+      c.arc(mapF(pt.nuThz), mapVs(pt.Vs), 4, 0, Math.PI * 2);
+      c.fillStyle = wavelengthToColor(pt.nm);
+      c.fill();
+    }
+  }
+  // Live wavelength cursor on Millikan plot
+  if (ev.frequencyThz >= fMin && ev.frequencyThz <= fMax) {
+    c.beginPath();
+    c.arc(mapF(ev.frequencyThz), mapVs(ev.stoppingPotentialV), 5.5, 0, Math.PI * 2);
+    c.fillStyle = pal.gold;
+    c.fill();
+    c.strokeStyle = '#0d0f18';
+    c.lineWidth = 1.5;
+    c.stroke();
+  }
+
+  // Slope h readout
+  c.fillStyle = pal.text;
+  c.font = '10px Consolas, monospace';
+  c.textAlign = 'left';
+  if (fit.hMeasured) {
+    c.fillText(`h = ${fit.hMeasured.toExponential(3)} J·s`, gx2 + 8, gy2 + 14);
+  }
+  c.fillStyle = pal.muted;
+  c.font = '9.5px Consolas, monospace';
+  c.textAlign = 'center';
+  for (const f of [500, 750, 1000, 1250]) c.fillText(`${f}THz`, mapF(f), gy2 + gh2 + 15);
+  c.textAlign = 'right';
+  c.fillText('4V', gx2 - 5, gy2 + 5);
+  c.fillText('0V', gx2 - 5, gy2 + gh2 + 3);
+
+  if (isExport) {
+    c.fillStyle = 'rgba(13, 15, 24, 0.88)';
+    c.fillRect(0, H - 34, W, 34);
+    c.fillStyle = pal.gold;
+    c.font = '600 13px Georgia, serif';
+    c.textAlign = 'left';
+    c.fillText('Moth Night Desk · Exhibit No. 86 — Millikan–Einstein Photoelectric Phototube (Ryerson, 1916)', 18, H - 12);
+    c.fillStyle = pal.muted;
+    c.textAlign = 'right';
+    c.font = '12px Consolas, monospace';
+    c.fillText(`${ev.metal.id} · λ=${state.wavelengthNm.toFixed(1)}nm · V_s=${ev.stoppingPotentialV.toFixed(3)}V · I=${ev.currentUa.toFixed(2)}µA`, W - 18, H - 12);
+  }
+  c.restore();
+}
+
+exportBtn.addEventListener('click', () => {
+  const off = document.createElement('canvas');
+  off.width = 1600; off.height = 1000;
+  drawScene(off.getContext('2d'), 1600, 1000, true);
+  const a = document.createElement('a');
+  a.download = 'exhibit-86-photoelectric-tube.png';
+  a.href = off.toDataURL('image/png');
+  a.click();
+});
+
+let lastT = performance.now();
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(300, Math.round(rect.width * dpr));
+  canvas.height = Math.max(200, Math.round(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+loadTrial('na-365');
+
+function frame(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastT) / 1000));
+  lastT = now;
+  state.time += dt;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  drawScene(ctx, rect.width, rect.height, false);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
