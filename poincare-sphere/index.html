@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Poincaré Sphere &amp; Stokes Polarization — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23121622'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e16;
+      --panel: #131826;
+      --border: rgba(238, 226, 200, 0.14);
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.65);
+      --amber: #f2b84b;
+      --cyan: #5ce6e6;
+      --rose: #ff7b93;
+      --mint: #8ce6a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .app { display: grid; grid-template-columns: 1fr 310px; height: 100vh; width: 100vw; }
+    .stage {
+      display: grid; grid-template-rows: 46px 1fr 0.85fr; gap: 8px;
+      padding: 10px 12px 10px 14px; min-width: 0; min-height: 0;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 0 14px;
+    }
+    .title-group { display: flex; align-items: baseline; gap: 10px; }
+    .exhibit-tag { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    h1 { font-family: Georgia, serif; font-size: 1.05rem; font-weight: 400; }
+    .back-link { font-size: 0.76rem; color: var(--amber); text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+    .top-row, .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: 0; }
+    .canvas-card {
+      position: relative; background: #0e1320; border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; min-height: 0;
+    }
+    .canvas-card canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      background: var(--panel); border-left: 1px solid var(--border);
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; overflow: hidden;
+    }
+    .sec-title { font-size: 0.68rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button.btn {
+      background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border);
+      color: var(--text); border-radius: 7px; padding: 5px 7px; font-size: 0.73rem; cursor: pointer;
+    }
+    button.btn:hover { border-color: rgba(242, 184, 75, 0.5); }
+    button.btn.active { background: rgba(242, 184, 75, 0.16); border-color: var(--amber); color: var(--amber); font-weight: 600; }
+    .control { display: flex; flex-direction: column; gap: 3px; }
+    .control-head { display: flex; justify-content: space-between; font-size: 0.74rem; }
+    .control-val { color: var(--cyan); font-variant-numeric: tabular-nums; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; height: 15px; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .metric { background: rgba(8, 11, 18, 0.7); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; }
+    .metric-lbl { font-size: 0.63rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .metric-val { font-size: 0.84rem; font-variant-numeric: tabular-nums; font-weight: 600; margin-top: 1px; }
+    .formula-box {
+      background: rgba(8, 11, 18, 0.75); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 9px; font-family: Georgia, serif;
+      font-size: 0.73rem; line-height: 1.4; color: var(--muted);
+    }
+    .formula-box strong { color: var(--amber); font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <header class="topbar">
+        <div class="title-group">
+          <span class="exhibit-tag">Exhibit 192 · Polarization Optics · Mueller Calculus</span>
+          <h1>Poincaré Sphere &amp; Stokes Polarization</h1>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="top-row">
+        <div class="canvas-card"><canvas id="sphereCanvas"></canvas></div>
+        <div class="canvas-card"><canvas id="ellipseCanvas"></canvas></div>
+      </div>
+      <div class="bottom-row">
+        <div class="canvas-card"><canvas id="waveCanvas"></canvas></div>
+        <div class="canvas-card"><canvas id="stokesCanvas"></canvas></div>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sec-title">Waveplate Presets</div>
+      <div class="preset-grid" id="presetBtns">
+        <button class="btn active" data-p="qwp">Quarter-Wave (λ/4)</button>
+        <button class="btn" data-p="hwp">Half-Wave (λ/2)</button>
+        <button class="btn" data-p="diag">Diagonal +45°</button>
+        <button class="btn" data-p="rcp">Right Circular</button>
+      </div>
+
+      <div class="sec-title">Input &amp; Retarder Controls</div>
+      <div class="control">
+        <div class="control-head">
+          <span>Input Azimuth ψ<sub>in</sub> (°)</span>
+          <span class="control-val" id="psiVal">0°</span>
+        </div>
+        <input id="psiSlider" type="range" min="0" max="180" step="1" value="0" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Retarder Fast Axis θ (°)</span>
+          <span class="control-val" id="thVal">45°</span>
+        </div>
+        <input id="thSlider" type="range" min="0" max="180" step="1" value="45" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Retardance δ (°)</span>
+          <span class="control-val" id="delVal">90°</span>
+        </div>
+        <input id="delSlider" type="range" min="0" max="360" step="1" value="90" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Analyzer Angle α (°)</span>
+          <span class="control-val" id="anVal">0°</span>
+        </div>
+        <input id="anSlider" type="range" min="0" max="180" step="1" value="0" />
+      </div>
+
+      <div class="sec-title">Output Stokes State</div>
+      <div class="readout-grid">
+        <div class="metric">
+          <div class="metric-lbl">Azimuth / Ellip.</div>
+          <div class="metric-val" id="angOut" style="color:var(--amber)">0.0° / 45.0°</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Handedness</div>
+          <div class="metric-val" id="handOut" style="color:var(--cyan)">RCP (S₃=+1)</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Analyzer Trans. T</div>
+          <div class="metric-val" id="transOut" style="color:var(--mint)">50.0%</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Norm |S| / S₀</div>
+          <div class="metric-val" id="normOut" style="color:var(--rose)">1.000</div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <strong>Stokes–Mueller SO(3) Rotation</strong><br/>
+        <strong>S</strong> = (cos 2χ cos 2ψ, cos 2χ sin 2ψ, sin 2χ)<br/>
+        A retarder (θ, δ) rotates <strong>S</strong> by angle δ around equatorial axis (cos 2θ, sin 2θ, 0).<br/>
+        Malus Analyzer: T = ½(1 + S₁ cos 2α + S₂ sin 2α).
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const D2R = Math.PI / 180;
+    const PRESETS = {
+      qwp:  { psi: 0,  th: 45, del: 90,  an: 0 },
+      hwp:  { psi: 0,  th: 30, del: 180, an: 60 },
+      diag: { psi: 45, th: 0,  del: 0,   an: 45 },
+      rcp:  { psi: 15, th: 60, del: 90,  an: 90 }
+    };
+    const st = { psi: 0, th: 45, del: 90, an: 0, time: 0, yaw: 0.55, pitch: 0.32 };
+
+    // Rodrigues rotation of Stokes vector s around equatorial fast axis u = (cos 2th, sin 2th, 0) by angle delta
+    function rotateRetarder(s, thRad, delRad) {
+      const ux = Math.cos(2 * thRad), uy = Math.sin(2 * thRad), uz = 0;
+      const c = Math.cos(delRad), sn = Math.sin(delRad);
+      const dot = ux * s[0] + uy * s[1] + uz * s[2];
+      const cx = s[1] * uz - s[2] * uy;
+      const cy = s[2] * ux - s[0] * uz;
+      const cz = s[0] * uy - s[1] * ux;
+      return [
+        s[0] * c + cx * sn + ux * dot * (1 - c),
+        s[1] * c + cy * sn + uy * dot * (1 - c),
+        s[2] * c + cz * sn + uz * dot * (1 - c)
+      ];
+    }
+
+    function computeOptics() {
+      const sIn = [Math.cos(2 * st.psi * D2R), Math.sin(2 * st.psi * D2R), 0];
+      const sOut = rotateRetarder(sIn, st.th * D2R, st.del * D2R);
+      const psiOut = 0.5 * Math.atan2(sOut[1], sOut[0]);
+      const chiOut = 0.5 * Math.asin(Math.max(-1, Math.min(1, sOut[2])));
+      const norm = Math.hypot(sOut[0], sOut[1], sOut[2]);
+      const an2 = 2 * st.an * D2R;
+      const trans = 0.5 * (1 + sOut[0] * Math.cos(an2) + sOut[1] * Math.sin(an2));
+      return { sIn, sOut, psiOut, chiOut, norm, trans };
+    }
+
+    const sphereCanvas = document.getElementById('sphereCanvas');
+    const ellipseCanvas = document.getElementById('ellipseCanvas');
+    const waveCanvas = document.getElementById('waveCanvas');
+    const stokesCanvas = document.getElementById('stokesCanvas');
+    const sCtx = sphereCanvas.getContext('2d');
+    const eCtx = ellipseCanvas.getContext('2d');
+    const wCtx = waveCanvas.getContext('2d');
+    const kCtx = stokesCanvas.getContext('2d');
+
+    function resizeCanvas(c) {
+      const r = c.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(10, Math.round(r.width * dpr));
+      const h = Math.max(10, Math.round(r.height * dpr));
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      return { w, h, dpr };
+    }
+
+    function proj3D(x, y, z, cx, cy, R) {
+      const cyw = Math.cos(st.yaw), syw = Math.sin(st.yaw);
+      const cpt = Math.cos(st.pitch), spt = Math.sin(st.pitch);
+      const x1 = x * cyw - y * syw;
+      const y1 = x * syw + y * cyw;
+      const z2 = z * cpt - y1 * spt;
+      const y2 = z * spt + y1 * cpt;
+      return { x: cx + x1 * R, y: cy - z2 * R, depth: y2 };
+    }
+
+    function drawSphere(opt) {
+      const { w, h, dpr } = resizeCanvas(sphereCanvas);
+      sCtx.save(); sCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      sCtx.fillStyle = '#0c101b'; sCtx.fillRect(0, 0, W, H);
+
+      const cx = W * 0.5, cy = H * 0.54, R = Math.min(W, H) * 0.36;
+
+      // Sphere outline
+      const g = sCtx.createRadialGradient(cx - R * 0.3, cy - R * 0.3, R * 0.1, cx, cy, R);
+      g.addColorStop(0, 'rgba(92,230,230,0.09)');
+      g.addColorStop(1, 'rgba(12,16,27,0.4)');
+      sCtx.beginPath(); sCtx.arc(cx, cy, R, 0, Math.PI * 2);
+      sCtx.fillStyle = g; sCtx.fill();
+      sCtx.strokeStyle = 'rgba(238,226,200,0.22)'; sCtx.lineWidth = 1.2; sCtx.stroke();
+
+      // Equator & meridians
+      const drawCircle = (fn, col) => {
+        sCtx.beginPath();
+        for (let i = 0; i <= 72; i++) {
+          const a = (i / 72) * Math.PI * 2;
+          const [x, y, z] = fn(a);
+          const p = proj3D(x, y, z, cx, cy, R);
+          if (i === 0) sCtx.moveTo(p.x, p.y); else sCtx.lineTo(p.x, p.y);
+        }
+        sCtx.strokeStyle = col; sCtx.lineWidth = 1; sCtx.stroke();
+      };
+      drawCircle(a => [Math.cos(a), Math.sin(a), 0], 'rgba(238,226,200,0.22)');
+      drawCircle(a => [Math.cos(a), 0, Math.sin(a)], 'rgba(238,226,200,0.11)');
+      drawCircle(a => [0, Math.cos(a), Math.sin(a)], 'rgba(238,226,200,0.11)');
+
+      // Axes S1, S2, S3
+      const axes = [
+        { v: [1.18, 0, 0], lbl: 'H (+S₁)' },
+        { v: [0, 1.18, 0], lbl: 'D (+S₂)' },
+        { v: [0, 0, 1.18], lbl: 'R (+S₃)' }
+      ];
+      sCtx.font = '10px system-ui';
+      for (const ax of axes) {
+        const p0 = proj3D(0, 0, 0, cx, cy, R);
+        const p1 = proj3D(ax.v[0], ax.v[1], ax.v[2], cx, cy, R);
+        sCtx.beginPath(); sCtx.moveTo(p0.x, p0.y); sCtx.lineTo(p1.x, p1.y);
+        sCtx.strokeStyle = 'rgba(238,226,200,0.28)'; sCtx.stroke();
+        sCtx.fillStyle = 'rgba(239,229,209,0.75)';
+        sCtx.fillText(ax.lbl, p1.x + 4, p1.y + 3);
+      }
+
+      // Fast axis of retarder
+      const fx = Math.cos(2 * st.th * D2R), fy = Math.sin(2 * st.th * D2R);
+      const pf1 = proj3D(-fx, -fy, 0, cx, cy, R), pf2 = proj3D(fx, fy, 0, cx, cy, R);
+      sCtx.beginPath(); sCtx.moveTo(pf1.x, pf1.y); sCtx.lineTo(pf2.x, pf2.y);
+      sCtx.strokeStyle = 'rgba(242,184,75,0.65)'; sCtx.setLineDash([4, 4]); sCtx.lineWidth = 1.6; sCtx.stroke();
+      sCtx.setLineDash([]);
+
+      // Trajectory arc on sphere from delta=0 to st.del
+      sCtx.beginPath();
+      const steps = 64;
+      for (let i = 0; i <= steps; i++) {
+        const d = (i / steps) * st.del * D2R;
+        const sv = rotateRetarder(opt.sIn, st.th * D2R, d);
+        const p = proj3D(sv[0], sv[1], sv[2], cx, cy, R);
+        if (i === 0) sCtx.moveTo(p.x, p.y); else sCtx.lineTo(p.x, p.y);
+      }
+      sCtx.strokeStyle = '#5ce6e6'; sCtx.lineWidth = 2.4; sCtx.stroke();
+
+      // Input & output points
+      const pIn = proj3D(opt.sIn[0], opt.sIn[1], opt.sIn[2], cx, cy, R);
+      const pOut = proj3D(opt.sOut[0], opt.sOut[1], opt.sOut[2], cx, cy, R);
+      const p0 = proj3D(0, 0, 0, cx, cy, R);
+      sCtx.beginPath(); sCtx.moveTo(p0.x, p0.y); sCtx.lineTo(pOut.x, pOut.y);
+      sCtx.strokeStyle = '#f2b84b'; sCtx.lineWidth = 2; sCtx.stroke();
+
+      sCtx.beginPath(); sCtx.arc(pIn.x, pIn.y, 4.5, 0, Math.PI * 2);
+      sCtx.fillStyle = '#8ce6a6'; sCtx.fill();
+      sCtx.beginPath(); sCtx.arc(pOut.x, pOut.y, 6, 0, Math.PI * 2);
+      sCtx.fillStyle = '#f2b84b'; sCtx.fill();
+
+      sCtx.fillStyle = '#efe5d1'; sCtx.font = '600 11px system-ui';
+      sCtx.fillText('POINCARÉ SPHERE (S₁, S₂, S₃)', 12, 20);
+      sCtx.restore();
+    }
+
+    function drawEllipse(opt) {
+      const { w, h, dpr } = resizeCanvas(ellipseCanvas);
+      eCtx.save(); eCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      eCtx.fillStyle = '#0c101b'; eCtx.fillRect(0, 0, W, H);
+
+      const cx = W * 0.5, cy = H * 0.54, R = Math.min(W, H) * 0.34;
+      eCtx.strokeStyle = 'rgba(238,226,200,0.16)'; eCtx.lineWidth = 1;
+      eCtx.beginPath(); eCtx.moveTo(cx - R * 1.15, cy); eCtx.lineTo(cx + R * 1.15, cy);
+      eCtx.moveTo(cx, cy - R * 1.15); eCtx.lineTo(cx, cy + R * 1.15); eCtx.stroke();
+
+      // Analyzer transmission axis
+      const anRad = st.an * D2R;
+      eCtx.beginPath();
+      eCtx.moveTo(cx - Math.cos(anRad) * R * 1.1, cy + Math.sin(anRad) * R * 1.1);
+      eCtx.lineTo(cx + Math.cos(anRad) * R * 1.1, cy - Math.sin(anRad) * R * 1.1);
+      eCtx.strokeStyle = 'rgba(255,123,147,0.55)'; eCtx.setLineDash([5, 4]); eCtx.lineWidth = 1.5; eCtx.stroke();
+      eCtx.setLineDash([]);
+
+      // Polarization ellipse parametrized by (psiOut, chiOut)
+      const a = R * Math.cos(opt.chiOut);
+      const b = R * Math.sin(opt.chiOut);
+      const cp = Math.cos(opt.psiOut), sp = Math.sin(opt.psiOut);
+      const pt = (ph) => {
+        const u = a * Math.cos(ph), v = b * Math.sin(ph);
+        return { x: cx + (u * cp - v * sp), y: cy - (u * sp + v * cp) };
+      };
+
+      eCtx.beginPath();
+      for (let i = 0; i <= 90; i++) {
+        const p = pt((i / 90) * Math.PI * 2);
+        if (i === 0) eCtx.moveTo(p.x, p.y); else eCtx.lineTo(p.x, p.y);
+      }
+      eCtx.strokeStyle = '#5ce6e6'; eCtx.lineWidth = 2.4; eCtx.stroke();
+
+      // Rotating E-field tip
+      const tip = pt(st.time * 3.0);
+      eCtx.beginPath(); eCtx.moveTo(cx, cy); eCtx.lineTo(tip.x, tip.y);
+      eCtx.strokeStyle = '#f2b84b'; eCtx.lineWidth = 2.2; eCtx.stroke();
+      eCtx.beginPath(); eCtx.arc(tip.x, tip.y, 4.8, 0, Math.PI * 2);
+      eCtx.fillStyle = '#f2b84b'; eCtx.fill();
+
+      eCtx.fillStyle = '#efe5d1'; eCtx.font = '600 11px system-ui';
+      eCtx.fillText('E-FIELD POLARIZATION ELLIPSE (E_x, E_y)', 12, 20);
+      eCtx.fillStyle = 'rgba(255,123,147,0.85)'; eCtx.font = '10px system-ui';
+      eCtx.fillText(`Analyzer α = ${st.an}°  (T = ${(opt.trans * 100).toFixed(1)}%)`, 12, H - 10);
+      eCtx.restore();
+    }
+
+    function drawWave(opt) {
+      const { w, h, dpr } = resizeCanvas(waveCanvas);
+      wCtx.save(); wCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      wCtx.fillStyle = '#0c101b'; wCtx.fillRect(0, 0, W, H);
+
+      const pad = { l: 30, r: 16, t: 30, b: 22 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+      const midY = pad.t + ph * 0.5;
+      const amp = ph * 0.36;
+
+      wCtx.strokeStyle = 'rgba(238,226,200,0.2)';
+      wCtx.beginPath(); wCtx.moveTo(pad.l, midY); wCtx.lineTo(W - pad.r, midY); wCtx.stroke();
+
+      const a = Math.cos(opt.chiOut), b = Math.sin(opt.chiOut);
+      const cp = Math.cos(opt.psiOut), sp = Math.sin(opt.psiOut);
+      // Ex(t) = Re[(a*cp - i*b*sp) e^{i wt}], Ey(t) = Re[(a*sp + i*b*cp) e^{i wt}]
+      const drawComp = (isY, col) => {
+        wCtx.beginPath();
+        for (let i = 0; i <= 140; i++) {
+          const u = i / 140;
+          const phs = u * Math.PI * 4 - st.time * 3.0;
+          const val = isY
+            ? a * sp * Math.cos(phs) + b * cp * Math.sin(phs)
+            : a * cp * Math.cos(phs) - b * sp * Math.sin(phs);
+          const x = pad.l + u * pw;
+          const y = midY - val * amp;
+          if (i === 0) wCtx.moveTo(x, y); else wCtx.lineTo(x, y);
+        }
+        wCtx.strokeStyle = col; wCtx.lineWidth = 2; wCtx.stroke();
+      };
+      drawComp(false, '#5ce6e6');
+      drawComp(true, '#f2b84b');
+
+      wCtx.fillStyle = '#efe5d1'; wCtx.font = '600 11px system-ui';
+      wCtx.fillText('ORTHOGONAL WAVE COMPONENTS E_x (CYAN) & E_y (AMBER)', 12, 18);
+      wCtx.restore();
+    }
+
+    function drawStokes(opt) {
+      const { w, h, dpr } = resizeCanvas(stokesCanvas);
+      kCtx.save(); kCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      kCtx.fillStyle = '#0c101b'; kCtx.fillRect(0, 0, W, H);
+
+      const items = [
+        { lbl: 'S₁ (H/V)', v: opt.sOut[0], col: '#5ce6e6' },
+        { lbl: 'S₂ (D/A)', v: opt.sOut[1], col: '#8ce6a6' },
+        { lbl: 'S₃ (R/L)', v: opt.sOut[2], col: '#f2b84b' }
+      ];
+      const padL = 74, padR = 46, top = 36, rowH = (H - 52) / 3;
+      const barW = W - padL - padR;
+      const midX = padL + barW * 0.5;
+
+      kCtx.strokeStyle = 'rgba(238,226,200,0.28)';
+      kCtx.beginPath(); kCtx.moveTo(midX, top - 6); kCtx.lineTo(midX, H - 18); kCtx.stroke();
+
+      items.forEach((it, idx) => {
+        const y = top + idx * rowH + rowH * 0.22;
+        const bh = Math.max(12, rowH * 0.45);
+        kCtx.fillStyle = 'rgba(255,255,255,0.05)';
+        kCtx.fillRect(padL, y, barW, bh);
+        const bw = (it.v * barW) * 0.5;
+        kCtx.fillStyle = it.col;
+        kCtx.fillRect(bw >= 0 ? midX : midX + bw, y, Math.abs(bw), bh);
+        kCtx.fillStyle = '#efe5d1'; kCtx.font = '11px system-ui';
+        kCtx.fillText(it.lbl, 12, y + bh * 0.72);
+        kCtx.fillStyle = it.col;
+        kCtx.fillText((it.v >= 0 ? '+' : '') + it.v.toFixed(2), W - 40, y + bh * 0.72);
+      });
+
+      kCtx.fillStyle = '#efe5d1'; kCtx.font = '600 11px system-ui';
+      kCtx.fillText('STOKES VECTOR PARAMETERS (−1 TO +1)', 12, 18);
+      kCtx.restore();
+    }
+
+    function updateUI(opt) {
+      document.getElementById('psiVal').textContent = `${st.psi}°`;
+      document.getElementById('thVal').textContent = `${st.th}°`;
+      document.getElementById('delVal').textContent = `${st.del}°`;
+      document.getElementById('anVal').textContent = `${st.an}°`;
+      const psiDeg = ((opt.psiOut / D2R) + 180) % 180;
+      const chiDeg = opt.chiOut / D2R;
+      document.getElementById('angOut').textContent = `${psiDeg.toFixed(1)}° / ${chiDeg.toFixed(1)}°`;
+      const s3 = opt.sOut[2];
+      document.getElementById('handOut').textContent =
+        Math.abs(s3) < 0.04 ? 'Linear (S₃≈0)' : s3 > 0 ? `Right (S₃=+${s3.toFixed(2)})` : `Left (S₃=${s3.toFixed(2)})`;
+      document.getElementById('transOut').textContent = `${(opt.trans * 100).toFixed(1)}%`;
+      document.getElementById('normOut').textContent = opt.norm.toFixed(3);
+    }
+
+    function bindSlider(id, key) {
+      const el = document.getElementById(id);
+      el.addEventListener('input', () => {
+        st[key] = parseFloat(el.value);
+        document.querySelectorAll('#presetBtns .btn').forEach(b => b.classList.remove('active'));
+      });
+    }
+    bindSlider('psiSlider', 'psi');
+    bindSlider('thSlider', 'th');
+    bindSlider('delSlider', 'del');
+    bindSlider('anSlider', 'an');
+
+    document.querySelectorAll('#presetBtns .btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.p];
+        if (!p) return;
+        st.psi = p.psi; st.th = p.th; st.del = p.del; st.an = p.an;
+        document.getElementById('psiSlider').value = p.psi;
+        document.getElementById('thSlider').value = p.th;
+        document.getElementById('delSlider').value = p.del;
+        document.getElementById('anSlider').value = p.an;
+        document.querySelectorAll('#presetBtns .btn').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    function frame() {
+      st.time += 0.016;
+      st.yaw = 0.55 + 0.14 * Math.sin(st.time * 0.45);
+      const opt = computeOptics();
+      updateUI(opt);
+      drawSphere(opt);
+      drawEllipse(opt);
+      drawWave(opt);
+      drawStokes(opt);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

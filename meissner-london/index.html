@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meissner–London Superconductor — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23121622'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e16;
+      --panel: #131826;
+      --border: rgba(238, 226, 200, 0.14);
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.65);
+      --amber: #f2b84b;
+      --cyan: #5ce6e6;
+      --rose: #ff7b93;
+      --mint: #8ce6a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .app { display: grid; grid-template-columns: 1fr 310px; height: 100vh; width: 100vw; }
+    .stage {
+      display: grid; grid-template-rows: 46px 1fr 0.85fr; gap: 8px;
+      padding: 10px 12px 10px 14px; min-width: 0; min-height: 0;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 0 14px;
+    }
+    .title-group { display: flex; align-items: baseline; gap: 10px; }
+    .exhibit-tag { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    h1 { font-family: Georgia, serif; font-size: 1.05rem; font-weight: 400; }
+    .back-link { font-size: 0.76rem; color: var(--amber); text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+    .top-row, .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: 0; }
+    .canvas-card {
+      position: relative; background: #0e1320; border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; min-height: 0;
+    }
+    .canvas-card canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      background: var(--panel); border-left: 1px solid var(--border);
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; overflow: hidden;
+    }
+    .sec-title { font-size: 0.68rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button.btn {
+      background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border);
+      color: var(--text); border-radius: 7px; padding: 5px 7px; font-size: 0.73rem; cursor: pointer;
+    }
+    button.btn:hover { border-color: rgba(242, 184, 75, 0.5); }
+    button.btn.active { background: rgba(242, 184, 75, 0.16); border-color: var(--amber); color: var(--amber); font-weight: 600; }
+    .control { display: flex; flex-direction: column; gap: 3px; }
+    .control-head { display: flex; justify-content: space-between; font-size: 0.74rem; }
+    .control-val { color: var(--cyan); font-variant-numeric: tabular-nums; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; height: 15px; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .metric { background: rgba(8, 11, 18, 0.7); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; }
+    .metric-lbl { font-size: 0.63rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .metric-val { font-size: 0.84rem; font-variant-numeric: tabular-nums; font-weight: 600; margin-top: 1px; }
+    .formula-box {
+      background: rgba(8, 11, 18, 0.75); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 9px; font-family: Georgia, serif;
+      font-size: 0.73rem; line-height: 1.4; color: var(--muted);
+    }
+    .formula-box strong { color: var(--amber); font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <header class="topbar">
+        <div class="title-group">
+          <span class="exhibit-tag">Exhibit 191 · Superconductivity · Electrodynamics</span>
+          <h1>Meissner–Ochsenfeld Effect &amp; London Penetration</h1>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="top-row">
+        <div class="canvas-card"><canvas id="fieldCanvas"></canvas></div>
+        <div class="canvas-card"><canvas id="vortexCanvas"></canvas></div>
+      </div>
+      <div class="bottom-row">
+        <div class="canvas-card"><canvas id="decayCanvas"></canvas></div>
+        <div class="canvas-card"><canvas id="phaseCanvas"></canvas></div>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sec-title">Superconductor Presets</div>
+      <div class="preset-grid" id="presetBtns">
+        <button class="btn active" data-p="pb">Lead (Type I)</button>
+        <button class="btn" data-p="nb">Niobium (Type II)</button>
+        <button class="btn" data-p="ybco">YBCO Vortex</button>
+        <button class="btn" data-p="normal">Normal Metal</button>
+      </div>
+
+      <div class="sec-title">Cryostat &amp; Field Controls</div>
+      <div class="control">
+        <div class="control-head">
+          <span>Reduced Temp T / T<sub>c</sub></span>
+          <span class="control-val" id="tVal">0.45</span>
+        </div>
+        <input id="tSlider" type="range" min="0.05" max="1.25" step="0.01" value="0.45" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Applied Field B<sub>0</sub> / B<sub>c0</sub></span>
+          <span class="control-val" id="bVal">0.55</span>
+        </div>
+        <input id="bSlider" type="range" min="0.05" max="2.40" step="0.01" value="0.55" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>GL Parameter κ = λ / ξ</span>
+          <span class="control-val" id="kVal">0.48</span>
+        </div>
+        <input id="kSlider" type="range" min="0.15" max="4.00" step="0.01" value="0.48" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Base Depth λ<sub>0</sub> (nm)</span>
+          <span class="control-val" id="l0Val">39</span>
+        </div>
+        <input id="l0Slider" type="range" min="20" max="180" step="1" value="39" />
+      </div>
+
+      <div class="sec-title">Live Telemetry</div>
+      <div class="readout-grid">
+        <div class="metric">
+          <div class="metric-lbl">Phase State</div>
+          <div class="metric-val" id="stateOut" style="color:var(--mint)">Meissner</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">London Depth λ(T)</div>
+          <div class="metric-val" id="lamOut" style="color:var(--cyan)">40.7 nm</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Critical B<sub>c</sub> / B<sub>c2</sub></div>
+          <div class="metric-val" id="bcOut" style="color:var(--amber)">0.80 B<sub>c0</sub></div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Superfluid n<sub>s</sub>/n</div>
+          <div class="metric-val" id="nsOut" style="color:var(--rose)">95.9%</div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <strong>London &amp; Ginzburg–Landau</strong><br/>
+        ∇²<strong>B</strong> = <strong>B</strong> / λ<sub>L</sub>², &nbsp; B(x) = B<sub>0</sub> e<sup>−x/λ(T)</sup><br/>
+        λ(T) = λ<sub>0</sub> / √(1 − (T/T<sub>c</sub>)⁴)<br/>
+        Type II if κ = λ/ξ &gt; 1/√2 ≈ 0.707:<br/>
+        B<sub>c2</sub> = √2 κ B<sub>c</sub>(T), &nbsp; Φ<sub>0</sub> = h / 2e.
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const KAPPA_C = Math.SQRT1_2;
+    const PRESETS = {
+      pb:     { t: 0.45, b: 0.55, k: 0.48, l0: 39 },
+      nb:     { t: 0.50, b: 1.05, k: 1.28, l0: 44 },
+      ybco:   { t: 0.40, b: 1.65, k: 3.20, l0: 140 },
+      normal: { t: 1.12, b: 0.85, k: 0.48, l0: 39 }
+    };
+
+    const st = { t: 0.45, b: 0.55, k: 0.48, l0: 39, time: 0 };
+
+    function computeState(t, b, k, l0) {
+      if (t >= 1.0) {
+        return { phase: 'Normal', type: k > KAPPA_C ? 2 : 1, bc: 0, bc1: 0, bc2: 0, lam: Infinity, ns: 0, expFrac: 0, vortexDensity: 0 };
+      }
+      const ns = Math.max(0, 1 - Math.pow(t, 4));
+      const bc = Math.max(0, 1 - t * t);
+      const lam = l0 / Math.sqrt(Math.max(1e-6, ns));
+      const isType2 = k > KAPPA_C;
+      if (!isType2) {
+        if (b < bc) {
+          return { phase: 'Meissner', type: 1, bc, bc1: bc, bc2: bc, lam, ns, expFrac: 1.0, vortexDensity: 0 };
+        }
+        return { phase: 'Normal', type: 1, bc, bc1: bc, bc2: bc, lam: Infinity, ns: 0, expFrac: 0, vortexDensity: 0 };
+      }
+      const bc2 = Math.SQRT2 * k * bc;
+      const bc1 = bc * (Math.log(k) + 0.5) / (Math.SQRT2 * k);
+      if (b < bc1) {
+        return { phase: 'Meissner', type: 2, bc, bc1, bc2, lam, ns, expFrac: 1.0, vortexDensity: 0 };
+      }
+      if (b < bc2) {
+        const frac = (b - bc1) / Math.max(1e-6, bc2 - bc1);
+        return { phase: 'Mixed (Vortex)', type: 2, bc, bc1, bc2, lam, ns, expFrac: Math.max(0.05, 1 - frac), vortexDensity: frac };
+      }
+      return { phase: 'Normal', type: 2, bc, bc1, bc2, lam: Infinity, ns: 0, expFrac: 0, vortexDensity: 0 };
+    }
+
+    const fieldCanvas = document.getElementById('fieldCanvas');
+    const vortexCanvas = document.getElementById('vortexCanvas');
+    const decayCanvas = document.getElementById('decayCanvas');
+    const phaseCanvas = document.getElementById('phaseCanvas');
+    const fCtx = fieldCanvas.getContext('2d');
+    const vCtx = vortexCanvas.getContext('2d');
+    const dCtx = decayCanvas.getContext('2d');
+    const pCtx = phaseCanvas.getContext('2d');
+
+    function resizeCanvas(c) {
+      const r = c.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(10, Math.round(r.width * dpr));
+      const h = Math.max(10, Math.round(r.height * dpr));
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      return { w, h, dpr };
+    }
+
+    function drawField(info) {
+      const { w, h, dpr } = resizeCanvas(fieldCanvas);
+      fCtx.save();
+      fCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      fCtx.fillStyle = '#0c101b';
+      fCtx.fillRect(0, 0, W, H);
+
+      const cx = W * 0.5, cy = H * 0.52;
+      const R = Math.min(W, H) * 0.25;
+      const exp = info.expFrac;
+
+      // Magnetic field lines around superconducting sphere/cylinder: psi = B0 * (y - exp * R^2 * y / r^2)
+      const nLines = 15;
+      for (let i = 0; i < nLines; i++) {
+        const y0 = (i / (nLines - 1) - 0.5) * H * 0.78;
+        if (Math.abs(y0) < 3) continue;
+        fCtx.beginPath();
+        const steps = 110;
+        for (let s = 0; s <= steps; s++) {
+          const x = (s / steps - 0.5) * W * 0.92;
+          let y = y0;
+          if (exp > 0.001) {
+            // Solve y - exp * R^2 * y / (x^2 + y^2) = y0 via 6 Newton steps
+            let yk = y0;
+            const sgn = y0 >= 0 ? 1 : -1;
+            if (Math.abs(x) < R * 1.05 && Math.abs(yk) < R * 0.9) yk = sgn * Math.sqrt(Math.max(4, R * R * exp - x * x + 16));
+            for (let it = 0; it < 7; it++) {
+              const r2 = x * x + yk * yk + 1e-4;
+              const f = yk * (1 - exp * R * R / r2) - y0;
+              const df = 1 - exp * R * R * (x * x - yk * yk) / (r2 * r2);
+              yk -= f / (df || 1);
+            }
+            y = yk;
+          }
+          const px = cx + x, py = cy + y;
+          if (s === 0) fCtx.moveTo(px, py);
+          else fCtx.lineTo(px, py);
+        }
+        const alpha = 0.28 + 0.32 * Math.min(1, st.b / 1.5);
+        fCtx.strokeStyle = info.phase === 'Normal' ? `rgba(255,123,147,${alpha})` : `rgba(92,230,230,${alpha})`;
+        fCtx.lineWidth = 1.4;
+        fCtx.stroke();
+      }
+
+      // Draw superconductor cylinder cross-section
+      const grad = fCtx.createRadialGradient(cx - R * 0.25, cy - R * 0.25, R * 0.1, cx, cy, R);
+      if (info.phase === 'Meissner') {
+        grad.addColorStop(0, '#1e3545');
+        grad.addColorStop(0.82, '#132232');
+        grad.addColorStop(1, '#5ce6e6');
+      } else if (info.phase === 'Mixed (Vortex)') {
+        grad.addColorStop(0, '#272a45');
+        grad.addColorStop(0.85, '#191d33');
+        grad.addColorStop(1, '#f2b84b');
+      } else {
+        grad.addColorStop(0, '#2d2028');
+        grad.addColorStop(1, '#5a3540');
+      }
+      fCtx.beginPath();
+      fCtx.arc(cx, cy, R, 0, Math.PI * 2);
+      fCtx.fillStyle = grad;
+      fCtx.fill();
+      fCtx.strokeStyle = info.phase === 'Normal' ? '#ff7b93' : '#8ce6a6';
+      fCtx.lineWidth = 2;
+      fCtx.stroke();
+
+      // Animated London surface screening current ring
+      if (info.phase !== 'Normal') {
+        const skin = Math.min(R * 0.42, Math.max(4, (info.lam / 220) * R * 0.55));
+        fCtx.beginPath();
+        fCtx.arc(cx, cy, R - skin * 0.5, 0, Math.PI * 2);
+        fCtx.strokeStyle = 'rgba(242, 184, 75, 0.72)';
+        fCtx.setLineDash([7, 6]);
+        fCtx.lineDashOffset = -st.time * 28;
+        fCtx.lineWidth = Math.max(2, skin * 0.5);
+        fCtx.stroke();
+        fCtx.setLineDash([]);
+      }
+
+      fCtx.fillStyle = '#efe5d1';
+      fCtx.font = '600 11px system-ui';
+      fCtx.fillText('FLUX EXPULSION & SCREENING CURRENT J_s', 12, 20);
+      fCtx.fillStyle = 'rgba(239,229,209,0.65)';
+      fCtx.font = '11px system-ui';
+      fCtx.fillText(info.phase === 'Meissner' ? 'B = 0 inside bulk (χ = −1)' : info.phase === 'Mixed (Vortex)' ? 'Partial flux penetration (Abrikosov tubes)' : 'Full magnetic penetration (Normal)', 12, H - 10);
+      fCtx.restore();
+    }
+
+    function drawVortex(info) {
+      const { w, h, dpr } = resizeCanvas(vortexCanvas);
+      vCtx.save();
+      vCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      vCtx.fillStyle = '#0c101b';
+      vCtx.fillRect(0, 0, W, H);
+
+      const cx = W * 0.5, cy = H * 0.53;
+      const rad = Math.min(W, H) * 0.37;
+
+      vCtx.beginPath();
+      vCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+      vCtx.fillStyle = info.phase === 'Normal' ? '#241822' : '#111b2a';
+      vCtx.fill();
+      vCtx.strokeStyle = 'rgba(238,226,200,0.22)';
+      vCtx.lineWidth = 1.5;
+      vCtx.stroke();
+
+      if (info.phase === 'Mixed (Vortex)') {
+        const rings = Math.max(1, Math.min(4, Math.round(1 + info.vortexDensity * 3.2)));
+        const spacing = (rad * 0.78) / rings;
+        const pts = [{ x: 0, y: 0 }];
+        for (let q = -rings; q <= rings; q++) {
+          for (let r = -rings; r <= rings; r++) {
+            if (q === 0 && r === 0) continue;
+            const x = spacing * (q + r * 0.5);
+            const y = spacing * (r * Math.sqrt(3) * 0.5);
+            if (Math.hypot(x, y) < rad - 12) pts.push({ x, y });
+          }
+        }
+        for (const p of pts) {
+          const px = cx + p.x, py = cy + p.y;
+          const coreR = Math.max(3.5, Math.min(11, 14 / (st.k + 0.6)));
+          const haloR = coreR * Math.min(3.0, 1.3 + st.k * 0.45);
+          const g = vCtx.createRadialGradient(px, py, 0, px, py, haloR);
+          g.addColorStop(0, 'rgba(242,184,75,0.95)');
+          g.addColorStop(0.4, 'rgba(92,230,230,0.45)');
+          g.addColorStop(1, 'rgba(92,230,230,0)');
+          vCtx.fillStyle = g;
+          vCtx.beginPath();
+          vCtx.arc(px, py, haloR, 0, Math.PI * 2);
+          vCtx.fill();
+
+          // Circulating supercurrent arc
+          const ang = st.time * 2.2 + (p.x + p.y) * 0.05;
+          vCtx.beginPath();
+          vCtx.arc(px, py, coreR + 3, ang, ang + Math.PI * 1.25);
+          vCtx.strokeStyle = 'rgba(140,230,166,0.75)';
+          vCtx.lineWidth = 1.2;
+          vCtx.stroke();
+        }
+      } else if (info.phase === 'Meissner') {
+        vCtx.fillStyle = 'rgba(140,230,166,0.8)';
+        vCtx.font = '12px Georgia, serif';
+        vCtx.textAlign = 'center';
+        vCtx.fillText('Zero interior fluxons (Φ = 0)', cx, cy - 4);
+        vCtx.fillStyle = 'rgba(239,229,209,0.55)';
+        vCtx.font = '11px system-ui';
+        vCtx.fillText(info.type === 2 ? 'Increase B₀ > B_c1 to nucleate Abrikosov lattice' : 'Type I (κ < 0.707): no vortex mixed state', cx, cy + 16);
+        vCtx.textAlign = 'left';
+      } else {
+        vCtx.fillStyle = 'rgba(255,123,147,0.85)';
+        vCtx.font = '12px Georgia, serif';
+        vCtx.textAlign = 'center';
+        vCtx.fillText('Order parameter |ψ|² = 0 (Normal Metal)', cx, cy + 4);
+        vCtx.textAlign = 'left';
+      }
+
+      vCtx.fillStyle = '#efe5d1';
+      vCtx.font = '600 11px system-ui';
+      vCtx.fillText('ABRIKOSOV FLUX-QUANTUM LATTICE (Φ₀ = h/2e)', 12, 20);
+      vCtx.restore();
+    }
+
+    function drawDecay(info) {
+      const { w, h, dpr } = resizeCanvas(decayCanvas);
+      dCtx.save();
+      dCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      dCtx.fillStyle = '#0c101b';
+      dCtx.fillRect(0, 0, W, H);
+
+      const pad = { l: 42, r: 14, t: 28, b: 26 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      // Grid & axes
+      dCtx.strokeStyle = 'rgba(238,226,200,0.12)';
+      dCtx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.t + (ph * i) / 4;
+        dCtx.beginPath(); dCtx.moveTo(pad.l, y); dCtx.lineTo(W - pad.r, y); dCtx.stroke();
+      }
+      dCtx.strokeStyle = 'rgba(238,226,200,0.35)';
+      dCtx.beginPath();
+      dCtx.moveTo(pad.l, pad.t); dCtx.lineTo(pad.l, pad.t + ph); dCtx.lineTo(W - pad.r, pad.t + ph);
+      dCtx.stroke();
+
+      const maxNm = 320;
+      // Exponential decay curve B(x)/B0 = exp(-x/lam)
+      dCtx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const xNm = (i / 120) * maxNm;
+        const ratio = info.phase === 'Normal' ? 1.0 : Math.exp(-xNm / info.lam);
+        const px = pad.l + (xNm / maxNm) * pw;
+        const py = pad.t + (1 - ratio) * ph;
+        if (i === 0) dCtx.moveTo(px, py); else dCtx.lineTo(px, py);
+      }
+      dCtx.strokeStyle = '#5ce6e6';
+      dCtx.lineWidth = 2.2;
+      dCtx.stroke();
+
+      // Mark x = lambda(T) at 1/e
+      if (isFinite(info.lam) && info.lam <= maxNm) {
+        const lx = pad.l + (info.lam / maxNm) * pw;
+        const ly = pad.t + (1 - Math.exp(-1)) * ph;
+        dCtx.strokeStyle = 'rgba(242,184,75,0.75)';
+        dCtx.setLineDash([4, 4]);
+        dCtx.beginPath(); dCtx.moveTo(lx, pad.t + ph); dCtx.lineTo(lx, ly); dCtx.lineTo(pad.l, ly); dCtx.stroke();
+        dCtx.setLineDash([]);
+        dCtx.fillStyle = '#f2b84b';
+        dCtx.beginPath(); dCtx.arc(lx, ly, 4, 0, Math.PI * 2); dCtx.fill();
+        dCtx.font = '10px system-ui';
+        dCtx.fillText(`λ = ${info.lam.toFixed(0)} nm`, Math.min(W - 82, lx + 6), ly - 6);
+      }
+
+      dCtx.fillStyle = '#efe5d1';
+      dCtx.font = '600 11px system-ui';
+      dCtx.fillText('LONDON PENETRATION B(x) / B₀ = e^(−x/λ)', 12, 18);
+      dCtx.fillStyle = 'rgba(239,229,209,0.6)';
+      dCtx.font = '10px system-ui';
+      dCtx.fillText('1.0', 16, pad.t + 4);
+      dCtx.fillText('1/e', 16, pad.t + (1 - Math.exp(-1)) * ph + 3);
+      dCtx.fillText('0', 26, pad.t + ph + 3);
+      dCtx.fillText('Depth x (nm) → 320 nm', pad.l + pw * 0.48, H - 7);
+      dCtx.restore();
+    }
+
+    function drawPhase(info) {
+      const { w, h, dpr } = resizeCanvas(phaseCanvas);
+      pCtx.save();
+      pCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      pCtx.fillStyle = '#0c101b';
+      pCtx.fillRect(0, 0, W, H);
+
+      const pad = { l: 42, r: 14, t: 28, b: 26 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+      const maxT = 1.25, maxB = Math.max(2.5, Math.SQRT2 * st.k * 1.15);
+
+      const toX = (t) => pad.l + (t / maxT) * pw;
+      const toY = (b) => pad.t + (1 - Math.min(1, b / maxB)) * ph;
+
+      // Fill phase regions
+      if (st.k > KAPPA_C) {
+        // Mixed region between Bc1 and Bc2
+        pCtx.beginPath();
+        pCtx.moveTo(toX(0), toY(0));
+        for (let i = 0; i <= 80; i++) {
+          const t = i / 80;
+          const bc2 = Math.SQRT2 * st.k * (1 - t * t);
+          pCtx.lineTo(toX(t), toY(bc2));
+        }
+        pCtx.lineTo(toX(1), toY(0));
+        pCtx.closePath();
+        pCtx.fillStyle = 'rgba(242,184,75,0.16)';
+        pCtx.fill();
+
+        // Meissner below Bc1
+        pCtx.beginPath();
+        pCtx.moveTo(toX(0), toY(0));
+        for (let i = 0; i <= 80; i++) {
+          const t = i / 80;
+          const bc = 1 - t * t;
+          const bc1 = bc * (Math.log(st.k) + 0.5) / (Math.SQRT2 * st.k);
+          pCtx.lineTo(toX(t), toY(bc1));
+        }
+        pCtx.lineTo(toX(1), toY(0));
+        pCtx.closePath();
+        pCtx.fillStyle = 'rgba(140,230,166,0.22)';
+        pCtx.fill();
+
+        // Curves Bc2 and Bc1
+        pCtx.beginPath();
+        for (let i = 0; i <= 80; i++) {
+          const t = i / 80;
+          const y = toY(Math.SQRT2 * st.k * (1 - t * t));
+          if (i === 0) pCtx.moveTo(toX(t), y); else pCtx.lineTo(toX(t), y);
+        }
+        pCtx.strokeStyle = '#f2b84b'; pCtx.lineWidth = 2; pCtx.stroke();
+
+        pCtx.beginPath();
+        for (let i = 0; i <= 80; i++) {
+          const t = i / 80;
+          const bc = 1 - t * t;
+          const y = toY(bc * (Math.log(st.k) + 0.5) / (Math.SQRT2 * st.k));
+          if (i === 0) pCtx.moveTo(toX(t), y); else pCtx.lineTo(toX(t), y);
+        }
+        pCtx.strokeStyle = '#8ce6a6'; pCtx.lineWidth = 1.8; pCtx.stroke();
+      } else {
+        pCtx.beginPath();
+        pCtx.moveTo(toX(0), toY(0));
+        for (let i = 0; i <= 80; i++) {
+          const t = i / 80;
+          pCtx.lineTo(toX(t), toY(1 - t * t));
+        }
+        pCtx.lineTo(toX(1), toY(0));
+        pCtx.closePath();
+        pCtx.fillStyle = 'rgba(140,230,166,0.22)';
+        pCtx.fill();
+
+        pCtx.beginPath();
+        for (let i = 0; i <= 80; i++) {
+          const t = i / 80;
+          const y = toY(1 - t * t);
+          if (i === 0) pCtx.moveTo(toX(t), y); else pCtx.lineTo(toX(t), y);
+        }
+        pCtx.strokeStyle = '#8ce6a6'; pCtx.lineWidth = 2; pCtx.stroke();
+      }
+
+      // Axes
+      pCtx.strokeStyle = 'rgba(238,226,200,0.35)';
+      pCtx.lineWidth = 1;
+      pCtx.beginPath();
+      pCtx.moveTo(pad.l, pad.t); pCtx.lineTo(pad.l, pad.t + ph); pCtx.lineTo(W - pad.r, pad.t + ph);
+      pCtx.stroke();
+
+      // Current operating point
+      const ox = toX(st.t), oy = toY(st.b);
+      pCtx.beginPath();
+      pCtx.arc(ox, oy, 5.5, 0, Math.PI * 2);
+      pCtx.fillStyle = info.phase === 'Normal' ? '#ff7b93' : info.phase === 'Meissner' ? '#8ce6a6' : '#f2b84b';
+      pCtx.fill();
+      pCtx.strokeStyle = '#0b0e16'; pCtx.lineWidth = 1.5; pCtx.stroke();
+
+      pCtx.fillStyle = '#efe5d1';
+      pCtx.font = '600 11px system-ui';
+      pCtx.fillText(`H–T PHASE DIAGRAM (${st.k > KAPPA_C ? 'TYPE II' : 'TYPE I'})`, 12, 18);
+      pCtx.fillStyle = 'rgba(239,229,209,0.6)';
+      pCtx.font = '10px system-ui';
+      pCtx.fillText('T / T_c →', pad.l + pw * 0.52, H - 7);
+      pCtx.fillText('B/B_c0', 6, pad.t + 10);
+      pCtx.restore();
+    }
+
+    function updateUI() {
+      document.getElementById('tVal').textContent = st.t.toFixed(2);
+      document.getElementById('bVal').textContent = st.b.toFixed(2);
+      document.getElementById('kVal').textContent = st.k.toFixed(2);
+      document.getElementById('l0Val').textContent = Math.round(st.l0);
+      const info = computeState(st.t, st.b, st.k, st.l0);
+      const sOut = document.getElementById('stateOut');
+      sOut.textContent = info.phase;
+      sOut.style.color = info.phase === 'Meissner' ? 'var(--mint)' : info.phase === 'Normal' ? 'var(--rose)' : 'var(--amber)';
+      document.getElementById('lamOut').textContent = isFinite(info.lam) ? `${info.lam.toFixed(1)} nm` : '∞ (Normal)';
+      document.getElementById('bcOut').textContent = info.type === 2 ? `${info.bc2.toFixed(2)} B_c0` : `${info.bc.toFixed(2)} B_c0`;
+      document.getElementById('nsOut').textContent = `${(info.ns * 100).toFixed(1)}%`;
+      return info;
+    }
+
+    function bindSlider(id, key) {
+      const el = document.getElementById(id);
+      el.addEventListener('input', () => {
+        st[key] = parseFloat(el.value);
+        document.querySelectorAll('#presetBtns .btn').forEach(b => b.classList.remove('active'));
+      });
+    }
+    bindSlider('tSlider', 't');
+    bindSlider('bSlider', 'b');
+    bindSlider('kSlider', 'k');
+    bindSlider('l0Slider', 'l0');
+
+    document.querySelectorAll('#presetBtns .btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.p];
+        if (!p) return;
+        st.t = p.t; st.b = p.b; st.k = p.k; st.l0 = p.l0;
+        document.getElementById('tSlider').value = p.t;
+        document.getElementById('bSlider').value = p.b;
+        document.getElementById('kSlider').value = p.k;
+        document.getElementById('l0Slider').value = p.l0;
+        document.querySelectorAll('#presetBtns .btn').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    function frame() {
+      st.time += 0.016;
+      const info = updateUI();
+      drawField(info);
+      drawVortex(info);
+      drawDecay(info);
+      drawPhase(info);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

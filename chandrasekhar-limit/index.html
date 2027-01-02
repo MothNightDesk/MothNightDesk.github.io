@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chandrasekhar White Dwarf Limit — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23121622'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e16;
+      --panel: #131826;
+      --border: rgba(238, 226, 200, 0.14);
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.65);
+      --amber: #f2b84b;
+      --cyan: #5ce6e6;
+      --rose: #ff7b93;
+      --mint: #8ce6a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .app { display: grid; grid-template-columns: 1fr 310px; height: 100vh; width: 100vw; }
+    .stage {
+      display: grid; grid-template-rows: 46px 1fr 0.85fr; gap: 8px;
+      padding: 10px 12px 10px 14px; min-width: 0; min-height: 0;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 0 14px;
+    }
+    .title-group { display: flex; align-items: baseline; gap: 10px; }
+    .exhibit-tag { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    h1 { font-family: Georgia, serif; font-size: 1.05rem; font-weight: 400; }
+    .back-link { font-size: 0.76rem; color: var(--amber); text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+    .top-row, .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: 0; }
+    .canvas-card {
+      position: relative; background: #0e1320; border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; min-height: 0;
+    }
+    .canvas-card canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      background: var(--panel); border-left: 1px solid var(--border);
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; overflow: hidden;
+    }
+    .sec-title { font-size: 0.68rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button.btn {
+      background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border);
+      color: var(--text); border-radius: 7px; padding: 5px 7px; font-size: 0.73rem; cursor: pointer;
+    }
+    button.btn:hover { border-color: rgba(242, 184, 75, 0.5); }
+    button.btn.active { background: rgba(242, 184, 75, 0.16); border-color: var(--amber); color: var(--amber); font-weight: 600; }
+    .control { display: flex; flex-direction: column; gap: 3px; }
+    .control-head { display: flex; justify-content: space-between; font-size: 0.74rem; }
+    .control-val { color: var(--cyan); font-variant-numeric: tabular-nums; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; height: 15px; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .metric { background: rgba(8, 11, 18, 0.7); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; }
+    .metric-lbl { font-size: 0.63rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .metric-val { font-size: 0.84rem; font-variant-numeric: tabular-nums; font-weight: 600; margin-top: 1px; }
+    .formula-box {
+      background: rgba(8, 11, 18, 0.75); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 9px; font-family: Georgia, serif;
+      font-size: 0.73rem; line-height: 1.4; color: var(--muted);
+    }
+    .formula-box strong { color: var(--amber); font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <header class="topbar">
+        <div class="title-group">
+          <span class="exhibit-tag">Exhibit 195 · 195-Exhibit Milestone · Relativistic Astrophysics</span>
+          <h1>Chandrasekhar Relativistic White Dwarf Limit</h1>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="top-row">
+        <div class="canvas-card"><canvas id="starCanvas"></canvas></div>
+        <div class="canvas-card"><canvas id="mrCanvas"></canvas></div>
+      </div>
+      <div class="bottom-row">
+        <div class="canvas-card"><canvas id="profCanvas"></canvas></div>
+        <div class="canvas-card"><canvas id="eosCanvas"></canvas></div>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sec-title">White Dwarf Benchmarks</div>
+      <div class="preset-grid" id="presetBtns">
+        <button class="btn" data-p="low">40 Eri B (0.57 M☉)</button>
+        <button class="btn active" data-p="sirius">Sirius B (1.02 M☉)</button>
+        <button class="btn" data-p="procyon">Ultra-Rel (1.38 M☉)</button>
+        <button class="btn" data-p="iron">Iron Core (μₑ=2.15)</button>
+      </div>
+
+      <div class="sec-title">Core &amp; Composition Controls</div>
+      <div class="control">
+        <div class="control-head">
+          <span>Core Fermi x<sub>0</sub> = p<sub>F</sub>/(m<sub>e</sub>c)</span>
+          <span class="control-val" id="x0Val">2.65</span>
+        </div>
+        <input id="x0Slider" type="range" min="0.25" max="12.0" step="0.05" value="2.65" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Mean Weight / e⁻ μ<sub>e</sub></span>
+          <span class="control-val" id="muVal">2.00 (C/O)</span>
+        </div>
+        <input id="muSlider" type="range" min="1.80" max="2.30" step="0.01" value="2.00" />
+      </div>
+
+      <div class="sec-title">Integrated Star Telemetry</div>
+      <div class="readout-grid">
+        <div class="metric">
+          <div class="metric-lbl">Stellar Mass M</div>
+          <div class="metric-val" id="mOut" style="color:var(--amber)">1.01 M☉</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Stellar Radius R</div>
+          <div class="metric-val" id="rOut" style="color:var(--cyan)">5,640 km</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Core Density ρ<sub>c</sub></div>
+          <div class="metric-val" id="rhoOut" style="color:var(--mint)">1.4e10 kg/m³</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Limit M<sub>Ch</sub>(μ<sub>e</sub>)</div>
+          <div class="metric-val" id="mchOut" style="color:var(--rose)">1.440 M☉</div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <strong>Chandrasekhar Relativistic Equation</strong><br/>
+        φ″ + (2/η) φ′ + (φ² − y<sub>0</sub><sup>−2</sup>)<sup>3/2</sup> = 0, &nbsp; y<sub>0</sub> = √(1 + x<sub>0</sub>²)<br/>
+        M<sub>Ch</sub> = (5.76 / μ<sub>e</sub>²) M<sub>☉</sub> = 1.44 M<sub>☉</sub> (μ<sub>e</sub> = 2)<br/>
+        Non-rel (x<sub>0</sub>≪1): P ∝ ρ<sup>5/3</sup>, R ∝ M<sup>−1/3</sup>.<br/>
+        Ultra-rel (x<sub>0</sub>≫1): P ∝ ρ<sup>4/3</sup>, R → 0 as M → M<sub>Ch</sub>.
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const OMEGA_3 = 2.01823595;
+    const PRESETS = {
+      low:     { x0: 0.90, mu: 2.00 },
+      sirius:  { x0: 2.65, mu: 2.00 },
+      procyon: { x0: 6.50, mu: 2.00 },
+      iron:    { x0: 3.20, mu: 2.15 }
+    };
+    const st = { x0: 2.65, mu: 2.00, time: 0, dirty: true };
+
+    // Exact RK4 integrator for Chandrasekhar white dwarf ODE
+    function solveWhiteDwarf(x0, mu = 2.0) {
+      const y0 = Math.sqrt(1 + x0 * x0);
+      const invY02 = 1 / (y0 * y0);
+      const phiSurf = 1 / y0;
+      const h = 0.01;
+      let eta = 1e-4;
+      // Taylor expansion near origin: phi = 1 - (1/6)*(1 - invY02)^(3/2) * eta^2
+      const c0 = Math.pow(Math.max(0, 1 - invY02), 1.5);
+      let phi = 1 - (c0 / 6) * eta * eta;
+      let dphi = -(c0 / 3) * eta;
+
+      const etas = [0], phis = [1], rhos = [1];
+
+      const deriv = (e, p, dp) => {
+        const diff = p * p - invY02;
+        const src = diff > 0 ? Math.pow(diff, 1.5) : 0;
+        return [dp, -src - (2 / e) * dp];
+      };
+
+      for (let step = 0; step < 3000; step++) {
+        const [k1p, k1d] = deriv(eta, phi, dphi);
+        const [k2p, k2d] = deriv(eta + 0.5 * h, phi + 0.5 * h * k1p, dphi + 0.5 * h * k1d);
+        const [k3p, k3d] = deriv(eta + 0.5 * h, phi + 0.5 * h * k2p, dphi + 0.5 * h * k2d);
+        const [k4p, k4d] = deriv(eta + h, phi + h * k3p, dphi + h * k3d);
+
+        const nextEta = eta + h;
+        const nextPhi = phi + (h / 6) * (k1p + 2 * k2p + 2 * k3p + k4p);
+        const nextDphi = dphi + (h / 6) * (k1d + 2 * k2d + 2 * k3d + k4d);
+
+        if (nextPhi <= phiSurf) {
+          const frac = (phi - phiSurf) / Math.max(1e-12, phi - nextPhi);
+          eta = eta + frac * h;
+          dphi = dphi + frac * (nextDphi - dphi);
+          phi = phiSurf;
+          etas.push(eta); phis.push(phiSurf); rhos.push(0);
+          break;
+        }
+        eta = nextEta; phi = nextPhi; dphi = nextDphi;
+        if (step % 4 === 0) {
+          const xf = Math.sqrt(Math.max(0, (phi * y0) ** 2 - 1));
+          etas.push(eta);
+          phis.push(phi);
+          rhos.push(Math.pow(xf / x0, 3));
+        }
+      }
+
+      const omega = -eta * eta * dphi;
+      const mCh = 5.76 / (mu * mu);
+      const massSolar = mCh * (omega / OMEGA_3);
+      const radiusKm = (7713.0 / mu) * (eta / y0);
+      const rhoC = 9.739e8 * mu * Math.pow(x0, 3);
+      return { x0, y0, eta1: eta, omega, massSolar, radiusKm, rhoC, mCh, etas, rhos };
+    }
+
+    // Precompute M-R curve for current mu
+    function buildMRCurve(mu) {
+      const pts = [];
+      for (let i = 0; i <= 48; i++) {
+        const x0 = 0.22 * Math.pow(65, i / 48);
+        const s = solveWhiteDwarf(x0, mu);
+        pts.push({ x0, m: s.massSolar, r: s.radiusKm });
+      }
+      return pts;
+    }
+
+    const starCanvas = document.getElementById('starCanvas');
+    const mrCanvas = document.getElementById('mrCanvas');
+    const profCanvas = document.getElementById('profCanvas');
+    const eosCanvas = document.getElementById('eosCanvas');
+    const stCtx = starCanvas.getContext('2d');
+    const mrCtx = mrCanvas.getContext('2d');
+    const prCtx = profCanvas.getContext('2d');
+    const eoCtx = eosCanvas.getContext('2d');
+
+    let curSol = null;
+    let mrCurve = null;
+    let cachedMu = -1;
+
+    function resizeCanvas(c) {
+      const r = c.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(10, Math.round(r.width * dpr));
+      const h = Math.max(10, Math.round(r.height * dpr));
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      return { w, h, dpr };
+    }
+
+    function drawStar(sol) {
+      const { w, h, dpr } = resizeCanvas(starCanvas);
+      stCtx.save(); stCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      stCtx.fillStyle = '#090d17'; stCtx.fillRect(0, 0, W, H);
+
+      const cx = W * 0.5, cy = H * 0.54;
+      const earthR = Math.min(W, H) * 0.23; // 6371 km reference
+      const wdR = Math.max(7, (sol.radiusKm / 6371) * earthR);
+
+      // Earth scale reference ring
+      stCtx.beginPath(); stCtx.arc(cx, cy, earthR, 0, Math.PI * 2);
+      stCtx.strokeStyle = 'rgba(140,230,166,0.38)'; stCtx.setLineDash([5, 4]); stCtx.lineWidth = 1.4; stCtx.stroke();
+      stCtx.setLineDash([]);
+      stCtx.fillStyle = 'rgba(140,230,166,0.75)'; stCtx.font = '10px system-ui';
+      stCtx.fillText('Earth R = 6,371 km', cx + earthR * 0.68, cy - earthR * 0.72);
+
+      // Relativistic corona glow (brighter blue-white as x0 increases)
+      const rel = Math.min(1, sol.x0 / 5.0);
+      const pulse = 1 + 0.03 * Math.sin(st.time * 3.0);
+      const halo = stCtx.createRadialGradient(cx, cy, wdR * 0.2, cx, cy, wdR * (2.2 + rel) * pulse);
+      halo.addColorStop(0, '#ffffff');
+      halo.addColorStop(0.35, `rgba(${Math.round(140 + 90 * (1 - rel))},${Math.round(215 + 35 * rel)},255,0.85)`);
+      halo.addColorStop(1, 'rgba(92,230,230,0)');
+      stCtx.fillStyle = halo;
+      stCtx.beginPath(); stCtx.arc(cx, cy, wdR * (2.2 + rel) * pulse, 0, Math.PI * 2); stCtx.fill();
+
+      // White dwarf disk
+      const disk = stCtx.createRadialGradient(cx - wdR * 0.2, cy - wdR * 0.2, wdR * 0.1, cx, cy, wdR);
+      disk.addColorStop(0, '#ffffff');
+      disk.addColorStop(0.7, rel > 0.6 ? '#9be8ff' : '#d8f0ff');
+      disk.addColorStop(1, rel > 0.6 ? '#5ce6e6' : '#8cb8e8');
+      stCtx.beginPath(); stCtx.arc(cx, cy, wdR, 0, Math.PI * 2);
+      stCtx.fillStyle = disk; stCtx.fill();
+
+      stCtx.fillStyle = '#efe5d1'; stCtx.font = '600 11px system-ui';
+      stCtx.fillText('WHITE DWARF TO EARTH SCALE (HIGHER MASS → SMALLER R)', 12, 20);
+      stCtx.fillStyle = 'rgba(239,229,209,0.7)'; stCtx.font = '10px system-ui';
+      stCtx.fillText(`R = ${Math.round(sol.radiusKm).toLocaleString()} km (${(sol.radiusKm / 6371).toFixed(2)} R⊕)`, 12, H - 10);
+      stCtx.restore();
+    }
+
+    function drawMR(sol, curve) {
+      const { w, h, dpr } = resizeCanvas(mrCanvas);
+      mrCtx.save(); mrCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      mrCtx.fillStyle = '#0c101b'; mrCtx.fillRect(0, 0, W, H);
+
+      const pad = { l: 42, r: 16, t: 28, b: 26 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+      const maxM = Math.max(1.6, sol.mCh * 1.15);
+      const maxR = 16000;
+      const toX = (m) => pad.l + (m / maxM) * pw;
+      const toY = (r) => pad.t + (1 - Math.min(1, r / maxR)) * ph;
+
+      // Chandrasekhar vertical asymptote
+      const xCh = toX(sol.mCh);
+      mrCtx.strokeStyle = 'rgba(255,123,147,0.75)'; mrCtx.setLineDash([5, 4]); mrCtx.lineWidth = 1.6;
+      mrCtx.beginPath(); mrCtx.moveTo(xCh, pad.t); mrCtx.lineTo(xCh, pad.t + ph); mrCtx.stroke();
+      mrCtx.setLineDash([]);
+      mrCtx.fillStyle = '#ff7b93'; mrCtx.font = '10px system-ui';
+      mrCtx.fillText(`M_Ch = ${sol.mCh.toFixed(2)} M☉`, Math.min(W - 86, xCh - 54), pad.t + 13);
+
+      // Axes
+      mrCtx.strokeStyle = 'rgba(238,226,200,0.32)'; mrCtx.lineWidth = 1;
+      mrCtx.beginPath(); mrCtx.moveTo(pad.l, pad.t); mrCtx.lineTo(pad.l, pad.t + ph); mrCtx.lineTo(W - pad.r, pad.t + ph); mrCtx.stroke();
+
+      // Exact relativistic M-R curve
+      mrCtx.beginPath();
+      curve.forEach((p, idx) => {
+        const x = toX(p.m), y = toY(p.r);
+        if (idx === 0) mrCtx.moveTo(x, y); else mrCtx.lineTo(x, y);
+      });
+      mrCtx.strokeStyle = '#5ce6e6'; mrCtx.lineWidth = 2.3; mrCtx.stroke();
+
+      // Current star marker
+      const ox = toX(sol.massSolar), oy = toY(sol.radiusKm);
+      mrCtx.beginPath(); mrCtx.arc(ox, oy, 5.5, 0, Math.PI * 2);
+      mrCtx.fillStyle = '#f2b84b'; mrCtx.fill();
+
+      mrCtx.fillStyle = '#efe5d1'; mrCtx.font = '600 11px system-ui';
+      mrCtx.fillText('MASS–RADIUS RELATION (COLLAPSE AT M_Ch)', 12, 18);
+      mrCtx.fillStyle = 'rgba(239,229,209,0.6)'; mrCtx.font = '10px system-ui';
+      mrCtx.fillText('Mass M (M☉) →', pad.l + pw * 0.42, H - 7);
+      mrCtx.fillText('16k km', 4, pad.t + 8);
+      mrCtx.restore();
+    }
+
+    function drawProfile(sol) {
+      const { w, h, dpr } = resizeCanvas(profCanvas);
+      prCtx.save(); prCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      prCtx.fillStyle = '#0c101b'; prCtx.fillRect(0, 0, W, H);
+
+      const pad = { l: 38, r: 14, t: 28, b: 24 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      prCtx.strokeStyle = 'rgba(238,226,200,0.3)';
+      prCtx.beginPath(); prCtx.moveTo(pad.l, pad.t); prCtx.lineTo(pad.l, pad.t + ph); prCtx.lineTo(W - pad.r, pad.t + ph); prCtx.stroke();
+
+      prCtx.beginPath();
+      for (let i = 0; i < sol.etas.length; i++) {
+        const u = sol.etas[i] / sol.eta1;
+        const x = pad.l + u * pw;
+        const y = pad.t + (1 - sol.rhos[i]) * ph;
+        if (i === 0) prCtx.moveTo(x, y); else prCtx.lineTo(x, y);
+      }
+      prCtx.strokeStyle = '#8ce6a6'; prCtx.lineWidth = 2.2; prCtx.stroke();
+
+      prCtx.fillStyle = '#efe5d1'; prCtx.font = '600 11px system-ui';
+      prCtx.fillText('RADIAL DENSITY PROFILE ρ(r) / ρ_c (RK4)', 12, 18);
+      prCtx.fillStyle = 'rgba(239,229,209,0.6)'; prCtx.font = '10px system-ui';
+      prCtx.fillText('r / R (0 = Core → 1 = Surface)', pad.l + pw * 0.34, H - 7);
+      prCtx.restore();
+    }
+
+    function drawEOS(sol) {
+      const { w, h, dpr } = resizeCanvas(eosCanvas);
+      eoCtx.save(); eoCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      eoCtx.fillStyle = '#0c101b'; eoCtx.fillRect(0, 0, W, H);
+
+      const pad = { l: 38, r: 14, t: 28, b: 24 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      eoCtx.strokeStyle = 'rgba(238,226,200,0.3)';
+      eoCtx.beginPath(); eoCtx.moveTo(pad.l, pad.t); eoCtx.lineTo(pad.l, pad.t + ph); eoCtx.lineTo(W - pad.r, pad.t + ph); eoCtx.stroke();
+
+      // Effective adiabatic index gamma_eff(x) = d ln P / d ln rho transitions from 5/3 (1.667) to 4/3 (1.333)
+      // Exact f(x) = x(2x^2-3)sqrt(1+x^2) + 3 asinh(x), df/dx = 8 x^4 / sqrt(1+x^2) -> gamma = (x / 3) * (df/dx) / f(x)
+      const gammaOfX = (x) => {
+        const s = Math.sqrt(1 + x * x);
+        const f = x * (2 * x * x - 3) * s + 3 * Math.asinh(x);
+        const df = (8 * Math.pow(x, 4)) / s;
+        return (x * df) / (3 * Math.max(1e-12, f));
+      };
+      const toX = (x) => pad.l + (Math.log10(x / 0.1) / Math.log10(150)) * pw;
+      const toY = (g) => pad.t + (1 - (g - 1.28) / 0.45) * ph;
+
+      // 4/3 instability floor
+      const y43 = toY(4 / 3);
+      eoCtx.strokeStyle = 'rgba(255,123,147,0.55)'; eoCtx.setLineDash([4, 4]);
+      eoCtx.beginPath(); eoCtx.moveTo(pad.l, y43); eoCtx.lineTo(W - pad.r, y43); eoCtx.stroke();
+      eoCtx.setLineDash([]);
+
+      eoCtx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const x = 0.1 * Math.pow(150, i / 100);
+        const px = toX(x), py = toY(gammaOfX(x));
+        if (i === 0) eoCtx.moveTo(px, py); else eoCtx.lineTo(px, py);
+      }
+      eoCtx.strokeStyle = '#f2b84b'; eoCtx.lineWidth = 2.2; eoCtx.stroke();
+
+      const ox = toX(sol.x0), oy = toY(gammaOfX(sol.x0));
+      eoCtx.beginPath(); eoCtx.arc(ox, oy, 5, 0, Math.PI * 2);
+      eoCtx.fillStyle = '#5ce6e6'; eoCtx.fill();
+
+      eoCtx.fillStyle = '#efe5d1'; eoCtx.font = '600 11px system-ui';
+      eoCtx.fillText('ADIABATIC INDEX Γ(x_F): 5/3 → 4/3 SOFTENING', 12, 18);
+      eoCtx.fillStyle = 'rgba(239,229,209,0.6)'; eoCtx.font = '10px system-ui';
+      eoCtx.fillText('5/3', 12, toY(5 / 3) + 3);
+      eoCtx.fillText('4/3', 12, y43 + 3);
+      eoCtx.fillText('log₁₀(x_F) → Relativistic', pad.l + pw * 0.42, H - 7);
+      eoCtx.restore();
+    }
+
+    function updateUI(sol) {
+      document.getElementById('x0Val').textContent = st.x0.toFixed(2);
+      document.getElementById('muVal').textContent = `${st.mu.toFixed(2)} ${Math.abs(st.mu - 2) < 0.02 ? '(C/O)' : '(Fe/Mix)'}`;
+      document.getElementById('mOut').textContent = `${sol.massSolar.toFixed(3)} M☉`;
+      document.getElementById('rOut').textContent = `${Math.round(sol.radiusKm).toLocaleString()} km`;
+      document.getElementById('rhoOut').textContent = `${sol.rhoC.toExponential(2)} kg/m³`;
+      document.getElementById('mchOut').textContent = `${sol.mCh.toFixed(3)} M☉`;
+    }
+
+    document.getElementById('x0Slider').addEventListener('input', (e) => {
+      st.x0 = parseFloat(e.target.value); st.dirty = true;
+      document.querySelectorAll('#presetBtns .btn').forEach(b => b.classList.remove('active'));
+    });
+    document.getElementById('muSlider').addEventListener('input', (e) => {
+      st.mu = parseFloat(e.target.value); st.dirty = true;
+      document.querySelectorAll('#presetBtns .btn').forEach(b => b.classList.remove('active'));
+    });
+    document.querySelectorAll('#presetBtns .btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.p];
+        if (!p) return;
+        st.x0 = p.x0; st.mu = p.mu; st.dirty = true;
+        document.getElementById('x0Slider').value = p.x0;
+        document.getElementById('muSlider').value = p.mu;
+        document.querySelectorAll('#presetBtns .btn').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    window.addEventListener('resize', () => { st.dirty = true; });
+
+    function frame() {
+      st.time += 0.016;
+      if (st.dirty || !curSol) {
+        curSol = solveWhiteDwarf(st.x0, st.mu);
+        if (Math.abs(cachedMu - st.mu) > 1e-6 || !mrCurve) {
+          mrCurve = buildMRCurve(st.mu);
+          cachedMu = st.mu;
+        }
+        updateUI(curSol);
+        drawMR(curSol, mrCurve);
+        drawProfile(curSol);
+        drawEOS(curSol);
+        st.dirty = false;
+      }
+      drawStar(curSol);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
