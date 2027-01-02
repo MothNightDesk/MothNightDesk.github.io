@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rutherford Gold-Foil Alpha-Scattering Chamber — Manchester, 1911 | Moth Night Desk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23101218'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23f2c15a' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ff8855'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #0e1015;
+    --panel: #151922;
+    --panel2: #1c222e;
+    --border: #2c3547;
+    --text: #efe9dc;
+    --muted: #96a1b5;
+    --accent: #f2c15a;
+    --accent2: #6ef0a4;
+    --danger: #f27474;
+    --font-serif: Georgia, 'Times New Roman', serif;
+    --font-mono: 'Cascadia Mono', 'Consolas', monospace;
+  }
+  [data-theme="darkroom"] {
+    --bg: #060908;
+    --panel: #0c120f;
+    --panel2: #111a15;
+    --border: #203328;
+    --text: #ddf5e6;
+    --muted: #7aa38b;
+    --accent: #72ffaa;
+    --accent2: #f2c15a;
+  }
+  [data-theme="blueprint"] {
+    --bg: #0b192c;
+    --panel: #10233d;
+    --panel2: #152e4f;
+    --border: #254b7a;
+    --text: #e6f2ff;
+    --muted: #8cb2db;
+    --accent: #7ce8ff;
+    --accent2: #ffd479;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 12px;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 318px;
+    width: 100vw; height: 100vh;
+    overflow: hidden;
+  }
+  .stage-wrap {
+    position: relative;
+    display: flex; flex-direction: column;
+    min-width: 0; min-height: 0;
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    gap: 10px; flex-shrink: 0;
+  }
+  .title-block { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .exhibit-no {
+    font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em;
+    color: var(--accent); text-transform: uppercase;
+  }
+  h1 {
+    font-family: var(--font-serif); font-size: 15.5px; font-weight: 600;
+    color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .subtitle { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .back-link {
+    font-size: 11px; color: var(--muted); text-decoration: none;
+    border: 1px solid var(--border); padding: 3px 8px; border-radius: 4px;
+    transition: color 0.15s, border-color 0.15s; white-space: nowrap;
+  }
+  .back-link:hover { color: var(--accent); border-color: var(--accent); }
+  .canvas-box { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  .stage-note {
+    position: absolute; left: 12px; bottom: 8px;
+    font-size: 10.5px; color: var(--muted);
+    background: rgba(12, 14, 20, 0.78);
+    border: 1px solid var(--border);
+    padding: 3px 8px; border-radius: 4px;
+    pointer-events: none;
+  }
+  .sidebar {
+    background: var(--panel);
+    padding: 8px 11px;
+    display: flex; flex-direction: column;
+    gap: 6.5px;
+    overflow-y: auto; overflow-x: hidden;
+    min-height: 0;
+  }
+  .sec {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 9px;
+    display: flex; flex-direction: column;
+    gap: 5px;
+  }
+  .sec-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--accent);
+  }
+  .sec-note { font-size: 10.5px; color: var(--muted); line-height: 1.3; }
+  .trial-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  button {
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 4.5px 6px; font-size: 11px; cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.active {
+    background: rgba(242, 193, 90, 0.16);
+    border-color: var(--accent); color: var(--accent); font-weight: 600;
+  }
+  .ctrl { display: flex; flex-direction: column; gap: 2px; }
+  .ctrl-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; }
+  .ctrl-val { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+  input[type="range"] { width: 100%; height: 4px; accent-color: var(--accent); cursor: pointer; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+  .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4.5px 6px;
+  }
+  .card-lbl { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .card-val { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--text); margin-top: 1px; }
+  .card-val.hi { color: var(--accent); }
+  .card-val.ok { color: var(--accent2); }
+</style>
+</head>
+<body data-theme="manchester">
+<div class="app">
+  <div class="stage-wrap">
+    <header class="topbar">
+      <div class="title-block">
+        <span class="exhibit-no">Exhibit No. 83</span>
+        <h1>Rutherford Gold-Foil Alpha-Scattering Chamber</h1>
+        <span class="subtitle">Manchester · Geiger &amp; Marsden · 1911</span>
+      </div>
+      <a class="back-link" href="../index.html">← Night Desk</a>
+    </header>
+    <div class="canvas-box">
+      <canvas id="stage"></canvas>
+      <div class="stage-note">Drag around the brass turntable to slew the ZnS scintillation microscope (10°–170°)</div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <section class="sec">
+      <div class="sec-head"><span>Manchester Trials</span><span>1911</span></div>
+      <div class="trial-grid" id="trialButtons"></div>
+      <div class="sec-note" id="trialNote"></div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head"><span>Target Foil &amp; Atomic Model</span><span id="foilZ">Z = 79</span></div>
+      <div class="btn-row-3" id="foilButtons">
+        <button data-foil="Au" class="active">Gold (79)</button>
+        <button data-foil="Ag">Silver (47)</button>
+        <button data-foil="Al">Alum. (13)</button>
+      </div>
+      <div class="btn-row" id="modelButtons">
+        <button data-model="rutherford" class="active">Nuclear (1911)</button>
+        <button data-model="thomson">Plum Pudding</button>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head"><span>Beam &amp; Detector</span><span>²²⁶Ra α</span></div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Alpha Energy E<sub>α</sub></span><span class="ctrl-val" id="valE">5.5 MeV</span></div>
+        <input id="slE" type="range" min="2.5" max="9.0" step="0.1" value="5.5" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Detector Angle θ</span><span class="ctrl-val" id="valDet">45°</span></div>
+        <input id="slDet" type="range" min="10" max="170" step="1" value="45" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Probe Impact b</span><span class="ctrl-val" id="valB">24 fm</span></div>
+        <input id="slB" type="range" min="0" max="140" step="1" value="24" />
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head"><span>Live Telemetry</span><span id="badgeModel">RUTHERFORD</span></div>
+      <div class="readout-grid">
+        <div class="card">
+          <div class="card-lbl">Closest d<sub>0</sub></div>
+          <div class="card-val hi" id="rdD0">41.4 fm</div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Probe θ(b)</div>
+          <div class="card-val" id="rdTheta">81.5°</div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">dσ/dΩ (fm²/sr)</div>
+          <div class="card-val hi" id="rdCS">4995</div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">ZnS Flashes</div>
+          <div class="card-val ok" id="rdCounts">0</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head"><span>Finish &amp; Bench</span><span>csc⁴(θ/2)</span></div>
+      <div class="btn-row-3" id="themeButtons">
+        <button data-theme="manchester" class="active">Manchester</button>
+        <button data-theme="darkroom">Darkroom</button>
+        <button data-theme="blueprint">Blueprint</button>
+      </div>
+      <div class="btn-row-3">
+        <button id="btnAudio">Audio: Off</button>
+        <button id="btnPng">Export PNG</button>
+        <button id="btnReset">Reset</button>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script type="module">
+import {
+  FOILS,
+  TRIALS,
+  closestApproachFm,
+  scatteringAngleRad,
+  differentialCrossSection,
+  hyperbolicTrajectory
+} from './rutherford.js';
+
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+
+const state = {
+  foil: 'Au',
+  energyMeV: 5.5,
+  detectorDeg: 45,
+  probeB: 24,
+  model: 'rutherford',
+  theme: 'manchester',
+  activeTrial: 'gold-45',
+  time: 0,
+  counts: 0,
+  audioOn: false,
+  dragging: false,
+  flashes: [], // { x, y, life } on ZnS eyepiece
+  streamAlphas: Array.from({ length: 22 }, (_, i) => ({
+    bFm: (i % 2 === 0 ? 1 : -1) * (2 + Math.pow((i / 21), 1.45) * 140),
+    phase: (i * 0.37) % 1
+  }))
+};
+
+let audioCtx = null;
+function playClick() {
+  if (!state.audioOn || !audioCtx) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = 'triangle';
+  o.frequency.value = 1400 + Math.random() * 500;
+  g.gain.setValueAtTime(0.035, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0004, audioCtx.currentTime + 0.025);
+  o.connect(g).connect(audioCtx.destination);
+  o.start();
+  o.stop(audioCtx.currentTime + 0.025);
+}
+
+const slE = document.getElementById('slE');
+const slDet = document.getElementById('slDet');
+const slB = document.getElementById('slB');
+const valE = document.getElementById('valE');
+const valDet = document.getElementById('valDet');
+const valB = document.getElementById('valB');
+const trialNote = document.getElementById('trialNote');
+const foilZ = document.getElementById('foilZ');
+const badgeModel = document.getElementById('badgeModel');
+const rdD0 = document.getElementById('rdD0');
+const rdTheta = document.getElementById('rdTheta');
+const rdCS = document.getElementById('rdCS');
+const rdCounts = document.getElementById('rdCounts');
+
+const trialWrap = document.getElementById('trialButtons');
+TRIALS.forEach(tr => {
+  const b = document.createElement('button');
+  b.textContent = tr.short;
+  b.dataset.id = tr.id;
+  b.addEventListener('click', () => applyTrial(tr.id));
+  trialWrap.appendChild(b);
+});
+
+function applyTrial(id) {
+  const tr = TRIALS.find(t => t.id === id) || TRIALS[0];
+  state.activeTrial = tr.id;
+  state.foil = tr.foil;
+  state.energyMeV = tr.energyMeV;
+  state.detectorDeg = tr.detectorDeg;
+  state.model = tr.model;
+  state.counts = 0;
+  state.flashes = [];
+  syncControls();
+  trialNote.textContent = tr.note;
+  updateButtons();
+}
+
+function updateButtons() {
+  trialWrap.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.id === state.activeTrial));
+  document.getElementById('foilButtons').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.foil === state.foil));
+  document.getElementById('modelButtons').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.model === state.model));
+}
+
+function syncControls() {
+  slE.value = state.energyMeV.toFixed(1);
+  slDet.value = Math.round(state.detectorDeg);
+  slB.value = Math.round(state.probeB);
+  valE.textContent = `${state.energyMeV.toFixed(1)} MeV`;
+  valDet.textContent = `${Math.round(state.detectorDeg)}°`;
+  valB.textContent = `${Math.round(state.probeB)} fm`;
+  foilZ.textContent = `Z = ${FOILS[state.foil].Z}`;
+  badgeModel.textContent = state.model === 'rutherford' ? 'RUTHERFORD' : 'PLUM PUDDING';
+}
+
+slE.addEventListener('input', () => { state.energyMeV = Number(slE.value); state.activeTrial = ''; syncControls(); updateButtons(); });
+slDet.addEventListener('input', () => { state.detectorDeg = Number(slDet.value); state.counts = 0; state.activeTrial = ''; syncControls(); updateButtons(); });
+slB.addEventListener('input', () => { state.probeB = Number(slB.value); state.activeTrial = ''; syncControls(); updateButtons(); });
+
+document.getElementById('foilButtons').querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.foil = btn.dataset.foil; state.counts = 0; state.activeTrial = '';
+    syncControls(); updateButtons();
+  });
+});
+document.getElementById('modelButtons').querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.model = btn.dataset.model; state.counts = 0; state.flashes = []; state.activeTrial = '';
+    syncControls(); updateButtons();
+  });
+});
+document.getElementById('themeButtons').querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.theme = btn.dataset.theme;
+    document.body.dataset.theme = state.theme;
+    document.getElementById('themeButtons').querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+  });
+});
+document.getElementById('btnAudio').addEventListener('click', (e) => {
+  state.audioOn = !state.audioOn;
+  e.target.textContent = state.audioOn ? 'Audio: On' : 'Audio: Off';
+  e.target.classList.toggle('active', state.audioOn);
+  if (state.audioOn) {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+});
+document.getElementById('btnReset').addEventListener('click', () => applyTrial('gold-45'));
+document.getElementById('btnPng').addEventListener('click', () => {
+  const out = document.createElement('canvas');
+  out.width = 1600; out.height = 1000;
+  renderScene(out.getContext('2d'), 1600, 1000);
+  const a = document.createElement('a');
+  a.download = `rutherford-${state.foil}-${Math.round(state.detectorDeg)}deg.png`;
+  a.href = out.toDataURL('image/png');
+  a.click();
+});
+
+function updateDetectorFromPointer(e) {
+  const rect = canvas.getBoundingClientRect();
+  const cx = rect.width * 0.30;
+  const cy = rect.height * 0.51;
+  const dx = (e.clientX - rect.left) - cx;
+  const dy = cy - (e.clientY - rect.top); // +y up
+  let deg = Math.abs(Math.atan2(dy, dx) * 180 / Math.PI);
+  deg = Math.max(10, Math.min(170, Math.round(deg)));
+  state.detectorDeg = deg;
+  state.counts = 0;
+  state.activeTrial = '';
+  syncControls(); updateButtons();
+}
+canvas.addEventListener('pointerdown', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  if ((e.clientX - rect.left) < rect.width * 0.58) {
+    state.dragging = true;
+    canvas.setPointerCapture(e.pointerId);
+    updateDetectorFromPointer(e);
+  }
+});
+canvas.addEventListener('pointermove', (e) => { if (state.dragging) updateDetectorFromPointer(e); });
+canvas.addEventListener('pointerup', () => { state.dragging = false; });
+
+function palette() {
+  if (state.theme === 'darkroom') {
+    return {
+      bg0: '#050806', bg1: '#0b120e', grid: 'rgba(114,255,170,0.055)',
+      brass: '#8aa37c', brassHi: '#cbe3bc', alpha: '#ffd670',
+      zns: '#72ffaa', probe: '#74dcff', danger: '#ff7b7b',
+      text: '#ddf5e6', muted: '#7aa38b', scopeBg: '#050c07'
+    };
+  }
+  if (state.theme === 'blueprint') {
+    return {
+      bg0: '#071426', bg1: '#0d213d', grid: 'rgba(124,232,255,0.085)',
+      brass: '#7caee0', brassHi: '#c8e6ff', alpha: '#ffd479',
+      zns: '#7ce8ff', probe: '#80ffdb', danger: '#ff9090',
+      text: '#e6f2ff', muted: '#8cb2db', scopeBg: '#061529'
+    };
+  }
+  return {
+    bg0: '#0c0e13', bg1: '#141923', grid: 'rgba(242,193,90,0.05)',
+    brass: '#b9924d', brassHi: '#ecd093', alpha: '#ffbe55',
+    zns: '#6ef0a4', probe: '#74d6ff', danger: '#f27474',
+    text: '#efe9dc', muted: '#96a1b5', scopeBg: '#070b0a'
+  };
+}
+
+function renderScene(c, W, H) {
+  const pal = palette();
+  const bg = c.createRadialGradient(W * 0.35, H * 0.5, 40, W * 0.5, H * 0.5, W * 0.72);
+  bg.addColorStop(0, pal.bg1);
+  bg.addColorStop(1, pal.bg0);
+  c.fillStyle = bg;
+  c.fillRect(0, 0, W, H);
+
+  c.strokeStyle = pal.grid;
+  c.lineWidth = 1;
+  const gStep = Math.max(28, Math.round(W / 28));
+  for (let x = gStep; x < W; x += gStep) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+  for (let y = gStep; y < H; y += gStep) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+
+  const foil = FOILS[state.foil];
+  const Z = foil.Z;
+  const d0 = closestApproachFm(Z, state.energyMeV);
+
+  // ---- LEFT: Evacuated Brass Turntable Chamber ----
+  const cx = W * 0.30;
+  const cy = H * 0.51;
+  const chamberR = Math.min(W * 0.255, H * 0.405);
+  const rMaxFm = 175;
+  const fmToPx = (chamberR - 14) / rMaxFm;
+
+  // Outer graduated brass turntable ring
+  c.save();
+  c.beginPath(); c.arc(cx, cy, chamberR + 12, 0, Math.PI * 2);
+  c.fillStyle = 'rgba(18, 22, 30, 0.9)'; c.fill();
+  c.lineWidth = 4; c.strokeStyle = pal.brass; c.stroke();
+
+  c.beginPath(); c.arc(cx, cy, chamberR, 0, Math.PI * 2);
+  c.fillStyle = 'rgba(9, 12, 17, 0.92)'; c.fill();
+  c.lineWidth = 1.5; c.strokeStyle = 'rgba(242,193,90,0.38)'; c.stroke();
+
+  // Angular degree ticks (0° = right forward beam, 180° = left source)
+  c.font = '9.5px "Cascadia Mono", Consolas, monospace';
+  c.textAlign = 'center';
+  for (let deg = 0; deg <= 180; deg += 15) {
+    for (const sgn of (deg === 0 || deg === 180 ? [1] : [1, -1])) {
+      const a = (sgn * deg * Math.PI) / 180;
+      const rIn = deg % 30 === 0 ? chamberR - 9 : chamberR - 5;
+      c.strokeStyle = deg % 30 === 0 ? 'rgba(242,193,90,0.55)' : 'rgba(242,193,90,0.22)';
+      c.beginPath();
+      c.moveTo(cx + Math.cos(a) * rIn, cy - Math.sin(a) * rIn);
+      c.lineTo(cx + Math.cos(a) * chamberR, cy - Math.sin(a) * chamberR);
+      c.stroke();
+      if (sgn === 1 && deg % 30 === 0) {
+        c.fillStyle = pal.muted;
+        c.fillText(`${deg}°`, cx + Math.cos(a) * (chamberR + 22), cy - Math.sin(a) * (chamberR + 22) + 3);
+      }
+    }
+  }
+
+  // Clipped chamber interior
+  c.save();
+  c.beginPath(); c.arc(cx, cy, chamberR - 2, 0, Math.PI * 2); c.clip();
+
+  // Center beam axis dashed
+  c.setLineDash([4, 4]);
+  c.strokeStyle = 'rgba(255,255,255,0.12)';
+  c.beginPath(); c.moveTo(cx - chamberR, cy); c.lineTo(cx + chamberR, cy); c.stroke();
+  c.setLineDash([]);
+
+  // Target Foil vertical ribbon + central nucleus (or Thomson Plum Pudding cloud)
+  if (state.model === 'thomson') {
+    const pg = c.createRadialGradient(cx, cy, 4, cx, cy, 56);
+    pg.addColorStop(0, 'rgba(242, 116, 116, 0.34)');
+    pg.addColorStop(0.7, 'rgba(242, 116, 116, 0.12)');
+    pg.addColorStop(1, 'rgba(242, 116, 116, 0)');
+    c.fillStyle = pg;
+    c.beginPath(); c.arc(cx, cy, 56, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(242,116,116,0.45)';
+    c.setLineDash([3, 3]);
+    c.beginPath(); c.arc(cx, cy, 52, 0, Math.PI * 2); c.stroke();
+    c.setLineDash([]);
+    // Embedded "plums" (electrons)
+    c.fillStyle = pal.probe;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.3;
+      const rr = i % 2 === 0 ? 22 : 38;
+      c.beginPath(); c.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 2.3, 0, Math.PI * 2); c.fill();
+    }
+  } else {
+    // Foil strip & compact dense nucleus with Coulomb halo
+    c.strokeStyle = foil.color;
+    c.globalAlpha = 0.35;
+    c.lineWidth = 3;
+    c.beginPath(); c.moveTo(cx, cy - chamberR * 0.55); c.lineTo(cx, cy + chamberR * 0.55); c.stroke();
+    c.globalAlpha = 1;
+
+    // Closest approach ring d_0
+    c.strokeStyle = 'rgba(242, 193, 90, 0.28)';
+    c.setLineDash([3, 3]);
+    c.lineWidth = 1;
+    c.beginPath(); c.arc(cx, cy, Math.max(8, d0 * fmToPx), 0, Math.PI * 2); c.stroke();
+    c.setLineDash([]);
+
+    // Glowing gold/silver/Al nucleus
+    const ng = c.createRadialGradient(cx, cy, 1, cx, cy, 14);
+    ng.addColorStop(0, '#ffffff');
+    ng.addColorStop(0.35, foil.color);
+    ng.addColorStop(1, 'rgba(242,193,90,0)');
+    c.fillStyle = ng;
+    c.beginPath(); c.arc(cx, cy, 14, 0, Math.PI * 2); c.fill();
+  }
+
+  // Streaming alpha particles on exact hyperbolic paths
+  for (const a of state.streamAlphas) {
+    const traj = hyperbolicTrajectory({
+      bFm: a.bFm, Z, energyMeV: state.energyMeV, model: state.model, rMaxFm, samples: 44
+    });
+    const pts = traj.points;
+    if (pts.length < 2) continue;
+
+    // Faint hyperbolic trail
+    c.strokeStyle = 'rgba(255, 190, 85, 0.16)';
+    c.lineWidth = 1;
+    c.beginPath();
+    pts.forEach((p, idx) => {
+      const px = cx + p.x * fmToPx, py = cy - p.y * fmToPx;
+      idx === 0 ? c.moveTo(px, py) : c.lineTo(px, py);
+    });
+    c.stroke();
+
+    // Animated alpha dot
+    const u = ((((state.time * 0.42 + a.phase) % 1) + 1) % 1) * (pts.length - 1);
+    const idx = Math.max(0, Math.min(pts.length - 2, Math.floor(u)));
+    const f = u - idx;
+    const ax = cx + (pts[idx].x + f * (pts[idx + 1].x - pts[idx].x)) * fmToPx;
+    const ay = cy - (pts[idx].y + f * (pts[idx + 1].y - pts[idx].y)) * fmToPx;
+    c.fillStyle = pal.alpha;
+    c.beginPath(); c.arc(ax, ay, 2.5, 0, Math.PI * 2); c.fill();
+  }
+
+  // Highlighted Probe Trajectory at user's impact parameter b
+  const probeTraj = hyperbolicTrajectory({
+    bFm: state.probeB, Z, energyMeV: state.energyMeV, model: state.model, rMaxFm, samples: 84
+  });
+  if (probeTraj.points.length > 1) {
+    c.strokeStyle = pal.probe;
+    c.lineWidth = 2.4;
+    c.beginPath();
+    probeTraj.points.forEach((p, idx) => {
+      const px = cx + p.x * fmToPx, py = cy - p.y * fmToPx;
+      idx === 0 ? c.moveTo(px, py) : c.lineTo(px, py);
+    });
+    c.stroke();
+  }
+  c.restore();
+
+  // Lead collimator box (²²⁶Ra alpha source) on left rim
+  c.fillStyle = '#2d3340';
+  c.strokeStyle = pal.brassHi;
+  c.lineWidth = 1.6;
+  c.fillRect(cx - chamberR - 36, cy - 16, 36, 32);
+  c.strokeRect(cx - chamberR - 36, cy - 16, 36, 32);
+  c.fillStyle = pal.alpha;
+  c.font = 'bold 9.5px "Cascadia Mono", Consolas, monospace';
+  c.textAlign = 'center';
+  c.fillText('²²⁶Ra', cx - chamberR - 18, cy + 3);
+
+  // Rotatable ZnS Scintillation Microscope on turntable rim at detectorDeg
+  const detRad = (state.detectorDeg * Math.PI) / 180;
+  const detX = cx + Math.cos(detRad) * (chamberR + 4);
+  const detY = cy - Math.sin(detRad) * (chamberR + 4);
+  c.save();
+  c.translate(detX, detY);
+  c.rotate(-detRad);
+  c.fillStyle = pal.brass;
+  c.strokeStyle = pal.brassHi;
+  c.lineWidth = 1.4;
+  c.fillRect(0, -8, 28, 16);
+  c.strokeRect(0, -8, 28, 16);
+  // Glowing ZnS screen face
+  c.fillStyle = pal.zns;
+  c.fillRect(-3, -7, 4, 14);
+  c.restore();
+  c.restore();
+
+  // ---- RIGHT TOP: ZnS Scintillation Microscope Eyepiece ----
+  const eyeR = Math.min(W * 0.125, H * 0.195);
+  const eyeCx = W * 0.785;
+  const eyeCy = H * 0.31;
+
+  c.save();
+  c.beginPath(); c.arc(eyeCx, eyeCy, eyeR + 7, 0, Math.PI * 2);
+  c.fillStyle = '#191d24'; c.fill();
+  c.lineWidth = 3.5; c.strokeStyle = pal.brass; c.stroke();
+
+  c.beginPath(); c.arc(eyeCx, eyeCy, eyeR, 0, Math.PI * 2);
+  c.fillStyle = pal.scopeBg; c.fill();
+  c.clip();
+
+  // Crosshair
+  c.strokeStyle = 'rgba(110, 240, 164, 0.18)';
+  c.lineWidth = 1;
+  c.beginPath();
+  c.moveTo(eyeCx - eyeR, eyeCy); c.lineTo(eyeCx + eyeR, eyeCy);
+  c.moveTo(eyeCx, eyeCy - eyeR); c.lineTo(eyeCx, eyeCy + eyeR);
+  c.stroke();
+
+  // Render live ZnS scintillation sparks
+  for (const fl of state.flashes) {
+    const fx = eyeCx + fl.x * eyeR * 0.82;
+    const fy = eyeCy + fl.y * eyeR * 0.82;
+    const r = 4 + fl.life * 9;
+    const g = c.createRadialGradient(fx, fy, 0.5, fx, fy, r);
+    g.addColorStop(0, `rgba(255,255,255,${fl.life})`);
+    g.addColorStop(0.35, `rgba(110,240,164,${fl.life * 0.85})`);
+    g.addColorStop(1, 'rgba(110,240,164,0)');
+    c.fillStyle = g;
+    c.beginPath(); c.arc(fx, fy, r, 0, Math.PI * 2); c.fill();
+  }
+  c.restore();
+
+  c.fillStyle = pal.text;
+  c.font = 'bold 10.5px "Cascadia Mono", Consolas, monospace';
+  c.textAlign = 'center';
+  c.fillText(`ZnS SCINTILLATION EYEPIECE (θ = ${Math.round(state.detectorDeg)}°)`, eyeCx, eyeCy - eyeR - 14);
+  c.fillStyle = pal.muted;
+  c.font = '10px "Cascadia Mono", Consolas, monospace';
+  c.fillText(`Foil: ${foil.name} · E = ${state.energyMeV.toFixed(1)} MeV`, eyeCx, eyeCy + eyeR + 18);
+
+  // ---- RIGHT BOTTOM: Log-Scale Rutherford csc^4(θ/2) Angular Curve ----
+  const pW = W * 0.37;
+  const pH = H * 0.28;
+  const pX = W * 0.60;
+  const pY = H * 0.625;
+
+  c.save();
+  c.fillStyle = 'rgba(14, 18, 26, 0.86)';
+  c.strokeStyle = 'rgba(242, 193, 90, 0.34)';
+  c.lineWidth = 1.2;
+  c.fillRect(pX, pY, pW, pH);
+  c.strokeRect(pX, pY, pW, pH);
+
+  c.fillStyle = pal.brassHi;
+  c.font = 'bold 10px "Cascadia Mono", Consolas, monospace';
+  c.textAlign = 'left';
+  c.fillText('LOG₁₀(dσ/dΩ) vs SCATTERING ANGLE θ', pX + 10, pY + 16);
+
+  const gL = pX + 34, gR = pX + pW - 14;
+  const gT = pY + 26, gB = pY + pH - 22;
+  const gW = gR - gL, gH = gB - gT;
+
+  // Axes
+  c.strokeStyle = 'rgba(255,255,255,0.22)';
+  c.beginPath(); c.moveTo(gL, gT); c.lineTo(gL, gB); c.lineTo(gR, gB); c.stroke();
+
+  const logMin = 0, logMax = 6; // 10^0 to 10^6 fm^2/sr
+  const mapX = (deg) => gL + ((deg - 10) / 160) * gW;
+  const mapY = (val) => {
+    const lv = Math.max(logMin, Math.min(logMax, Math.log10(Math.max(1, val))));
+    return gB - ((lv - logMin) / (logMax - logMin)) * gH;
+  };
+
+  // Horizontal decade gridlines
+  c.font = '9px "Cascadia Mono", Consolas, monospace';
+  c.fillStyle = pal.muted;
+  c.textAlign = 'right';
+  for (let d = 0; d <= 6; d += 2) {
+    const yy = gB - (d / 6) * gH;
+    c.strokeStyle = 'rgba(255,255,255,0.08)';
+    c.beginPath(); c.moveTo(gL, yy); c.lineTo(gR, yy); c.stroke();
+    c.fillText(`10^${d}`, gL - 4, yy + 3);
+  }
+  c.textAlign = 'center';
+  for (const deg of [15, 45, 90, 135, 170]) {
+    c.fillText(`${deg}°`, mapX(deg), gB + 13);
+  }
+
+  // Rutherford csc^4(theta/2) curve
+  c.strokeStyle = pal.alpha;
+  c.lineWidth = 2;
+  c.beginPath();
+  for (let deg = 10; deg <= 170; deg += 2) {
+    const cs = differentialCrossSection(deg, Z, state.energyMeV, 'rutherford');
+    const xx = mapX(deg), yy = mapY(cs);
+    deg === 10 ? c.moveTo(xx, yy) : c.lineTo(xx, yy);
+  }
+  c.stroke();
+
+  // Thomson Plum-Pudding dashed drop-off
+  c.save();
+  c.setLineDash([4, 3]);
+  c.strokeStyle = pal.danger;
+  c.lineWidth = 1.4;
+  c.beginPath();
+  c.moveTo(mapX(10), gT + 6);
+  c.lineTo(mapX(14), gB);
+  c.lineTo(mapX(170), gB);
+  c.stroke();
+  c.restore();
+
+  // Live detector marker
+  const csDet = differentialCrossSection(state.detectorDeg, Z, state.energyMeV, state.model);
+  const dx = mapX(state.detectorDeg);
+  const dy = csDet > 0 ? mapY(csDet) : gB;
+  c.fillStyle = pal.zns;
+  c.beginPath(); c.arc(dx, dy, 4.5, 0, Math.PI * 2); c.fill();
+  c.restore();
+
+  // Top-left header formula
+  c.fillStyle = pal.muted;
+  c.font = '10.5px "Cascadia Mono", Consolas, monospace';
+  c.textAlign = 'left';
+  c.fillText(`b = (d₀/2)·cot(θ/2) · dσ/dΩ = (d₀/4)²·csc⁴(θ/2) · d₀ = ${d0.toFixed(2)} fm`, 16, 22);
+}
+
+function updateReadouts() {
+  const Z = FOILS[state.foil].Z;
+  const d0 = closestApproachFm(Z, state.energyMeV);
+  const thDeg = scatteringAngleRad(state.probeB, Z, state.energyMeV, state.model) * 180 / Math.PI;
+  const cs = differentialCrossSection(state.detectorDeg, Z, state.energyMeV, state.model);
+  rdD0.textContent = `${d0.toFixed(1)} fm`;
+  rdTheta.textContent = `${thDeg.toFixed(1)}°`;
+  rdCS.textContent = cs === 0 ? '0' : (cs >= 1000 ? cs.toFixed(0) : cs.toFixed(1));
+  rdCounts.textContent = `${state.counts}`;
+}
+
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+applyTrial('gold-45');
+
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastT) / 1000));
+  lastT = now;
+  state.time += dt;
+
+  // Poisson-like scintillation flash generation proportional to log cross-section
+  const Z = FOILS[state.foil].Z;
+  const cs = differentialCrossSection(state.detectorDeg, Z, state.energyMeV, state.model);
+  const rate = cs > 0 ? Math.min(18, 0.45 + Math.log10(1 + cs) * 2.4) : 0;
+  if (Math.random() < rate * dt) {
+    const a = Math.random() * Math.PI * 2;
+    const r = Math.sqrt(Math.random());
+    state.flashes.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, life: 1.0 });
+    state.counts++;
+    playClick();
+  }
+  for (let i = state.flashes.length - 1; i >= 0; i--) {
+    state.flashes[i].life -= dt * 2.8;
+    if (state.flashes[i].life <= 0) state.flashes.splice(i, 1);
+  }
+
+  updateReadouts();
+  const rect = canvas.parentElement.getBoundingClientRect();
+  renderScene(ctx, rect.width, rect.height);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
