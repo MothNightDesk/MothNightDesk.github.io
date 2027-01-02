@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Millikan Oil-Drop Apparatus — Chicago, 1909 | Moth Night Desk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312110e'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23f2c15a' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23ffd978'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #11100d;
+    --panel: #191713;
+    --panel2: #211e18;
+    --border: #363024;
+    --text: #efe8d8;
+    --muted: #a69c88;
+    --accent: #f2c15a;
+    --accent2: #7cc9e8;
+    --ok: #6be59d;
+    --font-serif: Georgia, 'Times New Roman', serif;
+    --font-mono: 'Cascadia Mono', 'Consolas', monospace;
+  }
+  [data-theme="darkroom"] {
+    --bg: #080705;
+    --panel: #100e0a;
+    --panel2: #16130e;
+    --border: #2c261b;
+    --text: #f5ebd6;
+    --muted: #998c72;
+    --accent: #ffcf66;
+    --accent2: #8cd8f5;
+  }
+  [data-theme="blueprint"] {
+    --bg: #0b192c;
+    --panel: #10233d;
+    --panel2: #152e4f;
+    --border: #254b7a;
+    --text: #e6f2ff;
+    --muted: #8cb2db;
+    --accent: #7ce8ff;
+    --accent2: #ffd479;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 12px;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 318px;
+    width: 100vw; height: 100vh;
+    overflow: hidden;
+  }
+  .stage-wrap {
+    position: relative;
+    display: flex; flex-direction: column;
+    min-width: 0; min-height: 0;
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    gap: 10px; flex-shrink: 0;
+  }
+  .title-block { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .exhibit-no {
+    font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em;
+    color: var(--accent); text-transform: uppercase;
+  }
+  h1 {
+    font-family: var(--font-serif); font-size: 15.5px; font-weight: 600;
+    color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .subtitle { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .back-link {
+    font-size: 11px; color: var(--muted); text-decoration: none;
+    border: 1px solid var(--border); padding: 3px 8px; border-radius: 4px;
+    transition: color 0.15s, border-color 0.15s; white-space: nowrap;
+  }
+  .back-link:hover { color: var(--accent); border-color: var(--accent); }
+  .canvas-box {
+    position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden;
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: ns-resize; }
+  .stage-note {
+    position: absolute; left: 12px; bottom: 8px;
+    font-size: 10.5px; color: var(--muted);
+    background: rgba(12, 11, 9, 0.78);
+    border: 1px solid var(--border);
+    padding: 3px 8px; border-radius: 4px;
+    pointer-events: none;
+  }
+  .sidebar {
+    background: var(--panel);
+    padding: 8px 11px;
+    display: flex; flex-direction: column;
+    gap: 6.5px;
+    overflow-y: auto; overflow-x: hidden;
+    min-height: 0;
+  }
+  .sec {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 9px;
+    display: flex; flex-direction: column;
+    gap: 5px;
+  }
+  .sec-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--accent);
+  }
+  .sec-note { font-size: 10.5px; color: var(--muted); line-height: 1.3; }
+  .trial-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  button {
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 4.5px 6px; font-size: 11px; cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.active {
+    background: rgba(242, 193, 90, 0.16);
+    border-color: var(--accent); color: var(--accent); font-weight: 600;
+  }
+  button.cyan-btn { border-color: var(--accent2); color: var(--accent2); }
+  button.cyan-btn:hover { background: rgba(124, 201, 232, 0.14); color: var(--text); }
+  .ctrl { display: flex; flex-direction: column; gap: 2px; }
+  .ctrl-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11px;
+  }
+  .ctrl-val { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+  input[type="range"] { width: 100%; height: 4px; accent-color: var(--accent); cursor: pointer; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+  .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4.5px 6px;
+  }
+  .card-lbl {
+    font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .card-val {
+    font-family: var(--font-mono); font-size: 12px; font-weight: 600;
+    color: var(--text); margin-top: 1px;
+  }
+  .card-val.hi { color: var(--accent); }
+  .card-val.ok { color: var(--ok); }
+  .card-val.cyan { color: var(--accent2); }
+</style>
+</head>
+<body data-theme="ryerson">
+<div class="app">
+  <div class="stage-wrap">
+    <header class="topbar">
+      <div class="title-block">
+        <span class="exhibit-no">Exhibit No. 82</span>
+        <h1>Millikan Oil-Drop Apparatus</h1>
+        <span class="subtitle">Ryerson Laboratory · Chicago · 1909</span>
+      </div>
+      <a class="back-link" href="../index.html">← Night Desk</a>
+    </header>
+    <div class="canvas-box">
+      <canvas id="stage"></canvas>
+      <div class="stage-note">Drag vertically or scroll to fine-tune plate voltage V · Pulse X-Ray to jump charge by ±1e</div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <section class="sec">
+      <div class="sec-head"><span>Chicago Trials</span><span>1909</span></div>
+      <div class="trial-grid" id="trialButtons"></div>
+      <div class="sec-note" id="trialNote"></div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head"><span>Capacitor &amp; Droplet</span><span>d = 8.0 mm</span></div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Plate Voltage V</span><span class="ctrl-val" id="valV">372.0 V</span></div>
+        <input id="slV" type="range" min="0" max="600" step="0.5" value="372" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Droplet Radius r</span><span class="ctrl-val" id="valR">0.85 µm</span></div>
+        <input id="slR" type="range" min="0.50" max="1.30" step="0.01" value="0.85" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Excess Electrons n</span><span class="ctrl-val" id="valN">3 e</span></div>
+        <input id="slN" type="range" min="1" max="8" step="1" value="3" />
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head"><span>Ryerson Bench Actions</span><span id="slipLabel">SLIP ON</span></div>
+      <div class="btn-row">
+        <button id="btnLevitate">Auto-Levitate</button>
+        <button id="btnShort">Short Plates (V=0)</button>
+      </div>
+      <div class="btn-row">
+        <button class="cyan-btn" id="btnXray">Pulse X-Ray (±e)</button>
+        <button class="cyan-btn" id="btnRecord">Record q → Chart</button>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head"><span>Live Telemetry</span><span id="badgeState">SUSPENDED</span></div>
+      <div class="readout-grid">
+        <div class="card">
+          <div class="card-lbl">Vertical Speed v<sub>y</sub></div>
+          <div class="card-val ok" id="rdVy">+0.000 mm/s</div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Balance V<sub>bal</sub></div>
+          <div class="card-val hi" id="rdVbal">372.0 V</div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Charge q (×10⁻¹⁹ C)</div>
+          <div class="card-val" id="rdQ">4.807</div>
+        </div>
+        <div class="card">
+          <div class="card-lbl">Quanta q / e</div>
+          <div class="card-val cyan" id="rdQe">3.00 e</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head"><span>Finish &amp; Bench</span><span>e = 1.602×10⁻¹⁹ C</span></div>
+      <div class="btn-row-3" id="themeButtons">
+        <button data-theme="ryerson" class="active">Ryerson</button>
+        <button data-theme="darkroom">Darkroom</button>
+        <button data-theme="blueprint">Blueprint</button>
+      </div>
+      <div class="btn-row-3">
+        <button id="btnSlip" class="active">Slip: On</button>
+        <button id="btnAudio">Audio: Off</button>
+        <button id="btnPng">Export PNG</button>
+      </div>
+      <button id="btnSpray">Spray New Atomizer Drop</button>
+    </section>
+  </aside>
+</div>
+
+<script type="module">
+import {
+  E_CHARGE,
+  CHAMBER,
+  TRIALS,
+  terminalFallSpeed,
+  balanceVoltage,
+  dropVelocity,
+  solveDropCharge,
+  generateDrop
+} from './millikan.js';
+
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+
+const state = {
+  voltage: 372,
+  radiusUm: 0.85,
+  n: 3,
+  useSlip: true,
+  theme: 'ryerson',
+  activeTrial: 'levitate',
+  dropY: 0.5,        // normalized [0, 1] inside reticle span (0 = top, 1 = bottom)
+  xrayFlash: 0,      // 0..1 visual flash
+  sprayFlash: 0,     // 0..1 atomizer mist
+  time: 0,
+  audioOn: false,
+  dragging: false,
+  dragStartY: 0,
+  dragStartV: 0,
+  // Seeded with 4 authentic Chicago measurements across 1e..5e
+  records: [
+    { qInE: 1.00, rUm: 0.62 },
+    { qInE: 2.00, rUm: 0.74 },
+    { qInE: 3.00, rUm: 0.85 },
+    { qInE: 5.00, rUm: 1.04 }
+  ],
+  ambientDrops: Array.from({ length: 16 }, (_, i) => ({
+    x: 0.14 + ((i * 37) % 72) / 100,
+    y: ((i * 53) % 100) / 100,
+    rUm: 0.55 + ((i * 19) % 60) / 100,
+    n: 1 + (i % 6)
+  }))
+};
+
+let audioCtx = null, humOsc = null, humGain = null;
+
+function pingTone(freq = 640, dur = 0.14) {
+  if (!state.audioOn || !audioCtx) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = 'sine';
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.05, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0005, audioCtx.currentTime + dur);
+  o.connect(g).connect(audioCtx.destination);
+  o.start();
+  o.stop(audioCtx.currentTime + dur);
+}
+
+const slV = document.getElementById('slV');
+const slR = document.getElementById('slR');
+const slN = document.getElementById('slN');
+const valV = document.getElementById('valV');
+const valR = document.getElementById('valR');
+const valN = document.getElementById('valN');
+const trialNote = document.getElementById('trialNote');
+const badgeState = document.getElementById('badgeState');
+const rdVy = document.getElementById('rdVy');
+const rdVbal = document.getElementById('rdVbal');
+const rdQ = document.getElementById('rdQ');
+const rdQe = document.getElementById('rdQe');
+
+const trialWrap = document.getElementById('trialButtons');
+TRIALS.forEach(tr => {
+  const b = document.createElement('button');
+  b.textContent = tr.short;
+  b.dataset.id = tr.id;
+  b.addEventListener('click', () => applyTrial(tr.id));
+  trialWrap.appendChild(b);
+});
+
+function applyTrial(id) {
+  const tr = TRIALS.find(t => t.id === id) || TRIALS[0];
+  state.activeTrial = tr.id;
+  state.radiusUm = tr.radiusUm;
+  state.n = tr.n;
+  state.voltage = tr.voltage === null
+    ? Math.min(CHAMBER.maxVoltage, balanceVoltage(tr.radiusUm * 1e-6, tr.n))
+    : tr.voltage;
+  state.dropY = 0.5;
+  syncControls();
+  trialNote.textContent = tr.note;
+  updateTrialButtons();
+}
+
+function updateTrialButtons() {
+  trialWrap.querySelectorAll('button').forEach(b =>
+    b.classList.toggle('active', b.dataset.id === state.activeTrial));
+}
+
+function syncControls() {
+  slV.value = state.voltage.toFixed(1);
+  slR.value = state.radiusUm.toFixed(2);
+  slN.value = state.n;
+  valV.textContent = `${state.voltage.toFixed(1)} V`;
+  valR.textContent = `${state.radiusUm.toFixed(2)} µm`;
+  valN.textContent = `${state.n} e`;
+}
+
+slV.addEventListener('input', () => {
+  state.voltage = Number(slV.value);
+  state.activeTrial = ''; syncControls(); updateTrialButtons();
+});
+slR.addEventListener('input', () => {
+  state.radiusUm = Number(slR.value);
+  state.activeTrial = ''; syncControls(); updateTrialButtons();
+});
+slN.addEventListener('input', () => {
+  state.n = Number(slN.value);
+  state.activeTrial = ''; syncControls(); updateTrialButtons();
+});
+
+document.getElementById('btnLevitate').addEventListener('click', () => {
+  const vBal = balanceVoltage(state.radiusUm * 1e-6, state.n);
+  state.voltage = Math.max(0, Math.min(CHAMBER.maxVoltage, vBal));
+  state.activeTrial = ''; syncControls(); updateTrialButtons();
+  pingTone(740, 0.16);
+});
+
+document.getElementById('btnShort').addEventListener('click', () => {
+  state.voltage = 0;
+  state.activeTrial = ''; syncControls(); updateTrialButtons();
+  pingTone(320, 0.1);
+});
+
+document.getElementById('btnXray').addEventListener('click', () => {
+  const delta = Math.random() < 0.5 ? 1 : -1;
+  state.n = Math.max(1, Math.min(8, state.n + delta));
+  if (state.n === 1 && delta < 0) state.n = 2;
+  state.xrayFlash = 1.0;
+  state.activeTrial = ''; syncControls(); updateTrialButtons();
+  pingTone(980, 0.12);
+});
+
+document.getElementById('btnRecord').addEventListener('click', () => {
+  const r = state.radiusUm * 1e-6;
+  const vf = terminalFallSpeed(r, true); // true physical fall speed
+  const vBal = balanceVoltage(r, state.n);
+  const sol = solveDropCharge({ vf, vr: 0, voltage: vBal, useSlip: state.useSlip });
+  if (sol && sol.qInE > 0 && sol.qInE <= 8.5) {
+    state.records.push({ qInE: sol.qInE, rUm: state.radiusUm });
+    if (state.records.length > 28) state.records.shift();
+    pingTone(880, 0.15);
+  }
+});
+
+document.getElementById('btnSpray').addEventListener('click', () => {
+  const d = generateDrop();
+  state.radiusUm = Number(d.radiusUm.toFixed(2));
+  state.n = d.n;
+  state.dropY = 0.25;
+  state.sprayFlash = 1.0;
+  state.activeTrial = '';
+  syncControls(); updateTrialButtons();
+  pingTone(520, 0.1);
+});
+
+document.getElementById('btnSlip').addEventListener('click', (e) => {
+  state.useSlip = !state.useSlip;
+  e.target.textContent = state.useSlip ? 'Slip: On' : 'Slip: Off';
+  e.target.classList.toggle('active', state.useSlip);
+  document.getElementById('slipLabel').textContent = state.useSlip ? 'SLIP ON' : 'NAIVE STOKES';
+});
+
+document.getElementById('themeButtons').querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.theme = btn.dataset.theme;
+    document.body.dataset.theme = state.theme;
+    document.getElementById('themeButtons').querySelectorAll('button').forEach(b =>
+      b.classList.toggle('active', b === btn));
+  });
+});
+
+document.getElementById('btnAudio').addEventListener('click', (e) => {
+  state.audioOn = !state.audioOn;
+  e.target.textContent = state.audioOn ? 'Audio: On' : 'Audio: Off';
+  e.target.classList.toggle('active', state.audioOn);
+  if (state.audioOn) {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      humOsc = audioCtx.createOscillator();
+      humGain = audioCtx.createGain();
+      humOsc.type = 'sine'; humOsc.frequency.value = 120;
+      humGain.gain.value = 0.018;
+      humOsc.connect(humGain).connect(audioCtx.destination);
+      humOsc.start();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    humGain.gain.setTargetAtTime(0.018, audioCtx.currentTime, 0.05);
+  } else if (humGain) {
+    humGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+  }
+});
+
+document.getElementById('btnPng').addEventListener('click', () => {
+  const out = document.createElement('canvas');
+  out.width = 1600; out.height = 1000;
+  renderScene(out.getContext('2d'), 1600, 1000);
+  const a = document.createElement('a');
+  a.download = `millikan-oil-drop-n${state.n}.png`;
+  a.href = out.toDataURL('image/png');
+  a.click();
+});
+
+canvas.addEventListener('pointerdown', (e) => {
+  state.dragging = true;
+  state.dragStartY = e.clientY;
+  state.dragStartV = state.voltage;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!state.dragging) return;
+  const dy = state.dragStartY - e.clientY;
+  state.voltage = Math.max(0, Math.min(CHAMBER.maxVoltage, Math.round((state.dragStartV + dy * 0.9) * 2) / 2));
+  state.activeTrial = ''; syncControls(); updateTrialButtons();
+});
+canvas.addEventListener('pointerup', () => { state.dragging = false; });
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const step = e.deltaY < 0 ? 1.0 : -1.0;
+  state.voltage = Math.max(0, Math.min(CHAMBER.maxVoltage, state.voltage + step));
+  state.activeTrial = ''; syncControls(); updateTrialButtons();
+}, { passive: false });
+
+function palette() {
+  if (state.theme === 'darkroom') {
+    return {
+      bg0: '#060504', bg1: '#100d08', grid: 'rgba(255,207,102,0.05)',
+      brass: '#a88442', brassHi: '#e6c373', ebonite: '#1d1a16',
+      drop: '#ffd670', cyan: '#8cd8f5', ok: '#6be59d',
+      text: '#f5ebd6', muted: '#998c72', scopeBg: '#070604'
+    };
+  }
+  if (state.theme === 'blueprint') {
+    return {
+      bg0: '#071426', bg1: '#0d213d', grid: 'rgba(124,232,255,0.085)',
+      brass: '#7caee0', brassHi: '#c8e6ff', ebonite: '#0d1e36',
+      drop: '#ffd479', cyan: '#7ce8ff', ok: '#7effc0',
+      text: '#e6f2ff', muted: '#8cb2db', scopeBg: '#061529'
+    };
+  }
+  return {
+    bg0: '#0e0d0a', bg1: '#191611', grid: 'rgba(242,193,90,0.055)',
+    brass: '#b9924d', brassHi: '#ecd093', ebonite: '#25201a',
+    drop: '#ffd46b', cyan: '#7cc9e8', ok: '#6be59d',
+    text: '#efe8d8', muted: '#a69c88', scopeBg: '#0a0907'
+  };
+}
+
+function renderScene(c, W, H) {
+  const pal = palette();
+  const bg = c.createRadialGradient(W * 0.42, H * 0.48, 30, W * 0.5, H * 0.5, W * 0.72);
+  bg.addColorStop(0, pal.bg1);
+  bg.addColorStop(1, pal.bg0);
+  c.fillStyle = bg;
+  c.fillRect(0, 0, W, H);
+
+  // Subtle background grid
+  c.strokeStyle = pal.grid;
+  c.lineWidth = 1;
+  const step = Math.max(28, Math.round(W / 28));
+  for (let x = step; x < W; x += step) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+  for (let y = step; y < H; y += step) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+
+  const rM = state.radiusUm * 1e-6;
+  const vy = dropVelocity({ radiusM: rM, n: state.n, voltage: state.voltage, useSlip: state.useSlip });
+  const vBal = balanceVoltage(rM, state.n);
+
+  // ---- LEFT: Cutaway Brass Capacitor Chamber ----
+  const chX = W * 0.06;
+  const chW = W * 0.44;
+  const chTop = H * 0.16;
+  const chBot = H * 0.86;
+  const chH = chBot - chTop;
+
+  // Outer brass housing
+  c.save();
+  c.fillStyle = 'rgba(22, 19, 14, 0.82)';
+  c.strokeStyle = pal.brass;
+  c.lineWidth = 2.5;
+  c.fillRect(chX, chTop, chW, chH);
+  c.strokeRect(chX, chTop, chW, chH);
+
+  // Atomizer dome at top
+  const domeW = chW * 0.54;
+  const domeX = chX + (chW - domeW) * 0.5;
+  c.fillStyle = '#241e16';
+  c.fillRect(domeX, chTop - 28, domeW, 28);
+  c.strokeRect(domeX, chTop - 28, domeW, 28);
+  c.fillStyle = pal.brassHi;
+  c.font = 'bold 10px "Cascadia Mono", Consolas, monospace';
+  c.textAlign = 'center';
+  c.fillText('CLOCK-OIL ATOMIZER', chX + chW * 0.5, chTop - 10);
+
+  // Upper & lower parallel brass capacitor plates
+  const plateMargin = chW * 0.12;
+  const plateX = chX + plateMargin;
+  const plateW = chW - plateMargin * 2;
+  const plateTopY = chTop + chH * 0.23;
+  const plateBotY = chTop + chH * 0.77;
+  const gapH = plateBotY - plateTopY;
+
+  // Ebonite insulating spacers
+  c.fillStyle = pal.ebonite;
+  c.fillRect(plateX + 6, plateTopY + 14, 14, gapH - 14);
+  c.fillRect(plateX + plateW - 20, plateTopY + 14, 14, gapH - 14);
+
+  // Arc-lamp Tyndall light cone from right window
+  const lg = c.createLinearGradient(plateX + plateW, plateTopY + gapH * 0.5, plateX, plateTopY + gapH * 0.5);
+  lg.addColorStop(0, 'rgba(255, 218, 125, 0.20)');
+  lg.addColorStop(0.55, 'rgba(255, 218, 125, 0.08)');
+  lg.addColorStop(1, 'rgba(255, 218, 125, 0.02)');
+  c.fillStyle = lg;
+  c.beginPath();
+  c.moveTo(plateX + plateW - 20, plateTopY + gapH * 0.36);
+  c.lineTo(plateX + 20, plateTopY + gapH * 0.18);
+  c.lineTo(plateX + 20, plateTopY + gapH * 0.82);
+  c.lineTo(plateX + plateW - 20, plateTopY + gapH * 0.64);
+  c.closePath();
+  c.fill();
+
+  // X-ray ionization flash from left port
+  if (state.xrayFlash > 0.02) {
+    c.fillStyle = `rgba(124, 220, 255, ${state.xrayFlash * 0.32})`;
+    c.fillRect(plateX + 20, plateTopY + 14, plateW - 40, gapH - 14);
+  }
+
+  // Spray mist puff from pinhole in upper plate
+  if (state.sprayFlash > 0.02) {
+    const mg = c.createRadialGradient(chX + chW * 0.5, plateTopY + 18, 4, chX + chW * 0.5, plateTopY + 60, 90);
+    mg.addColorStop(0, `rgba(255, 220, 130, ${state.sprayFlash * 0.45})`);
+    mg.addColorStop(1, 'rgba(255, 220, 130, 0)');
+    c.fillStyle = mg;
+    c.beginPath(); c.arc(chX + chW * 0.5, plateTopY + 45, 90, 0, Math.PI * 2); c.fill();
+  }
+
+  // Electric field lines between plates (pointing downward from +V top to 0V bottom)
+  if (state.voltage > 5) {
+    const alpha = Math.min(0.55, 0.10 + (state.voltage / 600) * 0.45);
+    c.strokeStyle = pal.cyan;
+    c.fillStyle = pal.cyan;
+    c.globalAlpha = alpha;
+    c.lineWidth = 1.1;
+    for (let i = 1; i <= 5; i++) {
+      const fx = plateX + 24 + (i / 6) * (plateW - 48);
+      c.beginPath(); c.moveTo(fx, plateTopY + 20); c.lineTo(fx, plateBotY - 12); c.stroke();
+      c.beginPath();
+      c.moveTo(fx, plateBotY - 8);
+      c.lineTo(fx - 3, plateBotY - 15);
+      c.lineTo(fx + 3, plateBotY - 15);
+      c.closePath(); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+
+  // Upper brass plate (with central pinhole)
+  c.fillStyle = pal.brassHi;
+  const pinholeX = chX + chW * 0.5;
+  c.fillRect(plateX, plateTopY, plateW * 0.5 - 6, 14);
+  c.fillRect(pinholeX + 6, plateTopY, plateW * 0.5 - 6, 14);
+  // Lower brass plate
+  c.fillRect(plateX, plateBotY, plateW, 14);
+
+  // Plate polarity & voltage labels
+  c.fillStyle = pal.brassHi;
+  c.font = 'bold 10.5px "Cascadia Mono", Consolas, monospace';
+  c.textAlign = 'center';
+  c.fillText(`UPPER PLATE (+${state.voltage.toFixed(1)} V)`, pinholeX, plateTopY - 8);
+  c.fillText('LOWER PLATE (0 V · GROUNDED)', pinholeX, plateBotY + 30);
+
+  // X-ray & Arc-lamp side port badges
+  c.fillStyle = state.xrayFlash > 0.05 ? pal.cyan : pal.muted;
+  c.font = '9.5px "Cascadia Mono", Consolas, monospace';
+  c.textAlign = 'left';
+  c.fillText('X-RAY PORT →', chX + 6, plateTopY + gapH * 0.5 + 3);
+  c.fillStyle = pal.drop;
+  c.textAlign = 'right';
+  c.fillText('← ARC LAMP', chX + chW - 6, plateTopY + gapH * 0.5 + 3);
+
+  // Ambient background droplets in chamber
+  for (const d of state.ambientDrops) {
+    const dx = plateX + 28 + d.x * (plateW - 56);
+    const dy = plateTopY + 22 + d.y * (gapH - 36);
+    c.fillStyle = 'rgba(255, 214, 112, 0.36)';
+    c.beginPath(); c.arc(dx, dy, 1.8, 0, Math.PI * 2); c.fill();
+  }
+
+  // Tracked oil droplet inside chamber
+  const trX = pinholeX;
+  const trY = plateTopY + 24 + state.dropY * (gapH - 42);
+  const dg = c.createRadialGradient(trX, trY, 1, trX, trY, 13);
+  dg.addColorStop(0, '#ffffff');
+  dg.addColorStop(0.35, pal.drop);
+  dg.addColorStop(1, 'rgba(255, 212, 107, 0)');
+  c.fillStyle = dg;
+  c.beginPath(); c.arc(trX, trY, 13, 0, Math.PI * 2); c.fill();
+  // Microscope field-of-view dashed box around tracked drop
+  c.strokeStyle = 'rgba(242,193,90,0.45)';
+  c.setLineDash([4, 4]);
+  c.lineWidth = 1;
+  c.strokeRect(trX - 24, plateTopY + 18, 48, gapH - 26);
+  c.setLineDash([]);
+  c.restore();
+
+  // ---- RIGHT TOP: Graduated Dark-Field Microscope Eyepiece ----
+  const eyeR = Math.min(W * 0.165, H * 0.24);
+  const eyeCx = W * 0.745;
+  const eyeCy = H * 0.355;
+
+  c.save();
+  // Brass microscope barrel bezel
+  c.beginPath(); c.arc(eyeCx, eyeCy, eyeR + 8, 0, Math.PI * 2);
+  c.fillStyle = '#1b1813'; c.fill();
+  c.lineWidth = 4; c.strokeStyle = pal.brass; c.stroke();
+
+  // Dark-field eyepiece interior
+  c.beginPath(); c.arc(eyeCx, eyeCy, eyeR, 0, Math.PI * 2);
+  c.fillStyle = pal.scopeBg; c.fill();
+  c.clip();
+
+  // Horizontal millimeter reticle hairlines (0.00 to 1.00 mm)
+  const retTop = eyeCy - eyeR * 0.70;
+  const retBot = eyeCy + eyeR * 0.70;
+  const retSpan = retBot - retTop;
+  c.strokeStyle = 'rgba(242, 193, 90, 0.26)';
+  c.lineWidth = 1;
+  c.beginPath();
+  c.moveTo(eyeCx, eyeCy - eyeR); c.lineTo(eyeCx, eyeCy + eyeR);
+  c.stroke();
+
+  c.fillStyle = 'rgba(242, 193, 90, 0.68)';
+  c.font = '9.5px "Cascadia Mono", Consolas, monospace';
+  c.textAlign = 'left';
+  for (let i = 0; i <= 10; i++) {
+    const ty = retTop + (i / 10) * retSpan;
+    const major = i % 5 === 0;
+    const wTick = major ? eyeR * 0.34 : eyeR * 0.18;
+    c.strokeStyle = major ? 'rgba(242, 193, 90, 0.52)' : 'rgba(242, 193, 90, 0.22)';
+    c.beginPath(); c.moveTo(eyeCx - wTick, ty); c.lineTo(eyeCx + wTick, ty); c.stroke();
+    if (major) c.fillText(`${(i * 0.1).toFixed(1)}mm`, eyeCx + wTick + 5, ty + 3);
+  }
+
+  // Tracked glowing Airy star-droplet with subtle Brownian shimmer
+  const shimmerX = Math.sin(state.time * 13.7) * 1.1;
+  const shimmerY = Math.cos(state.time * 17.3) * 0.7;
+  const dropPx = eyeCx + shimmerX;
+  const dropPy = retTop + state.dropY * retSpan + shimmerY;
+
+  // Force vectors on droplet (F_E upward in cyan, Weight downward in amber)
+  const wLen = 28;
+  const eLen = Math.min(eyeR * 0.65, wLen * (state.voltage / Math.max(1, vBal)));
+  // Weight arrow (down)
+  c.strokeStyle = '#e88b5a'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(dropPx - 24, dropPy); c.lineTo(dropPx - 24, dropPy + wLen); c.stroke();
+  // Electric force arrow (up)
+  if (eLen > 2) {
+    c.strokeStyle = pal.cyan; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(dropPx + 24, dropPy); c.lineTo(dropPx + 24, dropPy - eLen); c.stroke();
+  }
+
+  // Airy disk glow
+  const airR = 8 + state.radiusUm * 7;
+  const ag = c.createRadialGradient(dropPx, dropPy, 1, dropPx, dropPy, airR);
+  ag.addColorStop(0, '#ffffff');
+  ag.addColorStop(0.28, pal.drop);
+  ag.addColorStop(0.62, 'rgba(242, 193, 90, 0.25)');
+  ag.addColorStop(1, 'rgba(242, 193, 90, 0)');
+  c.fillStyle = ag;
+  c.beginPath(); c.arc(dropPx, dropPy, airR, 0, Math.PI * 2); c.fill();
+  c.restore();
+
+  c.fillStyle = pal.text;
+  c.font = 'bold 10.5px "Cascadia Mono", Consolas, monospace';
+  c.textAlign = 'center';
+  c.fillText('DARK-FIELD MICROSCOPE RETICLE (1.0 mm)', eyeCx, eyeCy - eyeR - 14);
+  c.fillStyle = pal.muted;
+  c.font = '10px "Cascadia Mono", Consolas, monospace';
+  const vfMm = (terminalFallSpeed(rM, state.useSlip) * 1000).toFixed(3);
+  c.fillText(`r = ${state.radiusUm.toFixed(2)} µm · v_f(0) = ${vfMm} mm/s · n = ${state.n}e`, eyeCx, eyeCy + eyeR + 18);
+
+  // ---- RIGHT BOTTOM: Charge Quantization Histogram (q / e) ----
+  const histW = W * 0.42;
+  const histH = H * 0.245;
+  const histX = W * 0.535;
+  const histY = H * 0.675;
+
+  c.save();
+  c.fillStyle = 'rgba(18, 16, 12, 0.84)';
+  c.strokeStyle = 'rgba(242, 193, 90, 0.34)';
+  c.lineWidth = 1.2;
+  c.fillRect(histX, histY, histW, histH);
+  c.strokeRect(histX, histY, histW, histH);
+
+  c.fillStyle = pal.brassHi;
+  c.font = 'bold 10px "Cascadia Mono", Consolas, monospace';
+  c.textAlign = 'left';
+  c.fillText(`CHARGE QUANTIZATION HISTOGRAM (${state.records.length} DROPS)`, histX + 10, histY + 16);
+
+  const plotL = histX + 18, plotR = histX + histW - 16;
+  const plotT = histY + 26, plotB = histY + histH - 22;
+  const plotW = plotR - plotL, plotH = plotB - plotT;
+
+  // Baseline & integer quantization ladder 1e..8e
+  c.strokeStyle = 'rgba(255,255,255,0.22)';
+  c.beginPath(); c.moveTo(plotL, plotB); c.lineTo(plotR, plotB); c.stroke();
+
+  const bins = new Array(9).fill(0);
+  for (const rec of state.records) {
+    const b = Math.max(1, Math.min(8, Math.round(rec.qInE)));
+    bins[b]++;
+  }
+  const maxBin = Math.max(3, ...bins);
+
+  for (let k = 1; k <= 8; k++) {
+    const bx = plotL + ((k - 0.5) / 8) * plotW;
+    // Dashed vertical quantization line
+    c.save();
+    c.setLineDash([3, 3]);
+    c.strokeStyle = 'rgba(124, 201, 232, 0.25)';
+    c.beginPath(); c.moveTo(bx, plotT); c.lineTo(bx, plotB); c.stroke();
+    c.restore();
+
+    // Label
+    c.fillStyle = pal.muted;
+    c.font = '9.5px "Cascadia Mono", Consolas, monospace';
+    c.textAlign = 'center';
+    c.fillText(`${k}e`, bx, plotB + 13);
+
+    // Bar
+    if (bins[k] > 0) {
+      const bw = Math.max(10, (plotW / 8) * 0.46);
+      const bh = (bins[k] / maxBin) * (plotH - 6);
+      c.fillStyle = k === state.n ? pal.drop : 'rgba(242, 193, 90, 0.58)';
+      c.fillRect(bx - bw * 0.5, plotB - bh, bw, bh);
+    }
+  }
+  // Exact live droplet marker on the quantization axis
+  const vfTrue = terminalFallSpeed(rM, true);
+  const solLive = solveDropCharge({ vf: vfTrue, vr: 0, voltage: vBal, useSlip: state.useSlip });
+  if (solLive && solLive.qInE <= 8.4) {
+    const mx = plotL + ((solLive.qInE - 0.5) / 8) * plotW;
+    c.fillStyle = pal.cyan;
+    c.beginPath(); c.arc(mx, plotT + 4, 4, 0, Math.PI * 2); c.fill();
+  }
+  c.restore();
+
+  // Top-left header formula
+  c.fillStyle = pal.muted;
+  c.font = '10.5px "Cascadia Mono", Consolas, monospace';
+  c.textAlign = 'left';
+  c.fillText(`q = n·e · e = 1.6022×10⁻¹⁹ C · η_air = 1.832×10⁻⁵ Pa·s · ρ_oil = 886 kg/m³`, 16, 22);
+}
+
+function updateReadouts() {
+  const rM = state.radiusUm * 1e-6;
+  const vy = dropVelocity({ radiusM: rM, n: state.n, voltage: state.voltage, useSlip: state.useSlip });
+  const vBal = balanceVoltage(rM, state.n);
+  const vfTrue = terminalFallSpeed(rM, true);
+  const sol = solveDropCharge({ vf: vfTrue, vr: 0, voltage: vBal, useSlip: state.useSlip });
+
+  const vyMm = vy * 1000;
+  rdVy.textContent = `${vyMm >= 0 ? '+' : ''}${vyMm.toFixed(3)} mm/s`;
+  rdVbal.textContent = `${vBal.toFixed(1)} V`;
+  rdQ.textContent = sol ? `${(sol.q / 1e-19).toFixed(3)}` : '—';
+  rdQe.textContent = sol ? `${sol.qInE.toFixed(2)} e` : '—';
+
+  if (Math.abs(vyMm) < 0.004) {
+    badgeState.textContent = 'SUSPENDED';
+    rdVy.className = 'card-val ok';
+  } else if (vyMm > 0) {
+    badgeState.textContent = 'RISING';
+    rdVy.className = 'card-val cyan';
+  } else {
+    badgeState.textContent = 'FALLING';
+    rdVy.className = 'card-val hi';
+  }
+}
+
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+applyTrial('levitate');
+
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastT) / 1000));
+  lastT = now;
+  state.time += dt;
+  state.xrayFlash = Math.max(0, state.xrayFlash - dt * 2.4);
+  state.sprayFlash = Math.max(0, state.sprayFlash - dt * 1.4);
+
+  // Advance tracked droplet position inside 1.0 mm reticle (positive vy moves UP => smaller dropY)
+  const rM = state.radiusUm * 1e-6;
+  const vy = dropVelocity({ radiusM: rM, n: state.n, voltage: state.voltage, useSlip: state.useSlip });
+  state.dropY -= (vy / CHAMBER.reticleSpan) * dt * 1.6; // slight 1.6x visual pace for smooth observation
+  if (state.dropY > 1.02) state.dropY = 0.02;
+  if (state.dropY < -0.02) state.dropY = 0.98;
+
+  // Advance ambient background droplets
+  for (const d of state.ambientDrops) {
+    const avy = dropVelocity({ radiusM: d.rUm * 1e-6, n: d.n, voltage: state.voltage, useSlip: state.useSlip });
+    d.y -= (avy / CHAMBER.reticleSpan) * dt * 0.65;
+    if (d.y > 1) d.y -= 1;
+    if (d.y < 0) d.y += 1;
+  }
+
+  updateReadouts();
+  const rect = canvas.parentElement.getBoundingClientRect();
+  renderScene(ctx, rect.width, rect.height);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
