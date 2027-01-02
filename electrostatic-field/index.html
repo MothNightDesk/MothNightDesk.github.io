@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Maxwell–Coulomb Electrostatic Field & Equipotential Table — Moth's Night Desk</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230c1018'/><circle cx='11' cy='16' r='5' fill='%23e8875a'/><circle cx='21' cy='16' r='5' fill='%236fa8dc'/><path d='M11 11 Q16 5 21 11 M11 21 Q16 27 21 21' stroke='%23e5be76' stroke-width='1.5' fill='none'/></svg>" />
+  <style>
+    :root {
+      --bg: #0c1018;
+      --panel: #121824;
+      --card: #161e2d;
+      --border: #253147;
+      --text: #e6dfd1;
+      --muted: #98a4b8;
+      --gold: #e5be76;
+      --pos: #e87a54;
+      --neg: #64a8e8;
+      --teal: #58c9b9;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    .shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 8px 16px;
+      background: linear-gradient(180deg, #151c29 0%, #101621 100%);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    h1 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .back-link {
+      color: var(--gold);
+      text-decoration: none;
+      font-size: 12px;
+      border: 1px solid rgba(229, 190, 118, 0.35);
+      padding: 4px 10px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .back-link:hover { background: rgba(229, 190, 118, 0.12); }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      flex: 1;
+      min-height: 0;
+    }
+    .stage {
+      position: relative;
+      background: #0a0e16;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+    .hud-chip {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      background: rgba(14, 20, 31, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-family: "Consolas", monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+      pointer-events: none;
+      display: flex;
+      gap: 12px;
+    }
+    .hud-chip b { color: var(--gold); font-weight: 600; }
+
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+    .card-title {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+      color: var(--gold);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+    button {
+      background: #1c2638;
+      color: var(--text);
+      border: 1px solid #2d3c56;
+      border-radius: 5px;
+      padding: 5px 7px;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    button:hover { background: #25334a; border-color: #465d84; }
+    button.active {
+      background: rgba(229, 190, 118, 0.16);
+      border-color: var(--gold);
+      color: var(--gold);
+      font-weight: 600;
+    }
+    .tool-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 4px;
+    }
+    .btn-pos.active { border-color: var(--pos); color: var(--pos); background: rgba(232,122,84,0.16); }
+    .btn-neg.active { border-color: var(--neg); color: var(--neg); background: rgba(100,168,232,0.16); }
+
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      margin-top: 4px;
+    }
+    .ctrl-row label { color: var(--muted); }
+    .ctrl-row span { font-family: "Consolas", monospace; color: var(--text); font-size: 11px; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+      margin-top: 2px;
+      height: 14px;
+    }
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .toggle-label input { accent-color: var(--gold); }
+
+    .readout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+    .stat {
+      background: #101622;
+      border: 1px solid #202b3e;
+      border-radius: 5px;
+      padding: 4px 6px;
+    }
+    .stat .k { font-size: 9.5px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.06em; }
+    .stat .v { font-family: "Consolas", monospace; font-size: 12px; color: var(--gold); margin-top: 1px; }
+    .stat .v.teal { color: var(--teal); }
+    .formula {
+      font-family: "Consolas", monospace;
+      font-size: 10.5px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .hint {
+      font-size: 10.5px;
+      color: var(--muted);
+      line-height: 1.35;
+      margin-top: 3px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="title-wrap">
+        <span class="kicker">Exhibit 126 · Paris 1785 / London 1831</span>
+        <h1>Maxwell–Coulomb Electrostatic Field &amp; Equipotential Table</h1>
+      </div>
+      <a class="back-link" href="../index.html">← Night Desk</a>
+    </header>
+
+    <div class="workspace">
+      <div class="stage">
+        <canvas id="canvas"></canvas>
+        <div class="hud-chip" id="probeHud">
+          <span>r: <b>(0.00, 0.00)</b></span>
+          <span>Φ: <b>0.000</b></span>
+          <span>|E|: <b>0.000</b></span>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <div class="card">
+          <div class="card-title">Field Presets</div>
+          <div class="preset-grid">
+            <button data-preset="dipole" class="active">Electric Dipole</button>
+            <button data-preset="quadrupole">Quadrupole</button>
+            <button data-preset="capacitor">Capacitor</button>
+            <button data-preset="images">Method of Images</button>
+          </div>
+          <div class="hint" id="presetNote">Opposite charges (+q, -q) with closed field arcs &amp; zero-potential bisector.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Charge Bench</div>
+          <div class="tool-row">
+            <button id="toolPos" class="btn-pos active">+q Place</button>
+            <button id="toolNeg" class="btn-neg">−q Place</button>
+            <button id="btnClear">Clear</button>
+          </div>
+          <div class="ctrl-row">
+            <label for="densityRange">Field Line Density</label>
+            <span id="densityVal">10 / q</span>
+          </div>
+          <input id="densityRange" type="range" min="6" max="16" step="2" value="10" />
+          <div class="toggle-grid">
+            <label class="toggle-label"><input type="checkbox" id="chkLines" checked /> Field Lines</label>
+            <label class="toggle-label"><input type="checkbox" id="chkEquip" checked /> Equipotentials</label>
+            <label class="toggle-label"><input type="checkbox" id="chkHeat" checked /> Φ Heatmap</label>
+            <label class="toggle-label"><input type="checkbox" id="chkVec" /> Vector Grid</label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">2D Gauss's Law Ring</div>
+          <div class="ctrl-row">
+            <label class="toggle-label"><input type="checkbox" id="chkGauss" checked /> Show Flux Ring (drag edge)</label>
+            <span id="gaussRVal">R = 0.95</span>
+          </div>
+          <input id="gaussRange" type="range" min="0.45" max="2.80" step="0.05" value="0.95" />
+          <div class="readout-grid" style="margin-top:5px;">
+            <div class="stat"><div class="k">Enclosed Q_enc</div><div class="v" id="statQEnc">+1.000</div></div>
+            <div class="stat"><div class="k">∮ E·n ds / 2π</div><div class="v teal" id="statFlux">+1.000</div></div>
+            <div class="stat"><div class="k">Flux Error</div><div class="v" id="statErr">0.00e+0</div></div>
+            <div class="stat"><div class="k">Charges / Lines</div><div class="v" id="statCount">2 / 10</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Governing Equations</div>
+          <div class="formula">
+            Φ(r) = −∑ qᵢ ln|r − rᵢ| &nbsp;·&nbsp; E = −∇Φ<br />
+            ∇²Φ = 0 (r ≠ rᵢ) &nbsp;·&nbsp; ∮ E·n ds = 2π Q_enc
+          </div>
+          <div class="hint">Drag any charge or the dashed Gauss ring. Right-click a charge to remove it.</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      clonePreset,
+      evaluatePotential,
+      evaluateField,
+      computeGaussFlux,
+      generateFieldLines,
+      computeEquipotentials
+    } from './field_engine.js';
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      presetKey: 'dipole',
+      charges: [],
+      conductorX: null,
+      gauss: { x: -1.4, y: 0.0, r: 0.95 },
+      placeSign: 1,
+      density: 10,
+      showLines: true,
+      showEquip: true,
+      showHeat: true,
+      showVec: false,
+      showGauss: true,
+      hover: { x: 0, y: 0 },
+      drag: null, // { type: 'charge', idx } | { type: 'gauss' }
+      bounds: { xMin: -4.8, xMax: 4.8, yMin: -3.2, yMax: 3.2 }
+    };
+
+    let cachedLines = [];
+    let cachedContours = [];
+    let heatCanvas = document.createElement('canvas');
+    heatCanvas.width = 160;
+    heatCanvas.height = 108;
+    const heatCtx = heatCanvas.getContext('2d');
+
+    function worldToScreen(wx, wy) {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const { xMin, xMax, yMin, yMax } = state.bounds;
+      return {
+        sx: ((wx - xMin) / (xMax - xMin)) * w,
+        sy: ((yMax - wy) / (yMax - yMin)) * h
+      };
+    }
+
+    function screenToWorld(sx, sy) {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const { xMin, xMax, yMin, yMax } = state.bounds;
+      return {
+        wx: xMin + (sx / w) * (xMax - xMin),
+        wy: yMax - (sy / h) * (yMax - yMin)
+      };
+    }
+
+    function syncBounds() {
+      const w = Math.max(1, canvas.clientWidth);
+      const h = Math.max(1, canvas.clientHeight);
+      const aspect = w / h;
+      const yHalf = 3.1;
+      const xHalf = yHalf * aspect;
+      state.bounds = { xMin: -xHalf, xMax: xHalf, yMin: -yHalf, yMax: yHalf };
+    }
+
+    function recomputeField() {
+      cachedLines = state.showLines
+        ? generateFieldLines(state.charges, {
+            linesPerUnitQ: state.density,
+            bounds: {
+              xMin: state.bounds.xMin - 0.5,
+              xMax: state.bounds.xMax + 0.5,
+              yMin: state.bounds.yMin - 0.5,
+              yMax: state.bounds.yMax + 0.5
+            }
+          })
+        : [];
+      cachedContours = state.showEquip
+        ? computeEquipotentials(state.charges, {
+            bounds: state.bounds,
+            nx: 88,
+            ny: 60
+          })
+        : [];
+      if (state.showHeat) renderHeatmap();
+      updateGaussReadout();
+    }
+
+    function renderHeatmap() {
+      const hw = heatCanvas.width;
+      const hh = heatCanvas.height;
+      const img = heatCtx.createImageData(hw, hh);
+      const data = img.data;
+      const { xMin, xMax, yMin, yMax } = state.bounds;
+
+      for (let py = 0; py < hh; py++) {
+        const wy = yMax - (py / (hh - 1)) * (yMax - yMin);
+        for (let px = 0; px < hw; px++) {
+          const wx = xMin + (px / (hw - 1)) * (xMax - xMin);
+          const phi = evaluatePotential(wx, wy, state.charges, 0.08);
+          const t = Math.tanh(phi * 0.48); // [-1, 1]
+          let r = 12, g = 16, b = 26;
+          if (t >= 0) {
+            r = Math.round(12 + t * 128);
+            g = Math.round(16 + t * 50);
+            b = Math.round(26 + t * 14);
+          } else {
+            const u = -t;
+            r = Math.round(12 + u * 16);
+            g = Math.round(16 + u * 66);
+            b = Math.round(26 + u * 126);
+          }
+          const idx = (py * hw + px) * 4;
+          data[idx] = r;
+          data[idx + 1] = g;
+          data[idx + 2] = b;
+          data[idx + 3] = 255;
+        }
+      }
+      heatCtx.putImageData(img, 0, 0);
+    }
+
+    function updateGaussReadout() {
+      const g = computeGaussFlux(state.gauss.x, state.gauss.y, state.gauss.r, state.charges, 256);
+      const fmt = (v) => (v >= 0 ? '+' : '') + v.toFixed(3);
+      document.getElementById('statQEnc').textContent = fmt(g.qEnclosed);
+      document.getElementById('statFlux').textContent = fmt(g.fluxOver2Pi);
+      document.getElementById('statErr').textContent = g.error.toExponential(1);
+      document.getElementById('statCount').textContent = `${state.charges.length} / ${cachedLines.length}`;
+      document.getElementById('gaussRVal').textContent = `R = ${state.gauss.r.toFixed(2)}`;
+    }
+
+    function draw() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // 1. Background / Heatmap
+      if (state.showHeat) {
+        ctx.drawImage(heatCanvas, 0, 0, w, h);
+      } else {
+        ctx.fillStyle = '#0c1018';
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Subtle coordinate grid
+      ctx.strokeStyle = 'rgba(180, 200, 230, 0.06)';
+      ctx.lineWidth = 1;
+      for (let gx = Math.ceil(state.bounds.xMin); gx <= Math.floor(state.bounds.xMax); gx++) {
+        const { sx } = worldToScreen(gx, 0);
+        ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke();
+      }
+      for (let gy = Math.ceil(state.bounds.yMin); gy <= Math.floor(state.bounds.yMax); gy++) {
+        const { sy } = worldToScreen(0, gy);
+        ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(w, sy); ctx.stroke();
+      }
+
+      // Optional grounded conducting plane (Method of Images)
+      if (state.conductorX !== null) {
+        const { sx } = worldToScreen(state.conductorX, 0);
+        ctx.fillStyle = 'rgba(10, 14, 22, 0.42)';
+        ctx.fillRect(0, 0, sx, h);
+        ctx.strokeStyle = '#58c9b9';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke();
+        ctx.fillStyle = '#58c9b9';
+        ctx.font = '11px Consolas, monospace';
+        ctx.fillText('Grounded Conductor (x = 0, Φ = 0)', sx + 8, 20);
+        ctx.fillStyle = 'rgba(152,164,184,0.85)';
+        ctx.fillText('Image Half-Space', Math.max(12, sx - 126), 20);
+      }
+
+      // 2. Equipotential contours
+      if (state.showEquip) {
+        for (const c of cachedContours) {
+          const isZero = Math.abs(c.level) < 1e-6;
+          ctx.strokeStyle = isZero
+            ? 'rgba(229, 190, 118, 0.72)'
+            : c.level > 0
+              ? 'rgba(244, 178, 128, 0.38)'
+              : 'rgba(130, 194, 246, 0.38)';
+          ctx.lineWidth = isZero ? 1.5 : 1.05;
+          ctx.setLineDash(isZero ? [5, 4] : []);
+          ctx.beginPath();
+          for (const s of c.segments) {
+            const p1 = worldToScreen(s.x1, s.y1);
+            const p2 = worldToScreen(s.x2, s.y2);
+            ctx.moveTo(p1.sx, p1.sy);
+            ctx.lineTo(p2.sx, p2.sy);
+          }
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      }
+
+      // 3. Vector arrow grid (optional)
+      if (state.showVec) {
+        const cols = 22;
+        const rows = 14;
+        const dx = (state.bounds.xMax - state.bounds.xMin) / cols;
+        const dy = (state.bounds.yMax - state.bounds.yMin) / rows;
+        for (let j = 0; j < rows; j++) {
+          for (let i = 0; i < cols; i++) {
+            const wx = state.bounds.xMin + (i + 0.5) * dx;
+            const wy = state.bounds.yMin + (j + 0.5) * dy;
+            const { ex, ey, mag } = evaluateField(wx, wy, state.charges, 0.08);
+            if (mag < 1e-3) continue;
+            const ux = ex / mag;
+            const uy = ey / mag;
+            const p = worldToScreen(wx, wy);
+            const len = Math.min(18, 6 + 6 * Math.log1p(mag));
+            const alpha = Math.min(0.85, 0.25 + 0.25 * Math.log1p(mag));
+            ctx.strokeStyle = `rgba(229, 190, 118, ${alpha.toFixed(2)})`;
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(p.sx - ux * len * 0.4, p.sy + uy * len * 0.4);
+            ctx.lineTo(p.sx + ux * len * 0.6, p.sy - uy * len * 0.6);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // 4. Electric Field Lines with directional arrows
+      if (state.showLines) {
+        ctx.lineWidth = 1.45;
+        for (const line of cachedLines) {
+          const pts = line.points;
+          if (pts.length < 2) continue;
+          ctx.strokeStyle = 'rgba(236, 223, 196, 0.80)';
+          ctx.beginPath();
+          const p0 = worldToScreen(pts[0].x, pts[0].y);
+          ctx.moveTo(p0.sx, p0.sy);
+          for (let i = 1; i < pts.length; i++) {
+            const p = worldToScreen(pts[i].x, pts[i].y);
+            ctx.lineTo(p.sx, p.sy);
+          }
+          ctx.stroke();
+
+          // Draw 1-2 directional arrowheads along the line pointing in +E direction
+          const arrowIdxs = pts.length > 50 ? [Math.floor(pts.length * 0.32), Math.floor(pts.length * 0.68)] : [Math.floor(pts.length * 0.5)];
+          for (const idx of arrowIdxs) {
+            if (idx <= 1 || idx >= pts.length - 1) continue;
+            const a = worldToScreen(pts[idx - 1].x, pts[idx - 1].y);
+            const b = worldToScreen(pts[idx + 1].x, pts[idx + 1].y);
+            const dx = (b.sx - a.sx) * line.dir;
+            const dy = (b.sy - a.sy) * line.dir;
+            const ang = Math.atan2(dy, dx);
+            const mid = worldToScreen(pts[idx].x, pts[idx].y);
+            ctx.fillStyle = '#e5be76';
+            ctx.beginPath();
+            ctx.moveTo(mid.sx + 5.5 * Math.cos(ang), mid.sy + 5.5 * Math.sin(ang));
+            ctx.lineTo(mid.sx - 4.5 * Math.cos(ang - 0.52), mid.sy - 4.5 * Math.sin(ang - 0.52));
+            ctx.lineTo(mid.sx - 4.5 * Math.cos(ang + 0.52), mid.sy - 4.5 * Math.sin(ang + 0.52));
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      }
+
+      // 5. Gaussian Flux Ring
+      if (state.showGauss) {
+        const gc = worldToScreen(state.gauss.x, state.gauss.y);
+        const grPx = (state.gauss.r / (state.bounds.xMax - state.bounds.xMin)) * w;
+        ctx.save();
+        ctx.strokeStyle = '#58c9b9';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.arc(gc.sx, gc.sy, grPx, 0, 2 * Math.PI);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(88, 201, 185, 0.08)';
+        ctx.fill();
+        ctx.fillStyle = '#58c9b9';
+        ctx.font = '11px Consolas, monospace';
+        ctx.fillText('Gauss Ring', gc.sx - 30, gc.sy - grPx - 7);
+        ctx.restore();
+      }
+
+      // 6. Point Charges
+      for (const c of state.charges) {
+        const p = worldToScreen(c.x, c.y);
+        const r = 13 + Math.min(6, Math.abs(c.q) * 3);
+        const isPos = c.q >= 0;
+        const grad = ctx.createRadialGradient(p.sx - 3, p.sy - 3, 2, p.sx, p.sy, r + 6);
+        if (isPos) {
+          grad.addColorStop(0, '#ffd3b6');
+          grad.addColorStop(0.55, '#e87a54');
+          grad.addColorStop(1, 'rgba(232, 122, 84, 0)');
+        } else {
+          grad.addColorStop(0, '#cce7ff');
+          grad.addColorStop(0.55, '#4c96dc');
+          grad.addColorStop(1, 'rgba(76, 150, 220, 0)');
+        }
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, r + 6, 0, 2 * Math.PI);
+        ctx.fill();
+
+        ctx.fillStyle = isPos ? '#e87a54' : '#4c96dc';
+        ctx.strokeStyle = c.isImage ? '#58c9b9' : '#f7efe0';
+        ctx.lineWidth = c.isImage ? 2 : 1.6;
+        if (c.isImage) ctx.setLineDash([3, 2]);
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, r, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#0c1018';
+        ctx.font = 'bold 14px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isPos ? '+' : '−', p.sx, p.sy + 0.5);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+      }
+
+      ctx.restore();
+    }
+
+    function loadPreset(key) {
+      const p = clonePreset(key);
+      state.presetKey = key;
+      state.charges = p.charges;
+      state.conductorX = p.conductorX;
+      state.gauss = p.gauss;
+      document.getElementById('gaussRange').value = p.gauss.r;
+      document.getElementById('presetNote').textContent = p.subtitle;
+      document.querySelectorAll('[data-preset]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.preset === key);
+      });
+      recomputeField();
+      draw();
+    }
+
+    // Pointer interaction
+    function getPointerWorld(e) {
+      const rect = canvas.getBoundingClientRect();
+      return screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button === 2) return;
+      const { wx, wy } = getPointerWorld(e);
+      // Hit test charges first
+      for (let i = state.charges.length - 1; i >= 0; i--) {
+        const c = state.charges[i];
+        if (Math.hypot(wx - c.x, wy - c.y) < 0.34) {
+          state.drag = { type: 'charge', idx: i };
+          canvas.setPointerCapture(e.pointerId);
+          return;
+        }
+      }
+      // Hit test Gauss ring circumference
+      if (state.showGauss) {
+        const d = Math.hypot(wx - state.gauss.x, wy - state.gauss.y);
+        if (Math.abs(d - state.gauss.r) < 0.25) {
+          state.drag = { type: 'gauss', ox: wx - state.gauss.x, oy: wy - state.gauss.y };
+          canvas.setPointerCapture(e.pointerId);
+          return;
+        }
+      }
+      // Otherwise place a new charge
+      const sign = e.shiftKey ? -state.placeSign : state.placeSign;
+      state.charges.push({ x: wx, y: wy, q: sign * 1.0 });
+      if (state.conductorX !== null) state.conductorX = null;
+      recomputeField();
+      draw();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const { wx, wy } = getPointerWorld(e);
+      state.hover = { x: wx, y: wy };
+      const phi = evaluatePotential(wx, wy, state.charges, 0.04);
+      const { mag } = evaluateField(wx, wy, state.charges, 0.04);
+      document.getElementById('probeHud').innerHTML =
+        `<span>r: <b>(${wx.toFixed(2)}, ${wy.toFixed(2)})</b></span>` +
+        `<span>Φ: <b>${phi >= 0 ? '+' : ''}${phi.toFixed(3)}</b></span>` +
+        `<span>|E|: <b>${mag.toFixed(3)}</b></span>`;
+
+      if (!state.drag) return;
+      if (state.drag.type === 'charge') {
+        const c = state.charges[state.drag.idx];
+        c.x = Math.max(state.bounds.xMin + 0.25, Math.min(state.bounds.xMax - 0.25, wx));
+        c.y = Math.max(state.bounds.yMin + 0.25, Math.min(state.bounds.yMax - 0.25, wy));
+        // Mirror image charge if Method of Images is active
+        if (state.conductorX !== null && state.charges.length === 2) {
+          const other = state.charges[1 - state.drag.idx];
+          other.x = -c.x;
+          other.y = c.y;
+        }
+        recomputeField();
+        draw();
+      } else if (state.drag.type === 'gauss') {
+        state.gauss.x = wx - state.drag.ox;
+        state.gauss.y = wy - state.drag.oy;
+        updateGaussReadout();
+        draw();
+      }
+    });
+
+    canvas.addEventListener('pointerup', () => { state.drag = null; });
+    canvas.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const { wx, wy } = getPointerWorld(e);
+      for (let i = state.charges.length - 1; i >= 0; i--) {
+        if (Math.hypot(wx - state.charges[i].x, wy - state.charges[i].y) < 0.35) {
+          state.charges.splice(i, 1);
+          state.conductorX = null;
+          recomputeField();
+          draw();
+          return;
+        }
+      }
+    });
+
+    // Controls
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+    });
+    document.getElementById('toolPos').addEventListener('click', () => {
+      state.placeSign = 1;
+      document.getElementById('toolPos').classList.add('active');
+      document.getElementById('toolNeg').classList.remove('active');
+    });
+    document.getElementById('toolNeg').addEventListener('click', () => {
+      state.placeSign = -1;
+      document.getElementById('toolNeg').classList.add('active');
+      document.getElementById('toolPos').classList.remove('active');
+    });
+    document.getElementById('btnClear').addEventListener('click', () => {
+      state.charges = [];
+      state.conductorX = null;
+      recomputeField();
+      draw();
+    });
+    document.getElementById('densityRange').addEventListener('input', (e) => {
+      state.density = Number(e.target.value);
+      document.getElementById('densityVal').textContent = `${state.density} / q`;
+      recomputeField();
+      draw();
+    });
+    document.getElementById('gaussRange').addEventListener('input', (e) => {
+      state.gauss.r = Number(e.target.value);
+      updateGaussReadout();
+      draw();
+    });
+    for (const [id, key] of [
+      ['chkLines', 'showLines'],
+      ['chkEquip', 'showEquip'],
+      ['chkHeat', 'showHeat'],
+      ['chkVec', 'showVec'],
+      ['chkGauss', 'showGauss']
+    ]) {
+      document.getElementById(id).addEventListener('change', (e) => {
+        state[key] = e.target.checked;
+        recomputeField();
+        draw();
+      });
+    }
+
+    window.addEventListener('resize', () => {
+      syncBounds();
+      recomputeField();
+      draw();
+    });
+
+    syncBounds();
+    loadPreset('dipole');
+  </script>
+</body>
+</html>
