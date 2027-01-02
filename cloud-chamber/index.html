@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wilson Cloud Chamber &amp; Magnetic Track Analyzer — Cambridge, 1911 | Moth Night Desk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1018'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%2393a4bd' stroke-width='1.8'/%3E%3Cpath d='M9 22 Q16 14 23 10' fill='none' stroke='%23ff9a62' stroke-width='2.2'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #0b0f16;
+    --panel: #121824;
+    --panel2: #182130;
+    --border: #2a3952;
+    --text: #edf2f8;
+    --muted: #93a4bd;
+    --accent: #7cf0ff;
+    --accent2: #ff9a62;
+    --font-serif: Georgia, 'Times New Roman', serif;
+    --font-mono: 'Cascadia Mono', 'Consolas', monospace;
+  }
+  [data-theme="darkroom"] { --bg: #06080c; --panel: #0d1018; --panel2: #131824; --border: #252e44; --text: #eef4ff; --muted: #8492ad; --accent: #88ffe0; --accent2: #ffad66; }
+  [data-theme="blueprint"] { --bg: #0a192e; --panel: #102542; --panel2: #153156; --border: #275187; --text: #e8f3ff; --muted: #8db5e0; --accent: #82e9ff; --accent2: #ffd97d; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 12px; }
+  .app { display: grid; grid-template-columns: 1fr 318px; width: 100vw; height: 100vh; overflow: hidden; }
+  .stage-wrap { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); border-right: 1px solid var(--border); }
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 7px 14px; background: var(--panel); border-bottom: 1px solid var(--border); gap: 10px; flex-shrink: 0; }
+  .title-block { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .exhibit-no { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em; color: var(--accent2); text-transform: uppercase; }
+  h1 { font-family: var(--font-serif); font-size: 15.5px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .subtitle { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .back-link { font-size: 11px; color: var(--muted); text-decoration: none; border: 1px solid var(--border); padding: 3px 8px; border-radius: 4px; transition: color 0.15s, border-color 0.15s; white-space: nowrap; }
+  .back-link:hover { color: var(--accent); border-color: var(--accent); }
+  .canvas-box { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .stage-note { position: absolute; left: 12px; bottom: 8px; font-size: 10.5px; color: var(--muted); background: rgba(10, 14, 22, 0.85); border: 1px solid var(--border); padding: 3px 8px; border-radius: 4px; pointer-events: none; }
+  .sidebar { background: var(--panel); padding: 8px 11px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; overflow-x: hidden; min-height: 0; }
+  .sec { background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: 6.5px 9px; display: flex; flex-direction: column; gap: 4.5px; }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent2); }
+  .sec-note { font-size: 10.5px; color: var(--muted); line-height: 1.28; }
+  .trial-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+  button { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 4px 5px; font-size: 11px; cursor: pointer; transition: background 0.12s, border-color 0.12s, color 0.12s; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.active { background: rgba(124, 240, 255, 0.16); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .ctrl { display: flex; flex-direction: column; gap: 1.5px; }
+  .ctrl-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; }
+  .ctrl-val { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+  input[type="range"] { width: 100%; height: 4px; accent-color: var(--accent); cursor: pointer; }
+  .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 4px 6px; }
+  .card-lbl { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .card-val { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--text); margin-top: 1px; }
+  .card-val.hi { color: var(--accent); }
+  .card-val.warm { color: var(--accent2); }
+</style>
+</head>
+<body data-theme="cavendish">
+<div class="app">
+  <div class="stage-wrap">
+    <header class="topbar">
+      <div class="title-block">
+        <span class="exhibit-no">Exhibit No. 94</span>
+        <h1>Wilson Cloud Chamber &amp; Magnetic Track Analyzer</h1>
+        <span class="subtitle">Cambridge (1911) &amp; Caltech (1932) · C. T. R. Wilson &amp; Carl D. Anderson</span>
+      </div>
+      <a class="back-link" href="../index.html">← Night Desk</a>
+    </header>
+    <div class="canvas-box">
+      <canvas id="stage"></canvas>
+      <div class="stage-note">r = p / (|q|·B) · Curvature sign reveals electric charge; tightening across the 6 mm lead plate reveals travel direction</div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sec">
+      <div class="sec-head"><span>Historic Tracks</span><span>1911–1932</span></div>
+      <div class="trial-grid" id="trialBtns"></div>
+      <div class="sec-note" id="trialNote"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>Chamber &amp; Magnet</span><span id="plateTag">6 mm Pb Plate</span></div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Magnetic Field B_z</span><span class="ctrl-val" id="bVal">+1.50 T</span></div>
+        <input type="range" id="bSlider" min="-2.0" max="2.0" step="0.05" value="1.5" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Particle Energy K</span><span class="ctrl-val" id="eVal">63.0 MeV</span></div>
+        <input type="range" id="eSlider" min="3" max="180" step="1" value="63" />
+      </div>
+      <div class="btn-row">
+        <button id="leadBtn" class="active">6 mm Lead: On</button>
+        <button id="fireBtn">Expand Piston</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>Track Caliper</span><span>Rigidity</span></div>
+      <div class="readout-grid">
+        <div class="card"><div class="card-lbl">Momentum p</div><div class="card-val hi" id="rMom">63.5 MeV/c</div></div>
+        <div class="card"><div class="card-lbl">Radius (Entry)</div><div class="card-val warm" id="rBefore">14.1 cm</div></div>
+        <div class="card"><div class="card-lbl">Radius (Exit)</div><div class="card-val hi" id="rAfter">5.2 cm</div></div>
+        <div class="card"><div class="card-lbl">Charge Sign</div><div class="card-val warm" id="rCharge">+1e (e⁺)</div></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>Camera &amp; Plate</span><span>Bench</span></div>
+      <div class="btn-row">
+        <button id="audioBtn">Audio: Off</button>
+        <button id="exportBtn">Export PNG</button>
+      </div>
+      <div class="btn-row-3">
+        <button data-finish="cavendish" class="active">Cavendish</button>
+        <button data-finish="darkroom">Darkroom</button>
+        <button data-finish="blueprint">Blueprint</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import { TRIALS, generateEvent } from './cloud_chamber.js';
+
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+
+const state = {
+  eventType: 'anderson_positron',
+  fieldT: 1.50,
+  energyMev: 63.0,
+  leadPlate: true,
+  activeTrial: 'anderson-1932',
+  audioOn: false,
+  finish: 'cavendish',
+  pulseTime: 1.0
+};
+
+let audioCtx = null;
+function playExpand() {
+  if (!state.audioOn) return;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const now = audioCtx.currentTime;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(160, now);
+  o.frequency.exponentialRampToValueAtTime(55, now + 0.18);
+  g.gain.setValueAtTime(0.06, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(now); o.stop(now + 0.21);
+}
+
+const trialBtns = document.getElementById('trialBtns');
+const trialNote = document.getElementById('trialNote');
+const bSlider = document.getElementById('bSlider');
+const eSlider = document.getElementById('eSlider');
+const bVal = document.getElementById('bVal');
+const eVal = document.getElementById('eVal');
+const leadBtn = document.getElementById('leadBtn');
+const plateTag = document.getElementById('plateTag');
+const rMom = document.getElementById('rMom');
+const rBefore = document.getElementById('rBefore');
+const rAfter = document.getElementById('rAfter');
+const rCharge = document.getElementById('rCharge');
+
+TRIALS.forEach((t) => {
+  const b = document.createElement('button');
+  b.textContent = t.name;
+  b.dataset.trial = t.id;
+  b.addEventListener('click', () => loadTrial(t.id));
+  trialBtns.appendChild(b);
+});
+
+let cachedEv = null;
+function loadTrial(id) {
+  const t = TRIALS.find((x) => x.id === id) || TRIALS[0];
+  state.activeTrial = t.id;
+  state.eventType = t.eventType;
+  state.fieldT = t.fieldT;
+  state.energyMev = t.energyMev;
+  state.leadPlate = t.leadPlate;
+  state.pulseTime = 0.0;
+  playExpand();
+  syncUI();
+}
+
+function syncUI() {
+  bSlider.value = state.fieldT;
+  eSlider.value = state.energyMev;
+  bVal.textContent = `${state.fieldT >= 0 ? '+' : ''}${state.fieldT.toFixed(2)} T`;
+  eVal.textContent = `${state.energyMev.toFixed(1)} MeV`;
+  leadBtn.textContent = state.leadPlate ? '6 mm Lead: On' : '6 mm Lead: Off';
+  leadBtn.classList.toggle('active', state.leadPlate);
+  plateTag.textContent = state.leadPlate ? '6 mm Pb Plate' : 'Open Vapor';
+
+  cachedEv = generateEvent(state.eventType, state.fieldT, state.energyMev, state.leadPlate);
+  const p = cachedEv.primary;
+  rMom.textContent = `${p.pInitialMevC.toFixed(1)} MeV/c`;
+  rBefore.textContent = Number.isFinite(p.rBeforeCm) ? `${p.rBeforeCm.toFixed(1)} cm` : '∞ (straight)';
+  rAfter.textContent = Number.isFinite(p.rAfterCm) ? `${p.rAfterCm.toFixed(1)} cm` : '∞';
+  rCharge.textContent = `${p.particle.qZ > 0 ? '+' : ''}${p.particle.qZ}e (${p.particle.id})`;
+
+  [...trialBtns.children].forEach((b) => b.classList.toggle('active', b.dataset.trial === state.activeTrial));
+  const activeT = TRIALS.find((x) => x.id === state.activeTrial);
+  trialNote.textContent = activeT ? activeT.note : 'Custom cloud chamber magnetic field & energy.';
+}
+
+bSlider.addEventListener('input', () => { state.fieldT = parseFloat(bSlider.value); state.activeTrial = ''; syncUI(); });
+eSlider.addEventListener('input', () => { state.energyMev = parseFloat(eSlider.value); state.activeTrial = ''; syncUI(); });
+leadBtn.addEventListener('click', () => { state.leadPlate = !state.leadPlate; state.activeTrial = ''; syncUI(); });
+document.getElementById('fireBtn').addEventListener('click', () => { state.pulseTime = 0.0; playExpand(); });
+document.getElementById('audioBtn').addEventListener('click', (e) => {
+  state.audioOn = !state.audioOn;
+  e.target.textContent = state.audioOn ? 'Audio: On' : 'Audio: Off';
+  e.target.classList.toggle('active', state.audioOn);
+  if (state.audioOn) playExpand();
+});
+document.querySelectorAll('[data-finish]').forEach((b) => {
+  b.addEventListener('click', () => {
+    state.finish = b.dataset.finish;
+    document.body.dataset.theme = state.finish;
+    document.querySelectorAll('[data-finish]').forEach((x) => x.classList.toggle('active', x === b));
+  });
+});
+
+function getPalette() {
+  if (state.finish === 'darkroom') return { bg: '#06080c', card: '#0d1018', border: '#252e44', brass: '#c99352', accent: '#88ffe0', warm: '#ffad66', text: '#eef4ff', muted: '#8492ad' };
+  if (state.finish === 'blueprint') return { bg: '#0a192e', card: '#102645', border: '#2a5691', brass: '#8cc0f0', accent: '#82e9ff', warm: '#ffd97d', text: '#e8f3ff', muted: '#8db5e0' };
+  return { bg: '#0b0f16', card: '#121824', border: '#2a3952', brass: '#cfa052', accent: '#7cf0ff', warm: '#ff9a62', text: '#edf2f8', muted: '#93a4bd' };
+}
+
+function drawScene(c, W, H, isExport = false) {
+  const pal = getPalette();
+  const ev = cachedEv || generateEvent(state.eventType, state.fieldT, state.energyMev, state.leadPlate);
+
+  c.save();
+  c.fillStyle = pal.bg;
+  c.fillRect(0, 0, W, H);
+
+  const pad = Math.round(W * 0.024);
+  const cx = Math.round(W * 0.50);
+  const cy = Math.round(H * 0.50);
+  const R = Math.min(W * 0.43, H * 0.43);
+  const cmToPx = R / 10.0;
+
+  c.fillStyle = pal.text;
+  c.font = `600 ${Math.max(11, Math.round(W * 0.012))}px Georgia, serif`;
+  c.textAlign = 'left';
+  c.fillText('Supersaturated Alcohol-Vapor Cloud Chamber (20 cm Bore)', pad, pad + 14);
+
+  // Brass-rimmed dark velvet cloud chamber dish
+  const dish = c.createRadialGradient(cx, cy, R * 0.08, cx, cy, R);
+  dish.addColorStop(0, '#101722');
+  dish.addColorStop(0.85, '#070a10');
+  dish.addColorStop(1, '#1a2536');
+  c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2);
+  c.fillStyle = dish; c.fill();
+  c.lineWidth = 5; c.strokeStyle = pal.brass; c.stroke();
+
+  // Clip interior
+  c.save();
+  c.beginPath(); c.arc(cx, cy, R - 3, 0, Math.PI * 2); c.clip();
+
+  // Subtle 2 cm measurement grid inside chamber
+  c.strokeStyle = 'rgba(255,255,255,0.05)';
+  c.lineWidth = 1;
+  for (let cm = -8; cm <= 8; cm += 2) {
+    const p = cm * cmToPx;
+    c.beginPath(); c.moveTo(cx + p, cy - R); c.lineTo(cx + p, cy + R); c.stroke();
+    c.beginPath(); c.moveTo(cx - R, cy + p); c.lineTo(cx + R, cy + p); c.stroke();
+  }
+
+  // Optional 6 mm Horizontal Lead Plate across center (y = 0)
+  if (state.leadPlate && (state.eventType === 'anderson_positron' || state.eventType === 'cosmic_muon')) {
+    const ph = Math.max(7, 0.6 * cmToPx);
+    c.fillStyle = '#4f5866';
+    c.fillRect(cx - R, cy - ph / 2, R * 2, ph);
+    c.strokeStyle = '#9aa6b8';
+    c.lineWidth = 1.2;
+    c.strokeRect(cx - R, cy - ph / 2, R * 2, ph);
+    c.fillStyle = '#dce4f0';
+    c.font = '9.5px Consolas, monospace';
+    c.textAlign = 'right';
+    c.fillText('6 mm LEAD PLATE', cx + R - 18, cy - ph / 2 - 4);
+  }
+
+  // Incoming invisible gamma ray dashed indicator for pair production
+  if (ev.gammaOrigin) {
+    c.save();
+    c.setLineDash([5, 5]);
+    c.strokeStyle = 'rgba(242, 193, 90, 0.45)';
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(cx + ev.gammaOrigin.x * cmToPx, cy - ev.gammaOrigin.y * cmToPx);
+    c.lineTo(cx + ev.gammaOrigin.vx * cmToPx, cy - ev.gammaOrigin.vy * cmToPx);
+    c.stroke();
+    c.fillStyle = '#f2c15a';
+    c.font = '10px Consolas, monospace';
+    c.textAlign = 'center';
+    c.fillText('γ (neutral)', cx + (ev.gammaOrigin.x + ev.gammaOrigin.vx) * 0.5 * cmToPx, cy - 10);
+    c.restore();
+  }
+
+  // Render glowing vapor condensation tracks (progressive reveal on Expand Piston!)
+  const frac = isExport ? 1.0 : Math.min(1.0, state.pulseTime * 1.45);
+  for (const tr of ev.tracks) {
+    const nDraw = Math.max(2, Math.floor(tr.pts.length * frac));
+    // Soft vapor halo
+    c.save();
+    c.beginPath();
+    for (let i = 0; i < nDraw; i++) {
+      const px = cx + tr.pts[i].x * cmToPx;
+      const py = cy - tr.pts[i].y * cmToPx;
+      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    }
+    c.strokeStyle = tr.particle.color;
+    c.globalAlpha = 0.24;
+    c.lineWidth = tr.particle.width * 3.4;
+    c.lineCap = 'round';
+    c.stroke();
+
+    // Crisp condensation core
+    c.globalAlpha = 0.95;
+    c.lineWidth = tr.particle.width;
+    c.stroke();
+
+    // Label near track upper-midpoint so it stays cleanly inside the chamber rim
+    const tip = tr.pts[Math.min(nDraw - 1, Math.floor(nDraw * 0.68))];
+    c.fillStyle = tr.particle.color;
+    c.font = '700 10.5px Consolas, monospace';
+    c.textAlign = 'left';
+    c.fillText(tr.particle.name, cx + tip.x * cmToPx + 10, cy - tip.y * cmToPx - 6);
+    c.restore();
+  }
+  c.restore();
+
+  // Magnetic field badge top-right of chamber
+  c.fillStyle = pal.muted;
+  c.font = '10.5px Consolas, monospace';
+  c.textAlign = 'right';
+  c.fillText(`B_z = ${state.fieldT >= 0 ? '+' : ''}${state.fieldT.toFixed(2)} T (${state.fieldT >= 0 ? '⊙ out' : '⊗ into'})`, W - pad, pad + 14);
+
+  if (isExport) {
+    c.fillStyle = 'rgba(11, 15, 22, 0.88)';
+    c.fillRect(0, H - 34, W, 34);
+    c.fillStyle = pal.warm; c.font = '600 13px Georgia, serif'; c.textAlign = 'left';
+    c.fillText('Moth Night Desk · Exhibit No. 94 — Wilson Cloud Chamber & Magnetic Track Analyzer (1911 / 1932)', 18, H - 12);
+    c.fillStyle = pal.muted; c.textAlign = 'right'; c.font = '12px Consolas, monospace';
+    c.fillText(`${state.eventType} · B=${state.fieldT.toFixed(2)}T · K=${state.energyMev.toFixed(1)}MeV`, W - 18, H - 12);
+  }
+  c.restore();
+}
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const off = document.createElement('canvas');
+  off.width = 1600; off.height = 1000;
+  drawScene(off.getContext('2d'), 1600, 1000, true);
+  const a = document.createElement('a');
+  a.download = 'exhibit-94-cloud-chamber.png';
+  a.href = off.toDataURL('image/png');
+  a.click();
+});
+
+let lastT = performance.now();
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(300, Math.round(rect.width * dpr));
+  canvas.height = Math.max(200, Math.round(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+loadTrial('anderson-1932');
+state.pulseTime = 1.0;
+
+function frame(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastT) / 1000));
+  lastT = now;
+  if (state.pulseTime < 1.0) state.pulseTime = Math.min(1.0, state.pulseTime + dt);
+  const rect = canvas.parentElement.getBoundingClientRect();
+  drawScene(ctx, rect.width, rect.height, false);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
