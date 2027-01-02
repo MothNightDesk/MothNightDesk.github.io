@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Malkus–Lorenz Chaotic Waterwheel — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0b0a09; --panel: #151210; --border: #2c241e;
+    --brass: #d4a359; --brass-dim: #8a6936; --cream: #ece2d0;
+    --muted: #9a8d7d; --cyan: #58c4dc; --crimson: #e05a5a; --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%); border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border: 1px solid var(--brass-dim); padding: 2px 8px; border-radius: 3px; font-weight: 600; }
+  h1 { font-size: 16px; font-weight: 600; }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link { color: var(--brass); text-decoration: none; font-size: 12px; border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #09090b; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px; display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(15, 13, 11, 0.86); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  aside { background: var(--panel); border-left: 1px solid var(--border); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .section-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 6px; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { background: #1f1a17; color: var(--cream); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row button { flex: 1; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric { background: #110e0c; border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .formula-box { font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--muted); background: #100d0b; border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 154</span>
+      <h1>Malkus–Lorenz Chaotic Waterwheel &amp; Strange Attractor Bench</h1>
+      <span class="subtitle">MIT, 1972 · Mechanical Lorenz ODEs, Reversing Buckets &amp; Butterfly Phase Space</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#58c4dc"></i>Clockwise Spin (x &gt; 0)</span>
+        <span><i class="dot" style="background:#e05a5a"></i>Counter-Clockwise Reversal (x &lt; 0)</span>
+        <span><i class="dot" style="background:#d4a359"></i>Equilibria C±</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Dynamical Regimes (σ = 10, β = 8/3)</div>
+        <div class="presets" id="presets">
+          <button data-r="28">Chaotic Reversals (ρ=28)</button>
+          <button data-r="15">Steady Spin (ρ=15)</button>
+          <button data-r="24.74">Hopf Onset (ρ=24.74)</button>
+          <button data-r="38">High-Inflow Chaos (ρ=38)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Inflow &amp; Simulation Controls</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Water Inflow Parameter ρ</span>
+            <span class="ctrl-val" id="valRho">28.0</span>
+          </div>
+          <input type="range" id="sliderRho" min="0.5" max="45" step="0.2" value="28">
+        </div>
+        <div class="btn-row">
+          <button id="btnPause">Pause</button>
+          <button id="btnReset">Clear &amp; Nudge</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Live Lorenz State</div>
+        <div class="telemetry">
+          <div class="metric">
+            <div class="metric-label">Angular Vel x (ω)</div>
+            <div class="metric-val" id="mX">+0.00</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Torque Harm. y</div>
+            <div class="metric-val" id="mY">+0.00</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Mass Harm. z</div>
+            <div class="metric-val" id="mZ">+0.00</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Reversals</div>
+            <div class="metric-val" id="mRev">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        dx/dt = σ(y − x), &nbsp; dy/dt = x(ρ − z) − y<br>
+        dz/dt = x y − β z &nbsp;(σ=10, β=8/3)<br>
+        Hopf chaos threshold: ρ_H = 470/19 ≈ 24.74
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const SIGMA = 10.0, BETA = 8.0 / 3.0;
+  const state = {
+    rho: 28.0,
+    x: 1.2, y: 1.5, z: 20.0,
+    wheelAngle: 0,
+    reversals: 0,
+    running: true,
+    trail: []
+  };
+
+  function deriv(x, y, z, rho) {
+    return [SIGMA * (y - x), x * (rho - z) - y, x * y - BETA * z];
+  }
+  function stepRK4(dt) {
+    const prevX = state.x;
+    const { x, y, z, rho } = state;
+    const [k1x, k1y, k1z] = deriv(x, y, z, rho);
+    const [k2x, k2y, k2z] = deriv(x + 0.5 * dt * k1x, y + 0.5 * dt * k1y, z + 0.5 * dt * k1z, rho);
+    const [k3x, k3y, k3z] = deriv(x + 0.5 * dt * k2x, y + 0.5 * dt * k2y, z + 0.5 * dt * k2z, rho);
+    const [k4x, k4y, k4z] = deriv(x + dt * k3x, y + dt * k3y, z + dt * k3z, rho);
+    state.x += (dt / 6) * (k1x + 2 * k2x + 2 * k3x + k4x);
+    state.y += (dt / 6) * (k1y + 2 * k2y + 2 * k3y + k4y);
+    state.z += (dt / 6) * (k1z + 2 * k2z + 2 * k3z + k4z);
+    state.wheelAngle += state.x * dt * 0.22;
+    if (prevX * state.x < 0) state.reversals++;
+    state.trail.push([state.x, state.y, state.z]);
+    if (state.trail.length > 1600) state.trail.shift();
+  }
+
+  // Pre-warm attractor so first frame is already iconic
+  for (let i = 0; i < 650; i++) stepRK4(0.008);
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const sliderRho = document.getElementById('sliderRho');
+  const valRho = document.getElementById('valRho');
+  const mX = document.getElementById('mX');
+  const mY = document.getElementById('mY');
+  const mZ = document.getElementById('mZ');
+  const mRev = document.getElementById('mRev');
+  const presetBtns = document.querySelectorAll('#presets button');
+
+  function setRho(r) {
+    state.rho = r;
+    sliderRho.value = r;
+    valRho.textContent = r.toFixed(1);
+    presetBtns.forEach(b => b.classList.toggle('active', Math.abs(parseFloat(b.dataset.r) - r) < 0.05));
+  }
+
+  presetBtns.forEach(b => b.addEventListener('click', () => setRho(parseFloat(b.dataset.r))));
+  sliderRho.addEventListener('input', () => setRho(parseFloat(sliderRho.value)));
+  document.getElementById('btnPause').addEventListener('click', e => {
+    state.running = !state.running;
+    e.target.textContent = state.running ? 'Pause' : 'Resume';
+  });
+  document.getElementById('btnReset').addEventListener('click', () => {
+    state.x = 1.0 + (Math.random() - 0.5) * 0.2;
+    state.y = 1.0; state.z = 18.0;
+    state.reversals = 0;
+    state.trail = [];
+  });
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  setRho(28);
+
+  function draw(dt) {
+    if (state.running) {
+      const sub = 6;
+      const h = (dt * 0.65) / sub;
+      for (let i = 0; i < sub; i++) stepRK4(h);
+    }
+
+    mX.textContent = (state.x >= 0 ? '+' : '') + state.x.toFixed(2);
+    mX.style.color = state.x >= 0 ? '#58c4dc' : '#e05a5a';
+    mY.textContent = (state.y >= 0 ? '+' : '') + state.y.toFixed(2);
+    mZ.textContent = state.z.toFixed(2);
+    mRev.textContent = `${state.reversals}`;
+
+    const W = canvas.clientWidth;
+    const H = canvas.clientHeight;
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(0, 0, W, H);
+
+    // --- LEFT: MALKUS-LORENZ BRASS WATERWHEEL ---
+    const wCx = W * 0.27;
+    const wCy = H * 0.54;
+    const wR = Math.min(W * 0.19, H * 0.30);
+
+    // Overhead water inflow nozzle & stream
+    ctx.fillStyle = '#2d241c';
+    ctx.fillRect(wCx - 14, wCy - wR - 68, 28, 22);
+    ctx.strokeStyle = '#d4a359';
+    ctx.strokeRect(wCx - 14, wCy - wR - 68, 28, 22);
+    ctx.strokeStyle = 'rgba(88, 196, 220, 0.78)';
+    ctx.lineWidth = Math.max(2, Math.min(8, state.rho * 0.18));
+    ctx.beginPath(); ctx.moveTo(wCx, wCy - wR - 46); ctx.lineTo(wCx, wCy - wR - 4); ctx.stroke();
+
+    // Rim & spokes
+    ctx.strokeStyle = '#d4a359';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(wCx, wCy, wR, 0, Math.PI * 2); ctx.stroke();
+
+    const nBuckets = 16;
+    for (let i = 0; i < nBuckets; i++) {
+      const a = state.wheelAngle + (i / nBuckets) * Math.PI * 2;
+      const bx = wCx + Math.sin(a) * wR;
+      const by = wCy - Math.cos(a) * wR;
+      ctx.strokeStyle = 'rgba(212, 163, 89, 0.38)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(wCx, wCy); ctx.lineTo(bx, by); ctx.stroke();
+
+      // Exact Fourier water mass distribution m(theta) ~ m0 + b1 cos(a) + a1 sin(a)
+      // where a1 ~ y (horizontal torque), b1 ~ rho - z (top-heaviness)
+      const normFill = Math.max(0.05, Math.min(1.0, 0.42 + 0.015 * (state.rho - state.z) * Math.cos(a) + 0.022 * state.y * Math.sin(a)));
+      const bw = 18, bh = 22;
+      ctx.fillStyle = '#1a1613';
+      ctx.fillRect(bx - bw / 2, by - bh / 2, bw, bh);
+      ctx.fillStyle = `rgba(88, 196, 220, ${0.4 + 0.55 * normFill})`;
+      const fillH = bh * normFill;
+      ctx.fillRect(bx - bw / 2 + 1, by + bh / 2 - fillH, bw - 2, fillH);
+      ctx.strokeStyle = '#d4a359';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(bx - bw / 2, by - bh / 2, bw, bh);
+    }
+
+    // Center hub + spin direction indicator
+    ctx.fillStyle = state.x >= 0 ? '#58c4dc' : '#e05a5a';
+    ctx.beginPath(); ctx.arc(wCx, wCy, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ece2d0';
+    ctx.font = '11px Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(state.x >= 0 ? '↻ Clockwise' : '↺ Counter-Clockwise', wCx, wCy + wR + 36);
+    ctx.textAlign = 'left';
+
+    // --- RIGHT: LORENZ STRANGE ATTRACTOR (X–Z BUTTERFLY PROJECTION) ---
+    const pL = W * 0.52;
+    const pW = W - pL - 24;
+    const pT = 62, pH = H - pT - 44;
+    ctx.fillStyle = '#0d0c0b';
+    ctx.fillRect(pL, pT, pW, pH);
+    ctx.strokeStyle = '#2c241e';
+    ctx.strokeRect(pL, pT, pW, pH);
+
+    const xMap = xv => pL + pW * 0.5 + (xv / 26) * (pW * 0.46);
+    const zMap = zv => pT + pH - ((zv - 2) / 52) * (pH * 0.92);
+
+    // Equilibria C+ and C-
+    if (state.rho > 1) {
+      const c = Math.sqrt(BETA * (state.rho - 1));
+      [c, -c].forEach(cxVal => {
+        ctx.fillStyle = '#d4a359';
+        ctx.beginPath(); ctx.arc(xMap(cxVal), zMap(state.rho - 1), 4, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    // Draw butterfly trajectory colored by spin sign
+    for (let i = 1; i < state.trail.length; i++) {
+      const p0 = state.trail[i - 1], p1 = state.trail[i];
+      const alpha = (i / state.trail.length) * 0.9;
+      ctx.strokeStyle = p1[0] >= 0 ? `rgba(88, 196, 220, ${alpha})` : `rgba(224, 90, 90, ${alpha})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(xMap(p0[0]), zMap(p0[2]));
+      ctx.lineTo(xMap(p1[0]), zMap(p1[2]));
+      ctx.stroke();
+    }
+
+    // Current state dot
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(xMap(state.x), zMap(state.z), 4.5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#9a8d7d';
+    ctx.font = '11px Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('Lorenz Strange Attractor (x–z Phase Projection)', pL + pW / 2, pT + pH + 22);
+    ctx.textAlign = 'left';
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+    last = now;
+    draw(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

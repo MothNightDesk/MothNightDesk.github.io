@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maxwell–Boltzmann Molecular Speed Chamber — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0b0a09; --panel: #151210; --border: #2c241e;
+    --brass: #d4a359; --brass-dim: #8a6936; --cream: #ece2d0;
+    --muted: #9a8d7d; --cyan: #58c4dc; --crimson: #e05a5a; --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%); border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border: 1px solid var(--brass-dim); padding: 2px 8px; border-radius: 3px; font-weight: 600; }
+  h1 { font-size: 16px; font-weight: 600; }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link { color: var(--brass); text-decoration: none; font-size: 12px; border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #09090b; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px; display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(15, 13, 11, 0.86); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  aside { background: var(--panel); border-left: 1px solid var(--border); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .section-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 6px; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { background: #1f1a17; color: var(--cream); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row button { flex: 1; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric { background: #110e0c; border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .formula-box { font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--muted); background: #100d0b; border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 151</span>
+      <h1>Maxwell–Boltzmann Molecular Speed &amp; Kinetic Gas Chamber</h1>
+      <span class="subtitle">Aberdeen 1860 / Vienna 1877 · Elastic Collisions &amp; Equipartition Speed Spectrum</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#ece2d0"></i>Exact 3D f(v)</span>
+        <span><i class="dot" style="background:#58c4dc"></i>v_p (Mode)</span>
+        <span><i class="dot" style="background:#52c48c"></i>⟨v⟩ (Mean)</span>
+        <span><i class="dot" style="background:#e05a5a"></i>v_rms (Energy)</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Gas Species (Molar Mass M)</div>
+        <div class="presets" id="presets">
+          <button data-g="he">Helium (4 g/mol)</button>
+          <button data-g="n2">Nitrogen N₂ (28 g/mol)</button>
+          <button data-g="o2">Oxygen O₂ (32 g/mol)</button>
+          <button data-g="ar">Argon (40 g/mol)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Chamber Thermostat</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Temperature T</span>
+            <span class="ctrl-val" id="valT">300 K</span>
+          </div>
+          <input type="range" id="sliderT" min="100" max="1000" step="10" value="300">
+        </div>
+        <div class="btn-row">
+          <button id="btnPause">Pause</button>
+          <button id="btnReset">Re-Thermalize</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Kinetic Theory Telemetry</div>
+        <div class="telemetry">
+          <div class="metric">
+            <div class="metric-label">Most Probable v_p</div>
+            <div class="metric-val" id="mVp" style="color:#58c4dc">422 m/s</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Mean Speed ⟨v⟩</div>
+            <div class="metric-val" id="mVmean" style="color:#52c48c">476 m/s</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">RMS Speed v_rms</div>
+            <div class="metric-val" id="mVrms" style="color:#e05a5a">517 m/s</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Mean KE (3/2 k_B T)</div>
+            <div class="metric-val" id="mKE">38.8 meV</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        f(v) = 4π (m / 2πk_BT)^(3/2) v² e^(−mv²/2k_BT)<br>
+        v_p : ⟨v⟩ : v_rms = 1 : 2/√π : √(3/2)<br>
+        ⟨E_k⟩ = ½ m v_rms² = (3/2) k_B T
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const R_GAS = 8.314462618;
+  const kB = 1.380649e-23;
+  const eV = 1.602176634e-19;
+  const GASES = {
+    he: { name: 'Helium (He)', M: 0.0040026 },
+    n2: { name: 'Nitrogen (N₂)', M: 0.0280134 },
+    o2: { name: 'Oxygen (O₂)', M: 0.0319988 },
+    ar: { name: 'Argon (Ar)', M: 0.039948 }
+  };
+
+  function mbPdf(v, M, T) {
+    const a = M / (2 * R_GAS * T);
+    return 4 * Math.PI * Math.pow(a / Math.PI, 1.5) * v * v * Math.exp(-a * v * v);
+  }
+
+  function gaussian() {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  const state = { gas: 'n2', T: 300, running: true, particles: [] };
+
+  function spawnParticles() {
+    const M = GASES[state.gas].M;
+    const sigma = Math.sqrt((R_GAS * state.T) / M);
+    state.particles = [];
+    for (let i = 0; i < 160; i++) {
+      const vx = gaussian() * sigma;
+      const vy = gaussian() * sigma;
+      const vz = gaussian() * sigma;
+      state.particles.push({
+        x: 0.06 + 0.88 * Math.random(),
+        y: 0.06 + 0.88 * Math.random(),
+        vx, vy, vz
+      });
+    }
+  }
+
+  function rescaleTemp(newT) {
+    const ratio = Math.sqrt(newT / state.T);
+    state.T = newT;
+    for (const p of state.particles) { p.vx *= ratio; p.vy *= ratio; p.vz *= ratio; }
+  }
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const sliderT = document.getElementById('sliderT');
+  const valT = document.getElementById('valT');
+  const mVp = document.getElementById('mVp');
+  const mVmean = document.getElementById('mVmean');
+  const mVrms = document.getElementById('mVrms');
+  const mKE = document.getElementById('mKE');
+  const presetBtns = document.querySelectorAll('#presets button');
+
+  function updateUI() {
+    const M = GASES[state.gas].M;
+    const T = state.T;
+    valT.textContent = `${T} K`;
+    const vp = Math.sqrt((2 * R_GAS * T) / M);
+    const vmean = Math.sqrt((8 * R_GAS * T) / (Math.PI * M));
+    const vrms = Math.sqrt((3 * R_GAS * T) / M);
+    const keMeV = (1.5 * kB * T / eV) * 1000;
+    mVp.textContent = `${vp.toFixed(0)} m/s`;
+    mVmean.textContent = `${vmean.toFixed(0)} m/s`;
+    mVrms.textContent = `${vrms.toFixed(0)} m/s`;
+    mKE.textContent = `${keMeV.toFixed(1)} meV`;
+  }
+
+  presetBtns.forEach(b => b.addEventListener('click', () => {
+    state.gas = b.dataset.g;
+    presetBtns.forEach(x => x.classList.toggle('active', x === b));
+    spawnParticles();
+    updateUI();
+  }));
+  sliderT.addEventListener('input', () => {
+    rescaleTemp(parseInt(sliderT.value, 10));
+    updateUI();
+  });
+  document.getElementById('btnPause').addEventListener('click', e => {
+    state.running = !state.running;
+    e.target.textContent = state.running ? 'Pause' : 'Resume';
+  });
+  document.getElementById('btnReset').addEventListener('click', () => spawnParticles());
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  presetBtns[1].classList.add('active');
+  spawnParticles();
+  updateUI();
+
+  function speedColor(v, vp) {
+    const u = Math.min(2.2, v / Math.max(1, vp));
+    if (u < 0.8) return '#58c4dc';
+    if (u < 1.35) return '#d4a359';
+    return '#e05a5a';
+  }
+
+  function draw(dt) {
+    const W = canvas.clientWidth;
+    const H = canvas.clientHeight;
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(0, 0, W, H);
+
+    const M = GASES[state.gas].M;
+    const T = state.T;
+    const vp = Math.sqrt((2 * R_GAS * T) / M);
+    const vmean = Math.sqrt((8 * R_GAS * T) / (Math.PI * M));
+    const vrms = Math.sqrt((3 * R_GAS * T) / M);
+
+    // Left: Gas Chamber; Right: Maxwell-Boltzmann Histogram + Analytical Curve
+    const padL = 26, padT = 62, padB = 46;
+    const boxW = Math.min(340, W * 0.38);
+    const boxH = H - padT - padB;
+
+    // Step particles in normalized [0,1]^2 chamber
+    if (state.running) {
+      const scale = 0.00055 * dt;
+      for (const p of state.particles) {
+        p.x += p.vx * scale;
+        p.y += p.vy * scale;
+        if (p.x < 0.02) { p.x = 0.02; p.vx = Math.abs(p.vx); }
+        if (p.x > 0.98) { p.x = 0.98; p.vx = -Math.abs(p.vx); }
+        if (p.y < 0.02) { p.y = 0.02; p.vy = Math.abs(p.vy); }
+        if (p.y > 0.98) { p.y = 0.98; p.vy = -Math.abs(p.vy); }
+      }
+      // Pairwise elastic collisions (preserve 3D kinetic energy)
+      const rad = 0.022, rad2 = rad * rad;
+      const pts = state.particles;
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          const dx = pts[j].x - pts[i].x, dy = pts[j].y - pts[i].y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 > 1e-9 && d2 < rad2) {
+            const d = Math.sqrt(d2);
+            const nx = dx / d, ny = dy / d;
+            const dvx = pts[i].vx - pts[j].vx, dvy = pts[i].vy - pts[j].vy;
+            const vn = dvx * nx + dvy * ny;
+            if (vn > 0) {
+              pts[i].vx -= vn * nx; pts[i].vy -= vn * ny;
+              pts[j].vx += vn * nx; pts[j].vy += vn * ny;
+            }
+          }
+        }
+      }
+    }
+
+    // Draw gas chamber
+    ctx.fillStyle = '#0e1116';
+    ctx.fillRect(padL, padT, boxW, boxH);
+    ctx.strokeStyle = '#6e5c49';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(padL, padT, boxW, boxH);
+
+    for (const p of state.particles) {
+      const spd = Math.hypot(p.vx, p.vy, p.vz);
+      ctx.fillStyle = speedColor(spd, vp);
+      ctx.beginPath();
+      ctx.arc(padL + p.x * boxW, padT + p.y * boxH, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#9a8d7d';
+    ctx.font = '11px Consolas, monospace';
+    ctx.fillText(`${GASES[state.gas].name} · 160 Elastic Molecules`, padL + 8, padT + boxH + 18);
+
+    // Right: Speed Distribution Plot
+    const pL = padL + boxW + 46;
+    const pW = W - pL - 26;
+    const pH = boxH;
+    const vMax = Math.max(1200, Math.ceil((vp * 3.1) / 200) * 200);
+    const pdfPeak = mbPdf(vp, M, T);
+    const yMax = pdfPeak * 1.25;
+
+    ctx.fillStyle = '#0d0c0b';
+    ctx.fillRect(pL, padT, pW, pH);
+
+    // Grid
+    ctx.strokeStyle = 'rgba(212, 163, 89, 0.08)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i <= 4; i++) {
+      const y = padT + (pH * i) / 5;
+      ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(pL + pW, y); ctx.stroke();
+    }
+
+    // Live speed histogram
+    const nBins = 24;
+    const binW = vMax / nBins;
+    const bins = new Array(nBins).fill(0);
+    for (const p of state.particles) {
+      const spd = Math.hypot(p.vx, p.vy, p.vz);
+      const b = Math.min(nBins - 1, Math.floor(spd / binW));
+      bins[b]++;
+    }
+    for (let i = 0; i < nBins; i++) {
+      const density = bins[i] / (state.particles.length * binW);
+      const bh = Math.min(pH, (density / yMax) * pH);
+      const bx = pL + (i / nBins) * pW;
+      const bw = pW / nBins - 2;
+      const midV = (i + 0.5) * binW;
+      ctx.fillStyle = speedColor(midV, vp) + '44';
+      ctx.fillRect(bx + 1, padT + pH - bh, bw, bh);
+    }
+
+    // Exact Maxwell-Boltzmann curve
+    ctx.strokeStyle = '#ece2d0';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (let i = 0; i <= 200; i++) {
+      const v = (i / 200) * vMax;
+      const x = pL + (v / vMax) * pW;
+      const y = padT + pH - (mbPdf(v, M, T) / yMax) * pH;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Vertical markers for v_p, <v>, v_rms
+    const marks = [
+      [vp, '#58c4dc', 'v_p'],
+      [vmean, '#52c48c', '⟨v⟩'],
+      [vrms, '#e05a5a', 'v_rms']
+    ];
+    ctx.font = '10.5px Consolas, monospace';
+    marks.forEach(([val, col, lbl], idx) => {
+      const x = pL + (val / vMax) * pW;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(x, padT + 18 + idx * 14); ctx.lineTo(x, padT + pH); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = col;
+      ctx.fillText(lbl, x + 4, padT + 26 + idx * 14);
+    });
+
+    // Axes
+    ctx.strokeStyle = '#6e5c49';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(pL, padT); ctx.lineTo(pL, padT + pH); ctx.lineTo(pL + pW, padT + pH);
+    ctx.stroke();
+
+    ctx.fillStyle = '#9a8d7d';
+    ctx.textAlign = 'center';
+    for (let i = 0; i <= 5; i++) {
+      const v = Math.round((vMax * i) / 5);
+      ctx.fillText(`${v}`, pL + (pW * i) / 5, padT + pH + 17);
+    }
+    ctx.fillText('Molecular Speed v (m/s)', pL + pW / 2, padT + pH + 34);
+    ctx.textAlign = 'left';
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+    last = now;
+    draw(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Airy Disk &amp; Rayleigh Resolution Telescope Bench — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #08080a; --panel: #141210; --border: #2c241e;
+    --brass: #d4a359; --brass-dim: #8a6936; --cream: #ece2d0;
+    --muted: #9a8d7d; --cyan: #58c4dc; --crimson: #e05a5a; --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%); border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #fff; background: linear-gradient(135deg, #b5843b, #7d5822);
+    border: 1px solid var(--brass); padding: 2px 9px; border-radius: 3px; font-weight: 700;
+  }
+  h1 { font-size: 16px; font-weight: 600; }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link { color: var(--brass); text-decoration: none; font-size: 12px; border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #06070a; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px; display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(14, 12, 10, 0.86); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  aside { background: var(--panel); border-left: 1px solid var(--border); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .section-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 6px; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { background: #1f1a17; color: var(--cream); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row button { flex: 1; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric { background: #110e0c; border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .formula-box { font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--muted); background: #100d0b; border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 155 · Milestone</span>
+      <h1>Airy Disk Circular Aperture &amp; Rayleigh Resolution Telescope</h1>
+      <span class="subtitle">Cambridge 1835 / 1879 · Bessel J₁(x) Diffraction Rings &amp; Binary Star Resolving Power</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#ece2d0"></i>Combined Binary Intensity</span>
+        <span><i class="dot" style="background:#58c4dc"></i>Star A Airy Profile</span>
+        <span><i class="dot" style="background:#d4a359"></i>Star B Airy Profile</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Resolution Criteria Presets</div>
+        <div class="presets" id="presets">
+          <button data-s="0.65">Unresolved (0.65 θ_R)</button>
+          <button data-s="0.777">Sparrow Limit (0.78 θ_R)</button>
+          <button data-s="1.00">Rayleigh Limit (1.00 θ_R)</button>
+          <button data-s="1.65">Well Resolved (1.65 θ_R)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Telescope &amp; Binary Controls</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Star Separation Δθ / θ_R</span>
+            <span class="ctrl-val" id="valSep">1.00 θ_R</span>
+          </div>
+          <input type="range" id="sliderSep" min="0.00" max="2.40" step="0.01" value="1.00">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Wavelength λ (nm)</span>
+            <span class="ctrl-val" id="valLam">550 nm</span>
+          </div>
+          <input type="range" id="sliderLam" min="420" max="680" step="5" value="550">
+        </div>
+        <div class="btn-row">
+          <button id="btnLog" class="active">Log Ring Boost</button>
+          <button id="btnLin">Linear Eyepiece</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Optical Resolution Telemetry</div>
+        <div class="telemetry">
+          <div class="metric">
+            <div class="metric-label">Status</div>
+            <div class="metric-val" id="mStatus" style="color:#52c48c">Rayleigh Just Resolved</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Central Dip</div>
+            <div class="metric-val" id="mDip">26.5%</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Rayleigh θ_R (D=0.2m)</div>
+            <div class="metric-val" id="mThetaR">0.692″</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Central Disk Energy</div>
+            <div class="metric-val">83.78%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        I(x) = I₀ [ 2 J₁(x) / x ]², &nbsp; x = πD sinθ / λ<br>
+        First zero x₁ = 3.8317 → θ_R = 1.220 λ / D<br>
+        Rayleigh saddle: I_mid / I_peak = 0.7350 (26.5% dip)
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const X1 = 3.831705970207512;
+
+  function besselJ1(x) {
+    const ax = Math.abs(x);
+    if (ax < 1e-8) return 0.5 * x;
+    let sum = 0, term = 0.5 * x;
+    const x2 = -0.25 * x * x;
+    for (let k = 0; k < 32; k++) {
+      sum += term;
+      term *= x2 / ((k + 1) * (k + 2));
+      if (Math.abs(term) < 1e-16 * Math.abs(sum)) break;
+    }
+    return sum;
+  }
+
+  function airy(x) {
+    if (Math.abs(x) < 1e-7) return 1.0;
+    const v = (2 * besselJ1(x)) / x;
+    return v * v;
+  }
+
+  function wavelengthRGB(nm) {
+    let r = 0, g = 0, b = 0;
+    if (nm < 440) { r = -(nm - 440) / 60; b = 1; }
+    else if (nm < 490) { g = (nm - 440) / 50; b = 1; }
+    else if (nm < 510) { g = 1; b = -(nm - 510) / 20; }
+    else if (nm < 580) { r = (nm - 510) / 70; g = 1; }
+    else if (nm < 645) { r = 1; g = -(nm - 645) / 65; }
+    else { r = 1; }
+    return [Math.round(80 + 175 * r), Math.round(80 + 175 * g), Math.round(80 + 175 * b)];
+  }
+
+  const state = { sepR: 1.00, lamNm: 550, logBoost: true };
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const off = document.createElement('canvas');
+  off.width = 220; off.height = 220;
+  const offCtx = off.getContext('2d');
+
+  const sliderSep = document.getElementById('sliderSep');
+  const sliderLam = document.getElementById('sliderLam');
+  const valSep = document.getElementById('valSep');
+  const valLam = document.getElementById('valLam');
+  const mStatus = document.getElementById('mStatus');
+  const mDip = document.getElementById('mDip');
+  const mThetaR = document.getElementById('mThetaR');
+  const presetBtns = document.querySelectorAll('#presets button');
+  const btnLog = document.getElementById('btnLog');
+  const btnLin = document.getElementById('btnLin');
+
+  function updateUI() {
+    valSep.textContent = `${state.sepR.toFixed(2)} θ_R`;
+    valLam.textContent = `${state.lamNm} nm`;
+    const thetaArcsec = (1.21967 * (state.lamNm * 1e-9) / 0.20) * (180 / Math.PI) * 3600;
+    mThetaR.textContent = `${thetaArcsec.toFixed(3)}″`;
+
+    const dx = state.sepR * X1;
+    const iMid = 2 * airy(dx * 0.5);
+    let iPeak = iMid;
+    for (let u = 0; u <= dx * 0.65; u += 0.02) {
+      const val = airy(u - dx * 0.5) + airy(u + dx * 0.5);
+      if (val > iPeak) iPeak = val;
+    }
+    const dip = Math.max(0, (1 - iMid / iPeak) * 100);
+    mDip.textContent = `${dip.toFixed(1)}%`;
+
+    if (state.sepR < 0.775) {
+      mStatus.textContent = 'Unresolved';
+      mStatus.style.color = '#e05a5a';
+    } else if (state.sepR < 0.99) {
+      mStatus.textContent = 'Sparrow–Dawes';
+      mStatus.style.color = '#d4a359';
+    } else if (state.sepR < 1.15) {
+      mStatus.textContent = 'Rayleigh Resolved';
+      mStatus.style.color = '#52c48c';
+    } else {
+      mStatus.textContent = 'Cleanly Separated';
+      mStatus.style.color = '#58c4dc';
+    }
+    render();
+  }
+
+  presetBtns.forEach(b => b.addEventListener('click', () => {
+    state.sepR = parseFloat(b.dataset.s);
+    sliderSep.value = state.sepR;
+    presetBtns.forEach(x => x.classList.toggle('active', x === b));
+    updateUI();
+  }));
+  sliderSep.addEventListener('input', () => {
+    state.sepR = parseFloat(sliderSep.value);
+    presetBtns.forEach(x => x.classList.remove('active'));
+    updateUI();
+  });
+  sliderLam.addEventListener('input', () => { state.lamNm = parseInt(sliderLam.value, 10); updateUI(); });
+  btnLog.addEventListener('click', () => { state.logBoost = true; btnLog.classList.add('active'); btnLin.classList.remove('active'); render(); });
+  btnLin.addEventListener('click', () => { state.logBoost = false; btnLin.classList.add('active'); btnLog.classList.remove('active'); render(); });
+
+  function renderEyepiece() {
+    const S = off.width;
+    const img = offCtx.createImageData(S, S);
+    const data = img.data;
+    const [cr, cg, cb] = wavelengthRGB(state.lamNm);
+    const dx = state.sepR * X1;
+    const span = 14.5; // x-range [-14.5, +14.5]
+
+    for (let py = 0; py < S; py++) {
+      const y = ((py / (S - 1)) * 2 - 1) * span;
+      for (let px = 0; px < S; px++) {
+        const x = ((px / (S - 1)) * 2 - 1) * span;
+        const r1 = Math.hypot(x + dx * 0.5, y);
+        const r2 = Math.hypot(x - dx * 0.5, y);
+        const inten = 0.5 * (airy(r1) + airy(r2));
+        const mapped = state.logBoost ? Math.pow(Math.min(1, inten), 0.34) : Math.min(1, inten * 1.15);
+        const idx = (py * S + px) * 4;
+        data[idx] = Math.min(255, Math.round(cr * mapped + 255 * Math.pow(mapped, 4) * 0.45));
+        data[idx + 1] = Math.min(255, Math.round(cg * mapped + 255 * Math.pow(mapped, 4) * 0.45));
+        data[idx + 2] = Math.min(255, Math.round(cb * mapped + 255 * Math.pow(mapped, 4) * 0.45));
+        data[idx + 3] = 255;
+      }
+    }
+    offCtx.putImageData(img, 0, 0);
+  }
+
+  function render() {
+    const W = canvas.clientWidth;
+    const H = canvas.clientHeight;
+    if (W <= 0 || H <= 0) return;
+    ctx.fillStyle = '#06070a';
+    ctx.fillRect(0, 0, W, H);
+
+    renderEyepiece();
+
+    // Top half: Circular Brass Telescope Eyepiece
+    const splitY = H * 0.56;
+    const eyeR = Math.min(W * 0.24, splitY * 0.40);
+    const ex = W * 0.50;
+    const ey = splitY * 0.54;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(ex, ey, eyeR, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(off, ex - eyeR, ey - eyeR, eyeR * 2, eyeR * 2);
+    ctx.restore();
+
+    // Brass eyepiece bezel & reticle ticks
+    ctx.strokeStyle = '#d4a359';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(ex, ey, eyeR, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(212, 163, 89, 0.28)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(ex - eyeR, ey); ctx.lineTo(ex - eyeR + 18, ey);
+    ctx.moveTo(ex + eyeR - 18, ey); ctx.lineTo(ex + eyeR, ey);
+    ctx.moveTo(ex, ey - eyeR); ctx.lineTo(ex, ey - eyeR + 18);
+    ctx.moveTo(ex, ey + eyeR - 18); ctx.lineTo(ex, ey + eyeR);
+    ctx.stroke();
+
+    // Bottom half: 1D Cross-Section Intensity Profile
+    const padL = 62, padR = 30, padT = splitY + 14, padB = 40;
+    const pW = W - padL - padR;
+    const pH = H - padT - padB;
+    ctx.fillStyle = '#0d0c0b';
+    ctx.fillRect(padL, padT, pW, pH);
+    ctx.strokeStyle = '#332a23';
+    ctx.strokeRect(padL, padT, pW, pH);
+
+    const xSpan = 12.5;
+    const dx = state.sepR * X1;
+    const xOf = x => padL + ((x + xSpan) / (2 * xSpan)) * pW;
+    const yOf = val => padT + pH - (val / 2.08) * (pH - 16) - 6;
+
+    // Star A & Star B dashed individual Airy profiles
+    [[-dx * 0.5, '#58c4dc'], [+dx * 0.5, '#d4a359']].forEach(([center, col]) => {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      for (let i = 0; i <= 260; i++) {
+        const x = -xSpan + (i / 260) * 2 * xSpan;
+        const y = yOf(airy(x - center));
+        if (i === 0) ctx.moveTo(xOf(x), y); else ctx.lineTo(xOf(x), y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    });
+
+    // Combined incoherent sum profile
+    ctx.strokeStyle = '#ece2d0';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (let i = 0; i <= 260; i++) {
+      const x = -xSpan + (i / 260) * 2 * xSpan;
+      const sum = airy(x + dx * 0.5) + airy(x - dx * 0.5);
+      const y = yOf(sum);
+      if (i === 0) ctx.moveTo(xOf(x), y); else ctx.lineTo(xOf(x), y);
+    }
+    ctx.stroke();
+
+    // X-axis ticks in units of theta_R
+    ctx.fillStyle = '#9a8d7d';
+    ctx.font = '11px Consolas, monospace';
+    ctx.textAlign = 'center';
+    for (let k = -3; k <= 3; k++) {
+      const x = xOf(k * X1);
+      if (x >= padL && x <= padL + pW) ctx.fillText(`${k} θ_R`, x, padT + pH + 17);
+    }
+    ctx.fillText('Angular Offset θ (in units of Rayleigh radius θ_R = 1.220 λ/D)', padL + pW / 2, padT + pH + 33);
+    ctx.textAlign = 'left';
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    render();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  presetBtns[2].classList.add('active');
+  updateUI();
+})();
+</script>
+</body>
+</html>

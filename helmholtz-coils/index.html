@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Helmholtz Coils &amp; Biot–Savart Field Bench — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0b0a09; --panel: #151210; --border: #2c241e;
+    --brass: #d4a359; --brass-dim: #8a6936; --cream: #ece2d0;
+    --muted: #9a8d7d; --cyan: #58c4dc; --crimson: #e05a5a; --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%); border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border: 1px solid var(--brass-dim); padding: 2px 8px; border-radius: 3px; font-weight: 600; }
+  h1 { font-size: 16px; font-weight: 600; }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link { color: var(--brass); text-decoration: none; font-size: 12px; border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #09090b; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px; display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(15, 13, 11, 0.86); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  aside { background: var(--panel); border-left: 1px solid var(--border); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .section-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 6px; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { background: #1f1a17; color: var(--cream); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric { background: #110e0c; border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .formula-box { font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--muted); background: #100d0b; border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 153</span>
+      <h1>Helmholtz Coils &amp; Biot–Savart Axial Uniform Field Bench</h1>
+      <span class="subtitle">Berlin, 1849 · Flat-Plateau Uniformity (s = R) vs. Anti-Helmholtz Quadrupole Trap</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#58c4dc"></i>Total Field B_z(z)</span>
+        <span><i class="dot" style="background:#d4a359"></i>Individual Coil Fields</span>
+        <span><i class="dot" style="background:#52c48c"></i>Uniform Sweet Spot (|ΔB/B₀| &lt; 1%)</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Coil Configurations</div>
+        <div class="presets" id="presets">
+          <button data-p="helmholtz">Helmholtz (s = 1.00 R)</button>
+          <button data-p="close">Close Pair (s = 0.55 R)</button>
+          <button data-p="wide">Wide Saddle (s = 1.70 R)</button>
+          <button data-p="anti">Anti-Helmholtz (s = √3 R)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Coil Geometry &amp; Current</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Coil Separation s / R</span>
+            <span class="ctrl-val" id="valS">1.00 R</span>
+          </div>
+          <input type="range" id="sliderS" min="0.30" max="2.40" step="0.01" value="1.00">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Current I (N = 100, R = 0.1 m)</span>
+            <span class="ctrl-val" id="valI">2.00 A</span>
+          </div>
+          <input type="range" id="sliderI" min="0.50" max="5.00" step="0.10" value="2.00">
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Axial Field Telemetry (z = 0)</div>
+        <div class="telemetry">
+          <div class="metric">
+            <div class="metric-label">Center B_z(0)</div>
+            <div class="metric-val" id="mB0">1.80 mT</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Curvature B''(0)</div>
+            <div class="metric-val" id="mB2">0.000</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">1% Uniform Span</div>
+            <div class="metric-val" id="mSpan">0.61 R</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Mode</div>
+            <div class="metric-val" id="mMode">Co-Current</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        B_z(z) = (μ₀NIR²/2) [ (R²+(z−s/2)²)^(−3/2) ± (R²+(z+s/2)²)^(−3/2) ]<br>
+        At s = R: B₀ = (4/5)^(3/2) μ₀NI/R · B''(0) = B'''(0) = 0
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const MU0 = 4 * Math.PI * 1e-7;
+  const N = 100, R = 0.10;
+
+  const state = { sRatio: 1.00, I: 2.0, anti: false, t: 0 };
+
+  function bSingle(zNorm, z0Norm, I) {
+    const num = MU0 * N * I;
+    return (num / (2 * R)) * Math.pow(1 + (zNorm - z0Norm) * (zNorm - z0Norm), -1.5);
+  }
+  function bTotal(zNorm) {
+    const h = state.sRatio * 0.5;
+    const b1 = bSingle(zNorm, -h, state.I);
+    const b2 = bSingle(zNorm, +h, state.I);
+    return state.anti ? (b1 - b2) : (b1 + b2);
+  }
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const sliderS = document.getElementById('sliderS');
+  const sliderI = document.getElementById('sliderI');
+  const valS = document.getElementById('valS');
+  const valI = document.getElementById('valI');
+  const mB0 = document.getElementById('mB0');
+  const mB2 = document.getElementById('mB2');
+  const mSpan = document.getElementById('mSpan');
+  const mMode = document.getElementById('mMode');
+  const presetBtns = document.querySelectorAll('#presets button');
+
+  function updateUI() {
+    valS.textContent = `${state.sRatio.toFixed(2)} R`;
+    valI.textContent = `${state.I.toFixed(2)} A`;
+    const b0 = bTotal(0);
+    const eps = 1e-3;
+    const b2 = (bTotal(eps) - 2 * b0 + bTotal(-eps)) / (eps * eps);
+    mB0.textContent = `${(b0 * 1000).toFixed(3)} mT`;
+    mB2.textContent = `${(b2 * 1000).toFixed(2)} mT/R²`;
+    mB2.style.color = Math.abs(b2) < 1e-4 ? '#52c48c' : '#ece2d0';
+    mMode.textContent = state.anti ? 'Quadrupole (−)' : 'Helmholtz (+)';
+
+    if (state.anti) {
+      mSpan.textContent = 'Linear dB/dz';
+    } else {
+      let span = 0;
+      for (let z = 0; z <= 1.5; z += 0.005) {
+        if (Math.abs(bTotal(z) - b0) / Math.abs(b0) <= 0.01) span = 2 * z;
+        else break;
+      }
+      mSpan.textContent = `${span.toFixed(2)} R`;
+    }
+  }
+
+  function applyPreset(key) {
+    if (key === 'helmholtz') { state.sRatio = 1.00; state.anti = false; }
+    else if (key === 'close') { state.sRatio = 0.55; state.anti = false; }
+    else if (key === 'wide') { state.sRatio = 1.70; state.anti = false; }
+    else if (key === 'anti') { state.sRatio = Math.sqrt(3); state.anti = true; }
+    sliderS.value = state.sRatio;
+    presetBtns.forEach(b => b.classList.toggle('active', b.dataset.p === key));
+    updateUI();
+  }
+
+  presetBtns.forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.p)));
+  sliderS.addEventListener('input', () => {
+    state.sRatio = parseFloat(sliderS.value);
+    presetBtns.forEach(b => b.classList.remove('active'));
+    updateUI();
+  });
+  sliderI.addEventListener('input', () => { state.I = parseFloat(sliderI.value); updateUI(); });
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  applyPreset('helmholtz');
+
+  function draw(dt) {
+    state.t += dt;
+    const W = canvas.clientWidth;
+    const H = canvas.clientHeight;
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(0, 0, W, H);
+
+    const splitY = H * 0.46;
+    const padL = 62, padR = 30;
+    const pW = W - padL - padR;
+    const zMin = -2.4, zMax = 2.4;
+    const xOf = z => padL + ((z - zMin) / (zMax - zMin)) * pW;
+
+    // --- TOP: COIL CROSS-SECTION & AXIAL FIELD ARROWS ---
+    const midY = splitY * 0.56;
+    const coilH = Math.min(115, splitY * 0.36);
+    const halfS = state.sRatio * 0.5;
+    const xL = xOf(-halfS), xR = xOf(+halfS);
+
+    // Axis line
+    ctx.strokeStyle = 'rgba(236, 226, 208, 0.25)';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(padL, midY); ctx.lineTo(padL + pW, midY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Uniform zone highlight if co-current
+    if (!state.anti) {
+      const b0 = bTotal(0);
+      let zU = 0;
+      for (let z = 0; z <= 1.5; z += 0.01) {
+        if (Math.abs(bTotal(z) - b0) / Math.abs(b0) <= 0.01) zU = z; else break;
+      }
+      ctx.fillStyle = 'rgba(82, 196, 140, 0.11)';
+      ctx.fillRect(xOf(-zU), midY - coilH * 0.55, xOf(zU) - xOf(-zU), coilH * 1.1);
+    }
+
+    // Animated magnetic flux arrows along axis
+    const bRef = bSingle(0, 0, state.I) * 2;
+    for (let i = 0; i <= 18; i++) {
+      const z = zMin + 0.15 + (i / 18) * (zMax - zMin - 0.3);
+      const b = bTotal(z);
+      const x = xOf(z);
+      const len = Math.max(-22, Math.min(22, (b / bRef) * 34));
+      ctx.strokeStyle = b >= 0 ? '#58c4dc' : '#e05a5a';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x - len * 0.5, midY); ctx.lineTo(x + len * 0.5, midY); ctx.stroke();
+      if (Math.abs(len) > 4) {
+        const dir = Math.sign(len);
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.beginPath();
+        ctx.moveTo(x + len * 0.5, midY);
+        ctx.lineTo(x + len * 0.5 - dir * 5, midY - 3);
+        ctx.lineTo(x + len * 0.5 - dir * 5, midY + 3);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+
+    // Draw twin copper coils
+    [[xL, '+I'], [xR, state.anti ? '−I' : '+I']].forEach(([cx, lbl]) => {
+      ctx.strokeStyle = '#d4a359';
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(cx, midY - coilH); ctx.lineTo(cx, midY + coilH); ctx.stroke();
+      // Top & bottom copper windings
+      [midY - coilH, midY + coilH].forEach(wy => {
+        ctx.fillStyle = '#c87d3b';
+        ctx.beginPath(); ctx.arc(cx, wy, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#f5d28c'; ctx.lineWidth = 1.5; ctx.stroke();
+      });
+      ctx.fillStyle = '#ece2d0';
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(lbl, cx, midY - coilH - 15);
+      ctx.textAlign = 'left';
+    });
+
+    // --- BOTTOM: AXIAL B_z(z) PLOT ---
+    const padT = splitY + 18, padB = 42;
+    const pH = H - padT - padB;
+    ctx.fillStyle = '#0e0c0a';
+    ctx.fillRect(padL, padT, pW, pH);
+    ctx.strokeStyle = '#332a23';
+    ctx.strokeRect(padL, padT, pW, pH);
+
+    const yZero = state.anti ? padT + pH * 0.5 : padT + pH - 14;
+    const yScale = state.anti ? (pH * 0.42) / (bSingle(0, 0, state.I) * 1.1) : (pH * 0.84) / (bSingle(0, 0, state.I) * 2.05);
+    const yOf = val => yZero - val * yScale;
+
+    // Zero line
+    ctx.strokeStyle = 'rgba(236, 226, 208, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, yZero); ctx.lineTo(padL + pW, yZero); ctx.stroke();
+
+    // Individual coil dashed curves
+    [-halfS, +halfS].forEach((z0, idx) => {
+      const sign = (idx === 1 && state.anti) ? -1 : 1;
+      ctx.strokeStyle = 'rgba(212, 163, 89, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      for (let i = 0; i <= 200; i++) {
+        const z = zMin + (i / 200) * (zMax - zMin);
+        const x = xOf(z), y = yOf(sign * bSingle(z, z0, state.I));
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    });
+
+    // Total B_z(z) curve
+    ctx.strokeStyle = '#58c4dc';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    for (let i = 0; i <= 240; i++) {
+      const z = zMin + (i / 240) * (zMax - zMin);
+      const x = xOf(z), y = yOf(bTotal(z));
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // X ticks
+    ctx.fillStyle = '#9a8d7d';
+    ctx.font = '11px Consolas, monospace';
+    ctx.textAlign = 'center';
+    for (let z = -2; z <= 2; z += 0.5) {
+      ctx.fillText(`${z.toFixed(1)}R`, xOf(z), padT + pH + 17);
+    }
+    ctx.fillText('Axial Position z / R', padL + pW / 2, padT + pH + 34);
+    ctx.textAlign = 'left';
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+    last = now;
+    draw(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

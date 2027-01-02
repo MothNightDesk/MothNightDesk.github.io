@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stokes–Millikan Viscous Fall Viscometer — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0b0a09; --panel: #151210; --border: #2c241e;
+    --brass: #d4a359; --brass-dim: #8a6936; --cream: #ece2d0;
+    --muted: #9a8d7d; --cyan: #58c4dc; --crimson: #e05a5a; --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%); border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border: 1px solid var(--brass-dim); padding: 2px 8px; border-radius: 3px; font-weight: 600; }
+  h1 { font-size: 16px; font-weight: 600; }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link { color: var(--brass); text-decoration: none; font-size: 12px; border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #09090b; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px; display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(15, 13, 11, 0.86); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  aside { background: var(--panel); border-left: 1px solid var(--border); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .section-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 6px; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { background: #1f1a17; color: var(--cream); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row button { flex: 1; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric { background: #110e0c; border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .formula-box { font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--muted); background: #100d0b; border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 152</span>
+      <h1>Stokes–Millikan Viscous Fall &amp; Terminal Velocity Viscometer</h1>
+      <span class="subtitle">Cambridge 1851 / Chicago 1909 · Stokes Drag, Buoyancy &amp; R² Terminal Scaling</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#58c4dc"></i>Small Sphere (1.0 R)</span>
+        <span><i class="dot" style="background:#d4a359"></i>Medium Sphere (1.5 R → 2.25× v_t)</span>
+        <span><i class="dot" style="background:#52c48c"></i>Large Sphere (2.0 R → 4.00× v_t)</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Fluid Medium Presets</div>
+        <div class="presets" id="presets">
+          <button data-f="glycerin">Glycerin (1.41 Pa·s)</button>
+          <button data-f="castor">Castor Oil (0.98 Pa·s)</button>
+          <button data-f="sae30">SAE-30 Oil (0.29 Pa·s)</button>
+          <button data-f="honey">Warm Honey (2.50 Pa·s)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Sphere &amp; Fluid Controls</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Base Radius R</span>
+            <span class="ctrl-val" id="valR">2.0 mm</span>
+          </div>
+          <input type="range" id="sliderR" min="0.8" max="4.0" step="0.1" value="2.0">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Sphere Density ρ_s</span>
+            <span class="ctrl-val" id="valRho">7850 kg/m³</span>
+          </div>
+          <input type="range" id="sliderRho" min="1500" max="11340" step="50" value="7850">
+        </div>
+        <div class="btn-row">
+          <button id="btnDrop">Drop Spheres</button>
+          <button id="btnPause">Pause</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Base Sphere Telemetry (1.0 R)</div>
+        <div class="telemetry">
+          <div class="metric">
+            <div class="metric-label">Terminal v_t</div>
+            <div class="metric-val" id="mVt">40.7 mm/s</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Relaxation τ</div>
+            <div class="metric-val" id="mTau">4.95 ms</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Reynolds Re</div>
+            <div class="metric-val" id="mRe">0.146</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Stokes Drag F_d</div>
+            <div class="metric-val" id="mFd">2.16 mN</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        F_d = 6π μ R v &nbsp;·&nbsp; v_t = 2(ρ_s − ρ_f)gR² / 9μ<br>
+        v(t) = v_t (1 − e^(−t/τ)), &nbsp; τ = 2ρ_s R² / 9μ<br>
+        Re = 2 ρ_f R v_t / μ &nbsp;(Stokes valid Re ≪ 1)
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const g = 9.80665;
+  const FLUIDS = {
+    glycerin: { name: 'Glycerin', mu: 1.412, rho: 1261, tint: 'rgba(88, 196, 220, 0.14)' },
+    castor: { name: 'Castor Oil', mu: 0.985, rho: 961, tint: 'rgba(212, 163, 89, 0.15)' },
+    sae30: { name: 'SAE-30 Oil', mu: 0.290, rho: 880, tint: 'rgba(180, 115, 60, 0.18)' },
+    honey: { name: 'Warm Honey', mu: 2.500, rho: 1420, tint: 'rgba(240, 168, 72, 0.22)' }
+  };
+
+  const state = {
+    fluid: 'glycerin',
+    Rmm: 2.0,
+    rhoS: 7850,
+    t: 0,
+    running: true
+  };
+
+  function params(scale) {
+    const f = FLUIDS[state.fluid];
+    const R = (state.Rmm * scale) * 1e-3;
+    const vt = (2 * (state.rhoS - f.rho) * g * R * R) / (9 * f.mu);
+    const tau = (2 * state.rhoS * R * R) / (9 * f.mu);
+    const Re = (2 * f.rho * R * Math.abs(vt)) / f.mu;
+    const Fd = 6 * Math.PI * f.mu * R * Math.abs(vt);
+    return { R, vt, tau, Re, Fd };
+  }
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const sliderR = document.getElementById('sliderR');
+  const sliderRho = document.getElementById('sliderRho');
+  const valR = document.getElementById('valR');
+  const valRho = document.getElementById('valRho');
+  const mVt = document.getElementById('mVt');
+  const mTau = document.getElementById('mTau');
+  const mRe = document.getElementById('mRe');
+  const mFd = document.getElementById('mFd');
+  const presetBtns = document.querySelectorAll('#presets button');
+
+  function updateUI() {
+    valR.textContent = `${state.Rmm.toFixed(1)} mm`;
+    valRho.textContent = `${state.rhoS} kg/m³`;
+    const p = params(1.0);
+    mVt.textContent = `${(p.vt * 1000).toFixed(1)} mm/s`;
+    mTau.textContent = `${(p.tau * 1000).toFixed(2)} ms`;
+    mRe.textContent = p.Re.toFixed(3);
+    mRe.style.color = p.Re < 1 ? '#52c48c' : '#d4a359';
+    mFd.textContent = `${(p.Fd * 1000).toFixed(2)} mN`;
+  }
+
+  presetBtns.forEach(b => b.addEventListener('click', () => {
+    state.fluid = b.dataset.f;
+    presetBtns.forEach(x => x.classList.toggle('active', x === b));
+    state.t = 0;
+    updateUI();
+  }));
+  sliderR.addEventListener('input', () => { state.Rmm = parseFloat(sliderR.value); state.t = 0; updateUI(); });
+  sliderRho.addEventListener('input', () => { state.rhoS = parseInt(sliderRho.value, 10); state.t = 0; updateUI(); });
+  document.getElementById('btnDrop').addEventListener('click', () => { state.t = 0; state.running = true; });
+  document.getElementById('btnPause').addEventListener('click', e => {
+    state.running = !state.running;
+    e.target.textContent = state.running ? 'Pause' : 'Resume';
+  });
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  presetBtns[0].classList.add('active');
+  updateUI();
+
+  function draw(dt) {
+    const f = FLUIDS[state.fluid];
+    const p3 = params(2.0);
+    const colHeightM = 0.50; // 50 cm viscometer cylinder
+    const maxTime = Math.min(18, Math.max(2.5, colHeightM / Math.max(0.01, p3.vt) * 1.45));
+    if (state.running) {
+      state.t += dt;
+      if (state.t > maxTime) state.t = 0;
+    }
+
+    const W = canvas.clientWidth;
+    const H = canvas.clientHeight;
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(0, 0, W, H);
+
+    const padT = 66, padB = 46;
+    const tubeH = H - padT - padB;
+    const tubeW = 72;
+    const startX = 48;
+    const gap = 36;
+
+    const specs = [
+      { scale: 1.0, col: '#58c4dc', lbl: '1.0 R' },
+      { scale: 1.5, col: '#d4a359', lbl: '1.5 R' },
+      { scale: 2.0, col: '#52c48c', lbl: '2.0 R' }
+    ];
+
+    // Draw 3 parallel glass viscometer tubes
+    specs.forEach((sp, i) => {
+      const tx = startX + i * (tubeW + gap);
+      const pr = params(sp.scale);
+      const yM = pr.vt * (state.t - pr.tau * (1 - Math.exp(-state.t / pr.tau)));
+      const frac = Math.min(0.95, Math.max(0, yM / colHeightM));
+      const sy = padT + 22 + frac * (tubeH - 40);
+
+      // Fluid fill
+      ctx.fillStyle = f.tint;
+      ctx.fillRect(tx, padT + 14, tubeW, tubeH - 14);
+      // Glass walls
+      ctx.strokeStyle = 'rgba(236, 226, 208, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(tx, padT, tubeW, tubeH);
+
+      // Centimeter graduations
+      ctx.strokeStyle = 'rgba(212, 163, 89, 0.25)';
+      ctx.lineWidth = 1;
+      for (let k = 1; k < 10; k++) {
+        const gy = padT + (tubeH * k) / 10;
+        ctx.beginPath(); ctx.moveTo(tx, gy); ctx.lineTo(tx + 10, gy); ctx.stroke();
+      }
+
+      // Falling wake trail
+      const wakeGrad = ctx.createLinearGradient(0, Math.max(padT + 14, sy - 60), 0, sy);
+      wakeGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      wakeGrad.addColorStop(1, sp.col + '55');
+      ctx.strokeStyle = wakeGrad;
+      ctx.lineWidth = 6 * sp.scale;
+      ctx.beginPath(); ctx.moveTo(tx + tubeW / 2, Math.max(padT + 14, sy - 60)); ctx.lineTo(tx + tubeW / 2, sy); ctx.stroke();
+
+      // Calibrated metallic sphere
+      const rPx = 7 * sp.scale;
+      const sg = ctx.createRadialGradient(tx + tubeW / 2 - rPx * 0.3, sy - rPx * 0.3, 1, tx + tubeW / 2, sy, rPx);
+      sg.addColorStop(0, '#ffffff');
+      sg.addColorStop(0.55, sp.col);
+      sg.addColorStop(1, '#1a1612');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(tx + tubeW / 2, sy, rPx, 0, Math.PI * 2); ctx.fill();
+
+      // Label
+      ctx.fillStyle = sp.col;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(sp.lbl, tx + tubeW / 2, padT + tubeH + 18);
+      ctx.fillStyle = '#9a8d7d';
+      ctx.fillText(`${(pr.vt * 1000).toFixed(0)} mm/s`, tx + tubeW / 2, padT + tubeH + 33);
+      ctx.textAlign = 'left';
+    });
+
+    // Right panel: Exponential velocity approach v(t) = v_t (1 - e^(-t/tau))
+    const pL = startX + 3 * (tubeW + gap) + 34;
+    const pW = W - pL - 28;
+    const pH = tubeH;
+    const tSpan = Math.max(0.01, params(2.0).tau * 5.0);
+    const vMaxPlot = params(2.0).vt * 1.15;
+
+    ctx.fillStyle = '#0d0c0b';
+    ctx.fillRect(pL, padT, pW, pH);
+    ctx.strokeStyle = 'rgba(212, 163, 89, 0.08)';
+    for (let i = 1; i < 5; i++) {
+      const y = padT + (pH * i) / 5;
+      ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(pL + pW, y); ctx.stroke();
+    }
+
+    specs.forEach(sp => {
+      const pr = params(sp.scale);
+      // Asymptote dashed line
+      const yAsym = padT + pH - (pr.vt / vMaxPlot) * pH;
+      ctx.strokeStyle = sp.col + '55';
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(pL, yAsym); ctx.lineTo(pL + pW, yAsym); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Exponential curve
+      ctx.strokeStyle = sp.col;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const ti = (i / 140) * tSpan;
+        const vi = pr.vt * (1 - Math.exp(-ti / pr.tau));
+        const x = pL + (ti / tSpan) * pW;
+        const y = padT + pH - (vi / vMaxPlot) * pH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // 1-tau marker dot (63.2% of v_t)
+      const xTau = pL + (pr.tau / tSpan) * pW;
+      const yTau = padT + pH - (pr.vt * (1 - Math.exp(-1)) / vMaxPlot) * pH;
+      ctx.fillStyle = sp.col;
+      ctx.beginPath(); ctx.arc(xTau, yTau, 4, 0, Math.PI * 2); ctx.fill();
+    });
+
+    ctx.strokeStyle = '#6e5c49';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(pL, padT); ctx.lineTo(pL, padT + pH); ctx.lineTo(pL + pW, padT + pH); ctx.stroke();
+
+    ctx.fillStyle = '#d4a359';
+    ctx.font = '11px Consolas, monospace';
+    ctx.fillText(`Exponential Approach v(t) = v_t(1 − e^(−t/τ)) · ${f.name}`, pL + 10, padT + 18);
+    ctx.fillStyle = '#9a8d7d';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Time t (0 → ${(tSpan * 1000).toFixed(1)} ms)`, pL + pW / 2, padT + pH + 24);
+    ctx.textAlign = 'left';
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+    last = now;
+    draw(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
