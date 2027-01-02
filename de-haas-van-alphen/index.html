@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>de Haas–van Alphen Quantum Oscillations — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23121622'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e16; --panel: #131826; --border: rgba(238, 226, 200, 0.14);
+      --text: #efe5d1; --muted: rgba(239, 229, 209, 0.65);
+      --amber: #f2b84b; --cyan: #5ce6e6; --rose: #ff7b93; --mint: #8ce6a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    .app { display: grid; grid-template-columns: 1fr 310px; height: 100vh; width: 100vw; }
+    .stage { display: grid; grid-template-rows: 46px 1fr 0.85fr; gap: 8px; padding: 10px 12px 10px 14px; min-width: 0; min-height: 0; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 0 14px; }
+    .title-group { display: flex; align-items: baseline; gap: 10px; }
+    .exhibit-tag { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    h1 { font-family: Georgia, serif; font-size: 1.05rem; font-weight: 400; }
+    .back-link { font-size: 0.76rem; color: var(--amber); text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+    .top-row, .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: 0; }
+    .canvas-card { position: relative; background: #0e1320; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; min-height: 0; }
+    .canvas-card canvas { display: block; width: 100%; height: 100%; }
+    .sidebar { background: var(--panel); border-left: 1px solid var(--border); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+    .sec-title { font-size: 0.68rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button.btn { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border); color: var(--text); border-radius: 7px; padding: 5px 7px; font-size: 0.73rem; cursor: pointer; }
+    button.btn:hover { border-color: rgba(242, 184, 75, 0.5); }
+    button.btn.active { background: rgba(242, 184, 75, 0.16); border-color: var(--amber); color: var(--amber); font-weight: 600; }
+    .control { display: flex; flex-direction: column; gap: 3px; }
+    .control-head { display: flex; justify-content: space-between; font-size: 0.74rem; }
+    .control-val { color: var(--cyan); font-variant-numeric: tabular-nums; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; height: 15px; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .metric { background: rgba(8, 11, 18, 0.7); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; }
+    .metric-lbl { font-size: 0.63rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .metric-val { font-size: 0.84rem; font-variant-numeric: tabular-nums; font-weight: 600; margin-top: 1px; }
+    .formula-box { background: rgba(8, 11, 18, 0.75); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-family: Georgia, serif; font-size: 0.73rem; line-height: 1.4; color: var(--muted); }
+    .formula-box strong { color: var(--amber); font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <header class="topbar">
+        <div class="title-group">
+          <span class="exhibit-tag">Exhibit 197 · Condensed Matter · Fermi Surface Spectroscopy</span>
+          <h1>de Haas–van Alphen Quantum Oscillations</h1>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="top-row">
+        <div class="canvas-card"><canvas id="fermiCanvas"></canvas></div>
+        <div class="canvas-card"><canvas id="invBCanvas"></canvas></div>
+      </div>
+      <div class="bottom-row">
+        <div class="canvas-card"><canvas id="bCanvas"></canvas></div>
+        <div class="canvas-card"><canvas id="fftCanvas"></canvas></div>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sec-title">Metal Cryostat Presets</div>
+      <div class="preset-grid" id="presetBtns">
+        <button class="btn active" data-p="clean">Clean Metal (1.5 K)</button>
+        <button class="btn" data-p="warm">Thermal Damped (9 K)</button>
+        <button class="btn" data-p="dirty">Impure (High T_D)</button>
+        <button class="btn" data-p="berry">Dirac Berry π</button>
+      </div>
+
+      <div class="sec-title">Lifshitz–Kosevich Controls</div>
+      <div class="control">
+        <div class="control-head">
+          <span>Onsager Freq F (T)</span>
+          <span class="control-val" id="fVal">45 T</span>
+        </div>
+        <input id="fSlider" type="range" min="15" max="90" step="1" value="45" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Temperature T (K)</span>
+          <span class="control-val" id="tVal">1.5 K</span>
+        </div>
+        <input id="tSlider" type="range" min="0.2" max="14.0" step="0.1" value="1.5" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Dingle Temp T<sub>D</sub> (K)</span>
+          <span class="control-val" id="tdVal">0.8 K</span>
+        </div>
+        <input id="tdSlider" type="range" min="0.1" max="6.0" step="0.1" value="0.8" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Berry Phase φ<sub>B</sub> (rad)</span>
+          <span class="control-val" id="bpVal">0.00 π</span>
+        </div>
+        <input id="bpSlider" type="range" min="0" max="1.0" step="0.05" value="0.0" />
+      </div>
+
+      <div class="sec-title">Fermi Surface Readout</div>
+      <div class="readout-grid">
+        <div class="metric">
+          <div class="metric-lbl">Period Δ(1/B)</div>
+          <div class="metric-val" id="perOut" style="color:var(--cyan)">0.0222 T⁻¹</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Thermal R<sub>T</sub> (5T)</div>
+          <div class="metric-val" id="rtOut" style="color:var(--amber)">0.692</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Dingle R<sub>D</sub> (5T)</div>
+          <div class="metric-val" id="rdOut" style="color:var(--mint)">0.095</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Extremal Area A<sub>F</sub></div>
+          <div class="metric-val" id="afOut" style="color:var(--rose)">0.43 nm⁻²</div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <strong>Onsager &amp; Lifshitz–Kosevich</strong><br/>
+        M<sub>osc</sub>(B) ∝ Σ R<sub>T</sub>(p) R<sub>D</sub>(p) sin[2πp(F/B − ½) + φ<sub>B</sub>]<br/>
+        R<sub>T</sub> = X / sinh(X), &nbsp; X = 2π² k<sub>B</sub> T / (ℏω<sub>c</sub>)<br/>
+        R<sub>D</sub> = exp(−2π² k<sub>B</sub> T<sub>D</sub> / ℏω<sub>c</sub>), &nbsp; F = (ℏ/2πe) A<sub>F</sub>.
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const ALPHA_LK = 14.69; // 2 pi^2 k_B m_e / (e hbar) in Tesla/Kelvin (with m*/m_e = 0.25 -> 3.67)
+    const EFF_MASS = 0.25;
+    const PRESETS = {
+      clean: { F: 45, T: 1.5, TD: 0.8, bp: 0.0 },
+      warm:  { F: 45, T: 9.0, TD: 0.8, bp: 0.0 },
+      dirty: { F: 45, T: 1.5, TD: 4.0, bp: 0.0 },
+      berry: { F: 60, T: 1.2, TD: 0.6, bp: 1.0 }
+    };
+    const st = { F: 45, T: 1.5, TD: 0.8, bp: 0.0, time: 0 };
+
+    function lkThermal(p, T, B) {
+      const X = (p * ALPHA_LK * EFF_MASS * T) / B;
+      return X < 1e-5 ? 1.0 : X / Math.sinh(Math.min(40, X));
+    }
+    function lkDingle(p, TD, B) {
+      return Math.exp(-(p * ALPHA_LK * EFF_MASS * TD) / B);
+    }
+    function magOsc(B, F, T, TD, bpPi) {
+      let sum = 0;
+      for (let p = 1; p <= 3; p++) {
+        const amp = (lkThermal(p, T, B) * lkDingle(p, TD, B)) / Math.pow(p, 1.5);
+        sum += amp * Math.sin(2 * Math.PI * p * (F / B - 0.5) + p * bpPi * Math.PI);
+      }
+      return sum;
+    }
+
+    const fermiCanvas = document.getElementById('fermiCanvas');
+    const invBCanvas = document.getElementById('invBCanvas');
+    const bCanvas = document.getElementById('bCanvas');
+    const fftCanvas = document.getElementById('fftCanvas');
+    const fCtx = fermiCanvas.getContext('2d');
+    const iCtx = invBCanvas.getContext('2d');
+    const bCtx = bCanvas.getContext('2d');
+    const sCtx = fftCanvas.getContext('2d');
+
+    function resizeCanvas(c) {
+      const r = c.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(10, Math.round(r.width * dpr));
+      const h = Math.max(10, Math.round(r.height * dpr));
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      return { w, h, dpr };
+    }
+
+    function drawFermi() {
+      const { w, h, dpr } = resizeCanvas(fermiCanvas);
+      fCtx.save(); fCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      fCtx.fillStyle = '#0c101b'; fCtx.fillRect(0, 0, W, H);
+
+      const cx = W * 0.5, cy = H * 0.54;
+      const kfR = Math.min(W, H) * 0.34 * Math.sqrt(st.F / 45);
+      const sweepB = 3.0 + 4.0 * (0.5 + 0.5 * Math.sin(st.time * 0.65));
+
+      // Fermi sphere silhouette
+      const g = fCtx.createRadialGradient(cx - kfR * 0.25, cy - kfR * 0.25, kfR * 0.1, cx, cy, kfR);
+      g.addColorStop(0, 'rgba(92,230,230,0.22)');
+      g.addColorStop(1, 'rgba(18,28,48,0.65)');
+      fCtx.beginPath(); fCtx.arc(cx, cy, kfR, 0, Math.PI * 2);
+      fCtx.fillStyle = g; fCtx.fill();
+      fCtx.strokeStyle = 'rgba(242,184,75,0.85)'; fCtx.lineWidth = 2; fCtx.stroke();
+
+      // Quantized concentric Landau tubes r_n proportional to sqrt((n + 1/2) * B)
+      const nMax = 12;
+      for (let n = 0; n < nMax; n++) {
+        const frac = Math.sqrt(((n + 0.5) * sweepB) / st.F);
+        if (frac > 1.25) break;
+        const r = frac * kfR;
+        const atEdge = Math.abs(frac - 1.0) < 0.08;
+        fCtx.beginPath(); fCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        fCtx.strokeStyle = atEdge ? '#ff7b93' : frac < 1.0 ? 'rgba(92,230,230,0.65)' : 'rgba(238,226,200,0.16)';
+        fCtx.lineWidth = atEdge ? 2.4 : 1.3;
+        fCtx.stroke();
+      }
+
+      fCtx.fillStyle = '#efe5d1'; fCtx.font = '600 11px system-ui';
+      fCtx.fillText('LANDAU TUBES EXPANDING THROUGH FERMI SPHERE (k-SPACE)', 12, 20);
+      fCtx.fillStyle = 'rgba(239,229,209,0.65)'; fCtx.font = '10px system-ui';
+      fCtx.fillText(`Sweeping B = ${sweepB.toFixed(2)} T  (Rose = Landau tube popping out of A_F)`, 12, H - 10);
+      fCtx.restore();
+    }
+
+    function drawInvB() {
+      const { w, h, dpr } = resizeCanvas(invBCanvas);
+      iCtx.save(); iCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      iCtx.fillStyle = '#0c101b'; iCtx.fillRect(0, 0, W, H);
+
+      const pad = { l: 34, r: 14, t: 28, b: 24 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+      const midY = pad.t + ph * 0.5;
+
+      iCtx.strokeStyle = 'rgba(238,226,200,0.22)';
+      iCtx.beginPath(); iCtx.moveTo(pad.l, midY); iCtx.lineTo(W - pad.r, midY); iCtx.stroke();
+
+      // 1/B from 0.08 to 0.30 T^-1 (B from 12.5 T down to 3.33 T)
+      const invMin = 0.08, invMax = 0.30;
+      let maxA = 1e-4;
+      const vals = [];
+      for (let i = 0; i <= 260; i++) {
+        const invB = invMin + (i / 260) * (invMax - invMin);
+        const v = magOsc(1 / invB, st.F, st.T, st.TD, st.bp);
+        vals.push(v);
+        if (Math.abs(v) > maxA) maxA = Math.abs(v);
+      }
+      const scale = (ph * 0.42) / Math.max(0.05, maxA);
+
+      iCtx.beginPath();
+      vals.forEach((v, idx) => {
+        const x = pad.l + (idx / 260) * pw;
+        const y = midY - v * scale;
+        if (idx === 0) iCtx.moveTo(x, y); else iCtx.lineTo(x, y);
+      });
+      iCtx.strokeStyle = '#5ce6e6'; iCtx.lineWidth = 2; iCtx.stroke();
+
+      iCtx.fillStyle = '#efe5d1'; iCtx.font = '600 11px system-ui';
+      iCtx.fillText('PERIODIC MAGNETIZATION M(1/B) — UNIFORM Δ(1/B) = 1/F', 12, 18);
+      iCtx.fillStyle = 'rgba(239,229,209,0.6)'; iCtx.font = '10px system-ui';
+      iCtx.fillText('1/B: 0.08 → 0.30 T⁻¹', pad.l + pw * 0.38, H - 7);
+      iCtx.restore();
+    }
+
+    function drawB() {
+      const { w, h, dpr } = resizeCanvas(bCanvas);
+      bCtx.save(); bCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      bCtx.fillStyle = '#0c101b'; bCtx.fillRect(0, 0, W, H);
+
+      const pad = { l: 34, r: 14, t: 28, b: 24 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+      const midY = pad.t + ph * 0.5;
+
+      bCtx.strokeStyle = 'rgba(238,226,200,0.22)';
+      bCtx.beginPath(); bCtx.moveTo(pad.l, midY); bCtx.lineTo(W - pad.r, midY); bCtx.stroke();
+
+      let maxA = 1e-4;
+      const vals = [];
+      for (let i = 0; i <= 260; i++) {
+        const B = 2.5 + (i / 260) * 10.0;
+        const v = magOsc(B, st.F, st.T, st.TD, st.bp);
+        vals.push(v);
+        if (Math.abs(v) > maxA) maxA = Math.abs(v);
+      }
+      const scale = (ph * 0.42) / Math.max(0.05, maxA);
+
+      bCtx.beginPath();
+      vals.forEach((v, idx) => {
+        const x = pad.l + (idx / 260) * pw;
+        const y = midY - v * scale;
+        if (idx === 0) bCtx.moveTo(x, y); else bCtx.lineTo(x, y);
+      });
+      bCtx.strokeStyle = '#f2b84b'; bCtx.lineWidth = 2; bCtx.stroke();
+
+      bCtx.fillStyle = '#efe5d1'; bCtx.font = '600 11px system-ui';
+      bCtx.fillText('RAW MAGNETIZATION M(B) vs MAGNETIC FIELD B', 12, 18);
+      bCtx.fillStyle = 'rgba(239,229,209,0.6)'; bCtx.font = '10px system-ui';
+      bCtx.fillText('B: 2.5 T → 12.5 T', pad.l + pw * 0.42, H - 7);
+      bCtx.restore();
+    }
+
+    function drawFFT() {
+      const { w, h, dpr } = resizeCanvas(fftCanvas);
+      sCtx.save(); sCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      sCtx.fillStyle = '#0c101b'; sCtx.fillRect(0, 0, W, H);
+
+      const pad = { l: 34, r: 14, t: 28, b: 24 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      sCtx.strokeStyle = 'rgba(238,226,200,0.28)';
+      sCtx.beginPath(); sCtx.moveTo(pad.l, pad.t); sCtx.lineTo(pad.l, pad.t + ph); sCtx.lineTo(W - pad.r, pad.t + ph); sCtx.stroke();
+
+      // Compute DFT of M(1/B) over frequency F_test in [0, 140 T]
+      const N = 160, invMin = 0.08, invMax = 0.30;
+      const samples = new Float64Array(N);
+      for (let i = 0; i < N; i++) {
+        const invB = invMin + (i / (N - 1)) * (invMax - invMin);
+        const win = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1));
+        samples[i] = magOsc(1 / invB, st.F, st.T, st.TD, st.bp) * win;
+      }
+      const nF = 140;
+      const spec = new Float64Array(nF);
+      let maxS = 1e-6;
+      for (let k = 0; k < nF; k++) {
+        const fTest = k;
+        let re = 0, im = 0;
+        for (let i = 0; i < N; i++) {
+          const invB = invMin + (i / (N - 1)) * (invMax - invMin);
+          const ang = 2 * Math.PI * fTest * invB;
+          re += samples[i] * Math.cos(ang);
+          im += samples[i] * Math.sin(ang);
+        }
+        spec[k] = Math.hypot(re, im);
+        if (spec[k] > maxS) maxS = spec[k];
+      }
+
+      sCtx.beginPath();
+      for (let k = 0; k < nF; k++) {
+        const x = pad.l + (k / (nF - 1)) * pw;
+        const y = pad.t + (1 - spec[k] / maxS) * ph;
+        if (k === 0) sCtx.moveTo(x, y); else sCtx.lineTo(x, y);
+      }
+      sCtx.strokeStyle = '#8ce6a6'; sCtx.lineWidth = 2; sCtx.stroke();
+
+      sCtx.fillStyle = '#efe5d1'; sCtx.font = '600 11px system-ui';
+      sCtx.fillText(`FOURIER SPECTRUM IN 1/B (PEAK AT F = ${st.F} T & 2F)`, 12, 18);
+      sCtx.fillStyle = 'rgba(239,229,209,0.6)'; sCtx.font = '10px system-ui';
+      sCtx.fillText('Frequency F (T): 0 → 140 T', pad.l + pw * 0.34, H - 7);
+      sCtx.restore();
+    }
+
+    function updateUI() {
+      document.getElementById('fVal').textContent = `${st.F} T`;
+      document.getElementById('tVal').textContent = `${st.T.toFixed(1)} K`;
+      document.getElementById('tdVal').textContent = `${st.TD.toFixed(1)} K`;
+      document.getElementById('bpVal').textContent = `${st.bp.toFixed(2)} π`;
+      document.getElementById('perOut').textContent = `${(1 / st.F).toFixed(4)} T⁻¹`;
+      document.getElementById('rtOut').textContent = lkThermal(1, st.T, 5.0).toFixed(3);
+      document.getElementById('rdOut').textContent = lkDingle(1, st.TD, 5.0).toFixed(3);
+      // A_F = (2 pi e / hbar) * F ≈ 9.546e15 * F m^-2 = 0.009546 * F nm^-2
+      document.getElementById('afOut').textContent = `${(0.009546 * st.F).toFixed(2)} nm⁻²`;
+    }
+
+    function bindSlider(id, key) {
+      document.getElementById(id).addEventListener('input', (e) => {
+        st[key] = parseFloat(e.target.value);
+        document.querySelectorAll('#presetBtns .btn').forEach(b => b.classList.remove('active'));
+      });
+    }
+    bindSlider('fSlider', 'F');
+    bindSlider('tSlider', 'T');
+    bindSlider('tdSlider', 'TD');
+    bindSlider('bpSlider', 'bp');
+
+    document.querySelectorAll('#presetBtns .btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.p];
+        if (!p) return;
+        st.F = p.F; st.T = p.T; st.TD = p.TD; st.bp = p.bp;
+        document.getElementById('fSlider').value = p.F;
+        document.getElementById('tSlider').value = p.T;
+        document.getElementById('tdSlider').value = p.TD;
+        document.getElementById('bpSlider').value = p.bp;
+        document.querySelectorAll('#presetBtns .btn').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    function frame() {
+      st.time += 0.016;
+      updateUI();
+      drawFermi();
+      drawInvB();
+      drawB();
+      drawFFT();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

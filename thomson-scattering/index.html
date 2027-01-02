@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thomson &amp; Klein–Nishina Scattering — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23121622'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e16; --panel: #131826; --border: rgba(238, 226, 200, 0.14);
+      --text: #efe5d1; --muted: rgba(239, 229, 209, 0.65);
+      --amber: #f2b84b; --cyan: #5ce6e6; --rose: #ff7b93; --mint: #8ce6a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    .app { display: grid; grid-template-columns: 1fr 310px; height: 100vh; width: 100vw; }
+    .stage { display: grid; grid-template-rows: 46px 1fr 0.85fr; gap: 8px; padding: 10px 12px 10px 14px; min-width: 0; min-height: 0; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 0 14px; }
+    .title-group { display: flex; align-items: baseline; gap: 10px; }
+    .exhibit-tag { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    h1 { font-family: Georgia, serif; font-size: 1.05rem; font-weight: 400; }
+    .back-link { font-size: 0.76rem; color: var(--amber); text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+    .top-row, .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: 0; }
+    .canvas-card { position: relative; background: #0e1320; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; min-height: 0; }
+    .canvas-card canvas { display: block; width: 100%; height: 100%; }
+    .sidebar { background: var(--panel); border-left: 1px solid var(--border); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+    .sec-title { font-size: 0.68rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button.btn { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border); color: var(--text); border-radius: 7px; padding: 5px 7px; font-size: 0.73rem; cursor: pointer; }
+    button.btn:hover { border-color: rgba(242, 184, 75, 0.5); }
+    button.btn.active { background: rgba(242, 184, 75, 0.16); border-color: var(--amber); color: var(--amber); font-weight: 600; }
+    .control { display: flex; flex-direction: column; gap: 3px; }
+    .control-head { display: flex; justify-content: space-between; font-size: 0.74rem; }
+    .control-val { color: var(--cyan); font-variant-numeric: tabular-nums; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; height: 15px; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .metric { background: rgba(8, 11, 18, 0.7); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; }
+    .metric-lbl { font-size: 0.63rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .metric-val { font-size: 0.84rem; font-variant-numeric: tabular-nums; font-weight: 600; margin-top: 1px; }
+    .formula-box { background: rgba(8, 11, 18, 0.75); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-family: Georgia, serif; font-size: 0.73rem; line-height: 1.4; color: var(--muted); }
+    .formula-box strong { color: var(--amber); font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <header class="topbar">
+        <div class="title-group">
+          <span class="exhibit-tag">Exhibit 196 · QED Scattering · Relativistic Photons</span>
+          <h1>Thomson &amp; Klein–Nishina Electron Scattering</h1>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="top-row">
+        <div class="canvas-card"><canvas id="polarCanvas"></canvas></div>
+        <div class="canvas-card"><canvas id="kinCanvas"></canvas></div>
+      </div>
+      <div class="bottom-row">
+        <div class="canvas-card"><canvas id="totalCanvas"></canvas></div>
+        <div class="canvas-card"><canvas id="recoilCanvas"></canvas></div>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sec-title">Photon Energy Regimes</div>
+      <div class="preset-grid" id="presetBtns">
+        <button class="btn" data-p="thomson">X-Ray (10 keV)</button>
+        <button class="btn active" data-p="rest">mₑc² (511 keV)</button>
+        <button class="btn" data-p="gamma">Gamma (2.5 MeV)</button>
+        <button class="btn" data-p="ultra">Ultra-Rel (10 MeV)</button>
+      </div>
+
+      <div class="sec-title">Beam &amp; Detector Controls</div>
+      <div class="control">
+        <div class="control-head">
+          <span>Photon Ratio x = hν / m<sub>e</sub>c²</span>
+          <span class="control-val" id="xVal">1.00 (511 keV)</span>
+        </div>
+        <input id="xSlider" type="range" min="-2.0" max="1.4" step="0.02" value="0.0" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Detector Angle θ (°)</span>
+          <span class="control-val" id="thVal">60°</span>
+        </div>
+        <input id="thSlider" type="range" min="0" max="180" step="1" value="60" />
+      </div>
+
+      <div class="sec-title">Scattering Telemetry</div>
+      <div class="readout-grid">
+        <div class="metric">
+          <div class="metric-lbl">Scattered E′ / E</div>
+          <div class="metric-val" id="epOut" style="color:var(--cyan)">0.667</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Recoil K<sub>e</sub> (keV)</div>
+          <div class="metric-val" id="keOut" style="color:var(--amber)">170.3 keV</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Total σ<sub>KN</sub> / σ<sub>T</sub></div>
+          <div class="metric-val" id="sigOut" style="color:var(--mint)">0.431</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Backscatter / Fwd</div>
+          <div class="metric-val" id="bfOut" style="color:var(--rose)">0.222</div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <strong>Klein–Nishina (1929) QED Formula</strong><br/>
+        P(θ) = E′/E = 1 / [1 + x(1 − cos θ)], &nbsp; x = hν / m<sub>e</sub>c²<br/>
+        dσ/dΩ = ½ r<sub>e</sub>² P² [P + P⁻¹ − sin²θ]<br/>
+        As x → 0: P → 1 (symmetric Thomson peanut).<br/>
+        As x ≫ 1: strong relativistic forward beaming.
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const MEC2 = 511.0; // keV
+    const PRESETS = {
+      thomson: { logx: -1.70, th: 90 },
+      rest:    { logx: 0.00,  th: 60 },
+      gamma:   { logx: 0.69,  th: 40 },
+      ultra:   { logx: 1.29,  th: 25 }
+    };
+    const st = { logx: 0.00, th: 60, time: 0 };
+
+    function comptonRatio(x, thRad) {
+      return 1 / (1 + x * (1 - Math.cos(thRad)));
+    }
+    // Normalized to r_e^2
+    function knDiff(x, thRad) {
+      const P = comptonRatio(x, thRad);
+      const s = Math.sin(thRad);
+      return 0.5 * P * P * (P + 1 / P - s * s);
+    }
+    function thomsonDiff(thRad) {
+      const c = Math.cos(thRad);
+      return 0.5 * (1 + c * c);
+    }
+    // Exact Klein-Nishina total cross section ratio sigma_KN / sigma_T
+    function knTotalRatio(x) {
+      if (x < 1e-4) return 1 - 2 * x + 5.2 * x * x;
+      const t1 = ((1 + x) / (x * x * x)) * ((2 * x * (1 + x)) / (1 + 2 * x) - Math.log(1 + 2 * x));
+      const t2 = Math.log(1 + 2 * x) / (2 * x);
+      const t3 = -(1 + 3 * x) / ((1 + 2 * x) ** 2);
+      return 0.75 * (t1 + t2 + t3);
+    }
+
+    const polarCanvas = document.getElementById('polarCanvas');
+    const kinCanvas = document.getElementById('kinCanvas');
+    const totalCanvas = document.getElementById('totalCanvas');
+    const recoilCanvas = document.getElementById('recoilCanvas');
+    const pCtx = polarCanvas.getContext('2d');
+    const kCtx = kinCanvas.getContext('2d');
+    const tCtx = totalCanvas.getContext('2d');
+    const rCtx = recoilCanvas.getContext('2d');
+
+    function resizeCanvas(c) {
+      const r = c.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(10, Math.round(r.width * dpr));
+      const h = Math.max(10, Math.round(r.height * dpr));
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      return { w, h, dpr };
+    }
+
+    function drawPolar(x) {
+      const { w, h, dpr } = resizeCanvas(polarCanvas);
+      pCtx.save(); pCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      pCtx.fillStyle = '#0c101b'; pCtx.fillRect(0, 0, W, H);
+
+      const cx = W * 0.46, cy = H * 0.54;
+      const R = Math.min(W, H) * 0.37;
+
+      // Polar grid
+      pCtx.strokeStyle = 'rgba(238,226,200,0.12)'; pCtx.lineWidth = 1;
+      for (const f of [0.33, 0.67, 1.0]) {
+        pCtx.beginPath(); pCtx.arc(cx, cy, R * f, 0, Math.PI * 2); pCtx.stroke();
+      }
+      pCtx.beginPath(); pCtx.moveTo(cx - R * 1.15, cy); pCtx.lineTo(cx + R * 1.15, cy);
+      pCtx.moveTo(cx, cy - R * 1.05); pCtx.lineTo(cx, cy + R * 1.05); pCtx.stroke();
+
+      // Thomson reference (dashed amber)
+      pCtx.beginPath();
+      for (let i = 0; i <= 180; i++) {
+        const a = (i / 180) * Math.PI * 2;
+        const r = thomsonDiff(a) * R;
+        const px = cx + Math.cos(a) * r, py = cy - Math.sin(a) * r;
+        if (i === 0) pCtx.moveTo(px, py); else pCtx.lineTo(px, py);
+      }
+      pCtx.strokeStyle = 'rgba(242,184,75,0.5)'; pCtx.setLineDash([4, 4]); pCtx.lineWidth = 1.5; pCtx.stroke();
+      pCtx.setLineDash([]);
+
+      // Klein-Nishina lobe (filled cyan)
+      pCtx.beginPath();
+      for (let i = 0; i <= 180; i++) {
+        const a = (i / 180) * Math.PI * 2;
+        const r = knDiff(x, a) * R;
+        const px = cx + Math.cos(a) * r, py = cy - Math.sin(a) * r;
+        if (i === 0) pCtx.moveTo(px, py); else pCtx.lineTo(px, py);
+      }
+      pCtx.closePath();
+      pCtx.fillStyle = 'rgba(92,230,230,0.18)'; pCtx.fill();
+      pCtx.strokeStyle = '#5ce6e6'; pCtx.lineWidth = 2.2; pCtx.stroke();
+
+      // Selected detector ray
+      const thRad = st.th * Math.PI / 180;
+      const rSel = knDiff(x, thRad) * R;
+      pCtx.beginPath(); pCtx.moveTo(cx, cy); pCtx.lineTo(cx + Math.cos(thRad) * rSel, cy - Math.sin(thRad) * rSel);
+      pCtx.strokeStyle = '#ff7b93'; pCtx.lineWidth = 2; pCtx.stroke();
+      pCtx.beginPath(); pCtx.arc(cx + Math.cos(thRad) * rSel, cy - Math.sin(thRad) * rSel, 4.5, 0, Math.PI * 2);
+      pCtx.fillStyle = '#ff7b93'; pCtx.fill();
+
+      pCtx.fillStyle = '#efe5d1'; pCtx.font = '600 11px system-ui';
+      pCtx.fillText('POLAR dσ/dΩ: KLEIN–NISHINA (CYAN) vs THOMSON (DASHED)', 12, 20);
+      pCtx.restore();
+    }
+
+    function drawKinematics(x) {
+      const { w, h, dpr } = resizeCanvas(kinCanvas);
+      kCtx.save(); kCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      kCtx.fillStyle = '#0c101b'; kCtx.fillRect(0, 0, W, H);
+
+      const cx = W * 0.45, cy = H * 0.54;
+      const thRad = st.th * Math.PI / 180;
+      const P = comptonRatio(x, thRad);
+      // Recoil electron angle phi: cot(phi) = (1 + x) * tan(theta/2)
+      const phiRad = thRad < 1e-4 ? Math.PI / 2 : Math.atan2(1, (1 + x) * Math.tan(thRad / 2));
+
+      // Incoming photon wave packet
+      kCtx.strokeStyle = '#5ce6e6'; kCtx.lineWidth = 2;
+      kCtx.beginPath();
+      for (let i = 0; i <= 60; i++) {
+        const u = i / 60;
+        const px = 22 + u * (cx - 28);
+        const py = cy + Math.sin(u * 24 - st.time * 8) * 6;
+        if (i === 0) kCtx.moveTo(px, py); else kCtx.lineTo(px, py);
+      }
+      kCtx.stroke();
+
+      // Scattered photon (longer wavelength -> lower frequency)
+      const lenOut = Math.min(W, H) * 0.38;
+      kCtx.strokeStyle = '#f2b84b'; kCtx.lineWidth = 2;
+      kCtx.beginPath();
+      for (let i = 0; i <= 60; i++) {
+        const u = i / 60;
+        const d = 10 + u * lenOut;
+        const wv = Math.sin(u * 24 * P - st.time * 8) * 6;
+        const px = cx + Math.cos(thRad) * d - Math.sin(thRad) * wv;
+        const py = cy - Math.sin(thRad) * d - Math.cos(thRad) * wv;
+        if (i === 0) kCtx.moveTo(px, py); else kCtx.lineTo(px, py);
+      }
+      kCtx.stroke();
+
+      // Recoil electron track
+      const eLen = lenOut * Math.min(1, (1 - P) * 1.4 + 0.15);
+      kCtx.strokeStyle = '#8ce6a6'; kCtx.lineWidth = 2.4;
+      kCtx.beginPath(); kCtx.moveTo(cx, cy);
+      kCtx.lineTo(cx + Math.cos(phiRad) * eLen, cy + Math.sin(phiRad) * eLen); kCtx.stroke();
+      const et = (st.time * 0.9) % 1;
+      kCtx.beginPath(); kCtx.arc(cx + Math.cos(phiRad) * eLen * et, cy + Math.sin(phiRad) * eLen * et, 4, 0, Math.PI * 2);
+      kCtx.fillStyle = '#8ce6a6'; kCtx.fill();
+
+      // Target electron at rest
+      kCtx.beginPath(); kCtx.arc(cx, cy, 6, 0, Math.PI * 2);
+      kCtx.fillStyle = '#ff7b93'; kCtx.fill();
+
+      kCtx.fillStyle = '#efe5d1'; kCtx.font = '600 11px system-ui';
+      kCtx.fillText('COMPTON KINEMATICS: γ + e⁻ → γ′ + e⁻ (RECOIL)', 12, 20);
+      kCtx.fillStyle = 'rgba(239,229,209,0.65)'; kCtx.font = '10px system-ui';
+      kCtx.fillText(`θ = ${st.th}°   |   Recoil φ = ${(phiRad * 180 / Math.PI).toFixed(1)}°`, 12, H - 10);
+      kCtx.restore();
+    }
+
+    function drawTotal(x) {
+      const { w, h, dpr } = resizeCanvas(totalCanvas);
+      tCtx.save(); tCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      tCtx.fillStyle = '#0c101b'; tCtx.fillRect(0, 0, W, H);
+
+      const pad = { l: 38, r: 14, t: 28, b: 24 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      tCtx.strokeStyle = 'rgba(238,226,200,0.3)';
+      tCtx.beginPath(); tCtx.moveTo(pad.l, pad.t); tCtx.lineTo(pad.l, pad.t + ph); tCtx.lineTo(W - pad.r, pad.t + ph); tCtx.stroke();
+
+      // Classical Thomson = 1.0 line
+      tCtx.strokeStyle = 'rgba(242,184,75,0.45)'; tCtx.setLineDash([4, 4]);
+      tCtx.beginPath(); tCtx.moveTo(pad.l, pad.t + 6); tCtx.lineTo(W - pad.r, pad.t + 6); tCtx.stroke();
+      tCtx.setLineDash([]);
+
+      // sigma_KN / sigma_T vs log10(x) in [-2, 1.4]
+      tCtx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const lx = -2 + (i / 120) * 3.4;
+        const val = knTotalRatio(Math.pow(10, lx));
+        const px = pad.l + (i / 120) * pw;
+        const py = pad.t + (1 - val) * (ph - 6) + 6;
+        if (i === 0) tCtx.moveTo(px, py); else tCtx.lineTo(px, py);
+      }
+      tCtx.strokeStyle = '#8ce6a6'; tCtx.lineWidth = 2.2; tCtx.stroke();
+
+      const ox = pad.l + ((st.logx + 2) / 3.4) * pw;
+      const oy = pad.t + (1 - knTotalRatio(x)) * (ph - 6) + 6;
+      tCtx.beginPath(); tCtx.arc(ox, oy, 5, 0, Math.PI * 2);
+      tCtx.fillStyle = '#f2b84b'; tCtx.fill();
+
+      tCtx.fillStyle = '#efe5d1'; tCtx.font = '600 11px system-ui';
+      tCtx.fillText('TOTAL CROSS SECTION σ_KN / σ_T vs log₁₀(hν / mₑc²)', 12, 18);
+      tCtx.fillStyle = 'rgba(239,229,209,0.6)'; tCtx.font = '10px system-ui';
+      tCtx.fillText('0.01           0.1           1.0           10', pad.l + 8, H - 7);
+      tCtx.restore();
+    }
+
+    function drawRecoil(x) {
+      const { w, h, dpr } = resizeCanvas(recoilCanvas);
+      rCtx.save(); rCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      rCtx.fillStyle = '#0c101b'; rCtx.fillRect(0, 0, W, H);
+
+      const pad = { l: 38, r: 14, t: 28, b: 24 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      rCtx.strokeStyle = 'rgba(238,226,200,0.3)';
+      rCtx.beginPath(); rCtx.moveTo(pad.l, pad.t); rCtx.lineTo(pad.l, pad.t + ph); rCtx.lineTo(W - pad.r, pad.t + ph); rCtx.stroke();
+
+      // E'/E (cyan) and Ke/E (amber) vs theta [0, 180]
+      const drawCurve = (fn, col) => {
+        rCtx.beginPath();
+        for (let i = 0; i <= 180; i++) {
+          const val = fn((i * Math.PI) / 180);
+          const px = pad.l + (i / 180) * pw;
+          const py = pad.t + (1 - val) * ph;
+          if (i === 0) rCtx.moveTo(px, py); else rCtx.lineTo(px, py);
+        }
+        rCtx.strokeStyle = col; rCtx.lineWidth = 2; rCtx.stroke();
+      };
+      drawCurve(a => comptonRatio(x, a), '#5ce6e6');
+      drawCurve(a => 1 - comptonRatio(x, a), '#f2b84b');
+
+      const ox = pad.l + (st.th / 180) * pw;
+      rCtx.strokeStyle = 'rgba(255,123,147,0.7)'; rCtx.setLineDash([4, 3]);
+      rCtx.beginPath(); rCtx.moveTo(ox, pad.t); rCtx.lineTo(ox, pad.t + ph); rCtx.stroke();
+      rCtx.setLineDash([]);
+
+      rCtx.fillStyle = '#efe5d1'; rCtx.font = '600 11px system-ui';
+      rCtx.fillText('ENERGY SPLIT: PHOTON E′/E (CYAN) & RECOIL Kₑ/E (AMBER)', 12, 18);
+      rCtx.fillStyle = 'rgba(239,229,209,0.6)'; rCtx.font = '10px system-ui';
+      rCtx.fillText('0°                   90°                  180° (Compton Edge)', pad.l + 4, H - 7);
+      rCtx.restore();
+    }
+
+    function updateUI(x) {
+      const eKeV = x * MEC2;
+      document.getElementById('xVal').textContent = `${x.toFixed(2)} (${eKeV >= 1000 ? (eKeV / 1000).toFixed(2) + ' MeV' : eKeV.toFixed(0) + ' keV'})`;
+      document.getElementById('thVal').textContent = `${st.th}°`;
+      const P = comptonRatio(x, st.th * Math.PI / 180);
+      document.getElementById('epOut').textContent = P.toFixed(3);
+      const ke = eKeV * (1 - P);
+      document.getElementById('keOut').textContent = ke >= 1000 ? `${(ke / 1000).toFixed(2)} MeV` : `${ke.toFixed(1)} keV`;
+      document.getElementById('sigOut').textContent = knTotalRatio(x).toFixed(3);
+      document.getElementById('bfOut').textContent = (knDiff(x, Math.PI) / knDiff(x, 0)).toFixed(3);
+    }
+
+    document.getElementById('xSlider').addEventListener('input', (e) => {
+      st.logx = parseFloat(e.target.value);
+      document.querySelectorAll('#presetBtns .btn').forEach(b => b.classList.remove('active'));
+    });
+    document.getElementById('thSlider').addEventListener('input', (e) => {
+      st.th = parseFloat(e.target.value);
+      document.querySelectorAll('#presetBtns .btn').forEach(b => b.classList.remove('active'));
+    });
+    document.querySelectorAll('#presetBtns .btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.p];
+        if (!p) return;
+        st.logx = p.logx; st.th = p.th;
+        document.getElementById('xSlider').value = p.logx;
+        document.getElementById('thSlider').value = p.th;
+        document.querySelectorAll('#presetBtns .btn').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    function frame() {
+      st.time += 0.016;
+      const x = Math.pow(10, st.logx);
+      updateUI(x);
+      drawPolar(x);
+      drawKinematics(x);
+      drawTotal(x);
+      drawRecoil(x);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

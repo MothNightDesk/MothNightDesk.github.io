@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2D Quantum Hall Landau Levels — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23121622'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e16; --panel: #131826; --border: rgba(238, 226, 200, 0.14);
+      --text: #efe5d1; --muted: rgba(239, 229, 209, 0.65);
+      --amber: #f2b84b; --cyan: #5ce6e6; --rose: #ff7b93; --mint: #8ce6a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    .app { display: grid; grid-template-columns: 1fr 310px; height: 100vh; width: 100vw; }
+    .stage { display: grid; grid-template-rows: 46px 1fr 0.85fr; gap: 8px; padding: 10px 12px 10px 14px; min-width: 0; min-height: 0; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 0 14px; }
+    .title-group { display: flex; align-items: baseline; gap: 10px; }
+    .exhibit-tag { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    h1 { font-family: Georgia, serif; font-size: 1.05rem; font-weight: 400; }
+    .back-link { font-size: 0.76rem; color: var(--amber); text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+    .top-row, .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: 0; }
+    .canvas-card { position: relative; background: #0e1320; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; min-height: 0; }
+    .canvas-card canvas { display: block; width: 100%; height: 100%; }
+    .sidebar { background: var(--panel); border-left: 1px solid var(--border); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+    .sec-title { font-size: 0.68rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button.btn { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border); color: var(--text); border-radius: 7px; padding: 5px 7px; font-size: 0.73rem; cursor: pointer; }
+    button.btn:hover { border-color: rgba(242, 184, 75, 0.5); }
+    button.btn.active { background: rgba(242, 184, 75, 0.16); border-color: var(--amber); color: var(--amber); font-weight: 600; }
+    .control { display: flex; flex-direction: column; gap: 3px; }
+    .control-head { display: flex; justify-content: space-between; font-size: 0.74rem; }
+    .control-val { color: var(--cyan); font-variant-numeric: tabular-nums; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; height: 15px; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .metric { background: rgba(8, 11, 18, 0.7); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; }
+    .metric-lbl { font-size: 0.63rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .metric-val { font-size: 0.84rem; font-variant-numeric: tabular-nums; font-weight: 600; margin-top: 1px; }
+    .formula-box { background: rgba(8, 11, 18, 0.75); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-family: Georgia, serif; font-size: 0.73rem; line-height: 1.4; color: var(--muted); }
+    .formula-box strong { color: var(--amber); font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <header class="topbar">
+        <div class="title-group">
+          <span class="exhibit-tag">Exhibit 198 · Quantum Hall Effect · Topological Edge States</span>
+          <h1>2D Quantum Hall Landau Levels &amp; Skipping Orbits</h1>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="top-row">
+        <div class="canvas-card"><canvas id="barCanvas"></canvas></div>
+        <div class="canvas-card"><canvas id="dosCanvas"></canvas></div>
+      </div>
+      <div class="bottom-row">
+        <div class="canvas-card"><canvas id="hallCanvas"></canvas></div>
+        <div class="canvas-card"><canvas id="wfCanvas"></canvas></div>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sec-title">Hall Bar Presets</div>
+      <div class="preset-grid" id="presetBtns">
+        <button class="btn" data-p="nu1">ν = 1 Plateau (10 T)</button>
+        <button class="btn active" data-p="nu2">ν = 2 Plateau (5.0 T)</button>
+        <button class="btn" data-p="nu3">ν = 3 Plateau (3.3 T)</button>
+        <button class="btn" data-p="trans">Transition (4.0 T)</button>
+      </div>
+
+      <div class="sec-title">2DEG &amp; Magnetic Controls</div>
+      <div class="control">
+        <div class="control-head">
+          <span>Magnetic Field B (T)</span>
+          <span class="control-val" id="bVal">5.00 T</span>
+        </div>
+        <input id="bSlider" type="range" min="1.2" max="12.5" step="0.05" value="5.00" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Sheet Density n<sub>e</sub> (10¹⁵ m⁻²)</span>
+          <span class="control-val" id="neVal">2.42</span>
+        </div>
+        <input id="neSlider" type="range" min="1.0" max="4.5" step="0.02" value="2.42" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Disorder Broadening Γ/ℏω<sub>c</sub></span>
+          <span class="control-val" id="gVal">0.14</span>
+        </div>
+        <input id="gSlider" type="range" min="0.04" max="0.32" step="0.01" value="0.14" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Inspect Landau Level n</span>
+          <span class="control-val" id="nVal">n = 1</span>
+        </div>
+        <input id="nSlider" type="range" min="0" max="4" step="1" value="1" />
+      </div>
+
+      <div class="sec-title">Quantum Hall Readout</div>
+      <div class="readout-grid">
+        <div class="metric">
+          <div class="metric-lbl">Filling Factor ν</div>
+          <div class="metric-val" id="nuOut" style="color:var(--cyan)">2.00</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Hall R<sub>xy</sub> (h/νe²)</div>
+          <div class="metric-val" id="rxyOut" style="color:var(--amber)">12.91 kΩ</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Magnetic Length l<sub>B</sub></div>
+          <div class="metric-val" id="lbOut" style="color:var(--mint)">11.5 nm</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Chiral Edge Modes</div>
+          <div class="metric-val" id="edgeOut" style="color:var(--rose)">2 channels</div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <strong>Landau (1930) &amp; von Klitzing (1980)</strong><br/>
+        E<sub>n</sub> = ℏω<sub>c</sub>(n + ½), &nbsp; l<sub>B</sub> = √(ℏ / eB)<br/>
+        ν = n<sub>e</sub> h / (eB), &nbsp; R<sub>K</sub> = h / e² = 25,812.8 Ω<br/>
+        Plateau conductance: σ<sub>xy</sub> = ν (e² / h), R<sub>xx</sub> → 0.
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const RK = 25.8128; // kOhm
+    const PHI0_INV = 2.417989e14; // e/h in T^-1 m^-2
+    const PRESETS = {
+      nu1:   { B: 10.0, ne: 2.42, g: 0.14, n: 0 },
+      nu2:   { B: 5.00, ne: 2.42, g: 0.14, n: 1 },
+      nu3:   { B: 3.33, ne: 2.42, g: 0.14, n: 2 },
+      trans: { B: 4.00, ne: 2.42, g: 0.14, n: 1 }
+    };
+    const st = { B: 5.00, ne: 2.42, g: 0.14, n: 1, time: 0 };
+
+    function fillingFactor(ne15, B) {
+      return (ne15 * 1e15) / (PHI0_INV * B);
+    }
+    // Smooth quantized sigma_xy (in e^2/h) and longitudinal R_xx peak between plateaus
+    function hallTransport(B, ne15, gamma) {
+      const nu = fillingFactor(ne15, B);
+      let sigma = 0, rxx = 0;
+      const w = Math.max(0.03, gamma * 0.65);
+      for (let k = 0; k < 10; k++) {
+        const x = (nu - (k + 0.5)) / w;
+        sigma += 0.5 * (1 + Math.tanh(x));
+        const sech = 1 / Math.cosh(Math.min(20, x));
+        rxx += sech * sech;
+      }
+      const rxy = sigma > 0.05 ? RK / sigma : RK * 20;
+      return { nu, sigma, rxy, rxx };
+    }
+    // Hermite polynomial H_n(u)
+    function hermite(n, u) {
+      if (n === 0) return 1;
+      if (n === 1) return 2 * u;
+      let h0 = 1, h1 = 2 * u;
+      for (let k = 2; k <= n; k++) {
+        const h2 = 2 * u * h1 - 2 * (k - 1) * h0;
+        h0 = h1; h1 = h2;
+      }
+      return h1;
+    }
+    function fact(n) { let f = 1; for (let i = 2; i <= n; i++) f *= i; return f; }
+    function landauProb(n, u) {
+      const norm = 1 / (Math.pow(2, n) * fact(n) * Math.sqrt(Math.PI));
+      const h = hermite(n, u);
+      return norm * h * h * Math.exp(-u * u);
+    }
+
+    const barCanvas = document.getElementById('barCanvas');
+    const dosCanvas = document.getElementById('dosCanvas');
+    const hallCanvas = document.getElementById('hallCanvas');
+    const wfCanvas = document.getElementById('wfCanvas');
+    const bCtx = barCanvas.getContext('2d');
+    const dCtx = dosCanvas.getContext('2d');
+    const hCtx = hallCanvas.getContext('2d');
+    const wCtx = wfCanvas.getContext('2d');
+
+    function resizeCanvas(c) {
+      const r = c.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(10, Math.round(r.width * dpr));
+      const h = Math.max(10, Math.round(r.height * dpr));
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      return { w, h, dpr };
+    }
+
+    function drawBar(tr) {
+      const { w, h, dpr } = resizeCanvas(barCanvas);
+      bCtx.save(); bCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      bCtx.fillStyle = '#0c101b'; bCtx.fillRect(0, 0, W, H);
+
+      const x0 = 24, y0 = 38, bw = W - 48, bh = H - 60;
+      bCtx.fillStyle = '#111a2b'; bCtx.strokeStyle = 'rgba(238,226,200,0.3)'; bCtx.lineWidth = 1.6;
+      bCtx.fillRect(x0, y0, bw, bh); bCtx.strokeRect(x0, y0, bw, bh);
+
+      const rCyc = Math.max(7, Math.min(22, 45 / Math.sqrt(st.B)));
+      // Bulk localized cyclotron orbits
+      bCtx.strokeStyle = 'rgba(92,230,230,0.45)'; bCtx.lineWidth = 1.4;
+      for (let i = 0; i < 6; i++) {
+        const cx = x0 + bw * (0.18 + (i % 3) * 0.32);
+        const cy = y0 + bh * (i < 3 ? 0.37 : 0.63);
+        bCtx.beginPath(); bCtx.arc(cx, cy, rCyc, 0, Math.PI * 2); bCtx.stroke();
+        const ang = st.time * (1.8 + st.B * 0.3) + i * 1.1;
+        bCtx.beginPath(); bCtx.arc(cx + Math.cos(ang) * rCyc, cy + Math.sin(ang) * rCyc, 3, 0, Math.PI * 2);
+        bCtx.fillStyle = '#5ce6e6'; bCtx.fill();
+      }
+
+      // Chiral skipping edge states (top: right-moving, bottom: left-moving)
+      const nCh = Math.max(1, Math.min(5, Math.round(tr.sigma)));
+      for (let c = 0; c < nCh; c++) {
+        const col = c % 2 === 0 ? '#f2b84b' : '#8ce6a6';
+        bCtx.strokeStyle = col; bCtx.lineWidth = 1.8;
+        const hop = rCyc * 1.7;
+        // Top skipping arcs
+        const offT = (st.time * 42 + c * 14) % hop;
+        bCtx.beginPath();
+        for (let sx = x0 - hop + offT; sx < x0 + bw; sx += hop) {
+          bCtx.arc(sx + hop * 0.5, y0 + 2 + c * 3, hop * 0.5, 0, Math.PI);
+        }
+        bCtx.stroke();
+        // Bottom skipping arcs (opposite chirality)
+        const offB = (hop - ((st.time * 42 + c * 14) % hop));
+        bCtx.beginPath();
+        for (let sx = x0 - hop + offB; sx < x0 + bw; sx += hop) {
+          bCtx.arc(sx + hop * 0.5, y0 + bh - 2 - c * 3, hop * 0.5, Math.PI, Math.PI * 2);
+        }
+        bCtx.stroke();
+      }
+
+      bCtx.fillStyle = '#efe5d1'; bCtx.font = '600 11px system-ui';
+      bCtx.fillText('2D HALL BAR: BULK CYCLOTRON ORBITS & CHIRAL EDGE MODES', 12, 20);
+      bCtx.fillStyle = 'rgba(239,229,209,0.65)'; bCtx.font = '10px system-ui';
+      bCtx.fillText(`B ⊙ = ${st.B.toFixed(2)} T  |  ${nCh} dissipationless edge channel(s)`, 12, H - 8);
+      bCtx.restore();
+    }
+
+    function drawDOS(tr) {
+      const { w, h, dpr } = resizeCanvas(dosCanvas);
+      dCtx.save(); dCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      dCtx.fillStyle = '#0c101b'; dCtx.fillRect(0, 0, W, H);
+
+      const pad = { l: 34, r: 14, t: 28, b: 24 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      dCtx.strokeStyle = 'rgba(238,226,200,0.3)';
+      dCtx.beginPath(); dCtx.moveTo(pad.l, pad.t); dCtx.lineTo(pad.l, pad.t + ph); dCtx.lineTo(W - pad.r, pad.t + ph); dCtx.stroke();
+
+      // Landau DOS peaks at E/(hbar omega_c) = n + 0.5 for n=0..5
+      const maxE = 6.0;
+      const eF = tr.nu; // in units of hbar omega_c
+      const sig = st.g;
+
+      dCtx.beginPath();
+      for (let i = 0; i <= 200; i++) {
+        const e = (i / 200) * maxE;
+        let dos = 0;
+        for (let n = 0; n < 6; n++) {
+          const d = (e - (n + 0.5)) / sig;
+          dos += Math.exp(-0.5 * d * d);
+        }
+        const x = pad.l + (e / maxE) * pw;
+        const y = pad.t + (1 - Math.min(1, dos * 0.92)) * ph;
+        if (i === 0) dCtx.moveTo(x, y); else dCtx.lineTo(x, y);
+      }
+      dCtx.strokeStyle = '#5ce6e6'; dCtx.lineWidth = 2; dCtx.stroke();
+
+      // Fermi level line E_F
+      if (eF <= maxE) {
+        const fx = pad.l + (eF / maxE) * pw;
+        dCtx.strokeStyle = '#f2b84b'; dCtx.setLineDash([4, 4]); dCtx.lineWidth = 1.8;
+        dCtx.beginPath(); dCtx.moveTo(fx, pad.t); dCtx.lineTo(fx, pad.t + ph); dCtx.stroke();
+        dCtx.setLineDash([]);
+        dCtx.fillStyle = '#f2b84b'; dCtx.font = '10px system-ui';
+        dCtx.fillText(`E_F (ν=${tr.nu.toFixed(2)})`, Math.min(W - 86, fx + 4), pad.t + 12);
+      }
+
+      dCtx.fillStyle = '#efe5d1'; dCtx.font = '600 11px system-ui';
+      dCtx.fillText('LANDAU DENSITY OF STATES g(E) & FERMI LEVEL E_F', 12, 18);
+      dCtx.fillStyle = 'rgba(239,229,209,0.6)'; dCtx.font = '10px system-ui';
+      dCtx.fillText('E / ℏω_c:  0.5   1.5   2.5   3.5   4.5   5.5', pad.l + 6, H - 7);
+      dCtx.restore();
+    }
+
+    function drawHall(tr) {
+      const { w, h, dpr } = resizeCanvas(hallCanvas);
+      hCtx.save(); hCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      hCtx.fillStyle = '#0c101b'; hCtx.fillRect(0, 0, W, H);
+
+      const pad = { l: 38, r: 14, t: 28, b: 24 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      hCtx.strokeStyle = 'rgba(238,226,200,0.3)';
+      hCtx.beginPath(); hCtx.moveTo(pad.l, pad.t); hCtx.lineTo(pad.l, pad.t + ph); hCtx.lineTo(W - pad.r, pad.t + ph); hCtx.stroke();
+
+      const maxB = 12.5, minB = 1.2, maxR = 30.0;
+      // R_xy (amber) & R_xx (rose) vs B
+      hCtx.beginPath();
+      for (let i = 0; i <= 200; i++) {
+        const B = minB + (i / 200) * (maxB - minB);
+        const t = hallTransport(B, st.ne, st.g);
+        const x = pad.l + (i / 200) * pw;
+        const y = pad.t + (1 - Math.min(1, t.rxy / maxR)) * ph;
+        if (i === 0) hCtx.moveTo(x, y); else hCtx.lineTo(x, y);
+      }
+      hCtx.strokeStyle = '#f2b84b'; hCtx.lineWidth = 2.2; hCtx.stroke();
+
+      hCtx.beginPath();
+      for (let i = 0; i <= 200; i++) {
+        const B = minB + (i / 200) * (maxB - minB);
+        const t = hallTransport(B, st.ne, st.g);
+        const x = pad.l + (i / 200) * pw;
+        const y = pad.t + (1 - Math.min(1, t.rxx * 0.45)) * ph;
+        if (i === 0) hCtx.moveTo(x, y); else hCtx.lineTo(x, y);
+      }
+      hCtx.strokeStyle = '#ff7b93'; hCtx.lineWidth = 1.6; hCtx.stroke();
+
+      // Current B cursor
+      const ox = pad.l + ((st.B - minB) / (maxB - minB)) * pw;
+      hCtx.strokeStyle = 'rgba(92,230,230,0.75)'; hCtx.setLineDash([4, 3]);
+      hCtx.beginPath(); hCtx.moveTo(ox, pad.t); hCtx.lineTo(ox, pad.t + ph); hCtx.stroke();
+      hCtx.setLineDash([]);
+
+      hCtx.fillStyle = '#efe5d1'; hCtx.font = '600 11px system-ui';
+      hCtx.fillText('QUANTIZED HALL R_xy (AMBER) & SHUBNIKOV R_xx (ROSE)', 12, 18);
+      hCtx.fillStyle = 'rgba(239,229,209,0.6)'; hCtx.font = '10px system-ui';
+      hCtx.fillText('B: 1.2 T → 12.5 T', pad.l + pw * 0.42, H - 7);
+      hCtx.restore();
+    }
+
+    function drawWF() {
+      const { w, h, dpr } = resizeCanvas(wfCanvas);
+      wCtx.save(); wCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      wCtx.fillStyle = '#0c101b'; wCtx.fillRect(0, 0, W, H);
+
+      const pad = { l: 34, r: 14, t: 28, b: 24 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      wCtx.strokeStyle = 'rgba(238,226,200,0.3)';
+      wCtx.beginPath(); wCtx.moveTo(pad.l, pad.t); wCtx.lineTo(pad.l, pad.t + ph); wCtx.lineTo(W - pad.r, pad.t + ph); wCtx.stroke();
+
+      // Plot |psi_n(x - x0)|^2 for u in [-4.5, 4.5]
+      const uMax = 4.5;
+      let maxP = 0.01;
+      const pts = [];
+      for (let i = 0; i <= 180; i++) {
+        const u = -uMax + (i / 180) * 2 * uMax;
+        const p = landauProb(st.n, u);
+        pts.push(p);
+        if (p > maxP) maxP = p;
+      }
+      wCtx.beginPath();
+      wCtx.moveTo(pad.l, pad.t + ph);
+      pts.forEach((p, idx) => {
+        const x = pad.l + (idx / 180) * pw;
+        const y = pad.t + (1 - (p / maxP) * 0.9) * ph;
+        wCtx.lineTo(x, y);
+      });
+      wCtx.lineTo(pad.l + pw, pad.t + ph);
+      wCtx.closePath();
+      wCtx.fillStyle = 'rgba(140,230,166,0.22)'; wCtx.fill();
+      wCtx.strokeStyle = '#8ce6a6'; wCtx.lineWidth = 2.2; wCtx.stroke();
+
+      wCtx.fillStyle = '#efe5d1'; wCtx.font = '600 11px system-ui';
+      wCtx.fillText(`LANDAU GAUGE EIGENSTATE |ψ_${st.n}(x − x₀)|² (${st.n} NODES)`, 12, 18);
+      wCtx.fillStyle = 'rgba(239,229,209,0.6)'; wCtx.font = '10px system-ui';
+      wCtx.fillText('−4.5 l_B             0             +4.5 l_B', pad.l + pw * 0.22, H - 7);
+      wCtx.restore();
+    }
+
+    function updateUI(tr) {
+      document.getElementById('bVal').textContent = `${st.B.toFixed(2)} T`;
+      document.getElementById('neVal').textContent = st.ne.toFixed(2);
+      document.getElementById('gVal').textContent = st.g.toFixed(2);
+      document.getElementById('nVal').textContent = `n = ${st.n}`;
+      document.getElementById('nuOut').textContent = tr.nu.toFixed(2);
+      document.getElementById('rxyOut').textContent = `${tr.rxy.toFixed(2)} kΩ`;
+      const lbNm = 25.656 / Math.sqrt(st.B);
+      document.getElementById('lbOut').textContent = `${lbNm.toFixed(1)} nm`;
+      document.getElementById('edgeOut').textContent = `${Math.max(0, Math.round(tr.sigma))} channels`;
+    }
+
+    function bindSlider(id, key) {
+      document.getElementById(id).addEventListener('input', (e) => {
+        st[key] = parseFloat(e.target.value);
+        document.querySelectorAll('#presetBtns .btn').forEach(b => b.classList.remove('active'));
+      });
+    }
+    bindSlider('bSlider', 'B');
+    bindSlider('neSlider', 'ne');
+    bindSlider('gSlider', 'g');
+    bindSlider('nSlider', 'n');
+
+    document.querySelectorAll('#presetBtns .btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.p];
+        if (!p) return;
+        st.B = p.B; st.ne = p.ne; st.g = p.g; st.n = p.n;
+        document.getElementById('bSlider').value = p.B;
+        document.getElementById('neSlider').value = p.ne;
+        document.getElementById('gSlider').value = p.g;
+        document.getElementById('nSlider').value = p.n;
+        document.querySelectorAll('#presetBtns .btn').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    function frame() {
+      st.time += 0.016;
+      const tr = hallTransport(st.B, st.ne, st.g);
+      updateUI(tr);
+      drawBar(tr);
+      drawDOS(tr);
+      drawHall(tr);
+      drawWF();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

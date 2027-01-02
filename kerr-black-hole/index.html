@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kerr Rotating Black Hole &amp; Ergosphere — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23121622'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e16; --panel: #131826; --border: rgba(238, 226, 200, 0.14);
+      --text: #efe5d1; --muted: rgba(239, 229, 209, 0.65);
+      --amber: #f2b84b; --cyan: #5ce6e6; --rose: #ff7b93; --mint: #8ce6a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    .app { display: grid; grid-template-columns: 1fr 310px; height: 100vh; width: 100vw; }
+    .stage { display: grid; grid-template-rows: 46px 1fr 0.85fr; gap: 8px; padding: 10px 12px 10px 14px; min-width: 0; min-height: 0; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid rgba(242, 184, 75, 0.45); border-radius: 10px; padding: 0 14px; }
+    .title-group { display: flex; align-items: baseline; gap: 10px; }
+    .exhibit-tag { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); font-weight: 700; }
+    h1 { font-family: Georgia, serif; font-size: 1.05rem; font-weight: 400; }
+    .back-link { font-size: 0.76rem; color: var(--amber); text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+    .top-row, .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: 0; }
+    .canvas-card { position: relative; background: #0e1320; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; min-height: 0; }
+    .canvas-card canvas { display: block; width: 100%; height: 100%; }
+    .sidebar { background: var(--panel); border-left: 1px solid var(--border); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+    .sec-title { font-size: 0.68rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button.btn { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border); color: var(--text); border-radius: 7px; padding: 5px 7px; font-size: 0.73rem; cursor: pointer; }
+    button.btn:hover { border-color: rgba(242, 184, 75, 0.5); }
+    button.btn.active { background: rgba(242, 184, 75, 0.16); border-color: var(--amber); color: var(--amber); font-weight: 600; }
+    .control { display: flex; flex-direction: column; gap: 3px; }
+    .control-head { display: flex; justify-content: space-between; font-size: 0.74rem; }
+    .control-val { color: var(--cyan); font-variant-numeric: tabular-nums; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; height: 15px; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .metric { background: rgba(8, 11, 18, 0.7); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; }
+    .metric-lbl { font-size: 0.63rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .metric-val { font-size: 0.84rem; font-variant-numeric: tabular-nums; font-weight: 600; margin-top: 1px; }
+    .formula-box { background: rgba(8, 11, 18, 0.75); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-family: Georgia, serif; font-size: 0.73rem; line-height: 1.4; color: var(--muted); }
+    .formula-box strong { color: var(--amber); font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <header class="topbar">
+        <div class="title-group">
+          <span class="exhibit-tag">Exhibit 200 · Bicentennial Jubilee · General Relativity</span>
+          <h1>Kerr Rotating Black Hole, Ergosphere &amp; Frame-Dragging</h1>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="top-row">
+        <div class="canvas-card"><canvas id="eqCanvas"></canvas></div>
+        <div class="canvas-card"><canvas id="merCanvas"></canvas></div>
+      </div>
+      <div class="bottom-row">
+        <div class="canvas-card"><canvas id="radCanvas"></canvas></div>
+        <div class="canvas-card"><canvas id="dragCanvas"></canvas></div>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sec-title">Spacetime Spin Presets</div>
+      <div class="preset-grid" id="presetBtns">
+        <button class="btn" data-p="schw">Schwarzschild (a*=0)</button>
+        <button class="btn" data-p="m87">M87* Moderate (0.70)</button>
+        <button class="btn active" data-p="cygx1">Cygnus X-1 (0.95)</button>
+        <button class="btn" data-p="thorne">Thorne Limit (0.998)</button>
+      </div>
+
+      <div class="sec-title">Kerr Metric Controls</div>
+      <div class="control">
+        <div class="control-head">
+          <span>Dimensionless Spin a* = Jc/GM²</span>
+          <span class="control-val" id="aVal">0.950</span>
+        </div>
+        <input id="aSlider" type="range" min="0.000" max="0.998" step="0.002" value="0.950" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Orbital Direction</span>
+          <span class="control-val" id="dirVal">Prograde (+)</span>
+        </div>
+        <input id="dirSlider" type="range" min="0" max="1" step="1" value="1" />
+      </div>
+
+      <div class="sec-title">Boyer–Lindquist Radii (GM/c²)</div>
+      <div class="readout-grid">
+        <div class="metric">
+          <div class="metric-lbl">Event Horizon r<sub>+</sub></div>
+          <div class="metric-val" id="rpOut" style="color:var(--rose)">1.312 M</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">ISCO Radius r<sub>ISCO</sub></div>
+          <div class="metric-val" id="iscoOut" style="color:var(--amber)">1.937 M</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Photon Orbit r<sub>ph</sub></div>
+          <div class="metric-val" id="phOut" style="color:var(--cyan)">1.399 M</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Accretion Eff. η</div>
+          <div class="metric-val" id="effOut" style="color:var(--mint)">19.0%</div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <strong>Kerr Metric (1963) &amp; BPT (1972)</strong><br/>
+        r<sub>±</sub> = M ± √(M² − a²), &nbsp; r<sub>E</sub>(θ) = M + √(M² − a² cos²θ)<br/>
+        Frame-dragging: ω(r) = 2aM / (r³ + a²r + 2a²M)<br/>
+        At a*→1: r<sub>+</sub>→M, prograde r<sub>ISCO</sub>→M (η→42.3%),<br/>
+        retrograde r<sub>ISCO</sub>→9M.
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const PRESETS = {
+      schw:   { a: 0.000, pro: 1 },
+      m87:    { a: 0.700, pro: 1 },
+      cygx1:  { a: 0.950, pro: 1 },
+      thorne: { a: 0.998, pro: 1 }
+    };
+    const st = { a: 0.950, pro: 1, time: 0 };
+
+    function kerrRadii(a) {
+      const rp = 1 + Math.sqrt(Math.max(0, 1 - a * a));
+      const rm = 1 - Math.sqrt(Math.max(0, 1 - a * a));
+      const rPhPro = 2 * (1 + Math.cos((2 / 3) * Math.acos(-a)));
+      const rPhRet = 2 * (1 + Math.cos((2 / 3) * Math.acos(a)));
+      const z1 = 1 + Math.cbrt(Math.max(0, 1 - a * a)) * (Math.cbrt(1 + a) + Math.cbrt(Math.max(0, 1 - a)));
+      const z2 = Math.sqrt(3 * a * a + z1 * z1);
+      const disc = Math.sqrt(Math.max(0, (3 - z1) * (3 + z1 + 2 * z2)));
+      const rIscoPro = 3 + z2 - disc;
+      const rIscoRet = 3 + z2 + disc;
+      const energy = (r, sgn) => {
+        const sr = Math.sqrt(r);
+        return (r * r - 2 * r + sgn * a * sr) / (r * Math.sqrt(Math.max(1e-9, r * r - 3 * r + 2 * sgn * a * sr)));
+      };
+      const effPro = Math.max(0, 1 - energy(rIscoPro, 1));
+      const effRet = Math.max(0, 1 - energy(rIscoRet, -1));
+      return { rp, rm, rPhPro, rPhRet, rIscoPro, rIscoRet, effPro, effRet, omegaH: a / (2 * rp) };
+    }
+
+    function zamoOmega(r, a) {
+      return (2 * a) / (r * r * r + a * a * r + 2 * a * a);
+    }
+
+    const eqCanvas = document.getElementById('eqCanvas');
+    const merCanvas = document.getElementById('merCanvas');
+    const radCanvas = document.getElementById('radCanvas');
+    const dragCanvas = document.getElementById('dragCanvas');
+    const eCtx = eqCanvas.getContext('2d');
+    const mCtx = merCanvas.getContext('2d');
+    const rCtx = radCanvas.getContext('2d');
+    const dCtx = dragCanvas.getContext('2d');
+
+    function resizeCanvas(c) {
+      const r = c.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(10, Math.round(r.width * dpr));
+      const h = Math.max(10, Math.round(r.height * dpr));
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      return { w, h, dpr };
+    }
+
+    function drawEquatorial(kr) {
+      const { w, h, dpr } = resizeCanvas(eqCanvas);
+      eCtx.save(); eCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      eCtx.fillStyle = '#090c16'; eCtx.fillRect(0, 0, W, H);
+
+      const cx = W * 0.5, cy = H * 0.54;
+      const scale = Math.min(W, H) / 16.5; // show up to ~8M radius
+
+      // Accretion disk glow outside ISCO
+      const rIsco = st.pro ? kr.rIscoPro : kr.rIscoRet;
+      const rPh = st.pro ? kr.rPhPro : kr.rPhRet;
+      const diskOuter = 7.4 * scale, diskInner = rIsco * scale;
+      const dg = eCtx.createRadialGradient(cx, cy, diskInner, cx, cy, diskOuter);
+      dg.addColorStop(0, 'rgba(255,230,175,0.48)');
+      dg.addColorStop(0.3, 'rgba(242,184,75,0.28)');
+      dg.addColorStop(0.75, 'rgba(92,230,230,0.10)');
+      dg.addColorStop(1, 'rgba(9,12,22,0)');
+      eCtx.fillStyle = dg;
+      eCtx.beginPath(); eCtx.arc(cx, cy, diskOuter, 0, Math.PI * 2); eCtx.fill();
+
+      // Ergosphere equatorial boundary r_E = 2M
+      eCtx.beginPath(); eCtx.arc(cx, cy, 2.0 * scale, 0, Math.PI * 2);
+      eCtx.fillStyle = 'rgba(92,230,230,0.16)'; eCtx.fill();
+      eCtx.strokeStyle = 'rgba(92,230,230,0.85)'; eCtx.setLineDash([4, 3]); eCtx.lineWidth = 1.5; eCtx.stroke();
+      eCtx.setLineDash([]);
+
+      // ISCO & Photon orbit rings
+      eCtx.beginPath(); eCtx.arc(cx, cy, rIsco * scale, 0, Math.PI * 2);
+      eCtx.strokeStyle = '#f2b84b'; eCtx.lineWidth = 1.7; eCtx.stroke();
+
+      eCtx.beginPath(); eCtx.arc(cx, cy, rPh * scale, 0, Math.PI * 2);
+      eCtx.strokeStyle = 'rgba(140,230,166,0.8)'; eCtx.lineWidth = 1.3; eCtx.stroke();
+
+      // Frame-dragged spacetime spiral grid lines
+      for (let i = 0; i < 12; i++) {
+        const a0 = (i / 12) * Math.PI * 2 + st.time * 0.25 * st.a;
+        eCtx.beginPath();
+        for (let k = 0; k <= 36; k++) {
+          const r = kr.rp + (k / 36) * 5.8;
+          const twist = zamoOmega(r, st.a) * 6.5;
+          const ang = a0 + twist;
+          const px = cx + Math.cos(ang) * r * scale;
+          const py = cy - Math.sin(ang) * r * scale;
+          if (k === 0) eCtx.moveTo(px, py); else eCtx.lineTo(px, py);
+        }
+        eCtx.strokeStyle = 'rgba(238,226,200,0.13)'; eCtx.lineWidth = 1; eCtx.stroke();
+      }
+
+      // Orbiting plasma tracers (Keplerian + frame dragging)
+      const sgn = st.pro ? 1 : -1;
+      for (let i = 0; i < 20; i++) {
+        const r = rIsco + 0.25 + (i % 6) * 0.75;
+        const om = sgn / (Math.pow(r, 1.5) + sgn * st.a);
+        const ang = st.time * om * 6.5 + i * 2.1;
+        eCtx.beginPath(); eCtx.arc(cx + Math.cos(ang) * r * scale, cy - Math.sin(ang) * r * scale, 2.5, 0, Math.PI * 2);
+        eCtx.fillStyle = i % 2 === 0 ? '#f2b84b' : '#fff0c8'; eCtx.fill();
+      }
+
+      // Event horizon r_+
+      eCtx.beginPath(); eCtx.arc(cx, cy, kr.rp * scale, 0, Math.PI * 2);
+      eCtx.fillStyle = '#030408'; eCtx.fill();
+      eCtx.strokeStyle = '#ff7b93'; eCtx.lineWidth = 2; eCtx.stroke();
+
+      eCtx.fillStyle = '#efe5d1'; eCtx.font = '600 11px system-ui';
+      eCtx.fillText('EQUATORIAL PLANE: HORIZON, ERGOSPHERE (2M) & ISCO', 12, 20);
+      eCtx.restore();
+    }
+
+    function drawMeridional(kr) {
+      const { w, h, dpr } = resizeCanvas(merCanvas);
+      mCtx.save(); mCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      mCtx.fillStyle = '#090c16'; mCtx.fillRect(0, 0, W, H);
+
+      const cx = W * 0.5, cy = H * 0.54;
+      const scale = Math.min(W, H) * 0.17;
+
+      // Spin axis J
+      mCtx.strokeStyle = 'rgba(242,184,75,0.45)'; mCtx.setLineDash([5, 4]); mCtx.lineWidth = 1.4;
+      mCtx.beginPath(); mCtx.moveTo(cx, 28); mCtx.lineTo(cx, H - 16); mCtx.stroke();
+      mCtx.setLineDash([]);
+
+      // Outer Ergosphere r_E(theta) = 1 + sqrt(1 - a^2 cos^2 theta)
+      mCtx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const th = (i / 120) * Math.PI * 2;
+        const rE = 1 + Math.sqrt(Math.max(0, 1 - st.a * st.a * Math.cos(th) * Math.cos(th)));
+        const px = cx + Math.sin(th) * rE * scale;
+        const py = cy - Math.cos(th) * rE * scale;
+        if (i === 0) mCtx.moveTo(px, py); else mCtx.lineTo(px, py);
+      }
+      mCtx.closePath();
+      mCtx.fillStyle = 'rgba(92,230,230,0.22)'; mCtx.fill();
+      mCtx.strokeStyle = '#5ce6e6'; mCtx.lineWidth = 2; mCtx.stroke();
+
+      // Outer event horizon r_+
+      mCtx.beginPath(); mCtx.arc(cx, cy, kr.rp * scale, 0, Math.PI * 2);
+      mCtx.fillStyle = '#04060c'; mCtx.fill();
+      mCtx.strokeStyle = '#ff7b93'; mCtx.lineWidth = 2; mCtx.stroke();
+
+      // Inner Cauchy horizon r_-
+      if (kr.rm > 0.02) {
+        mCtx.beginPath(); mCtx.arc(cx, cy, kr.rm * scale, 0, Math.PI * 2);
+        mCtx.strokeStyle = 'rgba(242,184,75,0.65)'; mCtx.setLineDash([3, 3]); mCtx.lineWidth = 1.4; mCtx.stroke();
+        mCtx.setLineDash([]);
+      }
+
+      // Ring singularity of radius a in equatorial plane
+      if (st.a > 0.02) {
+        mCtx.strokeStyle = '#ffffff'; mCtx.lineWidth = 3;
+        mCtx.beginPath(); mCtx.moveTo(cx - st.a * scale, cy); mCtx.lineTo(cx + st.a * scale, cy); mCtx.stroke();
+      }
+
+      mCtx.fillStyle = '#efe5d1'; mCtx.font = '600 11px system-ui';
+      mCtx.fillText('MERIDIONAL CROSS-SECTION: OBLATE ERGOSPHERE & RING', 12, 20);
+      mCtx.fillStyle = 'rgba(239,229,209,0.65)'; mCtx.font = '10px system-ui';
+      mCtx.fillText(`r_+ = ${kr.rp.toFixed(2)}M  |  r_- = ${kr.rm.toFixed(2)}M  |  r_E(eq) = 2.00M`, 12, H - 10);
+      mCtx.restore();
+    }
+
+    function drawRadiiCurve(kr) {
+      const { w, h, dpr } = resizeCanvas(radCanvas);
+      rCtx.save(); rCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      rCtx.fillStyle = '#0c101b'; rCtx.fillRect(0, 0, W, H);
+
+      const pad = { l: 36, r: 14, t: 28, b: 24 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      rCtx.strokeStyle = 'rgba(238,226,200,0.28)';
+      rCtx.beginPath(); rCtx.moveTo(pad.l, pad.t); rCtx.lineTo(pad.l, pad.t + ph); rCtx.lineTo(W - pad.r, pad.t + ph); rCtx.stroke();
+
+      const maxR = 9.2;
+      const plot = (fn, col) => {
+        rCtx.beginPath();
+        for (let i = 0; i <= 100; i++) {
+          const a = (i / 100) * 0.998;
+          const x = pad.l + (a / 0.998) * pw;
+          const y = pad.t + (1 - fn(kerrRadii(a)) / maxR) * ph;
+          if (i === 0) rCtx.moveTo(x, y); else rCtx.lineTo(x, y);
+        }
+        rCtx.strokeStyle = col; rCtx.lineWidth = 2; rCtx.stroke();
+      };
+      plot(k => k.rIscoRet, 'rgba(242,184,75,0.55)');
+      plot(k => k.rIscoPro, '#f2b84b');
+      plot(k => k.rPhPro, '#5ce6e6');
+      plot(k => k.rp, '#ff7b93');
+
+      const ox = pad.l + (st.a / 0.998) * pw;
+      rCtx.strokeStyle = 'rgba(239,229,209,0.5)'; rCtx.setLineDash([4, 3]);
+      rCtx.beginPath(); rCtx.moveTo(ox, pad.t); rCtx.lineTo(ox, pad.t + ph); rCtx.stroke();
+      rCtx.setLineDash([]);
+
+      rCtx.fillStyle = '#efe5d1'; rCtx.font = '600 11px system-ui';
+      rCtx.fillText('CRITICAL RADII vs SPIN a* (ISCO, PHOTON, HORIZON)', 12, 18);
+      rCtx.fillStyle = 'rgba(239,229,209,0.6)'; rCtx.font = '10px system-ui';
+      rCtx.fillText('a*: 0 (Schwarzschild) → 0.998 (Extremal)', pad.l + pw * 0.24, H - 7);
+      rCtx.restore();
+    }
+
+    function drawFrameDrag(kr) {
+      const { w, h, dpr } = resizeCanvas(dragCanvas);
+      dCtx.save(); dCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      dCtx.fillStyle = '#0c101b'; dCtx.fillRect(0, 0, W, H);
+
+      const pad = { l: 38, r: 14, t: 28, b: 24 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      dCtx.strokeStyle = 'rgba(238,226,200,0.28)';
+      dCtx.beginPath(); dCtx.moveTo(pad.l, pad.t); dCtx.lineTo(pad.l, pad.t + ph); dCtx.lineTo(W - pad.r, pad.t + ph); dCtx.stroke();
+
+      const rMax = 8.0, omMax = 0.52;
+      dCtx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const r = kr.rp + (i / 120) * (rMax - kr.rp);
+        const om = zamoOmega(r, st.a);
+        const x = pad.l + (r / rMax) * pw;
+        const y = pad.t + (1 - Math.min(1, om / omMax)) * ph;
+        if (i === 0) dCtx.moveTo(x, y); else dCtx.lineTo(x, y);
+      }
+      dCtx.strokeStyle = '#8ce6a6'; dCtx.lineWidth = 2.2; dCtx.stroke();
+
+      // Horizon marker
+      const hx = pad.l + (kr.rp / rMax) * pw;
+      const hy = pad.t + (1 - Math.min(1, kr.omegaH / omMax)) * ph;
+      dCtx.beginPath(); dCtx.arc(hx, hy, 5, 0, Math.PI * 2);
+      dCtx.fillStyle = '#ff7b93'; dCtx.fill();
+
+      dCtx.fillStyle = '#efe5d1'; dCtx.font = '600 11px system-ui';
+      dCtx.fillText(`FRAME-DRAGGING ω(r)  (Ω_H = ${kr.omegaH.toFixed(3)} c³/GM)`, 12, 18);
+      dCtx.fillStyle = 'rgba(239,229,209,0.6)'; dCtx.font = '10px system-ui';
+      dCtx.fillText('Radius r / M: r_+ → 8 M', pad.l + pw * 0.36, H - 7);
+      dCtx.restore();
+    }
+
+    function updateUI(kr) {
+      document.getElementById('aVal').textContent = st.a.toFixed(3);
+      document.getElementById('dirVal').textContent = st.pro ? 'Prograde (+)' : 'Retrograde (−)';
+      document.getElementById('rpOut').textContent = `${kr.rp.toFixed(3)} M`;
+      const isco = st.pro ? kr.rIscoPro : kr.rIscoRet;
+      const rph = st.pro ? kr.rPhPro : kr.rPhRet;
+      const eff = st.pro ? kr.effPro : kr.effRet;
+      document.getElementById('iscoOut').textContent = `${isco.toFixed(3)} M`;
+      document.getElementById('phOut').textContent = `${rph.toFixed(3)} M`;
+      document.getElementById('effOut').textContent = `${(eff * 100).toFixed(1)}%`;
+    }
+
+    document.getElementById('aSlider').addEventListener('input', (e) => {
+      st.a = parseFloat(e.target.value);
+      document.querySelectorAll('#presetBtns .btn').forEach(b => b.classList.remove('active'));
+    });
+    document.getElementById('dirSlider').addEventListener('input', (e) => {
+      st.pro = parseInt(e.target.value, 10);
+    });
+    document.querySelectorAll('#presetBtns .btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.p];
+        if (!p) return;
+        st.a = p.a; st.pro = p.pro;
+        document.getElementById('aSlider').value = p.a;
+        document.getElementById('dirSlider').value = p.pro;
+        document.querySelectorAll('#presetBtns .btn').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    function frame() {
+      st.time += 0.016;
+      const kr = kerrRadii(st.a);
+      updateUI(kr);
+      drawEquatorial(kr);
+      drawMeridional(kr);
+      drawRadiiCurve(kr);
+      drawFrameDrag(kr);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

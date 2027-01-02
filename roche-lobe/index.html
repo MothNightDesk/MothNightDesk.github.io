@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Binary Star Roche Lobe &amp; Lagrange Points — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23121622'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e16; --panel: #131826; --border: rgba(238, 226, 200, 0.14);
+      --text: #efe5d1; --muted: rgba(239, 229, 209, 0.65);
+      --amber: #f2b84b; --cyan: #5ce6e6; --rose: #ff7b93; --mint: #8ce6a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    .app { display: grid; grid-template-columns: 1fr 310px; height: 100vh; width: 100vw; }
+    .stage { display: grid; grid-template-rows: 46px 1fr 0.85fr; gap: 8px; padding: 10px 12px 10px 14px; min-width: 0; min-height: 0; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 0 14px; }
+    .title-group { display: flex; align-items: baseline; gap: 10px; }
+    .exhibit-tag { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    h1 { font-family: Georgia, serif; font-size: 1.05rem; font-weight: 400; }
+    .back-link { font-size: 0.76rem; color: var(--amber); text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+    .top-row, .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: 0; }
+    .canvas-card { position: relative; background: #0e1320; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; min-height: 0; }
+    .canvas-card canvas { display: block; width: 100%; height: 100%; }
+    .sidebar { background: var(--panel); border-left: 1px solid var(--border); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+    .sec-title { font-size: 0.68rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button.btn { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border); color: var(--text); border-radius: 7px; padding: 5px 7px; font-size: 0.73rem; cursor: pointer; }
+    button.btn:hover { border-color: rgba(242, 184, 75, 0.5); }
+    button.btn.active { background: rgba(242, 184, 75, 0.16); border-color: var(--amber); color: var(--amber); font-weight: 600; }
+    .control { display: flex; flex-direction: column; gap: 3px; }
+    .control-head { display: flex; justify-content: space-between; font-size: 0.74rem; }
+    .control-val { color: var(--cyan); font-variant-numeric: tabular-nums; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; height: 15px; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .metric { background: rgba(8, 11, 18, 0.7); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; }
+    .metric-lbl { font-size: 0.63rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .metric-val { font-size: 0.84rem; font-variant-numeric: tabular-nums; font-weight: 600; margin-top: 1px; }
+    .formula-box { background: rgba(8, 11, 18, 0.75); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-family: Georgia, serif; font-size: 0.73rem; line-height: 1.4; color: var(--muted); }
+    .formula-box strong { color: var(--amber); font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <header class="topbar">
+        <div class="title-group">
+          <span class="exhibit-tag">Exhibit 199 · Binary Astrophysics · Co-Rotating Equipotentials</span>
+          <h1>Binary Star Roche Lobe &amp; L₁ Mass Transfer</h1>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="top-row">
+        <div class="canvas-card"><canvas id="rocheCanvas"></canvas></div>
+        <div class="canvas-card"><canvas id="potCanvas"></canvas></div>
+      </div>
+      <div class="bottom-row">
+        <div class="canvas-card"><canvas id="eggCanvas"></canvas></div>
+        <div class="canvas-card"><canvas id="streamCanvas"></canvas></div>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sec-title">Binary Star Presets</div>
+      <div class="preset-grid" id="presetBtns">
+        <button class="btn" data-p="twin">Twin Binary (q=1.0)</button>
+        <button class="btn active" data-p="algol">Algol-Type (q=0.35)</button>
+        <button class="btn" data-p="xrb">X-Ray Binary (q=0.15)</button>
+        <button class="btn" data-p="heavy">Inverted (q=2.5)</button>
+      </div>
+
+      <div class="sec-title">Orbital &amp; Fill Controls</div>
+      <div class="control">
+        <div class="control-head">
+          <span>Mass Ratio q = M₂ / M₁</span>
+          <span class="control-val" id="qVal">0.35</span>
+        </div>
+        <input id="qSlider" type="range" min="0.08" max="3.00" step="0.02" value="0.35" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Donor Fill Factor R₂ / R<sub>L2</sub></span>
+          <span class="control-val" id="fVal">1.00 (Overflow)</span>
+        </div>
+        <input id="fSlider" type="range" min="0.45" max="1.05" step="0.01" value="1.00" />
+      </div>
+
+      <div class="sec-title">Roche Telemetry</div>
+      <div class="readout-grid">
+        <div class="metric">
+          <div class="metric-lbl">Inner Saddle x(L₁)</div>
+          <div class="metric-val" id="l1Out" style="color:var(--amber)">+0.365 a</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Donor R<sub>L2</sub> / a</div>
+          <div class="metric-val" id="rl2Out" style="color:var(--cyan)">0.292 a</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Accretor R<sub>L1</sub> / a</div>
+          <div class="metric-val" id="rl1Out" style="color:var(--mint)">0.471 a</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Binary Class</div>
+          <div class="metric-val" id="clsOut" style="color:var(--rose)">Semi-Detached</div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <strong>Roche Potential &amp; Eggleton (1983)</strong><br/>
+        Φ(x,y) = −(1−μ)/r₁ − μ/r₂ − ½(x² + y²), &nbsp; μ = q/(1+q)<br/>
+        M₁ at (−μ, 0), M₂ at (1−μ, 0); saddle L₁ solves ∂Φ/∂x = 0.<br/>
+        R<sub>L</sub>/a = 0.49 q<sup>2/3</sup> / [0.6 q<sup>2/3</sup> + ln(1 + q<sup>1/3</sup>)].
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const PRESETS = {
+      twin:  { q: 1.00, fill: 0.92 },
+      algol: { q: 0.35, fill: 1.00 },
+      xrb:   { q: 0.15, fill: 1.02 },
+      heavy: { q: 2.50, fill: 0.98 }
+    };
+    const st = { q: 0.35, fill: 1.00, time: 0, dirty: true };
+
+    function rochePhi(x, y, mu) {
+      const r1 = Math.hypot(x + mu, y) + 1e-9;
+      const r2 = Math.hypot(x - (1 - mu), y) + 1e-9;
+      return -(1 - mu) / r1 - mu / r2 - 0.5 * (x * x + y * y);
+    }
+    function dPhiDx(x, mu) {
+      const dx1 = x + mu, dx2 = x - (1 - mu);
+      return ((1 - mu) * Math.sign(dx1)) / (dx1 * dx1 + 1e-12)
+           + (mu * Math.sign(dx2)) / (dx2 * dx2 + 1e-12)
+           - x;
+    }
+    function bisectRoot(a, b, mu) {
+      let lo = a, hi = b, flo = dPhiDx(lo, mu);
+      for (let i = 0; i < 60; i++) {
+        const mid = 0.5 * (lo + hi);
+        const fm = dPhiDx(mid, mu);
+        if (flo * fm <= 0) hi = mid; else { lo = mid; flo = fm; }
+      }
+      return 0.5 * (lo + hi);
+    }
+    function eggleton(q) {
+      const q13 = Math.cbrt(q), q23 = q13 * q13;
+      return (0.49 * q23) / (0.6 * q23 + Math.log(1 + q13));
+    }
+    function computeSystem(q) {
+      const mu = q / (1 + q);
+      const x1 = -mu, x2 = 1 - mu;
+      const L1 = bisectRoot(x1 + 1e-4, x2 - 1e-4, mu);
+      const L2 = bisectRoot(x2 + 1e-4, x2 + 1.5, mu);
+      const L3 = bisectRoot(x1 - 1.5, x1 - 1e-4, mu);
+      const phiL1 = rochePhi(L1, 0, mu);
+      const phiL2 = rochePhi(L2, 0, mu);
+      return { q, mu, x1, x2, L1, L2, L3, phiL1, phiL2, rl2: eggleton(q), rl1: eggleton(1 / q) };
+    }
+
+    const rocheCanvas = document.getElementById('rocheCanvas');
+    const potCanvas = document.getElementById('potCanvas');
+    const eggCanvas = document.getElementById('eggCanvas');
+    const streamCanvas = document.getElementById('streamCanvas');
+    const rCtx = rocheCanvas.getContext('2d');
+    const pCtx = potCanvas.getContext('2d');
+    const eCtx = eggCanvas.getContext('2d');
+    const sCtx = streamCanvas.getContext('2d');
+
+    let sys = null;
+    let mapImg = null;
+
+    function resizeCanvas(c) {
+      const r = c.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(10, Math.round(r.width * dpr));
+      const h = Math.max(10, Math.round(r.height * dpr));
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; return { w, h, dpr, resized: true }; }
+      return { w, h, dpr, resized: false };
+    }
+
+    function buildRocheBitmap(w, h, s) {
+      const img = rCtx.createImageData(w, h);
+      const px = img.data;
+      const scale = Math.min(w, h) / 3.1;
+      const cx = w * 0.5, cy = h * 0.52;
+      for (let py = 0; py < h; py++) {
+        const y = (cy - py) / scale;
+        for (let pxI = 0; pxI < w; pxI++) {
+          const x = (pxI - cx) / scale;
+          const phi = rochePhi(x, y, s.mu);
+          const dL1 = Math.abs(phi - s.phiL1);
+          const dL2 = Math.abs(phi - s.phiL2);
+          const ring = Math.abs(((phi - s.phiL1) * 4.5) - Math.round((phi - s.phiL1) * 4.5));
+          let r = 11, g = 15, b = 26;
+          if (phi < s.phiL1) { r = 16; g = 28; b = 46; }
+          if (ring < 0.045 && phi > s.phiL1 - 2.2) { r += 16; g += 26; b += 34; }
+          if (dL2 < 0.025) { r = 140; g = 230; b = 166; }
+          if (dL1 < 0.030) { r = 242; g = 184; b = 75; }
+          const off = (py * w + pxI) * 4;
+          px[off] = r; px[off + 1] = g; px[off + 2] = b; px[off + 3] = 255;
+        }
+      }
+      return img;
+    }
+
+    function drawRoche(s) {
+      const { w, h, dpr, resized } = resizeCanvas(rocheCanvas);
+      if (resized || !mapImg || st.dirty) mapImg = buildRocheBitmap(w, h, s);
+      rCtx.putImageData(mapImg, 0, 0);
+
+      rCtx.save(); rCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      const scale = Math.min(W, H) / 3.1;
+      const cx = W * 0.5, cy = H * 0.52;
+      const toP = (x, y) => [cx + x * scale, cy - y * scale];
+
+      // Accretor M1 (blue-white) & Donor M2 (warm amber-rose)
+      const [m1x, m1y] = toP(s.x1, 0);
+      const [m2x, m2y] = toP(s.x2, 0);
+      const r1px = Math.max(8, s.rl1 * scale * 0.42);
+      const r2px = Math.max(8, s.rl2 * scale * Math.min(0.95, st.fill * 0.85));
+
+      rCtx.beginPath(); rCtx.arc(m1x, m1y, r1px, 0, Math.PI * 2);
+      rCtx.fillStyle = '#5ce6e6'; rCtx.fill();
+      rCtx.beginPath(); rCtx.arc(m2x, m2y, r2px, 0, Math.PI * 2);
+      rCtx.fillStyle = '#ff7b93'; rCtx.fill();
+
+      // Lagrange points L1..L5
+      const lpts = [
+        { x: s.L1, y: 0, lbl: 'L₁' },
+        { x: s.L2, y: 0, lbl: 'L₂' },
+        { x: s.L3, y: 0, lbl: 'L₃' },
+        { x: 0.5 - s.mu, y: Math.sqrt(3) * 0.5, lbl: 'L₄' },
+        { x: 0.5 - s.mu, y: -Math.sqrt(3) * 0.5, lbl: 'L₅' }
+      ];
+      rCtx.font = 'bold 10px system-ui';
+      for (const lp of lpts) {
+        const [px, py] = toP(lp.x, lp.y);
+        rCtx.beginPath(); rCtx.arc(px, py, 3.5, 0, Math.PI * 2);
+        rCtx.fillStyle = '#f2b84b'; rCtx.fill();
+        rCtx.fillStyle = '#efe5d1';
+        rCtx.fillText(lp.lbl, px + 5, py - 4);
+      }
+
+      // Animated mass-transfer stream when fill >= 0.98
+      if (st.fill >= 0.98) {
+        const [l1x, l1y] = toP(s.L1, 0);
+        for (let k = 0; k < 14; k++) {
+          const u = ((k / 14) + st.time * 0.45) % 1;
+          const sx = l1x + (m1x - l1x) * u;
+          const sy = l1y - Math.sin(u * Math.PI) * r1px * 1.45;
+          rCtx.beginPath(); rCtx.arc(sx, sy, 2.4, 0, Math.PI * 2);
+          rCtx.fillStyle = '#f2b84b'; rCtx.fill();
+        }
+      }
+
+      rCtx.fillStyle = '#efe5d1'; rCtx.font = '600 11px system-ui';
+      rCtx.fillText('ROCHE EQUIPOTENTIALS (AMBER = L₁ FIGURE-EIGHT)', 12, 20);
+      rCtx.restore();
+    }
+
+    function drawPotSlice(s) {
+      const { w, h, dpr } = resizeCanvas(potCanvas);
+      pCtx.save(); pCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      pCtx.fillStyle = '#0c101b'; pCtx.fillRect(0, 0, W, H);
+
+      const pad = { l: 34, r: 14, t: 28, b: 24 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      pCtx.strokeStyle = 'rgba(238,226,200,0.28)';
+      pCtx.beginPath(); pCtx.moveTo(pad.l, pad.t); pCtx.lineTo(pad.l, pad.t + ph); pCtx.lineTo(W - pad.r, pad.t + ph); pCtx.stroke();
+
+      // Phi(x, 0) for x in [-1.6, 1.6]
+      const xMin = -1.6, xMax = 1.6, phiMin = -6.0, phiMax = -1.2;
+      const toX = (x) => pad.l + ((x - xMin) / (xMax - xMin)) * pw;
+      const toY = (v) => pad.t + (1 - Math.max(0, Math.min(1, (v - phiMin) / (phiMax - phiMin)))) * ph;
+
+      // Critical L1 level line
+      const yL1 = toY(s.phiL1);
+      pCtx.strokeStyle = 'rgba(242,184,75,0.65)'; pCtx.setLineDash([4, 4]);
+      pCtx.beginPath(); pCtx.moveTo(pad.l, yL1); pCtx.lineTo(W - pad.r, yL1); pCtx.stroke();
+      pCtx.setLineDash([]);
+
+      pCtx.beginPath();
+      let started = false;
+      for (let i = 0; i <= 240; i++) {
+        const x = xMin + (i / 240) * (xMax - xMin);
+        const v = rochePhi(x, 0, s.mu);
+        if (v < phiMin) { started = false; continue; }
+        const px = toX(x), py = toY(v);
+        if (!started) { pCtx.moveTo(px, py); started = true; } else pCtx.lineTo(px, py);
+      }
+      pCtx.strokeStyle = '#5ce6e6'; pCtx.lineWidth = 2.2; pCtx.stroke();
+
+      // Mark L1 peak
+      pCtx.beginPath(); pCtx.arc(toX(s.L1), yL1, 4.5, 0, Math.PI * 2);
+      pCtx.fillStyle = '#f2b84b'; pCtx.fill();
+
+      pCtx.fillStyle = '#efe5d1'; pCtx.font = '600 11px system-ui';
+      pCtx.fillText('LINE-OF-CENTERS POTENTIAL Φ(x, 0) & L₁ SADDLE', 12, 18);
+      pCtx.fillStyle = 'rgba(239,229,209,0.6)'; pCtx.font = '10px system-ui';
+      pCtx.fillText('x / a: −1.6 → +1.6', pad.l + pw * 0.40, H - 7);
+      pCtx.restore();
+    }
+
+    function drawEggleton(s) {
+      const { w, h, dpr } = resizeCanvas(eggCanvas);
+      eCtx.save(); eCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      eCtx.fillStyle = '#0c101b'; eCtx.fillRect(0, 0, W, H);
+
+      const pad = { l: 38, r: 14, t: 28, b: 24 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      eCtx.strokeStyle = 'rgba(238,226,200,0.28)';
+      eCtx.beginPath(); eCtx.moveTo(pad.l, pad.t); eCtx.lineTo(pad.l, pad.t + ph); eCtx.lineTo(W - pad.r, pad.t + ph); eCtx.stroke();
+
+      eCtx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const q = 0.08 + (i / 120) * 2.92;
+        const r = eggleton(q);
+        const x = pad.l + (i / 120) * pw;
+        const y = pad.t + (1 - r / 0.65) * ph;
+        if (i === 0) eCtx.moveTo(x, y); else eCtx.lineTo(x, y);
+      }
+      eCtx.strokeStyle = '#8ce6a6'; eCtx.lineWidth = 2.2; eCtx.stroke();
+
+      const ox = pad.l + ((st.q - 0.08) / 2.92) * pw;
+      const oy = pad.t + (1 - s.rl2 / 0.65) * ph;
+      eCtx.beginPath(); eCtx.arc(ox, oy, 5, 0, Math.PI * 2);
+      eCtx.fillStyle = '#f2b84b'; eCtx.fill();
+
+      eCtx.fillStyle = '#efe5d1'; eCtx.font = '600 11px system-ui';
+      eCtx.fillText('EGGLETON EFFECTIVE ROCHE RADIUS R_L(q) / a', 12, 18);
+      eCtx.fillStyle = 'rgba(239,229,209,0.6)'; eCtx.font = '10px system-ui';
+      eCtx.fillText('q = M₂/M₁: 0.08 → 3.00', pad.l + pw * 0.36, H - 7);
+      eCtx.restore();
+    }
+
+    function drawStream(s) {
+      const { w, h, dpr } = resizeCanvas(streamCanvas);
+      sCtx.save(); sCtx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      sCtx.fillStyle = '#0c101b'; sCtx.fillRect(0, 0, W, H);
+
+      const cx = W * 0.5, cy = H * 0.54;
+      const rDisk = Math.min(W, H) * 0.30;
+
+      // Accretion disk around M1 with Coriolis stream impact hot spot
+      for (let k = 6; k >= 1; k--) {
+        const rr = rDisk * (0.35 + k * 0.11);
+        sCtx.beginPath(); sCtx.arc(cx, cy, rr, 0, Math.PI * 2);
+        sCtx.strokeStyle = `rgba(92,230,230,${0.12 + (7 - k) * 0.09})`;
+        sCtx.lineWidth = 4; sCtx.stroke();
+      }
+      // Rotating Keplerian tracers
+      for (let i = 0; i < 18; i++) {
+        const rad = rDisk * (0.45 + (i % 5) * 0.13);
+        const omega = 2.6 / Math.pow(rad / rDisk, 1.5);
+        const a = st.time * omega + i * 1.9;
+        sCtx.beginPath(); sCtx.arc(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, 2.2, 0, Math.PI * 2);
+        sCtx.fillStyle = i % 2 === 0 ? '#f2b84b' : '#5ce6e6'; sCtx.fill();
+      }
+      // Accretor core
+      sCtx.beginPath(); sCtx.arc(cx, cy, 8, 0, Math.PI * 2);
+      sCtx.fillStyle = '#ffffff'; sCtx.fill();
+
+      // Hot spot where ballistic L1 stream hits outer disk
+      if (st.fill >= 0.98) {
+        const hx = cx + rDisk * 0.88, hy = cy - rDisk * 0.35;
+        const g = sCtx.createRadialGradient(hx, hy, 0, hx, hy, 18);
+        g.addColorStop(0, 'rgba(255,235,190,0.95)'); g.addColorStop(1, 'rgba(242,184,75,0)');
+        sCtx.fillStyle = g; sCtx.beginPath(); sCtx.arc(hx, hy, 18, 0, Math.PI * 2); sCtx.fill();
+      }
+
+      sCtx.fillStyle = '#efe5d1'; sCtx.font = '600 11px system-ui';
+      sCtx.fillText('KEPLERIAN ACCRETION DISK & STREAM IMPACT HOT SPOT', 12, 18);
+      sCtx.restore();
+    }
+
+    function updateUI(s) {
+      document.getElementById('qVal').textContent = st.q.toFixed(2);
+      document.getElementById('fVal').textContent = `${st.fill.toFixed(2)} ${st.fill >= 0.98 ? '(Overflow)' : '(Detached)'}`;
+      document.getElementById('l1Out').textContent = `${s.L1 >= 0 ? '+' : ''}${s.L1.toFixed(3)} a`;
+      document.getElementById('rl2Out').textContent = `${s.rl2.toFixed(3)} a`;
+      document.getElementById('rl1Out').textContent = `${s.rl1.toFixed(3)} a`;
+      document.getElementById('clsOut').textContent = st.fill >= 1.02 ? 'Contact' : st.fill >= 0.98 ? 'Semi-Detached' : 'Detached';
+    }
+
+    document.getElementById('qSlider').addEventListener('input', (e) => {
+      st.q = parseFloat(e.target.value); st.dirty = true;
+      document.querySelectorAll('#presetBtns .btn').forEach(b => b.classList.remove('active'));
+    });
+    document.getElementById('fSlider').addEventListener('input', (e) => {
+      st.fill = parseFloat(e.target.value);
+      document.querySelectorAll('#presetBtns .btn').forEach(b => b.classList.remove('active'));
+    });
+    document.querySelectorAll('#presetBtns .btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.p];
+        if (!p) return;
+        st.q = p.q; st.fill = p.fill; st.dirty = true;
+        document.getElementById('qSlider').value = p.q;
+        document.getElementById('fSlider').value = p.fill;
+        document.querySelectorAll('#presetBtns .btn').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    function frame() {
+      st.time += 0.016;
+      if (st.dirty || !sys) {
+        sys = computeSystem(st.q);
+        drawPotSlice(sys);
+        drawEggleton(sys);
+      }
+      updateUI(sys);
+      drawRoche(sys);
+      drawStream(sys);
+      st.dirty = false;
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
