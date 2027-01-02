@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hubble–Lemaître Cosmic Redshift Spectrometer — Mount Wilson, 1929 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23090b16'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23ff6b81'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #080b15;
+      --panel: #101526;
+      --border: #243050;
+      --text: #eef1fa;
+      --muted: #92a0c2;
+      --accent: #ff6b81;
+      --gold: #f5c35c;
+      --cyan: #5ce1e6;
+      --violet: #a68cff;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #252534;
+      --accent: #ff7a8e; --gold: #f0b868;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #ff8c9e; --gold: #ffd479;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(12, 16, 30, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 9px;
+      padding: 10px 12px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(8, 11, 21, 0.58); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 7px; font-size: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active { background: rgba(255, 107, 129, 0.20); border-color: var(--accent); color: #ffe8ec; font-weight: 600; }
+    .note { font-size: 10.5px; line-height: 1.38; color: var(--muted); margin-top: 6px; }
+    .ctrl { margin-bottom: 6px; }
+    .ctrl:last-child { margin-bottom: 0; }
+    .ctrl-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px; }
+    .ctrl-val { font-family: 'JetBrains Mono', Consolas, monospace; color: var(--accent); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); height: 4px; cursor: pointer; }
+    .btn-row { display: flex; gap: 6px; margin-top: 5px; }
+    .btn-row button { flex: 1; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .metric { background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 5px; padding: 5px 7px; }
+    .metric-label { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .metric-val { font-size: 12px; font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 700; color: var(--text); margin-top: 1px; }
+    .metric-val.crimson { color: var(--accent); }
+    .metric-val.gold { color: var(--gold); }
+    .metric-val.cyan { color: var(--cyan); }
+    .theme-row { display: flex; gap: 5px; margin-top: 5px; }
+    .theme-row button { flex: 1; font-size: 10.5px; padding: 4px 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">EXHIBIT NO. 101</span>
+          <h1>Hubble–Lemaître Cosmic Redshift Spectrometer</h1>
+          <span class="sub">Mount Wilson Observatory &middot; Edwin Hubble &amp; Georges Lemaître &middot; 1929</span>
+        </div>
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      </header>
+      <div class="canvas-wrap"><canvas id="stage"></canvas></div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>GALAXY TARGETS</span><span>100-IN HOOKER</span></div>
+        <div class="preset-grid" id="trial-btns"></div>
+        <p class="note" id="trial-note"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>COSMIC EXPANSION</span><span>v = H₀ d</span></div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Galaxy Distance d</span><span class="ctrl-val" id="val-dist">99 Mpc</span></div>
+          <input type="range" id="sl-dist" min="10" max="800" step="5" value="99" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Hubble Constant H₀</span><span class="ctrl-val" id="val-h0">70.0 km/s/Mpc</span></div>
+          <input type="range" id="sl-h0" min="50" max="90" step="0.5" value="70" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>SPECTRAL TELEMETRY</span><span>z = Δλ / λ₀</span></div>
+        <div class="readout-grid">
+          <div class="metric"><div class="metric-label">REDSHIFT z</div><div class="metric-val crimson" id="m-z">0.0234</div></div>
+          <div class="metric"><div class="metric-label">RECESSION v</div><div class="metric-val gold" id="m-v">6,930 km/s</div></div>
+          <div class="metric"><div class="metric-label">SCALE a = 1/(1+z)</div><div class="metric-val cyan" id="m-a">0.977</div></div>
+          <div class="metric"><div class="metric-label">HUBBLE AGE 1/H₀</div><div class="metric-val" id="m-age">13.97 Gyr</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>OBSERVATORY &amp; PLATE</span><span>TOOLS</span></div>
+        <div class="btn-row">
+          <button id="btn-audio">Audio: Off</button>
+          <button id="btn-export">Export PNG</button>
+        </div>
+        <div class="theme-row">
+          <button class="active" data-theme="">Mt. Wilson</button>
+          <button data-theme="theme-darkroom">Darkroom</button>
+          <button data-theme="theme-blueprint">Blueprint</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import { GALAXIES, SPECTRAL_LINES, hubbleTimeGyr, galaxyRedshift } from './hubble.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      distMpc: 99,
+      H0: 70.0,
+      trialId: 'coma',
+      cur: null,
+      phase: 0,
+      audioOn: false,
+      audioCtx: null,
+      osc: null,
+      gain: null
+    };
+
+    const slDist = document.getElementById('sl-dist');
+    const slH0 = document.getElementById('sl-h0');
+    const btnAudio = document.getElementById('btn-audio');
+    const trialBtns = document.getElementById('trial-btns');
+    const trialNote = document.getElementById('trial-note');
+
+    function recompute() {
+      state.cur = galaxyRedshift(state.distMpc, state.H0);
+      document.getElementById('val-dist').textContent = `${Math.round(state.distMpc)} Mpc`;
+      document.getElementById('val-h0').textContent = `${state.H0.toFixed(1)} km/s/Mpc`;
+      document.getElementById('m-z').textContent = state.cur.z.toFixed(4);
+      document.getElementById('m-v').textContent = `${Math.round(state.cur.vKmS).toLocaleString()} km/s`;
+      document.getElementById('m-a').textContent = state.cur.scaleFactor.toFixed(4);
+      document.getElementById('m-age').textContent = `${hubbleTimeGyr(state.H0).toFixed(2)} Gyr`;
+
+      if (state.audioOn && state.osc) {
+        // Acoustic pitch stretches downward by exact 1/(1+z) redshift factor!
+        state.osc.frequency.setTargetAtTime(261.63 * state.cur.scaleFactor, state.audioCtx.currentTime, 0.05);
+      }
+    }
+
+    GALAXIES.forEach((g) => {
+      const b = document.createElement('button');
+      b.textContent = g.name;
+      if (g.id === state.trialId) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state.trialId = g.id;
+        state.distMpc = g.distMpc;
+        slDist.value = g.distMpc;
+        trialBtns.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        trialNote.textContent = g.note;
+        recompute();
+      });
+      trialBtns.appendChild(b);
+    });
+    trialNote.textContent = GALAXIES[1].note;
+
+    slDist.addEventListener('input', () => { state.distMpc = parseFloat(slDist.value); recompute(); });
+    slH0.addEventListener('input', () => { state.H0 = parseFloat(slH0.value); recompute(); });
+
+    btnAudio.addEventListener('click', () => {
+      if (!state.audioOn) {
+        state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        state.osc = state.audioCtx.createOscillator();
+        state.gain = state.audioCtx.createGain();
+        state.osc.type = 'triangle';
+        state.osc.frequency.value = 261.63 * state.cur.scaleFactor;
+        state.gain.gain.value = 0.05;
+        state.osc.connect(state.gain);
+        state.gain.connect(state.audioCtx.destination);
+        state.osc.start();
+        state.audioOn = true;
+        btnAudio.classList.add('active');
+        btnAudio.textContent = 'Audio: On';
+      } else {
+        if (state.osc) state.osc.stop();
+        if (state.audioCtx) state.audioCtx.close();
+        state.audioOn = false;
+        btnAudio.classList.remove('active');
+        btnAudio.textContent = 'Audio: Off';
+      }
+    });
+
+    document.querySelectorAll('.theme-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.body.className = btn.dataset.theme;
+        document.querySelectorAll('.theme-row button').forEach((x) => x.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = 1600; off.height = 1000;
+      drawScene(off.getContext('2d'), 1600, 1000);
+      const a = document.createElement('a');
+      a.download = 'exhibit-101-hubble-redshift.png';
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    function drawScene(c, W, H) {
+      const cs = getComputedStyle(document.body);
+      const bg = cs.getPropertyValue('--bg').trim() || '#080b15';
+      const accent = cs.getPropertyValue('--accent').trim() || '#ff6b81';
+      const gold = cs.getPropertyValue('--gold').trim() || '#f5c35c';
+      const cyan = cs.getPropertyValue('--cyan').trim() || '#5ce1e6';
+
+      c.fillStyle = bg;
+      c.fillRect(0, 0, W, H);
+
+      // Subtle background grid
+      c.strokeStyle = 'rgba(255,255,255,0.028)';
+      c.lineWidth = 1;
+      for (let x = 0; x < W; x += 44) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+      for (let y = 0; y < H; y += 44) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+
+      const cur = state.cur;
+
+      // === TOP LEFT: Expanding Spacetime Grid & Stretched Photon Wave ===
+      const topH = H * 0.48;
+      const leftW = W * 0.54;
+      c.fillStyle = '#eef1fa';
+      c.font = `600 ${Math.round(H * 0.021)}px Georgia, serif`;
+      c.fillText('Expanding Metric Space & Cosmological Wavelength Stretch', W * 0.03, H * 0.058);
+
+      const gridCx = leftW * 0.50;
+      const gridCy = topH * 0.54;
+      const expFactor = 1.0 + ((state.phase * 0.14) % 0.35);
+
+      // Expanding comoving grid lines
+      c.save();
+      c.beginPath(); c.rect(W * 0.03, H * 0.08, leftW - W * 0.06, topH - H * 0.10); c.clip();
+      c.strokeStyle = 'rgba(92, 225, 230, 0.14)';
+      c.lineWidth = 1;
+      for (let k = -4; k <= 4; k++) {
+        const dx = k * 42 * expFactor;
+        const dy = k * 34 * expFactor;
+        c.beginPath(); c.moveTo(gridCx + dx, gridCy - 180); c.lineTo(gridCx + dx, gridCy + 180); c.stroke();
+        c.beginPath(); c.moveTo(gridCx - 260, gridCy + dy); c.lineTo(gridCx + 260, gridCy + dy); c.stroke();
+      }
+
+      // Milky Way (observer) on left, Target Galaxy on right
+      const mwX = W * 0.11;
+      const galX = mwX + Math.min(leftW * 0.72, 90 + (state.distMpc / 800) * (leftW * 0.58));
+      const beamY = gridCy;
+
+      // Stretched photon wave traveling from Target Galaxy -> Milky Way
+      c.save();
+      const waveGrad = c.createLinearGradient(galX, beamY, mwX, beamY);
+      waveGrad.addColorStop(0.0, '#68d8ff');
+      waveGrad.addColorStop(1.0, accent);
+      c.strokeStyle = waveGrad;
+      c.lineWidth = 2.4;
+      c.beginPath();
+      const segs = 180;
+      let ph = 0;
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs; // 0 at galaxy (emitted), 1 at Milky Way (observed, stretched by 1+z!)
+        const px = galX - u * (galX - mwX);
+        const localStretch = 1.0 + u * cur.z * 3.2;
+        ph += 0.42 / localStretch;
+        const py = beamY + Math.sin(ph - state.phase * 4.5) * 14;
+        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      c.stroke();
+      c.restore();
+
+      // Milky Way disk
+      c.fillStyle = cyan;
+      c.beginPath(); c.ellipse(mwX, beamY, 15, 7, -0.35, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#cbeeff';
+      c.font = '600 9.5px monospace';
+      c.fillText('MILKY WAY', mwX - 28, beamY + 26);
+
+      // Target Galaxy disk
+      c.save();
+      c.shadowColor = accent;
+      c.shadowBlur = 14;
+      c.fillStyle = accent;
+      c.beginPath(); c.ellipse(galX, beamY, 18, 9, 0.3, 0, Math.PI * 2); c.fill();
+      c.restore();
+      c.fillStyle = '#ffd6de';
+      c.fillText(`TARGET (${Math.round(state.distMpc)} Mpc)`, galX - 44, beamY + 28);
+      c.restore();
+
+      // === TOP RIGHT: Hubble-Lemaitre Diagram (v vs d) ===
+      const hx = leftW + W * 0.03;
+      const hy = H * 0.10;
+      const hw = W - hx - W * 0.035;
+      const hh = topH - H * 0.13;
+
+      c.fillStyle = 'rgba(0, 0, 0, 0.30)';
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.beginPath(); c.roundRect(hx - 8, hy - 20, hw + 16, hh + 34, 8); c.fill(); c.stroke();
+      c.fillStyle = '#eef1fa';
+      c.font = '700 10px monospace';
+      c.fillText(`HUBBLE DIAGRAM  v = H₀ d  (slope = ${state.H0.toFixed(1)} km/s/Mpc)`, hx, hy - 6);
+
+      // Axes
+      c.strokeStyle = 'rgba(255,255,255,0.22)';
+      c.beginPath(); c.moveTo(hx + 24, hy + 8); c.lineTo(hx + 24, hy + hh - 10); c.lineTo(hx + hw - 8, hy + hh - 10); c.stroke();
+
+      const maxD = 820;
+      const maxV = 90 * 820;
+      const pxOfD = (d) => hx + 24 + (d / maxD) * (hw - 36);
+      const pyOfV = (v) => hy + hh - 10 - (v / maxV) * (hh - 24);
+
+      // Slope line v = H0 * d
+      c.strokeStyle = gold;
+      c.lineWidth = 2.0;
+      c.beginPath();
+      c.moveTo(pxOfD(0), pyOfV(0));
+      c.lineTo(pxOfD(800), pyOfV(state.H0 * 800));
+      c.stroke();
+
+      // Plot the 4 benchmark galaxies + current target
+      GALAXIES.forEach((g) => {
+        const res = galaxyRedshift(g.distMpc, state.H0);
+        c.fillStyle = cyan;
+        c.beginPath(); c.arc(pxOfD(g.distMpc), pyOfV(res.vKmS), 4, 0, Math.PI * 2); c.fill();
+      });
+      c.fillStyle = accent;
+      c.beginPath(); c.arc(pxOfD(state.distMpc), pyOfV(cur.vKmS), 6.5, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = 1.5;
+      c.stroke();
+
+      // === BOTTOM HALF: Optical Absorption Spectrometer (Rest vs Redshifted) ===
+      const sx = W * 0.04;
+      const sy = H * 0.54;
+      const sw = W * 0.92;
+      const sh = H * 0.37;
+
+      c.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.beginPath(); c.roundRect(sx - 10, sy - 22, sw + 20, sh + 42, 8); c.fill(); c.stroke();
+
+      c.fillStyle = '#eef1fa';
+      c.font = '700 10.5px monospace';
+      c.fillText('OPTICAL SPECTROMETER (380–820 nm): REST LAB SPECTRUM [TOP] vs REDSHIFTED GALAXY [BOTTOM]', sx, sy - 8);
+
+      const lamMin = 380;
+      const lamMax = 820;
+      const xOfLam = (lam) => sx + ((lam - lamMin) / (lamMax - lamMin)) * sw;
+
+      // Helper for rainbow band
+      const drawSpectrumBand = (yTop, bandH, isShifted) => {
+        const grad = c.createLinearGradient(sx, yTop, sx + sw, yTop);
+        grad.addColorStop(0.00, '#441188');
+        grad.addColorStop(0.16, '#2858ff');
+        grad.addColorStop(0.32, '#18d4e8');
+        grad.addColorStop(0.48, '#28e674');
+        grad.addColorStop(0.62, '#f0d838');
+        grad.addColorStop(0.76, '#ff5432');
+        grad.addColorStop(0.90, '#780e1c');
+        grad.addColorStop(1.00, '#2a060c');
+        c.fillStyle = grad;
+        c.fillRect(sx, yTop, sw, bandH);
+
+        // Dark Fraunhofer/Galaxy absorption lines
+        cur.shiftedLines.forEach((line) => {
+          const lam = isShifted ? line.lambdaObs : line.lambda0;
+          if (lam >= lamMin && lam <= lamMax) {
+            const lx = xOfLam(lam);
+            c.fillStyle = '#070910';
+            c.fillRect(lx - 2, yTop, 4, bandH);
+            c.fillStyle = isShifted ? '#ffd0d8' : '#e6ecfa';
+            c.font = '600 9.5px monospace';
+            const shortLbl = line.id === 'CaK' ? 'K' : (line.id === 'CaH' ? 'H' : line.name);
+            const xOff = line.id === 'CaK' ? -8 : (line.id === 'CaH' ? 2 : -10);
+            c.fillText(shortLbl, lx + xOff, isShifted ? yTop + bandH + 14 : yTop - 5);
+          }
+        });
+      };
+
+      const bandH = sh * 0.30;
+      const yRest = sy + 20;
+      const yShift = sy + sh * 0.56;
+      drawSpectrumBand(yRest, bandH, false);
+      drawSpectrumBand(yShift, bandH, true);
+
+      // Draw shift arrows between Rest and Redshifted lines
+      cur.shiftedLines.forEach((line) => {
+        if (line.lambdaObs <= lamMax) {
+          const x0 = xOfLam(line.lambda0);
+          const x1 = xOfLam(line.lambdaObs);
+          c.strokeStyle = 'rgba(245, 195, 92, 0.72)';
+          c.lineWidth = 1.4;
+          c.beginPath();
+          c.moveTo(x0, yRest + bandH + 2);
+          c.lineTo(x1, yShift - 2);
+          c.stroke();
+        }
+      });
+
+      // Wavelength axis ticks
+      c.fillStyle = '#8fa0c2';
+      c.font = '10px monospace';
+      [400, 500, 600, 700, 800].forEach((lam) => {
+        const tx = xOfLam(lam);
+        c.fillText(`${lam} nm`, tx - 16, sy + sh + 16);
+      });
+
+      // Footer plaque
+      c.fillStyle = 'rgba(255,255,255,0.06)';
+      c.strokeStyle = 'rgba(255,255,255,0.12)';
+      c.beginPath(); c.roundRect(W * 0.03, H - 30, W * 0.64, 22, 5); c.fill(); c.stroke();
+      c.fillStyle = '#c8d4f0';
+      c.font = '10.5px sans-serif';
+      const ha = cur.shiftedLines.find((l) => l.id === 'Ha');
+      c.fillText(
+        `Hα 656.3 nm → ${ha.lambdaObs.toFixed(1)} nm (Δλ = +${ha.deltaLambda.toFixed(1)} nm) · Lookback ≈ ${cur.lookbackGyr.toFixed(2)} Gyr`,
+        W * 0.04, H - 15
+      );
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    recompute();
+
+    let lastT = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      state.phase += dt;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawScene(ctx, rect.width, rect.height);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
