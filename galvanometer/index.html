@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mirror Galvanometer &amp; Atlantic Telegraph — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23131116'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23f5c86b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0c0b0e;
+      --panel: #151318;
+      --border: rgba(214, 174, 106, 0.24);
+      --text: #efe5d3;
+      --muted: #9e917e;
+      --accent: #e5b762;
+      --accent-soft: rgba(229, 183, 98, 0.16);
+      --btn-bg: rgba(255, 255, 255, 0.04);
+      --btn-hover: rgba(229, 183, 98, 0.18);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 304px;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #1c1816 0%, #0c0b0e 78%);
+    }
+
+    canvas#bench {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 12px;
+    }
+
+    .title-chip {
+      background: rgba(14, 12, 16, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+    }
+
+    .title-chip .kicker {
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+
+    .title-chip h1 {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--text);
+    }
+
+    .readout-pill {
+      display: flex;
+      gap: 14px;
+      background: rgba(14, 12, 16, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      backdrop-filter: blur(6px);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .readout-item {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .readout-item span.lbl {
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .readout-item span.val {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .key-dock {
+      position: absolute;
+      bottom: 14px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(14, 12, 16, 0.86);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      backdrop-filter: blur(6px);
+    }
+
+    .key-dock-hint {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .brass-paddle {
+      appearance: none;
+      border: 1px solid rgba(229, 183, 98, 0.55);
+      background: linear-gradient(180deg, #3c301c 0%, #241c10 100%);
+      color: #f8e7c2;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.06s, background 0.12s, box-shadow 0.12s;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+    }
+
+    .brass-paddle:hover {
+      background: linear-gradient(180deg, #4f3f24 0%, #2f2515 100%);
+    }
+
+    .brass-paddle.active, .brass-paddle:active {
+      transform: translateY(2px);
+      background: linear-gradient(180deg, #c99944 0%, #8f6825 100%);
+      color: #14100a;
+      box-shadow: 0 0 12px rgba(245, 200, 107, 0.55);
+    }
+
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow: hidden;
+    }
+
+    .sb-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sb-head a {
+      font-size: 11px;
+      color: var(--accent);
+      text-decoration: none;
+      letter-spacing: 0.04em;
+    }
+
+    .sb-head a:hover { text-decoration: underline; }
+
+    .sb-head .badge {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .group-title {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .group-title strong {
+      color: var(--accent);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .seg-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    .seg-grid.three {
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    button.ctrl {
+      appearance: none;
+      background: var(--btn-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11px;
+      padding: 5px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s;
+      text-align: center;
+    }
+
+    button.ctrl:hover {
+      background: var(--btn-hover);
+      border-color: rgba(229, 183, 98, 0.55);
+    }
+
+    button.ctrl.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #fff4dd;
+      font-weight: 600;
+    }
+
+    .tx-row {
+      display: flex;
+      gap: 5px;
+    }
+
+    input.tx-input {
+      flex: 1;
+      min-width: 0;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 11.5px;
+      padding: 5px 8px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    input.tx-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    button.tx-send {
+      appearance: none;
+      background: linear-gradient(180deg, #cfa14d 0%, #9b732c 100%);
+      border: 1px solid #f0cb7f;
+      color: #161109;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    button.tx-send:hover { filter: brightness(1.08); }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .decoded-box {
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      min-height: 36px;
+      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.35;
+      color: #f3d79d;
+      letter-spacing: 0.08em;
+      word-break: break-word;
+    }
+
+    .cable-note {
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    button.export-btn {
+      grid-column: 1 / -1;
+      background: var(--accent-soft);
+      border: 1px solid rgba(229, 183, 98, 0.65);
+      color: #fff3d6;
+      font-weight: 600;
+      padding: 6px 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <canvas id="bench"></canvas>
+
+      <div class="hud-top">
+        <div class="title-chip">
+          <div class="kicker">Exhibit No. 58 &middot; Valentia Island 1858</div>
+          <h1>Mirror Galvanometer &amp; Atlantic Telegraph</h1>
+        </div>
+        <div class="readout-pill">
+          <div class="readout-item">
+            <span class="lbl">Scale Spot</span>
+            <span class="val" id="val-div">+0.0 div</span>
+          </div>
+          <div class="readout-item">
+            <span class="lbl">Coil Current</span>
+            <span class="val" id="val-ua">0.0 &mu;A</span>
+          </div>
+          <div class="readout-item">
+            <span class="lbl">RC Delay</span>
+            <span class="val" id="val-tau">0.31 s</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="key-dock">
+        <span class="key-dock-hint">Manual Key (Z / X)</span>
+        <button class="brass-paddle" id="btn-dot" title="Hold Z or Left Arrow for +V Dot">DOT (+V)</button>
+        <button class="brass-paddle" id="btn-dash" title="Hold X or Right Arrow for -V Dash">DASH (&minus;V)</button>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sb-head">
+        <a href="../index.html">&larr; Night Desk</a>
+        <span class="badge">Lord Kelvin &middot; 1858</span>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>Submarine Cable</span><strong id="lbl-km">3,200 km</strong></div>
+        <div class="seg-grid" id="cable-btns">
+          <button class="ctrl" data-cable="bench">Bench 0 km</button>
+          <button class="ctrl" data-cable="irish">Irish 110 km</button>
+          <button class="ctrl active" data-cable="atlantic1858">Atlantic 1858</button>
+          <button class="ctrl" data-cable="capekiri">Cape Kiri Deep</button>
+        </div>
+        <div class="cable-note" id="cable-note">Valentia Island to Trinity Bay — Kelvin RC Law of Squares dispersion.</div>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>Cable Dispatch</span><strong id="lbl-mode">Polar &plusmn;V</strong></div>
+        <div class="tx-row">
+          <input class="tx-input" id="tx-input" type="text" maxlength="42" value="EUROPE AND AMERICA ARE UNITED" />
+          <button class="tx-send" id="btn-send">Send</button>
+        </div>
+        <div class="seg-grid" id="dispatch-btns">
+          <button class="ctrl" data-text="GLORY TO GOD IN THE HIGHEST">1858 Queen</button>
+          <button class="ctrl active" data-text="EUROPE AND AMERICA ARE UNITED">Valentia</button>
+          <button class="ctrl" data-text="CAPE KIRI BAROMETER STEADY">Cape Kiri</button>
+          <button class="ctrl" data-text="MIRROR ZERO CHECK OK">Zero Test</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>Signaling &amp; Finish</span></div>
+        <div class="seg-grid" id="mode-btns">
+          <button class="ctrl active" data-mode="cable">Cable Code (&plusmn;V)</button>
+          <button class="ctrl" data-mode="single">Single (+V)</button>
+        </div>
+        <div class="seg-grid three" id="theme-btns">
+          <button class="ctrl active" data-theme="valentia">Valentia</button>
+          <button class="ctrl" data-theme="admiralty">Admiralty</button>
+          <button class="ctrl" data-theme="blueprint">Blueprint</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="slider-row">
+          <div class="group-title"><span>Suspension Damping (&zeta;)</span><strong id="lbl-damp">0.58</strong></div>
+          <input type="range" id="rng-damp" min="0.20" max="1.40" step="0.02" value="0.58" />
+        </div>
+        <div class="slider-row">
+          <div class="group-title"><span>Magnetic Shunt Gain</span><strong id="lbl-gain">1.00&times;</strong></div>
+          <input type="range" id="rng-gain" min="0.45" max="1.65" step="0.05" value="1.00" />
+        </div>
+        <div class="slider-row">
+          <div class="group-title"><span>Keying Speed (WPM)</span><strong id="lbl-speed">11 WPM</strong></div>
+          <input type="range" id="rng-speed" min="6" max="20" step="1" value="11" />
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>Decoded Tape</span><strong id="lbl-tx-state">TRANSMITTING</strong></div>
+        <div class="decoded-box" id="decoded-box">EUROPE AND AMERICA...</div>
+      </div>
+
+      <div class="action-row">
+        <button class="ctrl active" id="btn-drift">Earth Drift: On</button>
+        <button class="ctrl" id="btn-sound">Sound: Off</button>
+        <button class="ctrl export-btn" id="btn-export">Export 1600&times;1000 Archival Plate</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      CABLE_PRESETS,
+      createGalvanometerState,
+      stepGalvanometer,
+      startTransmission,
+      arrivalDelaySec
+    } from './galvanometer.js';
+
+    const THEMES = {
+      valentia: {
+        bgTop: '#191412',
+        bgBot: '#0b090c',
+        mahogany: '#261a14',
+        brassHi: '#f3d48c',
+        brassMid: '#b98c3f',
+        brassLo: '#573d18',
+        copperHi: '#c87344',
+        copperLo: '#5f2c15',
+        scaleBg: '#ede2c8',
+        scaleInk: '#2c2218',
+        beamColor: 'rgba(255, 214, 128, ',
+        spotCore: '#fff9e6',
+        spotGlow: '#f5b84b',
+        tapePaper: '#efe6d0',
+        tapeGrid: 'rgba(130, 102, 68, 0.22)',
+        tapeInk: '#1b4a8a',
+        tapeZero: 'rgba(175, 58, 42, 0.45)',
+        label: '#d9c6a5'
+      },
+      admiralty: {
+        bgTop: '#101a28',
+        bgBot: '#070c14',
+        mahogany: '#182436',
+        brassHi: '#f2d99a',
+        brassMid: '#be984d',
+        brassLo: '#5b451c',
+        copperHi: '#c48352',
+        copperLo: '#58331a',
+        scaleBg: '#e6e8ec',
+        scaleInk: '#162336',
+        beamColor: 'rgba(255, 232, 165, ',
+        spotCore: '#ffffff',
+        spotGlow: '#f2c86b',
+        tapePaper: '#e8e4d8',
+        tapeGrid: 'rgba(65, 88, 122, 0.22)',
+        tapeInk: '#16386b',
+        tapeZero: 'rgba(166, 60, 52, 0.45)',
+        label: '#b9cde6'
+      },
+      blueprint: {
+        bgTop: '#0d2238',
+        bgBot: '#061220',
+        mahogany: '#102c49',
+        brassHi: '#c9e8ff',
+        brassMid: '#68a6d9',
+        brassLo: '#254e73',
+        copperHi: '#7cc0eb',
+        copperLo: '#235175',
+        scaleBg: '#0c2640',
+        scaleInk: '#b7defa',
+        beamColor: 'rgba(138, 224, 255, ',
+        spotCore: '#f2fbff',
+        spotGlow: '#4cc9ff',
+        tapePaper: '#0b2238',
+        tapeGrid: 'rgba(130, 198, 245, 0.20)',
+        tapeInk: '#9fe2ff',
+        tapeZero: 'rgba(255, 190, 110, 0.5)',
+        label: '#a7d6f7'
+      }
+    };
+
+    const canvas = document.getElementById('bench');
+    const ctx = canvas.getContext('2d');
+
+    const state = createGalvanometerState({
+      cableId: 'atlantic1858',
+      dampingRatio: 0.58,
+      sensitivity: 1.0,
+      earthCurrents: true,
+      mode: 'cable'
+    });
+
+    let currentTheme = 'valentia';
+    let manualKey = 0;
+    let unitSec = 0.24; // ~11 WPM
+    let spotTrail = [];
+    let audioCtx = null;
+    let soundOn = false;
+    let lastInputSign = 0;
+
+    // Seed initial live transmission so the exhibit opens alive with motion & siphon ink
+    startTransmission(state, 'EUROPE AND AMERICA ARE UNITED', unitSec);
+    for (let i = 0; i < 165; i++) {
+      stepGalvanometer(state, 1 / 60, 0);
+      spotTrail.push(state.scaleDiv);
+      if (spotTrail.length > 26) spotTrail.shift();
+    }
+
+    // Audio helper: tactile brass key click & subtle coil pulse
+    function playKeyClick(polarity) {
+      if (!soundOn) return;
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(polarity === 0 ? 520 : (polarity > 0 ? 960 : 720), now);
+      osc.frequency.exponentialRampToValueAtTime(210, now + 0.028);
+      gain.gain.setValueAtTime(polarity === 0 ? 0.035 : 0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.035);
+    }
+
+    // Resize canvas cleanly
+    let dpr = 1;
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Draw the full Cable Hut instrument on any 2D context (live or 1600x1000 export)
+    function renderScene(c, W, H, t, isExport = false) {
+      const th = THEMES[currentTheme];
+
+      // Background darkened cable hut
+      const bgGrad = c.createRadialGradient(W * 0.5, H * 0.34, W * 0.06, W * 0.5, H * 0.45, W * 0.78);
+      bgGrad.addColorStop(0, th.bgTop);
+      bgGrad.addColorStop(1, th.bgBot);
+      c.fillStyle = bgGrad;
+      c.fillRect(0, 0, W, H);
+
+      // Subtle architectural mahogany table line
+      const benchY = H * 0.625;
+      c.fillStyle = th.mahogany;
+      c.fillRect(0, benchY, W, H - benchY);
+      c.strokeStyle = th.brassLo;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(0, benchY);
+      c.lineTo(W, benchY);
+      c.stroke();
+
+      // --- 1. CURVED FROSTED IVORY SCALE (Top Center) ---
+      const scaleW = Math.min(W * 0.78, 780);
+      const scaleH = Math.min(H * 0.135, 92);
+      const scaleX = (W - scaleW) * 0.5;
+      const scaleY = isExport ? H * 0.12 : Math.max(82, H * 0.135);
+
+      // Brass bezel frame around ivory scale
+      const bezelGrad = c.createLinearGradient(scaleX, scaleY, scaleX, scaleY + scaleH);
+      bezelGrad.addColorStop(0, th.brassHi);
+      bezelGrad.addColorStop(0.5, th.brassMid);
+      bezelGrad.addColorStop(1, th.brassLo);
+      c.fillStyle = bezelGrad;
+      roundRect(c, scaleX - 9, scaleY - 9, scaleW + 18, scaleH + 18, 10);
+      c.fill();
+
+      // Frosted ivory face
+      const ivoryGrad = c.createLinearGradient(scaleX, scaleY, scaleX, scaleY + scaleH);
+      ivoryGrad.addColorStop(0, th.scaleBg);
+      ivoryGrad.addColorStop(1, currentTheme === 'blueprint' ? '#081b2e' : '#d7c8a8');
+      c.fillStyle = ivoryGrad;
+      roundRect(c, scaleX, scaleY, scaleW, scaleH, 5);
+      c.fill();
+
+      // Scale graduations (-40 to +40 divisions)
+      const padX = 34;
+      const usableW = scaleW - padX * 2;
+      const zeroX = scaleX + scaleW * 0.5;
+
+      c.strokeStyle = th.scaleInk;
+      c.fillStyle = th.scaleInk;
+      c.textAlign = 'center';
+      c.font = `600 ${Math.max(10, Math.round(scaleH * 0.14))}px ui-monospace, Consolas, monospace`;
+
+      for (let d = -40; d <= 40; d += 2) {
+        const x = zeroX + (d / 40) * (usableW * 0.5);
+        const isMajor = d % 10 === 0;
+        const isMid = d % 5 === 0;
+        const tickLen = isMajor ? scaleH * 0.30 : (isMid ? scaleH * 0.21 : scaleH * 0.13);
+        c.lineWidth = isMajor ? 1.8 : 1;
+        c.beginPath();
+        c.moveTo(x, scaleY + scaleH);
+        c.lineTo(x, scaleY + scaleH - tickLen);
+        c.stroke();
+
+        if (isMajor) {
+          const lbl = d === 0 ? '0' : (d > 0 ? `+${d}` : `${d}`);
+          c.fillText(lbl, x, scaleY + scaleH - tickLen - 7);
+        }
+      }
+
+      // Scale polarity annotations
+      c.font = `600 ${Math.max(9, Math.round(scaleH * 0.125))}px "Segoe UI", sans-serif`;
+      c.globalAlpha = 0.72;
+      c.textAlign = 'left';
+      c.fillText('DASH (−V)', scaleX + 12, scaleY + 18);
+      c.textAlign = 'right';
+      c.fillText('DOT (+V)', scaleX + scaleW - 12, scaleY + 18);
+      c.textAlign = 'center';
+      c.fillText('KELVIN REFLECTING SCALE · DIVISIONS', zeroX, scaleY + 18);
+      c.globalAlpha = 1;
+
+      // --- 2. OPTICAL BENCH: LAMP (Left) & KELVIN MIRROR GALVANOMETER (Center-Bottom) ---
+      const galvX = W * 0.5;
+      const galvY = benchY - Math.min(H * 0.165, 118);
+      const lampX = Math.max(W * 0.15, galvX - scaleW * 0.38);
+      const lampY = galvY + 12;
+
+      const spotX = zeroX + (state.scaleDiv / 40) * (usableW * 0.5);
+      const spotY = scaleY + scaleH * 0.54;
+
+      // Flickering paraffin lamp intensity
+      const flicker = 0.94 + 0.06 * Math.sin(t * 11.3) * Math.cos(t * 7.1);
+
+      // Incident beam: Oil Lamp -> Galvanometer Mirror
+      c.save();
+      const incGrad = c.createLinearGradient(lampX + 26, lampY - 8, galvX, galvY);
+      incGrad.addColorStop(0, `${th.beamColor}${0.42 * flicker})`);
+      incGrad.addColorStop(1, `${th.beamColor}${0.18 * flicker})`);
+      c.strokeStyle = incGrad;
+      c.lineWidth = 7;
+      c.beginPath();
+      c.moveTo(lampX + 24, lampY - 6);
+      c.lineTo(galvX, galvY);
+      c.stroke();
+
+      // Reflected optical-lever beam: Galvanometer Mirror -> Frosted Ivory Scale
+      const refGrad = c.createLinearGradient(galvX, galvY, spotX, spotY);
+      refGrad.addColorStop(0, `${th.beamColor}${0.38 * flicker})`);
+      refGrad.addColorStop(1, `${th.beamColor}${0.12 * flicker})`);
+      c.fillStyle = refGrad;
+      c.beginPath();
+      c.moveTo(galvX - 4, galvY);
+      c.lineTo(galvX + 4, galvY);
+      c.lineTo(spotX + 14, spotY);
+      c.lineTo(spotX - 14, spotY);
+      c.closePath();
+      c.fill();
+
+      c.strokeStyle = `${th.beamColor}${0.52 * flicker})`;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(galvX, galvY);
+      c.lineTo(spotX, spotY);
+      c.stroke();
+      c.restore();
+
+      // Persistence phosphor trail of light-spot on the ivory scale
+      c.save();
+      for (let i = 0; i < spotTrail.length; i++) {
+        const frac = (i + 1) / spotTrail.length;
+        const tx = zeroX + (spotTrail[i] / 40) * (usableW * 0.5);
+        c.fillStyle = `${th.beamColor}${(frac * frac * 0.24).toFixed(3)})`;
+        c.beginPath();
+        c.ellipse(tx, spotY, 9 * frac, 17 * frac, 0, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // Main glowing light-spot on scale (elliptical slit image)
+      const glowR = 32 * flicker;
+      const spotGrad = c.createRadialGradient(spotX, spotY, 2, spotX, spotY, glowR);
+      spotGrad.addColorStop(0, th.spotCore);
+      spotGrad.addColorStop(0.28, th.spotGlow);
+      spotGrad.addColorStop(1, 'rgba(245, 184, 75, 0)');
+      c.fillStyle = spotGrad;
+      c.beginPath();
+      c.arc(spotX, spotY, glowR, 0, Math.PI * 2);
+      c.fill();
+
+      // Crisp vertical hairline slit inside light-spot
+      c.fillStyle = th.spotCore;
+      c.beginPath();
+      c.ellipse(spotX, spotY, 3.2, 13, 0, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+
+      // Draw Brass Paraffin Lamp Hood (Left)
+      drawLamp(c, lampX, lampY, benchY, th, flicker);
+
+      // Draw Kelvin Mirror Galvanometer (Center)
+      drawGalvanometerCoil(c, galvX, galvY, benchY, th, state.theta, state.cableCurrent);
+
+      // Draw Submarine Cable Conduit & Terminal Posts (Right of Galvanometer)
+      const termX = Math.min(W * 0.85, galvX + scaleW * 0.36);
+      drawCableLeadWires(c, galvX + 46, benchY - 7, termX - 38, benchY - 12, th);
+      drawCableTerminals(c, termX, benchY, th, state.inputVoltage, state.cableCurrent);
+
+      // --- 3. SIPHON-RECORDER INK STRIP (Lower Panel) ---
+      const stripMarginX = Math.max(22, W * 0.04);
+      const stripY = benchY + 23;
+      const stripW = W - stripMarginX * 2;
+      const stripH = Math.max(102, H - stripY - (isExport ? 26 : 64));
+
+      drawSiphonTape(c, stripMarginX, stripY, stripW, stripH, th);
+
+      if (isExport) {
+        c.fillStyle = th.label;
+        c.font = '600 13px "Segoe UI", sans-serif';
+        c.textAlign = 'left';
+        c.fillText("MOTH'S NIGHT DESK · EXHIBIT NO. 58 · KELVIN MIRROR GALVANOMETER (1858)", stripMarginX, 34);
+        c.textAlign = 'right';
+        const preset = CABLE_PRESETS[state.cableId];
+        c.fillText(`${preset.name.toUpperCase()} · ζ=${state.dampingRatio.toFixed(2)} · DECODED: ${state.decodedText || 'LIVE KEYING'}`, W - stripMarginX, 34);
+      }
+    }
+
+    function drawLamp(c, x, y, benchY, th, flicker) {
+      c.save();
+      // Pedestal
+      const g = c.createLinearGradient(x - 22, y, x + 22, y);
+      g.addColorStop(0, th.brassLo);
+      g.addColorStop(0.45, th.brassHi);
+      g.addColorStop(1, th.brassLo);
+      c.fillStyle = g;
+      c.fillRect(x - 22, benchY - 10, 44, 10);
+      c.fillRect(x - 6, y + 18, 12, benchY - y - 26);
+
+      // Cylindrical brass chimney
+      roundRect(c, x - 18, y - 26, 36, 48, 6);
+      c.fill();
+      c.fillStyle = th.brassLo;
+      c.fillRect(x - 14, y - 36, 28, 12);
+
+      // Slit lens nozzle pointing right
+      c.fillStyle = g;
+      c.fillRect(x + 16, y - 13, 14, 14);
+
+      // Glowing flame aperture
+      const fg = c.createRadialGradient(x + 28, y - 6, 1, x + 28, y - 6, 14 * flicker);
+      fg.addColorStop(0, '#fff7dc');
+      fg.addColorStop(0.45, th.spotGlow);
+      fg.addColorStop(1, 'rgba(245,184,75,0)');
+      c.fillStyle = fg;
+      c.beginPath();
+      c.arc(x + 28, y - 6, 14 * flicker, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = th.label;
+      c.font = '600 10px "Segoe UI", sans-serif';
+      c.textAlign = 'center';
+      c.fillText('PARAFFIN LAMP', x, benchY + 13);
+      c.restore();
+    }
+
+    function drawGalvanometerCoil(c, x, y, benchY, th, theta, current) {
+      c.save();
+      // Mahogany & brass tripod base
+      const g = c.createLinearGradient(x - 54, y, x + 54, y);
+      g.addColorStop(0, th.brassLo);
+      g.addColorStop(0.5, th.brassHi);
+      g.addColorStop(1, th.brassLo);
+
+      c.fillStyle = g;
+      roundRect(c, x - 54, benchY - 14, 108, 14, 4);
+      c.fill();
+
+      // Leveling feet
+      c.fillStyle = th.brassMid;
+      c.fillRect(x - 46, benchY - 4, 12, 5);
+      c.fillRect(x + 34, benchY - 4, 12, 5);
+
+      // Brass pillar housing
+      c.fillStyle = g;
+      c.fillRect(x - 40, y - 46, 10, benchY - y + 32);
+      c.fillRect(x + 30, y - 46, 10, benchY - y + 32);
+      roundRect(c, x - 46, y - 54, 92, 11, 4);
+      c.fill();
+
+      // Wound copper coil bobbin (subtle warm glow proportional to coil current)
+      const cg = c.createLinearGradient(x - 32, y - 36, x + 32, y + 36);
+      cg.addColorStop(0, th.copperLo);
+      cg.addColorStop(0.5, th.copperHi);
+      cg.addColorStop(1, th.copperLo);
+      c.fillStyle = cg;
+      c.beginPath();
+      c.arc(x, y, 36, 0, Math.PI * 2);
+      c.fill();
+
+      // Winding lines
+      c.strokeStyle = 'rgba(0,0,0,0.28)';
+      c.lineWidth = 1;
+      for (let r = 20; r <= 34; r += 3.5) {
+        c.beginPath();
+        c.arc(x, y, r, 0, Math.PI * 2);
+        c.stroke();
+      }
+
+      // Inner dark aperture chamber
+      c.fillStyle = '#09080b';
+      c.beginPath();
+      c.arc(x, y, 17, 0, Math.PI * 2);
+      c.fill();
+
+      // Silk suspension fiber
+      c.strokeStyle = 'rgba(245, 232, 200, 0.65)';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(x, y - 44);
+      c.lineTo(x, y + 17);
+      c.stroke();
+
+      // Suspended tiny silvered mirror rotating by theta
+      c.save();
+      c.translate(x, y);
+      c.rotate(theta * 0.55);
+      const mg = c.createLinearGradient(-11, -3, 11, 3);
+      mg.addColorStop(0, '#8ba2b8');
+      mg.addColorStop(0.5, '#ffffff');
+      mg.addColorStop(1, '#718599');
+      c.fillStyle = mg;
+      roundRect(c, -11, -3, 22, 6, 2);
+      c.fill();
+      c.restore();
+
+      // Top directive magnet bar
+      c.fillStyle = th.brassMid;
+      c.fillRect(x - 2, y - 76, 4, 24);
+      c.fillStyle = '#9c3c34';
+      c.fillRect(x - 24, y - 74, 24, 5);
+      c.fillStyle = '#3c6391';
+      c.fillRect(x, y - 74, 24, 5);
+
+      // Subtle coil current polarity aura
+      if (Math.abs(current) > 0.04) {
+        c.strokeStyle = current > 0 ? 'rgba(245, 200, 107, 0.45)' : 'rgba(110, 184, 245, 0.45)';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.arc(x, y, 40, 0, Math.PI * 2);
+        c.stroke();
+      }
+
+      c.fillStyle = th.label;
+      c.font = '600 10px "Segoe UI", sans-serif';
+      c.textAlign = 'center';
+      c.fillText('KELVIN MIRROR COIL', x, benchY + 13);
+      c.restore();
+    }
+
+    function drawCableLeadWires(c, x1, y1, x2, y2, th) {
+      c.save();
+      c.strokeStyle = th.copperHi;
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(x1, y1);
+      c.bezierCurveTo(x1 + (x2 - x1) * 0.35, y1 + 6, x1 + (x2 - x1) * 0.65, y2 - 14, x2, y2);
+      c.stroke();
+      c.strokeStyle = th.copperLo;
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(x1, y1 + 3);
+      c.bezierCurveTo(x1 + (x2 - x1) * 0.35, y1 + 9, x1 + (x2 - x1) * 0.65, y2 - 9, x2, y2 + 4);
+      c.stroke();
+      c.restore();
+    }
+
+    function drawCableTerminals(c, x, benchY, th, vIn, iCoil) {
+      c.save();
+      // Binding post block
+      const g = c.createLinearGradient(x - 36, benchY - 28, x + 36, benchY - 28);
+      g.addColorStop(0, th.brassLo);
+      g.addColorStop(0.5, th.brassHi);
+      g.addColorStop(1, th.brassLo);
+      c.fillStyle = '#1d1613';
+      roundRect(c, x - 38, benchY - 24, 76, 24, 4);
+      c.fill();
+      c.strokeStyle = th.brassLo;
+      c.lineWidth = 1.2;
+      c.stroke();
+
+      // Two brass binding posts
+      for (const dx of [-18, 18]) {
+        c.fillStyle = g;
+        c.fillRect(x + dx - 5, benchY - 38, 10, 16);
+        c.beginPath();
+        c.arc(x + dx, benchY - 38, 7, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // Live TX polarity lamp indicator
+      const txCol = vIn > 0 ? '#f5c86b' : (vIn < 0 ? '#68b8f5' : '#4a433c');
+      c.fillStyle = txCol;
+      c.beginPath();
+      c.arc(x, benchY - 12, 4.2, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = th.label;
+      c.font = '600 10px "Segoe UI", sans-serif';
+      c.textAlign = 'center';
+      c.fillText('ATLANTIC LINE POSTS', x, benchY + 13);
+      c.restore();
+    }
+
+    function drawSiphonTape(c, x, y, w, h, th) {
+      c.save();
+      // Brass tape guide rails
+      c.fillStyle = th.brassLo;
+      roundRect(c, x - 4, y - 4, w + 8, h + 8, 7);
+      c.fill();
+
+      // Cream archival paper strip
+      c.fillStyle = th.tapePaper;
+      roundRect(c, x, y, w, h, 4);
+      c.fill();
+
+      c.save();
+      c.beginPath();
+      roundRect(c, x, y, w, h, 4);
+      c.clip();
+
+      const midY = y + h * 0.52;
+      const ampY = h * 0.38;
+
+      // Vertical time grid lines
+      c.strokeStyle = th.tapeGrid;
+      c.lineWidth = 1;
+      const stepPx = 36;
+      const offset = (state.time * 48) % stepPx;
+      for (let gx = x + w - offset; gx >= x; gx -= stepPx) {
+        c.beginPath();
+        c.moveTo(gx, y);
+        c.lineTo(gx, y + h);
+        c.stroke();
+      }
+
+      // Horizontal datum lines
+      c.strokeStyle = th.tapeZero;
+      c.setLineDash([5, 5]);
+      c.beginPath();
+      c.moveTo(x, midY);
+      c.lineTo(x + w, midY);
+      c.stroke();
+      c.setLineDash([]);
+
+      // Faint transmitter input ghost trace (shows square pulse before RC dispersion!)
+      const samples = state.tape;
+      const n = samples.length;
+      const penX = x + w - 28;
+      const pxPerSample = Math.max(1.2, (w - 36) / Math.max(1, state.maxTapeSamples * 0.62));
+
+      if (n > 1) {
+        c.strokeStyle = currentTheme === 'blueprint' ? 'rgba(255, 200, 110, 0.28)' : 'rgba(176, 86, 48, 0.26)';
+        c.lineWidth = 1.4;
+        c.beginPath();
+        for (let i = 0; i < n; i++) {
+          const sx = penX - (n - 1 - i) * pxPerSample;
+          if (sx < x - 4) continue;
+          const sy = midY - samples[i].input * (ampY * 0.82);
+          if (i === 0 || penX - (n - i) * pxPerSample < x - 4) c.moveTo(sx, sy);
+          else c.lineTo(sx, sy);
+        }
+        c.stroke();
+
+        // Main Cobalt Siphon-Recorder Ink Curve (Kelvin 1867 undulator)
+        c.strokeStyle = th.tapeInk;
+        c.lineWidth = 2.2;
+        c.lineJoin = 'round';
+        c.beginPath();
+        let started = false;
+        for (let i = 0; i < n; i++) {
+          const sx = penX - (n - 1 - i) * pxPerSample;
+          if (sx < x - 4) continue;
+          const sy = midY - (samples[i].div / 40) * ampY;
+          if (!started) { c.moveTo(sx, sy); started = true; }
+          else c.lineTo(sx, sy);
+        }
+        c.stroke();
+
+        // Printed decoded character stamps along top of paper strip
+        c.fillStyle = th.tapeInk;
+        c.font = '700 11px ui-monospace, Consolas, monospace';
+        c.textAlign = 'center';
+        for (let i = 0; i < n; i++) {
+          if (!samples[i].marker) continue;
+          const sx = penX - (n - 1 - i) * pxPerSample;
+          if (sx < x + 10 || sx > penX - 6) continue;
+          c.fillText(samples[i].marker, sx, y + 14);
+        }
+      }
+
+      // Capillary glass siphon pen tip at right edge
+      const curY = midY - (state.scaleDiv / 40) * ampY;
+      c.strokeStyle = th.brassMid;
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(x + w + 2, midY);
+      c.lineTo(penX, curY);
+      c.stroke();
+      c.fillStyle = th.tapeInk;
+      c.beginPath();
+      c.arc(penX, curY, 3.2, 0, Math.PI * 2);
+      c.fill();
+
+      // Strip legend
+      c.fillStyle = currentTheme === 'blueprint' ? 'rgba(180,224,255,0.75)' : 'rgba(54,42,30,0.72)';
+      c.font = '600 9.5px "Segoe UI", sans-serif';
+      c.textAlign = 'left';
+      c.fillText('SIPHON RECORDER STRIP · COBALT = RECEIVED COIL · FAINT = TRANSMITTED KEY', x + 10, y + h - 7);
+
+      c.restore();
+      c.restore();
+    }
+
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.lineTo(x + w - r, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r);
+      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c.lineTo(x + r, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r);
+      c.lineTo(x, y + r);
+      c.quadraticCurveTo(x, y, x + r, y);
+      c.closePath();
+    }
+
+    // --- UI BINDINGS ---
+    const valDiv = document.getElementById('val-div');
+    const valUa = document.getElementById('val-ua');
+    const valTau = document.getElementById('val-tau');
+    const lblKm = document.getElementById('lbl-km');
+    const cableNote = document.getElementById('cable-note');
+    const lblMode = document.getElementById('lbl-mode');
+    const lblDamp = document.getElementById('lbl-damp');
+    const lblGain = document.getElementById('lbl-gain');
+    const lblSpeed = document.getElementById('lbl-speed');
+    const lblTxState = document.getElementById('lbl-tx-state');
+    const decodedBox = document.getElementById('decoded-box');
+    const txInput = document.getElementById('tx-input');
+    const btnDot = document.getElementById('btn-dot');
+    const btnDash = document.getElementById('btn-dash');
+
+    function applyCable(id) {
+      const p = CABLE_PRESETS[id];
+      if (!p) return;
+      state.cableId = id;
+      state.tauSec = p.tauSec;
+      state.attenuation = p.attenuation;
+      state.noiseAmp = p.noiseAmp;
+      lblKm.textContent = `${p.lengthKm.toLocaleString()} km`;
+      cableNote.textContent = p.note;
+      valTau.textContent = `${arrivalDelaySec(p.tauSec).toFixed(2)} s`;
+      document.querySelectorAll('#cable-btns button').forEach(b => {
+        b.classList.toggle('active', b.dataset.cable === id);
+      });
+    }
+
+    document.querySelectorAll('#cable-btns button').forEach(btn => {
+      btn.addEventListener('click', () => applyCable(btn.dataset.cable));
+    });
+
+    document.getElementById('btn-send').addEventListener('click', () => {
+      const msg = txInput.value.trim() || 'VALENTIA OK';
+      startTransmission(state, msg, unitSec);
+    });
+
+    txInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        startTransmission(state, txInput.value.trim() || 'VALENTIA OK', unitSec);
+      }
+    });
+
+    document.querySelectorAll('#dispatch-btns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#dispatch-btns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        txInput.value = btn.dataset.text;
+        startTransmission(state, btn.dataset.text, unitSec);
+      });
+    });
+
+    document.querySelectorAll('#mode-btns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.mode = btn.dataset.mode;
+        lblMode.textContent = state.mode === 'cable' ? 'Polar ±V' : 'Single +V';
+        document.querySelectorAll('#mode-btns button').forEach(b => b.classList.toggle('active', b === btn));
+        startTransmission(state, txInput.value.trim() || 'EUROPE AND AMERICA ARE UNITED', unitSec);
+      });
+    });
+
+    document.querySelectorAll('#theme-btns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentTheme = btn.dataset.theme;
+        document.querySelectorAll('#theme-btns button').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    document.getElementById('rng-damp').addEventListener('input', (e) => {
+      state.dampingRatio = parseFloat(e.target.value);
+      lblDamp.textContent = state.dampingRatio.toFixed(2);
+    });
+
+    document.getElementById('rng-gain').addEventListener('input', (e) => {
+      state.sensitivity = parseFloat(e.target.value);
+      lblGain.textContent = `${state.sensitivity.toFixed(2)}×`;
+    });
+
+    document.getElementById('rng-speed').addEventListener('input', (e) => {
+      const wpm = parseInt(e.target.value, 10);
+      lblSpeed.textContent = `${wpm} WPM`;
+      unitSec = Math.max(0.11, 2.64 / wpm);
+    });
+
+    const btnDrift = document.getElementById('btn-drift');
+    btnDrift.addEventListener('click', () => {
+      state.earthCurrents = !state.earthCurrents;
+      btnDrift.classList.toggle('active', state.earthCurrents);
+      btnDrift.textContent = `Earth Drift: ${state.earthCurrents ? 'On' : 'Off'}`;
+    });
+
+    const btnSound = document.getElementById('btn-sound');
+    btnSound.addEventListener('click', () => {
+      soundOn = !soundOn;
+      btnSound.classList.toggle('active', soundOn);
+      btnSound.textContent = `Sound: ${soundOn ? 'On' : 'Off'}`;
+      if (soundOn) playKeyClick(1);
+    });
+
+    // Manual brass paddles (mouse / touch / keyboard)
+    function setManual(val) {
+      manualKey = val;
+      btnDot.classList.toggle('active', val > 0);
+      btnDash.classList.toggle('active', val < 0);
+      if (val !== 0) {
+        state.txActive = false;
+        playKeyClick(val);
+      }
+    }
+
+    btnDot.addEventListener('pointerdown', (e) => { e.preventDefault(); setManual(1); });
+    btnDash.addEventListener('pointerdown', (e) => { e.preventDefault(); setManual(-1); });
+    window.addEventListener('pointerup', () => { if (manualKey !== 0) setManual(0); });
+
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement === txInput) return;
+      if (e.repeat) return;
+      if (e.key === 'z' || e.key === 'Z' || e.key === 'ArrowLeft' || e.key === '.') setManual(1);
+      if (e.key === 'x' || e.key === 'X' || e.key === 'ArrowRight' || e.key === '-') setManual(-1);
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'z' || e.key === 'Z' || e.key === 'ArrowLeft' || e.key === '.' ||
+          e.key === 'x' || e.key === 'X' || e.key === 'ArrowRight' || e.key === '-') {
+        setManual(0);
+      }
+    });
+
+    // Archival 1600x1000 Plate Export
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const exp = document.createElement('canvas');
+      exp.width = 1600;
+      exp.height = 1000;
+      const ectx = exp.getContext('2d');
+      renderScene(ectx, 1600, 1000, state.time, true);
+      const a = document.createElement('a');
+      a.download = `kelvin-galvanometer-${state.cableId}.png`;
+      a.href = exp.toDataURL('image/png');
+      a.click();
+    });
+
+    // Main animation loop
+    let lastTs = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      stepGalvanometer(state, dt, manualKey);
+
+      const sign = Math.sign(state.inputVoltage);
+      if (sign !== lastInputSign) {
+        if (manualKey === 0) playKeyClick(sign);
+        lastInputSign = sign;
+      }
+
+      spotTrail.push(state.scaleDiv);
+      if (spotTrail.length > 26) spotTrail.shift();
+
+      // Draw
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      const W = canvas.width / dpr;
+      const H = canvas.height / dpr;
+      renderScene(ctx, W, H, state.time, false);
+      ctx.restore();
+
+      // Update numeric readouts
+      const dStr = `${state.scaleDiv >= 0 ? '+' : ''}${state.scaleDiv.toFixed(1)} div`;
+      valDiv.textContent = dStr;
+      valUa.textContent = `${(state.cableCurrent * 42.0).toFixed(1)} µA`;
+      lblTxState.textContent = manualKey !== 0 ? 'MANUAL KEY' : (state.txActive ? 'TRANSMITTING' : 'STANDBY');
+      decodedBox.textContent = state.decodedText || (manualKey !== 0 ? 'MANUAL PULSE ON LINE...' : 'READY · PRESS SEND OR Z/X');
+
+      requestAnimationFrame(frame);
+    }
+
+    applyCable('atlantic1858');
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
