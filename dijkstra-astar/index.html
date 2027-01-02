@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dijkstra Shortest-Path &amp; A* Heuristic Navigation Table — 1959 / 1968 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070c14'/%3E%3Cpath d='M6 25 L12 25 L12 13 L20 13 L20 7 L26 7' fill='none' stroke='%235ce1e6' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='6' cy='25' r='3' fill='%234ef2a8'/%3E%3Ccircle cx='26' cy='7' r='3' fill='%23f5c35c'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070c14;
+      --panel: #0f1724;
+      --border: #20344d;
+      --text: #edf4fa;
+      --muted: #8aa4be;
+      --accent: #f5c35c;
+      --cyan: #5ce1e6;
+      --mint: #4ef2a8;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #262636;
+      --accent: #f0b868; --cyan: #82d8e8;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #ffd479; --cyan: #8cf2ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(11, 18, 29, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 6px;
+      padding: 8px 10px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(7, 12, 20, 0.58); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 8px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 9.5px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 4px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 4px 6px; font-size: 10.5px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: rgba(245, 195, 92, 0.18);
+      border-color: var(--accent); color: #fff; font-weight: 600;
+    }
+    .slider-row { margin-bottom: 5px; }
+    .slider-row:last-child { margin-bottom: 0; }
+    .slider-label {
+      display: flex; justify-content: space-between; font-size: 11px;
+      color: var(--muted); margin-bottom: 2px;
+    }
+    .slider-label span:last-child { color: var(--text); font-family: monospace; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .metric {
+      background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 5px; padding: 4px 6px;
+    }
+    .metric .mlabel { font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .metric .mval { font-size: 12px; font-family: monospace; font-weight: 700; color: var(--cyan); margin-top: 1px; }
+    .metric .mval.gold { color: var(--accent); }
+    .metric .mval.mint { color: var(--mint); }
+    .btn-row { display: flex; gap: 4px; }
+    .btn-row button { flex: 1; }
+    .formula-box {
+      font-family: Georgia, serif; font-size: 10px; line-height: 1.35;
+      color: var(--muted);
+    }
+    .formula-box b { color: var(--text); }
+    .theme-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 8px; font-size: 10px; color: var(--muted);
+      margin-top: 5px;
+    }
+    .leg-item { display: flex; align-items: center; gap: 4px; }
+    .swatch { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">Exhibit 121</span>
+          <h1>Dijkstra &amp; A* Heuristic Navigation Table</h1>
+          <span class="sub">Amsterdam, 1959 &middot; SRI, 1968 &middot; Drag to paint walls/mud or move Start/Goal</span>
+        </div>
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      </header>
+      <div class="canvas-wrap">
+        <canvas id="stage"></canvas>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>Algorithm</span><span id="algoTag">A* Manhattan</span></div>
+        <div class="preset-grid" id="algoBtns">
+          <button data-algo="astar_manhattan" class="active">A* Manhattan</button>
+          <button data-algo="dijkstra">Dijkstra (1959)</button>
+          <button data-algo="astar_euclidean">A* Euclidean</button>
+          <button data-algo="greedy">Greedy Best-1st</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Chart Presets</span><span>32 &times; 22 Grid</span></div>
+        <div class="preset-grid" id="presetBtns">
+          <button data-preset="harbor" class="active">Cape Kiri Harbor</button>
+          <button data-preset="canals">Amsterdam Canals</button>
+          <button data-preset="spiral">Spiral Labyrinth</button>
+          <button data-preset="trap">Heuristic Trap</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Drafting Brush</span><span id="brushTag">Wall</span></div>
+        <div class="preset-grid" id="brushBtns">
+          <button data-brush="wall" class="active">Wall (&infin;)</button>
+          <button data-brush="mud">Mudflat (&times;4)</button>
+          <button data-brush="cobble">Cobble (&times;2)</button>
+          <button data-brush="erase">Open (&times;1)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Wavefront &amp; Comparison</span></div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Heuristic Weight w</span><span id="valW">1.00</span></div>
+          <input type="range" id="slW" min="0.5" max="2.5" step="0.1" value="1.0" />
+        </div>
+        <div class="btn-row" style="margin-top:4px;">
+          <button id="btnReplay">Replay Wave</button>
+          <button id="btnGhost" class="active">Dijkstra Ghost</button>
+          <button id="btnClear">Clear</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Exact Path Readout</span><span id="optTag">OPTIMAL</span></div>
+        <div class="metrics-grid">
+          <div class="metric"><div class="mlabel">Path Cost</div><div class="mval gold" id="mCost">—</div></div>
+          <div class="metric"><div class="mlabel">Dijkstra Optimal</div><div class="mval mint" id="mOpt">—</div></div>
+          <div class="metric"><div class="mlabel">Nodes Expanded</div><div class="mval" id="mNodes">—</div></div>
+          <div class="metric"><div class="mlabel">vs Dijkstra</div><div class="mval" id="mSave">—</div></div>
+        </div>
+        <div class="legend">
+          <span class="leg-item"><i class="swatch" style="background:#4ef2a8"></i>Start</span>
+          <span class="leg-item"><i class="swatch" style="background:#f5c35c"></i>Goal</span>
+          <span class="leg-item"><i class="swatch" style="background:rgba(92,225,230,0.55)"></i>Explored</span>
+          <span class="leg-item"><i class="swatch" style="background:rgba(130,108,240,0.38)"></i>Dijkstra Ghost</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Priority Function</span></div>
+        <div class="formula-box">
+          <b>f(n) = g(n) + w &middot; h(n)</b> &mdash; Admissible <b>w = 1</b> guarantees Dijkstra-exact minimum cost while pruning off-axis waves.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Desk Surface</span></div>
+        <div class="theme-row" id="themeBtns">
+          <button data-theme="default" class="active">Observatory</button>
+          <button data-theme="darkroom">Darkroom</button>
+          <button data-theme="blueprint">Blueprint</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      COLS, ROWS, CELL_OPEN, CELL_WALL, CELL_MUD, CELL_COBBLE, idx,
+      runSearch, createPreset
+    } from './path_engine.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      preset: 'harbor',
+      algo: 'astar_manhattan',
+      brush: 'wall',
+      weight: 1.0,
+      showGhost: true,
+      grid: null,
+      start: null,
+      goal: null,
+      res: null,
+      dijk: null,
+      animStep: 9999,
+      animating: false,
+      dragging: null, // 'start' | 'goal' | 'paint'
+    };
+
+    const ALGO_NAMES = {
+      astar_manhattan: 'A* Manhattan',
+      dijkstra: 'Dijkstra (1959)',
+      astar_euclidean: 'A* Euclidean',
+      greedy: 'Greedy Best-1st',
+    };
+
+    function loadPreset(name, animate = true) {
+      state.preset = name;
+      const p = createPreset(name);
+      state.grid = p.grid;
+      state.start = { ...p.start };
+      state.goal = { ...p.goal };
+      recompute(animate);
+    }
+
+    function recompute(animate = false) {
+      state.dijk = runSearch(state.grid, state.start, state.goal, { algo: 'dijkstra' });
+      state.res = runSearch(state.grid, state.start, state.goal, {
+        algo: state.algo,
+        weight: state.weight,
+      });
+      if (animate) {
+        state.animStep = 0;
+        state.animating = true;
+      } else {
+        state.animStep = state.res.visitedOrder.length;
+        state.animating = false;
+      }
+      updateReadout();
+    }
+
+    function updateReadout() {
+      const r = state.res;
+      const d = state.dijk;
+      document.getElementById('mCost').textContent = r.found ? `${r.pathCost} (${r.pathSteps} st)` : 'Blocked';
+      document.getElementById('mOpt').textContent = d.found ? `${d.pathCost}` : 'Blocked';
+      document.getElementById('mNodes').textContent = `${r.nodesExpanded}`;
+      if (d.nodesExpanded > 0 && r.nodesExpanded > 0) {
+        const pct = Math.round((1 - r.nodesExpanded / d.nodesExpanded) * 100);
+        const ratio = (d.nodesExpanded / r.nodesExpanded).toFixed(2);
+        document.getElementById('mSave').textContent =
+          state.algo === 'dijkstra' ? 'Baseline (1.00×)' :
+          pct >= 0 ? `${pct}% fewer (${ratio}×)` : `${-pct}% more`;
+      } else {
+        document.getElementById('mSave').textContent = '—';
+      }
+      const optTag = document.getElementById('optTag');
+      if (!r.found) {
+        optTag.textContent = 'UNREACHABLE';
+        optTag.style.color = '#f07178';
+      } else if (r.pathCost === d.pathCost) {
+        optTag.textContent = 'EXACT OPTIMAL';
+        optTag.style.color = '#4ef2a8';
+      } else {
+        optTag.textContent = `+${r.pathCost - d.pathCost} SUBOPTIMAL`;
+        optTag.style.color = '#f5c35c';
+      }
+    }
+
+    let layout = { ox: 0, oy: 0, cell: 24 };
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const pad = 22;
+      const cw = (rect.width - pad * 2) / COLS;
+      const ch = (rect.height - pad * 2) / ROWS;
+      const cell = Math.floor(Math.min(cw, ch));
+      layout = {
+        cell: Math.max(10, cell),
+        ox: Math.floor((rect.width - cell * COLS) * 0.5),
+        oy: Math.floor((rect.height - cell * ROWS) * 0.5),
+        w: rect.width,
+        h: rect.height,
+      };
+    }
+
+    function cellFromEvent(e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = Math.floor((e.clientX - rect.left - layout.ox) / layout.cell);
+      const y = Math.floor((e.clientY - rect.top - layout.oy) / layout.cell);
+      if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return null;
+      return { x, y };
+    }
+
+    function applyBrush(c) {
+      if (!c) return;
+      if ((c.x === state.start.x && c.y === state.start.y) || (c.x === state.goal.x && c.y === state.goal.y)) return;
+      const val =
+        state.brush === 'wall' ? CELL_WALL :
+        state.brush === 'mud' ? CELL_MUD :
+        state.brush === 'cobble' ? CELL_COBBLE : CELL_OPEN;
+      if (state.grid[idx(c.x, c.y)] !== val) {
+        state.grid[idx(c.x, c.y)] = val;
+        recompute(false);
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const c = cellFromEvent(e);
+      if (!c) return;
+      if (c.x === state.start.x && c.y === state.start.y) {
+        state.dragging = 'start';
+      } else if (c.x === state.goal.x && c.y === state.goal.y) {
+        state.dragging = 'goal';
+      } else {
+        state.dragging = 'paint';
+        applyBrush(c);
+      }
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!state.dragging) return;
+      const c = cellFromEvent(e);
+      if (!c) return;
+      if (state.dragging === 'start') {
+        if (state.grid[idx(c.x, c.y)] !== CELL_WALL && !(c.x === state.goal.x && c.y === state.goal.y)) {
+          state.start = c;
+          recompute(false);
+        }
+      } else if (state.dragging === 'goal') {
+        if (state.grid[idx(c.x, c.y)] !== CELL_WALL && !(c.x === state.start.x && c.y === state.start.y)) {
+          state.goal = c;
+          recompute(false);
+        }
+      } else {
+        applyBrush(c);
+      }
+    });
+
+    window.addEventListener('pointerup', () => { state.dragging = null; });
+
+    function draw() {
+      const { ox, oy, cell, w, h } = layout;
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle radial desk lamp glow
+      const bgGrad = ctx.createRadialGradient(w * 0.45, h * 0.35, 30, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      bgGrad.addColorStop(0, 'rgba(30, 56, 84, 0.25)');
+      bgGrad.addColorStop(1, 'rgba(5, 9, 16, 0.0)');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Build current explored set up to animStep
+      const r = state.res;
+      const d = state.dijk;
+      const limit = Math.min(state.animStep, r.visitedOrder.length);
+      const exploredRank = new Int32Array(COLS * ROWS);
+      exploredRank.fill(-1);
+      for (let i = 0; i < limit; i++) {
+        exploredRank[r.visitedOrder[i]] = i;
+      }
+
+      // Draw grid cells
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          const id = idx(x, y);
+          const px = ox + x * cell;
+          const py = oy + y * cell;
+          const t = state.grid[id];
+
+          if (t === CELL_WALL) {
+            ctx.fillStyle = '#1c2b3f';
+            ctx.fillRect(px + 1, py + 1, cell - 2, cell - 2);
+            ctx.strokeStyle = 'rgba(138, 164, 190, 0.28)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(px + 1.5, py + 1.5, cell - 3, cell - 3);
+            // Subtle diagonal masonry hatch
+            ctx.beginPath();
+            ctx.moveTo(px + 4, py + cell - 4);
+            ctx.lineTo(px + cell - 4, py + 4);
+            ctx.strokeStyle = 'rgba(138, 164, 190, 0.14)';
+            ctx.stroke();
+            continue;
+          }
+
+          // Base terrain
+          if (t === CELL_MUD) {
+            ctx.fillStyle = 'rgba(122, 82, 46, 0.36)';
+          } else if (t === CELL_COBBLE) {
+            ctx.fillStyle = 'rgba(110, 140, 168, 0.22)';
+          } else {
+            ctx.fillStyle = 'rgba(13, 22, 35, 0.72)';
+          }
+          ctx.fillRect(px + 0.5, py + 0.5, cell - 1, cell - 1);
+
+          // Dijkstra Ghost overlay (extra cells Dijkstra explored that active algo didn't)
+          if (state.showGhost && state.algo !== 'dijkstra' && d.visitedSet[id] && exploredRank[id] === -1) {
+            ctx.fillStyle = 'rgba(130, 108, 240, 0.20)';
+            ctx.fillRect(px + 1, py + 1, cell - 2, cell - 2);
+          }
+
+          // Active algorithm explored wavefront
+          const rank = exploredRank[id];
+          if (rank !== -1) {
+            const frac = rank / Math.max(1, r.visitedOrder.length);
+            const alpha = 0.18 + 0.34 * frac;
+            ctx.fillStyle = state.algo === 'dijkstra'
+              ? `rgba(130, 168, 245, ${alpha.toFixed(3)})`
+              : `rgba(92, 225, 230, ${alpha.toFixed(3)})`;
+            ctx.fillRect(px + 1.5, py + 1.5, cell - 3, cell - 3);
+            // Leading wavefront pulse
+            if (state.animating && rank >= limit - 6) {
+              ctx.fillStyle = 'rgba(245, 195, 92, 0.65)';
+              ctx.fillRect(px + 3, py + 3, cell - 6, cell - 6);
+            }
+          }
+
+          // Terrain marker dot
+          if (t === CELL_MUD) {
+            ctx.fillStyle = 'rgba(218, 152, 82, 0.55)';
+            ctx.font = `600 ${Math.max(8, Math.floor(cell * 0.36))}px monospace`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('4', px + cell * 0.5, py + cell * 0.52);
+          } else if (t === CELL_COBBLE) {
+            ctx.fillStyle = 'rgba(186, 212, 236, 0.45)';
+            ctx.font = `600 ${Math.max(8, Math.floor(cell * 0.36))}px monospace`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('2', px + cell * 0.5, py + cell * 0.52);
+          }
+
+          ctx.strokeStyle = 'rgba(32, 52, 77, 0.45)';
+          ctx.lineWidth = 0.7;
+          ctx.strokeRect(px + 0.5, py + 0.5, cell - 1, cell - 1);
+        }
+      }
+
+      // Draw shortest path once wavefront finishes
+      if (r.found && limit >= r.visitedOrder.length && r.path.length > 1) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Outer amber glow
+        ctx.beginPath();
+        r.path.forEach((pt, i) => {
+          const cx = ox + (pt.x + 0.5) * cell;
+          const cy = oy + (pt.y + 0.5) * cell;
+          if (i === 0) ctx.moveTo(cx, cy);
+          else ctx.lineTo(cx, cy);
+        });
+        ctx.strokeStyle = 'rgba(245, 195, 92, 0.32)';
+        ctx.lineWidth = Math.max(6, cell * 0.42);
+        ctx.stroke();
+
+        // Crisp core path
+        ctx.strokeStyle = '#f5c35c';
+        ctx.lineWidth = Math.max(2.6, cell * 0.18);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Start & Goal beacons
+      const drawBeacon = (pt, color, label) => {
+        const cx = ox + (pt.x + 0.5) * cell;
+        const cy = oy + (pt.y + 0.5) * cell;
+        const rad = cell * 0.38;
+        ctx.save();
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#070c14';
+        ctx.font = `700 ${Math.max(9, Math.floor(cell * 0.44))}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, cx, cy + 0.5);
+        ctx.restore();
+      };
+
+      drawBeacon(state.start, '#4ef2a8', 'S');
+      drawBeacon(state.goal, '#f5c35c', 'G');
+
+      // Outer chart border
+      ctx.strokeStyle = 'rgba(92, 225, 230, 0.32)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(ox - 0.5, oy - 0.5, COLS * cell + 1, ROWS * cell + 1);
+    }
+
+    function tick() {
+      if (state.animating) {
+        const stepPerFrame = Math.max(3, Math.ceil(state.res.visitedOrder.length / 75));
+        state.animStep = Math.min(state.res.visitedOrder.length, state.animStep + stepPerFrame);
+        if (state.animStep >= state.res.visitedOrder.length) state.animating = false;
+      }
+      draw();
+      requestAnimationFrame(tick);
+    }
+
+    // Bind UI controls
+    document.querySelectorAll('#algoBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#algoBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.algo = btn.dataset.algo;
+        document.getElementById('algoTag').textContent = ALGO_NAMES[state.algo];
+        recompute(true);
+      });
+    });
+
+    document.querySelectorAll('#presetBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#presetBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        loadPreset(btn.dataset.preset, true);
+      });
+    });
+
+    document.querySelectorAll('#brushBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#brushBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.brush = btn.dataset.brush;
+        document.getElementById('brushTag').textContent = btn.textContent.split(' ')[0];
+      });
+    });
+
+    document.getElementById('slW').addEventListener('input', (e) => {
+      state.weight = parseFloat(e.target.value);
+      document.getElementById('valW').textContent = state.weight.toFixed(2);
+      recompute(false);
+    });
+
+    document.getElementById('btnReplay').addEventListener('click', () => recompute(true));
+    document.getElementById('btnGhost').addEventListener('click', (e) => {
+      state.showGhost = !state.showGhost;
+      e.currentTarget.classList.toggle('active', state.showGhost);
+    });
+    document.getElementById('btnClear').addEventListener('click', () => {
+      state.grid.fill(CELL_OPEN);
+      recompute(false);
+    });
+
+    document.querySelectorAll('#themeBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#themeBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.body.className = btn.dataset.theme === 'default' ? '' : `theme-${btn.dataset.theme}`;
+      });
+    });
+
+    window.addEventListener('resize', resize);
+    resize();
+    loadPreset('harbor', false); // initial render shows complete path immediately
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

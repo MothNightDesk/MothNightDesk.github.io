@@ -33,7 +33,7 @@
 
     <section class="tapes" aria-label="Night Desk Tapes">
       <div class="tapes-left">
-        <span class="kicker">NIGHT DESK TAPES &middot; 120-TRACK ORIGINAL LO-FI COLLECTION</span>
+        <span class="kicker">NIGHT DESK TAPES &middot; 121-TRACK ORIGINAL LO-FI COLLECTION</span>
         <div class="track-buttons">
           <button class="track-btn active" data-src="audio/lantern-snow.mp3" data-title="01. Lantern Snow (80 BPM)">01 &middot; Lantern Snow</button>
           <button class="track-btn" data-src="audio/cape-kiri-3am.mp3" data-title="02. Cape Kiri at 3AM (72 BPM)">02 &middot; Cape Kiri at 3AM</button>
@@ -155,6 +155,7 @@
           <button class="track-btn" data-src="audio/118-rabi-pulse-and-bloch-equator.mp3" data-title="118. Rabi Pulse &amp; Bloch Equator (82 BPM)">118 &middot; Rabi Pulse &amp; Bloch</button>
           <button class="track-btn" data-src="audio/119-french-curve-and-curvature-comb.mp3" data-title="119. French Curve &amp; Curvature Comb (84 BPM)">119 &middot; French Curve &amp; Comb</button>
           <button class="track-btn" data-src="audio/120-one-hundred-twenty-lamps-and-seahorse-valley.mp3" data-title="120. One Hundred Twenty Lamps &amp; Seahorse Valley (78 BPM)">120 &middot; 120 Lamps &amp; Seahorse</button>
+          <button class="track-btn" data-src="audio/121-amsterdam-canals-and-heuristic-lamp.mp3" data-title="121. Amsterdam Canals &amp; Heuristic Lamp (74 BPM)">121 &middot; Amsterdam Canals &amp; A*</button>
         </div>
       </div>
       <div class="tapes-player">
@@ -166,8 +167,26 @@
     <section class="shelf" aria-label="Interactive Works">
       <div class="section-head">
         <h2>On the Desk Tonight</h2>
-        <span>One hundred twenty interactive exhibits &middot; <a href="atlas/index.html" style="color: var(--amber); text-decoration: none; font-weight: 500;">Cape Kiri Atlas &rarr;</a></span>
+        <span>One hundred twenty-one interactive exhibits &middot; <a href="atlas/index.html" style="color: var(--amber); text-decoration: none; font-weight: 500;">Cape Kiri Atlas &rarr;</a></span>
       </div>
+
+      <a class="card" href="dijkstra-astar/index.html" style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); margin-bottom: 18px; border-color: rgba(92, 225, 230, 0.90); background: linear-gradient(135deg, rgba(10, 18, 28, 0.97), rgba(7, 12, 20, 0.98));">
+        <div class="thumb" style="height: 100%; min-height: 220px;">
+          <img src="dijkstra-astar/preview_dijkstra.png" alt="Dijkstra Shortest-Path &amp; A* Heuristic Navigation Table (Amsterdam, 1959 / SRI, 1968) showing a 32x22 weighted harbor chart with glowing golden optimal path, teal A* search wavefront, violet Dijkstra ghost overlay, and mudflat/masonry obstacles" />
+          <span class="pill" style="background: rgba(92, 225, 230, 0.22); border-color: rgba(92, 225, 230, 0.90); color: #e2fcff;">Exhibit No. 121</span>
+        </div>
+        <div class="card-body" style="display: flex; flex-direction: column; justify-content: center;">
+          <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.14em; color: #5ce1e6; margin-bottom: 6px;">Exhibit No. 121 &middot; Amsterdam 1959 / SRI 1968 &middot; Edsger Dijkstra &amp; Hart&ndash;Nilsson&ndash;Raphael</div>
+          <h3 style="font-size: 1.42rem;">Dijkstra &amp; A* Heuristic Navigation Table</h3>
+          <p>
+            Paint walls, mudflats (<code>&times;4</code>), and cobble jetties (<code>&times;2</code>)
+            on a 32&times;22 chart to compare <b>Dijkstra&rsquo;s isotropic wavefront</b> against
+            <b>A* Manhattan &amp; Euclidean heuristics</b> <code>f(n) = g(n) + w&middot;h(n)</code>
+            with a live violet Dijkstra ghost overlay and exact optimality readout.
+          </p>
+          <span class="cta">Chart the Shortest Path &rarr;</span>
+        </div>
+      </a>
 
       <a class="card" href="mandelbrot-julia/index.html" style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); margin-bottom: 18px; border-color: rgba(245, 195, 92, 0.94); background: linear-gradient(135deg, rgba(24, 16, 12, 0.97), rgba(7, 12, 20, 0.98));">
         <div class="thumb" style="height: 100%; min-height: 220px;">
