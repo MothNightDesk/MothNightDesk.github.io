@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Morse Anharmonic Potential &amp; Quantum Vibrational Spectroscopy Bench (Princeton, 1929) — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #121722;
+    --panel-2: #171d2b;
+    --ink: #eae6dc;
+    --muted: #9aa3b2;
+    --gold: #e5b869;
+    --amber: #f0944d;
+    --teal: #5bc0be;
+    --rose: #e87a90;
+    --border: #263044;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--ink); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; overflow: hidden; }
+  .app { display: grid; grid-template-rows: 48px 1fr; height: 100vh; width: 100vw; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 0 18px; background: var(--panel); border-bottom: 1px solid var(--border); }
+  .title-wrap { display: flex; align-items: baseline; gap: 12px; }
+  h1 { font-size: 15px; font-weight: 600; letter-spacing: 0.03em; color: var(--gold); }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .header-links { display: flex; align-items: center; gap: 14px; font-size: 12px; }
+  .header-links a { color: var(--muted); text-decoration: none; }
+  .header-links a:hover { color: var(--gold); }
+  .badge { font-family: 'Consolas', monospace; font-size: 11px; color: var(--teal); background: rgba(91,192,190,0.14); border: 1px solid rgba(91,192,190,0.35); padding: 2px 8px; border-radius: 999px; }
+  main { display: grid; grid-template-columns: 1.32fr 0.88fr 300px; gap: 10px; padding: 10px; min-height: 0; }
+  .stage-card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; background: var(--panel-2); border-bottom: 1px solid var(--border); font-size: 12px; }
+  .card-title { font-weight: 600; color: var(--ink); }
+  .card-meta { font-family: 'Consolas', monospace; font-size: 11px; color: var(--muted); }
+  .canvas-wrap { flex: 1; min-height: 0; position: relative; }
+  canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+  .controls { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; overflow-y: auto; min-height: 0; }
+  .sec-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gold); border-bottom: 1px solid var(--border); padding-bottom: 3px; margin-top: 2px; }
+  .btn-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .btn { background: var(--panel-2); border: 1px solid var(--border); color: var(--ink); font-size: 11px; padding: 6px 6px; border-radius: 5px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+  .btn:hover { border-color: var(--gold); }
+  .btn.active { background: rgba(229,184,105,0.18); border-color: var(--gold); color: var(--gold); font-weight: 600; }
+  .slider-group { display: flex; flex-direction: column; gap: 2px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .slider-head span:last-child { font-family: 'Consolas', monospace; color: var(--ink); }
+  input[type="range"] { width: 100%; accent-color: var(--gold); height: 14px; cursor: pointer; }
+  .telemetry { background: #0d111a; border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; font-family: 'Consolas', monospace; font-size: 11px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; }
+  .tel-item { display: flex; flex-direction: column; gap: 1px; }
+  .tel-k { font-size: 10px; color: var(--muted); }
+  .tel-v { color: var(--teal); font-weight: 600; }
+  .tel-v.gold { color: var(--gold); }
+  .tel-v.amber { color: var(--amber); }
+  .check-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .check-row label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+  .note { font-size: 11px; line-height: 1.4; color: var(--muted); background: rgba(229,184,105,0.06); border-left: 2px solid var(--gold); padding: 6px 8px; border-radius: 0 4px 4px 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-wrap">
+      <h1>Morse Anharmonic Potential &amp; Quantum Vibrational Spectroscopy Bench</h1>
+      <span class="subtitle">Princeton, 1929 · Exhibit 143 · V(r) = D_e(1 − e^(−a(r−r_e)))² · Exact Generalized Laguerre Eigenstates</span>
+    </div>
+    <div class="header-links">
+      <span class="badge" id="molBadge">H₂ · λ = 16.0 · 16 BOUND STATES</span>
+      <a href="../index.html">← Night Desk</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage-card">
+      <div class="card-head">
+        <span class="card-title">Morse Potential Well V(r) &amp; Exact Eigenfunctions ψ_v(r)</span>
+        <span class="card-meta" id="wellMeta">Click any energy rung to inspect state v</span>
+      </div>
+      <div class="canvas-wrap"><canvas id="wellCanvas"></canvas></div>
+    </section>
+
+    <section class="stage-card">
+      <div class="card-head">
+        <span class="card-title">Birge–Sponer Plot ΔG(v+½) &amp; Dissociation Limit</span>
+        <span class="card-meta" id="bsMeta">Linear convergence to D_e</span>
+      </div>
+      <div class="canvas-wrap"><canvas id="bsCanvas"></canvas></div>
+    </section>
+
+    <aside class="controls">
+      <div class="sec-label">Diatomic Molecule Presets</div>
+      <div class="btn-row2">
+        <button class="btn active" data-mol="H2">H₂ (Hydrogen)</button>
+        <button class="btn" data-mol="HCl">HCl (Chloride)</button>
+        <button class="btn" data-mol="CO">CO (Monoxide)</button>
+        <button class="btn" data-mol="Na2">Na₂ (Shallow)</button>
+      </div>
+
+      <div class="sec-label">Quantum Well Parameters</div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Vibrational Level v</span><span id="valV">v = 3</span></div>
+        <input type="range" id="slV" min="0" max="15" step="1" value="3">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Well Depth D_e (eV)</span><span id="valDe">4.75 eV</span></div>
+        <input type="range" id="slDe" min="0.80" max="11.20" step="0.05" value="4.75">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Dimensionless λ</span><span id="valLam">10.5</span></div>
+        <input type="range" id="slLam" min="3.5" max="18.0" step="0.25" value="10.5">
+      </div>
+
+      <div class="check-row">
+        <label><input type="checkbox" id="chkProb" checked> Show |ψ_v|²</label>
+        <label><input type="checkbox" id="chkHarm" checked> Harmonic parabola</label>
+      </div>
+
+      <div class="sec-label">Spectroscopic Telemetry</div>
+      <div class="telemetry">
+        <div class="tel-item"><span class="tel-k">Energy E_v</span><span class="tel-v gold" id="telEv">2.654 eV</span></div>
+        <div class="tel-item"><span class="tel-k">Spacing ΔG_v</span><span class="tel-v amber" id="telDG">0.542 eV</span></div>
+        <div class="tel-item"><span class="tel-k">Bound States</span><span class="tel-v" id="telNmax">11</span></div>
+        <div class="tel-item"><span class="tel-k">Anharmonicity x_e</span><span class="tel-v" id="telXe">0.0476</span></div>
+        <div class="tel-item"><span class="tel-k">Turning r_− / r_+</span><span class="tel-v" id="telTurn">0.56 / 1.32 Å</span></div>
+        <div class="tel-item"><span class="tel-k">Dissoc. D_0</span><span class="tel-v" id="telD0">4.31 eV</span></div>
+      </div>
+
+      <div class="note">
+        Philip M. Morse (1929) introduced an exactly solvable asymmetric potential that captures chemical bond breaking. Unlike the harmonic oscillator's infinite evenly spaced rungs, Morse levels crowd together linearly (the Birge–Sponer law) and terminate at a finite dissociation energy <strong>D_e</strong>.
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+// Lanczos log-gamma for overflow-free Laguerre normalization
+function lnGamma(z) {
+  const c = [76.18009172947146, -86.50532032941677, 24.01409824083091,
+             -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+  let x = z, y = z;
+  let tmp = x + 5.5;
+  tmp -= (x + 0.5) * Math.log(tmp);
+  let ser = 1.000000000190015;
+  for (let j = 0; j < 6; j++) ser += c[j] / ++y;
+  return -tmp + Math.log(2.5066282746310005 * ser / x);
+}
+
+// Generalized Laguerre polynomial L_n^(alpha)(z) via stable 3-term recurrence
+function genLaguerre(n, alpha, z) {
+  if (n === 0) return 1.0;
+  let L0 = 1.0;
+  let L1 = 1.0 + alpha - z;
+  if (n === 1) return L1;
+  for (let k = 1; k < n; k++) {
+    const L2 = ((2 * k + 1 + alpha - z) * L1 - (k + alpha) * L0) / (k + 1);
+    L0 = L1; L1 = L2;
+  }
+  return L1;
+}
+
+// Exact Morse eigenfunction psi_v(r) in dimensionless x = a*(r - r_e), z = 2*lam*exp(-x)
+function morsePsi(v, lam, x) {
+  const s = 2 * lam - 2 * v - 1;
+  if (s <= 0) return 0;
+  const z = 2 * lam * Math.exp(-x);
+  if (z < 1e-12 || z > 500) return 0;
+  const lnNorm = 0.5 * (Math.log(s) + lnGamma(v + 1) - lnGamma(2 * lam - v));
+  const lnEnv = 0.5 * s * Math.log(z) - 0.5 * z;
+  const L = genLaguerre(v, s, z);
+  return Math.exp(lnNorm + lnEnv) * L;
+}
+
+// Exact Morse eigenvalue E_v in units of D_e:
+// hw_e = 2*D_e / lam, hw_e*x_e = D_e / lam^2
+function morseEnergy(v, lam, De) {
+  const u = v + 0.5;
+  return De * ((2 * u) / lam - (u * u) / (lam * lam));
+}
+
+const MOLS = {
+  H2:  { name: 'H₂',  De: 4.75, lam: 10.5, re: 0.741, a: 1.94 },
+  HCl: { name: 'HCl', De: 4.62, lam: 14.0, re: 1.275, a: 1.87 },
+  CO:  { name: 'CO',  De: 11.1, lam: 16.5, re: 1.128, a: 2.30 },
+  Na2: { name: 'Na₂', De: 0.75, lam: 7.5,  re: 3.079, a: 0.84 }
+};
+
+const state = {
+  mol: 'H2',
+  De: 4.75,
+  lam: 10.5,
+  re: 0.741,
+  a: 1.94,
+  v: 3,
+  showProb: true,
+  showHarm: true
+};
+
+const wellCanvas = document.getElementById('wellCanvas');
+const bsCanvas = document.getElementById('bsCanvas');
+const wCtx = wellCanvas.getContext('2d');
+const bCtx = bsCanvas.getContext('2d');
+
+function resize() {
+  for (const cv of [wellCanvas, bsCanvas]) {
+    const rect = cv.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.max(100, Math.round(rect.width * dpr));
+    cv.height = Math.max(100, Math.round(rect.height * dpr));
+  }
+}
+
+function getVmax() {
+  return Math.max(0, Math.floor(state.lam - 0.5 - 1e-9));
+}
+
+function drawWell() {
+  const w = wellCanvas.width, h = wellCanvas.height;
+  const dpr = window.devicePixelRatio || 1;
+  wCtx.save();
+  wCtx.clearRect(0, 0, w, h);
+  wCtx.fillStyle = '#090c12';
+  wCtx.fillRect(0, 0, w, h);
+
+  const padL = 52 * dpr, padR = 22 * dpr, padT = 22 * dpr, padB = 34 * dpr;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const xMin = -0.85, xMax = 3.8; // dimensionless a*(r - r_e)
+  const eMax = state.De * 1.18;
+  const toX = x => padL + ((x - xMin) / (xMax - xMin)) * plotW;
+  const toY = E => padT + plotH - (E / eMax) * plotH;
+
+  // Grid & Dissociation line D_e
+  wCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+  wCtx.lineWidth = 1 * dpr;
+  for (let k = 0; k <= 4; k++) {
+    const E = (k / 4) * state.De;
+    const yy = toY(E);
+    wCtx.beginPath(); wCtx.moveTo(padL, yy); wCtx.lineTo(padL + plotW, yy); wCtx.stroke();
+    wCtx.font = `${10 * dpr}px Consolas, monospace`;
+    wCtx.fillStyle = 'rgba(154,163,178,0.85)';
+    wCtx.fillText(E.toFixed(1), 8 * dpr, yy + 3 * dpr);
+  }
+
+  // Dissociation threshold line
+  wCtx.strokeStyle = 'rgba(232,122,144,0.55)';
+  wCtx.setLineDash([6 * dpr, 4 * dpr]);
+  wCtx.beginPath(); wCtx.moveTo(padL, toY(state.De)); wCtx.lineTo(padL + plotW, toY(state.De)); wCtx.stroke();
+  wCtx.setLineDash([]);
+  wCtx.fillStyle = '#e87a90';
+  wCtx.fillText(`Dissociation D_e = ${state.De.toFixed(2)} eV`, padL + plotW - 185 * dpr, toY(state.De) - 6 * dpr);
+
+  // Harmonic parabola overlay V_h = D_e * x^2
+  if (state.showHarm) {
+    wCtx.strokeStyle = 'rgba(154,163,178,0.35)';
+    wCtx.lineWidth = 1.4 * dpr;
+    wCtx.setLineDash([4 * dpr, 4 * dpr]);
+    wCtx.beginPath();
+    let started = false;
+    for (let i = 0; i <= 200; i++) {
+      const x = xMin + (i / 200) * (xMax - xMin);
+      const Vh = state.De * x * x;
+      if (Vh > eMax * 1.05) { started = false; continue; }
+      if (!started) { wCtx.moveTo(toX(x), toY(Vh)); started = true; }
+      else wCtx.lineTo(toX(x), toY(Vh));
+    }
+    wCtx.stroke();
+    wCtx.setLineDash([]);
+  }
+
+  // Bound state rungs
+  const vMax = getVmax();
+  for (let v = 0; v <= vMax; v++) {
+    const Ev = morseEnergy(v, state.lam, state.De);
+    const s = Math.sqrt(Math.max(0, Ev / state.De));
+    const xL = -Math.log(1 + s);
+    const xR = s < 0.9999 ? -Math.log(1 - s) : xMax;
+    const active = v === state.v;
+    wCtx.strokeStyle = active ? '#e5b869' : 'rgba(91,192,190,0.34)';
+    wCtx.lineWidth = (active ? 2.2 : 1.1) * dpr;
+    wCtx.beginPath();
+    wCtx.moveTo(toX(Math.max(xMin, xL)), toY(Ev));
+    wCtx.lineTo(toX(Math.min(xMax, xR)), toY(Ev));
+    wCtx.stroke();
+  }
+
+  // Highlighted eigenfunction psi_v(r) or |psi_v|^2
+  const Ev = morseEnergy(state.v, state.lam, state.De);
+  const N = 320;
+  const xs = new Float64Array(N);
+  const ys = new Float64Array(N);
+  let maxAbs = 1e-6;
+  for (let i = 0; i < N; i++) {
+    const x = xMin + (i / (N - 1)) * (xMax - xMin);
+    xs[i] = x;
+    const psi = morsePsi(state.v, state.lam, x);
+    ys[i] = state.showProb ? psi * psi : psi;
+    maxAbs = Math.max(maxAbs, Math.abs(ys[i]));
+  }
+  const ampScale = (state.De * 0.14) / maxAbs;
+  const yBase = toY(Ev);
+
+  wCtx.fillStyle = state.showProb ? 'rgba(240, 148, 77, 0.34)' : 'rgba(91, 192, 190, 0.28)';
+  wCtx.beginPath();
+  wCtx.moveTo(toX(xs[0]), yBase);
+  for (let i = 0; i < N; i++) wCtx.lineTo(toX(xs[i]), toY(Ev + ys[i] * ampScale));
+  wCtx.lineTo(toX(xs[N - 1]), yBase);
+  wCtx.closePath();
+  wCtx.fill();
+
+  wCtx.strokeStyle = state.showProb ? '#f0944d' : '#5bc0be';
+  wCtx.lineWidth = 2.0 * dpr;
+  wCtx.beginPath();
+  for (let i = 0; i < N; i++) {
+    const px = toX(xs[i]), py = toY(Ev + ys[i] * ampScale);
+    if (i === 0) wCtx.moveTo(px, py); else wCtx.lineTo(px, py);
+  }
+  wCtx.stroke();
+
+  // Morse potential curve V(r)
+  wCtx.strokeStyle = '#e5b869';
+  wCtx.lineWidth = 2.6 * dpr;
+  wCtx.beginPath();
+  let st = false;
+  for (let i = 0; i <= 260; i++) {
+    const x = xMin + (i / 260) * (xMax - xMin);
+    const V = state.De * Math.pow(1 - Math.exp(-x), 2);
+    if (V > eMax * 1.05) { st = false; continue; }
+    if (!st) { wCtx.moveTo(toX(x), toY(V)); st = true; }
+    else wCtx.lineTo(toX(x), toY(V));
+  }
+  wCtx.stroke();
+
+  // X-axis labels
+  wCtx.font = `${10 * dpr}px Consolas, monospace`;
+  wCtx.fillStyle = 'rgba(154,163,178,0.85)';
+  for (const gx of [0, 1, 2, 3]) {
+    const rA = state.re + gx / state.a;
+    wCtx.fillText(`${rA.toFixed(2)} Å`, toX(gx) - 16 * dpr, h - 10 * dpr);
+  }
+  wCtx.restore();
+}
+
+function drawBirgeSponer() {
+  const w = bsCanvas.width, h = bsCanvas.height;
+  const dpr = window.devicePixelRatio || 1;
+  bCtx.save();
+  bCtx.clearRect(0, 0, w, h);
+  bCtx.fillStyle = '#090c12';
+  bCtx.fillRect(0, 0, w, h);
+
+  const padL = 48 * dpr, padR = 18 * dpr, padT = 22 * dpr, padB = 34 * dpr;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const vMax = getVmax();
+  const hw = (2 * state.De) / state.lam;
+  const maxX = Math.max(4, vMax + 1);
+  const toX = v => padL + (v / maxX) * plotW;
+  const toY = dg => padT + plotH - (dg / (hw * 1.1)) * plotH;
+
+  // Grid
+  bCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+  bCtx.lineWidth = 1 * dpr;
+  for (let k = 0; k <= 4; k++) {
+    const yv = (k / 4) * hw;
+    const yy = toY(yv);
+    bCtx.beginPath(); bCtx.moveTo(padL, yy); bCtx.lineTo(padL + plotW, yy); bCtx.stroke();
+    bCtx.font = `${9.5 * dpr}px Consolas, monospace`;
+    bCtx.fillStyle = 'rgba(154,163,178,0.85)';
+    bCtx.fillText(yv.toFixed(2), 6 * dpr, yy + 3 * dpr);
+  }
+
+  // Harmonic constant spacing dashed line
+  bCtx.strokeStyle = 'rgba(154,163,178,0.35)';
+  bCtx.setLineDash([4 * dpr, 4 * dpr]);
+  bCtx.beginPath(); bCtx.moveTo(padL, toY(hw)); bCtx.lineTo(padL + plotW, toY(hw)); bCtx.stroke();
+  bCtx.setLineDash([]);
+
+  // Exact Birge-Sponer straight line ΔG(v+1/2) = hw - 2*hw*xe*(v+1)
+  bCtx.strokeStyle = '#5bc0be';
+  bCtx.lineWidth = 2.0 * dpr;
+  bCtx.beginPath();
+  for (let v = 0; v < vMax; v++) {
+    const dg = morseEnergy(v + 1, state.lam, state.De) - morseEnergy(v, state.lam, state.De);
+    const px = toX(v + 0.5), py = toY(dg);
+    if (v === 0) bCtx.moveTo(px, py); else bCtx.lineTo(px, py);
+  }
+  bCtx.stroke();
+
+  // Points
+  for (let v = 0; v < vMax; v++) {
+    const dg = morseEnergy(v + 1, state.lam, state.De) - morseEnergy(v, state.lam, state.De);
+    const active = v === state.v;
+    bCtx.fillStyle = active ? '#f0944d' : '#e5b869';
+    bCtx.beginPath();
+    bCtx.arc(toX(v + 0.5), toY(dg), (active ? 5.5 : 3.5) * dpr, 0, Math.PI * 2);
+    bCtx.fill();
+  }
+
+  bCtx.font = `${10 * dpr}px Consolas, monospace`;
+  bCtx.fillStyle = 'rgba(154,163,178,0.85)';
+  bCtx.fillText('Vibrational Quantum Number v', padL + plotW * 0.22, h - 10 * dpr);
+  bCtx.fillStyle = '#e5b869';
+  bCtx.fillText('Area under line = D_0', padL + 8 * dpr, padT + 14 * dpr);
+  bCtx.restore();
+}
+
+function render() {
+  const vMax = getVmax();
+  if (state.v > vMax) state.v = vMax;
+  const slV = document.getElementById('slV');
+  slV.max = vMax;
+  slV.value = state.v;
+
+  drawWell();
+  drawBirgeSponer();
+
+  const Ev = morseEnergy(state.v, state.lam, state.De);
+  const dG = state.v < vMax ? (morseEnergy(state.v + 1, state.lam, state.De) - Ev) : 0;
+  const E0 = morseEnergy(0, state.lam, state.De);
+  const s = Math.sqrt(Math.max(0, Ev / state.De));
+  const rL = state.re - Math.log(1 + s) / state.a;
+  const rR = state.re - Math.log(Math.max(1e-4, 1 - s)) / state.a;
+
+  document.getElementById('valV').textContent = `v = ${state.v}`;
+  document.getElementById('valDe').textContent = `${state.De.toFixed(2)} eV`;
+  document.getElementById('valLam').textContent = state.lam.toFixed(2);
+
+  document.getElementById('telEv').textContent = `${Ev.toFixed(3)} eV`;
+  document.getElementById('telDG').textContent = dG > 0 ? `${dG.toFixed(3)} eV` : 'Top Bound';
+  document.getElementById('telNmax').textContent = `${vMax + 1} (0..${vMax})`;
+  document.getElementById('telXe').textContent = (1 / (2 * state.lam)).toFixed(4);
+  document.getElementById('telTurn').textContent = `${rL.toFixed(2)} / ${rR.toFixed(2)} Å`;
+  document.getElementById('telD0').textContent = `${(state.De - E0).toFixed(2)} eV`;
+  document.getElementById('molBadge').textContent = `${MOLS[state.mol].name} · λ = ${state.lam.toFixed(1)} · ${vMax + 1} BOUND STATES`;
+}
+
+document.querySelectorAll('[data-mol]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-mol]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const m = MOLS[btn.dataset.mol];
+    state.mol = btn.dataset.mol;
+    state.De = m.De; state.lam = m.lam; state.re = m.re; state.a = m.a;
+    document.getElementById('slDe').value = state.De;
+    document.getElementById('slLam').value = state.lam;
+    render();
+  });
+});
+
+document.getElementById('slV').addEventListener('input', e => { state.v = parseInt(e.target.value, 10); render(); });
+document.getElementById('slDe').addEventListener('input', e => { state.De = parseFloat(e.target.value); render(); });
+document.getElementById('slLam').addEventListener('input', e => { state.lam = parseFloat(e.target.value); render(); });
+document.getElementById('chkProb').addEventListener('change', e => { state.showProb = e.target.checked; render(); });
+document.getElementById('chkHarm').addEventListener('change', e => { state.showHarm = e.target.checked; render(); });
+
+wellCanvas.addEventListener('click', e => {
+  const rect = wellCanvas.getBoundingClientRect();
+  const padT = 22, padB = 34;
+  const frac = 1 - (e.clientY - rect.top - padT) / (rect.height - padT - padB);
+  const Eclick = frac * state.De * 1.18;
+  const vMax = getVmax();
+  let bestV = 0, bestD = Infinity;
+  for (let v = 0; v <= vMax; v++) {
+    const d = Math.abs(morseEnergy(v, state.lam, state.De) - Eclick);
+    if (d < bestD) { bestD = d; bestV = v; }
+  }
+  state.v = bestV;
+  render();
+});
+
+window.addEventListener('resize', () => { resize(); render(); });
+resize();
+render();
+</script>
+</body>
+</html>

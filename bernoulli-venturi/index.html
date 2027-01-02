@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bernoulli–Venturi Constriction Tube &amp; Piezometer Manometer Bench (1738 / 1797) — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #121722;
+    --panel-2: #171d2b;
+    --ink: #eae6dc;
+    --muted: #9aa3b2;
+    --gold: #e5b869;
+    --amber: #f0944d;
+    --teal: #5bc0be;
+    --rose: #e87a90;
+    --border: #263044;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--ink); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; overflow: hidden; }
+  .app { display: grid; grid-template-rows: 48px 1fr; height: 100vh; width: 100vw; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 0 18px; background: var(--panel); border-bottom: 1px solid var(--border); }
+  .title-wrap { display: flex; align-items: baseline; gap: 12px; }
+  h1 { font-size: 15px; font-weight: 600; letter-spacing: 0.03em; color: var(--gold); }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .header-links { display: flex; align-items: center; gap: 14px; font-size: 12px; }
+  .header-links a { color: var(--muted); text-decoration: none; }
+  .header-links a:hover { color: var(--gold); }
+  .badge { font-family: 'Consolas', monospace; font-size: 11px; color: var(--teal); background: rgba(91,192,190,0.14); border: 1px solid rgba(91,192,190,0.35); padding: 2px 8px; border-radius: 999px; }
+  main { display: grid; grid-template-columns: 1fr 312px; gap: 10px; padding: 10px; min-height: 0; }
+  .stage-card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; background: var(--panel-2); border-bottom: 1px solid var(--border); font-size: 12px; }
+  .card-title { font-weight: 600; color: var(--ink); }
+  .card-meta { font-family: 'Consolas', monospace; font-size: 11px; color: var(--muted); }
+  .canvas-wrap { flex: 1; min-height: 0; position: relative; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .controls { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; overflow-y: auto; min-height: 0; }
+  .sec-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gold); border-bottom: 1px solid var(--border); padding-bottom: 3px; margin-top: 2px; }
+  .btn-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .btn { background: var(--panel-2); border: 1px solid var(--border); color: var(--ink); font-size: 11px; padding: 6px 6px; border-radius: 5px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+  .btn:hover { border-color: var(--gold); }
+  .btn.active { background: rgba(229,184,105,0.18); border-color: var(--gold); color: var(--gold); font-weight: 600; }
+  .slider-group { display: flex; flex-direction: column; gap: 2px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .slider-head span:last-child { font-family: 'Consolas', monospace; color: var(--ink); }
+  input[type="range"] { width: 100%; accent-color: var(--gold); height: 14px; cursor: pointer; }
+  .telemetry { background: #0d111a; border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; font-family: 'Consolas', monospace; font-size: 11px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; }
+  .tel-item { display: flex; flex-direction: column; gap: 1px; }
+  .tel-k { font-size: 10px; color: var(--muted); }
+  .tel-v { color: var(--teal); font-weight: 600; }
+  .tel-v.gold { color: var(--gold); }
+  .tel-v.amber { color: var(--amber); }
+  .tel-v.rose { color: var(--rose); }
+  .note { font-size: 11px; line-height: 1.4; color: var(--muted); background: rgba(229,184,105,0.06); border-left: 2px solid var(--gold); padding: 6px 8px; border-radius: 0 4px 4px 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-wrap">
+      <h1>Bernoulli–Venturi Constriction Tube &amp; Piezometer Manometer Bench</h1>
+      <span class="subtitle">Basel, 1738 / Modena, 1797 · Exhibit 144 · P + ½ρv² = const · A₁v₁ = A₂v₂</span>
+    </div>
+    <div class="header-links">
+      <span class="badge" id="flowBadge">STEADY LAMINAR · WATER</span>
+      <a href="../index.html">← Night Desk</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage-card">
+      <div class="card-head">
+        <span class="card-title">Glass Venturi Tube, Piezometer Columns &amp; Energy Grade Line</span>
+        <span class="card-meta" id="tubeMeta">EGL = P/ρg + v²/2g (gold) · HGL = P/ρg (teal)</span>
+      </div>
+      <div class="canvas-wrap"><canvas id="tubeCanvas"></canvas></div>
+    </section>
+
+    <aside class="controls">
+      <div class="sec-label">Working Fluid</div>
+      <div class="btn-row2">
+        <button class="btn active" data-fluid="water">Water (998 kg/m³)</button>
+        <button class="btn" data-fluid="oil">Olive Oil (910)</button>
+        <button class="btn" data-fluid="glycerin">Glycerin (1260)</button>
+        <button class="btn" data-fluid="brine">Brine (1180)</button>
+      </div>
+
+      <div class="sec-label">Venturi Geometry &amp; Flow</div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Inlet Diameter D₁</span><span id="valD1">12.0 cm</span></div>
+        <input type="range" id="slD1" min="8.0" max="16.0" step="0.5" value="12.0">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Throat Diameter D₂</span><span id="valD2">6.0 cm</span></div>
+        <input type="range" id="slD2" min="3.5" max="10.0" step="0.5" value="6.0">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Volume Flow Q</span><span id="valQ">28.0 L/s</span></div>
+        <input type="range" id="slQ" min="5.0" max="55.0" step="1.0" value="28.0">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Inlet Gauge P₁</span><span id="valP1">90 kPa</span></div>
+        <input type="range" id="slP1" min="20" max="160" step="2" value="90">
+      </div>
+
+      <div class="sec-label">Hydraulic Telemetry</div>
+      <div class="telemetry">
+        <div class="tel-item"><span class="tel-k">Inlet Speed v₁</span><span class="tel-v" id="telV1">2.48 m/s</span></div>
+        <div class="tel-item"><span class="tel-k">Throat Speed v₂</span><span class="tel-v gold" id="telV2">9.90 m/s</span></div>
+        <div class="tel-item"><span class="tel-k">Throat Gauge P₂</span><span class="tel-v amber" id="telP2">44.2 kPa</span></div>
+        <div class="tel-item"><span class="tel-k">Pressure Drop ΔP</span><span class="tel-v rose" id="telDP">45.8 kPa</span></div>
+        <div class="tel-item"><span class="tel-k">Head Drop Δh</span><span class="tel-v" id="telDh">4.68 m</span></div>
+        <div class="tel-item"><span class="tel-k">Speed Ratio v₂/v₁</span><span class="tel-v gold" id="telRatio">4.00×</span></div>
+      </div>
+
+      <div class="note">
+        Daniel Bernoulli's <em>Hydrodynamica</em> (1738) and Giovanni Venturi's 1797 constriction tubes revealed a paradox: squeezing a pipe accelerates the fluid by <strong>(D₁/D₂)²</strong>, converting static pressure into kinetic energy so the throat piezometer column plunges—and can even boil water into cavitation bubbles at room temperature.
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+const G = 9.80665;
+const FLUIDS = {
+  water:    { name: 'WATER',    rho: 998,  col: [78, 186, 210] },
+  oil:      { name: 'OIL',      rho: 910,  col: [222, 184, 84] },
+  glycerin: { name: 'GLYCERIN', rho: 1260, col: [178, 148, 226] },
+  brine:    { name: 'BRINE',    rho: 1180, col: [86, 206, 178] }
+};
+
+const state = {
+  fluid: 'water',
+  D1_cm: 12.0,
+  D2_cm: 6.0,
+  Q_Ls: 28.0,
+  P1_kPa: 90.0
+};
+
+// Smooth Venturi wall radius profile R(u) for u in [0, 1]
+function tubeDiameterM(u) {
+  const d1 = state.D1_cm * 0.01;
+  const d2 = Math.min(state.D2_cm, state.D1_cm - 0.5) * 0.01;
+  const bell = Math.exp(-Math.pow((u - 0.5) / 0.16, 2));
+  return d1 - (d1 - d2) * bell;
+}
+
+function evalStation(u) {
+  const rho = FLUIDS[state.fluid].rho;
+  const Q = state.Q_Ls * 1e-3;
+  const d1 = state.D1_cm * 0.01;
+  const A1 = Math.PI * 0.25 * d1 * d1;
+  const v1 = Q / A1;
+  const P1 = state.P1_kPa * 1e3; // gauge Pa
+
+  const d = tubeDiameterM(u);
+  const A = Math.PI * 0.25 * d * d;
+  const v = Q / A;
+  const P = P1 + 0.5 * rho * (v1 * v1 - v * v);
+  const headP = P / (rho * G);
+  const headTot = (P1 + 0.5 * rho * v1 * v1) / (rho * G);
+  return { d, A, v, P, headP, headTot };
+}
+
+// Streamline tracer particles
+const PARTICLES = Array.from({ length: 110 }, (_, i) => ({
+  u: (i / 110),
+  lane: ((i * 7) % 11) / 10 * 1.72 - 0.86
+}));
+
+const canvas = document.getElementById('tubeCanvas');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(100, Math.round(rect.width * dpr));
+  canvas.height = Math.max(100, Math.round(rect.height * dpr));
+}
+
+function draw() {
+  const w = canvas.width, h = canvas.height;
+  const dpr = window.devicePixelRatio || 1;
+  const fl = FLUIDS[state.fluid];
+  const [cr, cg, cb] = fl.col;
+
+  ctx.save();
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#090c12';
+  ctx.fillRect(0, 0, w, h);
+
+  const padL = 56 * dpr, padR = 46 * dpr;
+  const tubeW = w - padL - padR;
+  const axisY = h * 0.72;
+  const pxPerM_rad = (h * 0.17) / 0.08; // visual pipe radius scale
+
+  const toX = u => padL + u * tubeW;
+
+  // Piezometer scale above tube
+  const pieTop = 44 * dpr;
+  const pieBot = axisY - (state.D1_cm * 0.005) * pxPerM_rad - 12 * dpr;
+  const pieH = Math.max(60 * dpr, pieBot - pieTop);
+  const maxHead = 18.0; // meters of head
+  const headToY = hm => pieBot - Math.max(-0.08, Math.min(1.05, hm / maxHead)) * pieH;
+
+  // Draw Energy Grade Line (EGL) & Hydraulic Grade Line (HGL)
+  const st0 = evalStation(0);
+  const yEGL = headToY(st0.headTot);
+  ctx.strokeStyle = 'rgba(229, 184, 105, 0.72)';
+  ctx.lineWidth = 1.8 * dpr;
+  ctx.setLineDash([7 * dpr, 5 * dpr]);
+  ctx.beginPath(); ctx.moveTo(padL, yEGL); ctx.lineTo(padL + tubeW, yEGL); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font = `bold ${10.5 * dpr}px Consolas, monospace`;
+  ctx.fillStyle = '#e5b869';
+  ctx.fillText(`EGL = ${st0.headTot.toFixed(2)} m`, padL + 8 * dpr, yEGL - 7 * dpr);
+
+  // HGL curve across u in [0, 1]
+  ctx.strokeStyle = 'rgba(91, 192, 190, 0.85)';
+  ctx.lineWidth = 2.0 * dpr;
+  ctx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const u = i / 120;
+    const st = evalStation(u);
+    const px = toX(u), py = headToY(st.headP);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Three Vertical Glass Piezometer Tubes at u = 0.14 (Inlet), 0.50 (Throat), 0.86 (Recovery)
+  for (const [uTap, lbl] of [[0.14, 'P₁ Inlet'], [0.50, 'P₂ Throat'], [0.86, 'P₃ Recovery']]) {
+    const st = evalStation(uTap);
+    const tx = toX(uTap);
+    const wallTop = axisY - (st.d * 0.5) * pxPerM_rad;
+    const colW = 16 * dpr;
+    const yLvl = headToY(st.headP);
+
+    // Glass column housing
+    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+    ctx.fillRect(tx - colW * 0.5, pieTop, colW, wallTop - pieTop);
+
+    // Fluid column inside piezometer
+    if (st.headP > 0) {
+      ctx.fillStyle = `rgba(${cr},${cg},${cb},0.65)`;
+      ctx.fillRect(tx - colW * 0.5 + 2 * dpr, yLvl, colW - 4 * dpr, wallTop - yLvl);
+    }
+    ctx.strokeStyle = 'rgba(234,230,220,0.45)';
+    ctx.lineWidth = 1.3 * dpr;
+    ctx.strokeRect(tx - colW * 0.5, pieTop, colW, wallTop - pieTop);
+
+    // Meniscus & readout
+    ctx.fillStyle = st.P < -95000 ? '#e87a90' : '#eae6dc';
+    ctx.font = `bold ${10.5 * dpr}px Consolas, monospace`;
+    ctx.fillText(`${lbl}: ${(st.P / 1000).toFixed(1)} kPa`, tx + colW * 0.7, Math.max(pieTop + 14 * dpr, Math.min(pieBot - 8 * dpr, yLvl + 3 * dpr)));
+  }
+
+  // Venturi Tube Interior Fill
+  ctx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const u = i / 120;
+    const rPx = tubeDiameterM(u) * 0.5 * pxPerM_rad;
+    if (i === 0) ctx.moveTo(toX(u), axisY - rPx); else ctx.lineTo(toX(u), axisY - rPx);
+  }
+  for (let i = 120; i >= 0; i--) {
+    const u = i / 120;
+    const rPx = tubeDiameterM(u) * 0.5 * pxPerM_rad;
+    ctx.lineTo(toX(u), axisY + rPx);
+  }
+  ctx.closePath();
+  ctx.fillStyle = `rgba(${cr},${cg},${cb},0.22)`;
+  ctx.fill();
+
+  // Streamline curves
+  ctx.strokeStyle = `rgba(${cr},${cg},${cb},0.28)`;
+  ctx.lineWidth = 1 * dpr;
+  for (const lane of [-0.65, -0.32, 0, 0.32, 0.65]) {
+    ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const u = i / 100;
+      const rPx = tubeDiameterM(u) * 0.5 * pxPerM_rad;
+      const px = toX(u), py = axisY + lane * rPx;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+
+  // Animated tracer streaks (stretched proportionally to local speed v(u)!)
+  const stThroat = evalStation(0.5);
+  const cavitating = stThroat.P < -95000;
+  for (const pt of PARTICLES) {
+    const st = evalStation(pt.u);
+    const rPx = st.d * 0.5 * pxPerM_rad;
+    const px = toX(pt.u);
+    const py = axisY + pt.lane * rPx;
+    const streak = Math.min(34, 4 + st.v * 2.1) * dpr;
+    const fast = Math.min(1, (st.v - st0.v) / Math.max(1, stThroat.v - st0.v));
+    ctx.strokeStyle = cavitating && Math.abs(pt.u - 0.5) < 0.12
+      ? '#fff3d6'
+      : `rgb(${Math.round(cr + fast * (245 - cr))},${Math.round(cg + fast * (185 - cg))},${Math.round(cb + fast * (85 - cb))})`;
+    ctx.lineWidth = (2.0 + fast * 0.9) * dpr;
+    ctx.beginPath(); ctx.moveTo(px - streak, py); ctx.lineTo(px, py); ctx.stroke();
+  }
+
+  // Glass Venturi Walls
+  ctx.strokeStyle = '#e5b869';
+  ctx.lineWidth = 2.6 * dpr;
+  for (const sgn of [-1, 1]) {
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const u = i / 120;
+      const rPx = tubeDiameterM(u) * 0.5 * pxPerM_rad;
+      if (i === 0) ctx.moveTo(toX(u), axisY + sgn * rPx);
+      else ctx.lineTo(toX(u), axisY + sgn * rPx);
+    }
+    ctx.stroke();
+  }
+
+  ctx.restore();
+  updateUI(st0, stThroat, cavitating);
+}
+
+function updateUI(st1, st2, cavitating) {
+  const fl = FLUIDS[state.fluid];
+  document.getElementById('valD1').textContent = `${state.D1_cm.toFixed(1)} cm`;
+  document.getElementById('valD2').textContent = `${state.D2_cm.toFixed(1)} cm`;
+  document.getElementById('valQ').textContent = `${state.Q_Ls.toFixed(1)} L/s`;
+  document.getElementById('valP1').textContent = `${state.P1_kPa.toFixed(0)} kPa`;
+
+  document.getElementById('telV1').textContent = `${st1.v.toFixed(2)} m/s`;
+  document.getElementById('telV2').textContent = `${st2.v.toFixed(2)} m/s`;
+  document.getElementById('telP2').textContent = `${(st2.P / 1000).toFixed(1)} kPa`;
+  document.getElementById('telDP').textContent = `${((st1.P - st2.P) / 1000).toFixed(1)} kPa`;
+  document.getElementById('telDh').textContent = `${(st1.headP - st2.headP).toFixed(2)} m`;
+  document.getElementById('telRatio').textContent = `${(st2.v / st1.v).toFixed(2)}×`;
+
+  const badge = document.getElementById('flowBadge');
+  badge.textContent = cavitating ? `CAVITATION ALERT · ${fl.name}` : `STEADY FLOW · ${fl.name}`;
+  badge.style.color = cavitating ? '#e87a90' : '#5bc0be';
+}
+
+document.querySelectorAll('[data-fluid]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-fluid]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.fluid = btn.dataset.fluid;
+    draw();
+  });
+});
+document.getElementById('slD1').addEventListener('input', e => {
+  state.D1_cm = parseFloat(e.target.value);
+  if (state.D2_cm >= state.D1_cm - 0.5) {
+    state.D2_cm = state.D1_cm - 1.0;
+    document.getElementById('slD2').value = state.D2_cm;
+  }
+  draw();
+});
+document.getElementById('slD2').addEventListener('input', e => {
+  state.D2_cm = Math.min(state.D1_cm - 0.5, parseFloat(e.target.value));
+  draw();
+});
+document.getElementById('slQ').addEventListener('input', e => { state.Q_Ls = parseFloat(e.target.value); draw(); });
+document.getElementById('slP1').addEventListener('input', e => { state.P1_kPa = parseFloat(e.target.value); draw(); });
+window.addEventListener('resize', () => { resize(); draw(); });
+
+let lastNow = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastNow) / 1000);
+  lastNow = now;
+  for (const pt of PARTICLES) {
+    const st = evalStation(pt.u);
+    pt.u += dt * st.v * 0.048;
+    if (pt.u > 1.0) pt.u -= 1.0;
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+resize();
+draw();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

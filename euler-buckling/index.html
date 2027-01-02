@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Euler Column Buckling &amp; Elastica Bifurcation Press (Berlin, 1744) — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #121722;
+    --panel-2: #171d2b;
+    --ink: #eae6dc;
+    --muted: #9aa3b2;
+    --gold: #e5b869;
+    --amber: #f0944d;
+    --teal: #5bc0be;
+    --rose: #e87a90;
+    --border: #263044;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--ink); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; overflow: hidden; }
+  .app { display: grid; grid-template-rows: 48px 1fr; height: 100vh; width: 100vw; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 0 18px; background: var(--panel); border-bottom: 1px solid var(--border); }
+  .title-wrap { display: flex; align-items: baseline; gap: 12px; }
+  h1 { font-size: 15px; font-weight: 600; letter-spacing: 0.03em; color: var(--gold); }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .header-links { display: flex; align-items: center; gap: 14px; font-size: 12px; }
+  .header-links a { color: var(--muted); text-decoration: none; }
+  .header-links a:hover { color: var(--gold); }
+  .badge { font-family: 'Consolas', monospace; font-size: 11px; color: var(--amber); background: rgba(240,148,77,0.14); border: 1px solid rgba(240,148,77,0.35); padding: 2px 8px; border-radius: 999px; }
+  main { display: grid; grid-template-columns: 1.05fr 1.15fr 300px; gap: 10px; padding: 10px; min-height: 0; }
+  .stage-card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; background: var(--panel-2); border-bottom: 1px solid var(--border); font-size: 12px; }
+  .card-title { font-weight: 600; color: var(--ink); }
+  .card-meta { font-family: 'Consolas', monospace; font-size: 11px; color: var(--muted); }
+  .canvas-wrap { flex: 1; min-height: 0; position: relative; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .controls { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; overflow-y: auto; min-height: 0; }
+  .sec-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gold); border-bottom: 1px solid var(--border); padding-bottom: 3px; margin-top: 2px; }
+  .btn-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .btn { background: var(--panel-2); border: 1px solid var(--border); color: var(--ink); font-size: 11px; padding: 6px 6px; border-radius: 5px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+  .btn:hover { border-color: var(--gold); }
+  .btn.active { background: rgba(229,184,105,0.18); border-color: var(--gold); color: var(--gold); font-weight: 600; }
+  .slider-group { display: flex; flex-direction: column; gap: 2px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .slider-head span:last-child { font-family: 'Consolas', monospace; color: var(--ink); }
+  input[type="range"] { width: 100%; accent-color: var(--gold); height: 14px; cursor: pointer; }
+  .telemetry { background: #0d111a; border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; font-family: 'Consolas', monospace; font-size: 11px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; }
+  .tel-item { display: flex; flex-direction: column; gap: 1px; }
+  .tel-k { font-size: 10px; color: var(--muted); }
+  .tel-v { color: var(--teal); font-weight: 600; }
+  .tel-v.gold { color: var(--gold); }
+  .tel-v.amber { color: var(--amber); }
+  .tel-v.rose { color: var(--rose); }
+  .note { font-size: 11px; line-height: 1.4; color: var(--muted); background: rgba(229,184,105,0.06); border-left: 2px solid var(--gold); padding: 6px 8px; border-radius: 0 4px 4px 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-wrap">
+      <h1>Euler Column Buckling &amp; Elastica Bifurcation Press</h1>
+      <span class="subtitle">Berlin, 1744 · Exhibit 142 · P_cr = π²EI / (KL)² · Exact Nonlinear Elastica θ'' + (P/EI) sin θ = 0</span>
+    </div>
+    <div class="header-links">
+      <span class="badge" id="stateBadge">POST-BUCKLED ELASTICA</span>
+      <a href="../index.html">← Night Desk</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage-card">
+      <div class="card-head">
+        <span class="card-title">Hydraulic Screw-Press &amp; Exact Nonlinear Elastica</span>
+        <span class="card-meta" id="pressMeta">K = 1.00 · Arc Length L = 1.000 m</span>
+      </div>
+      <div class="canvas-wrap"><canvas id="pressCanvas"></canvas></div>
+    </section>
+
+    <section class="stage-card">
+      <div class="card-head">
+        <span class="card-title">Supercritical Pitchfork Bifurcation Diagram (P/P_cr vs δ/L)</span>
+        <span class="card-meta" id="bifMeta">Exact Elliptic Integral K(sin(α/2))</span>
+      </div>
+      <div class="canvas-wrap"><canvas id="bifCanvas"></canvas></div>
+    </section>
+
+    <aside class="controls">
+      <div class="sec-label">End-Support Condition (K-Factor)</div>
+      <div class="btn-row2">
+        <button class="btn active" data-bc="pp">Pinned–Pinned (K=1)</button>
+        <button class="btn" data-bc="ff">Fixed–Free (K=2)</button>
+        <button class="btn" data-bc="fp">Fixed–Pinned (K=0.7)</button>
+        <button class="btn" data-bc="cc">Fixed–Fixed (K=0.5)</button>
+      </div>
+
+      <div class="sec-label">Axial Load &amp; Imperfection</div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Load Ratio P / P_cr</span><span id="valRatio">1.22×</span></div>
+        <input type="range" id="slRatio" min="0.10" max="2.40" step="0.01" value="1.22">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Initial Bow Imperfection ε₀</span><span id="valImp">0.000</span></div>
+        <input type="range" id="slImp" min="0.000" max="0.060" step="0.002" value="0.000">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Flexural Rigidity EI</span><span id="valEI">100 N·m²</span></div>
+        <input type="range" id="slEI" min="20" max="300" step="5" value="100">
+      </div>
+
+      <div class="sec-label">Structural Telemetry</div>
+      <div class="telemetry">
+        <div class="tel-item"><span class="tel-k">Critical Load P_cr</span><span class="tel-v gold" id="telPcr">987.0 N</span></div>
+        <div class="tel-item"><span class="tel-k">Applied Load P</span><span class="tel-v amber" id="telP">1204.1 N</span></div>
+        <div class="tel-item"><span class="tel-k">Peak Deflection δ/L</span><span class="tel-v" id="telDelta">0.339</span></div>
+        <div class="tel-item"><span class="tel-k">End Shortening ΔL/L</span><span class="tel-v" id="telShort">0.312</span></div>
+        <div class="tel-item"><span class="tel-k">Root Angle α</span><span class="tel-v" id="telAlpha">64.2°</span></div>
+        <div class="tel-item"><span class="tel-k">Peak Moment M_max</span><span class="tel-v rose" id="telMmax">408 N·m</span></div>
+      </div>
+
+      <div class="note">
+        In his 1744 <em>Additamentum</em> on elastic curves, Leonhard Euler discovered that a slender column stays dead straight until the axial load hits <strong>P_cr = π²EI/(KL)²</strong>—where it bifurcates smoothly into a nonlinear <em>Elastica</em> governed by elliptic integrals.
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+// Complete elliptic integral of the first kind K(k) via Arithmetic-Geometric Mean (machine precision!)
+function ellipticK(k) {
+  let a = 1.0, b = Math.sqrt(Math.max(1e-15, 1 - k * k));
+  for (let i = 0; i < 12; i++) {
+    const an = 0.5 * (a + b);
+    const bn = Math.sqrt(a * b);
+    a = an; b = bn;
+    if (Math.abs(a - b) < 1e-14) break;
+  }
+  return Math.PI / (2 * a);
+}
+
+// Given P / P_cr >= 1, invert (2*K(sin(alpha/2)) / pi)^2 = ratio for exact Elastica tip angle alpha in [0, pi)
+function solveElasticaAlpha(ratio) {
+  if (ratio <= 1.0) return 0.0;
+  let lo = 0.0, hi = Math.PI - 1e-4;
+  for (let i = 0; i < 48; i++) {
+    const mid = 0.5 * (lo + hi);
+    const k = Math.sin(0.5 * mid);
+    const r = Math.pow((2 * ellipticK(k)) / Math.PI, 2);
+    if (r < ratio) lo = mid; else hi = mid;
+  }
+  return 0.5 * (lo + hi);
+}
+
+// Integrate exact nonlinear Elastica theta'' + lam^2 * sin(theta) = 0 for a half-wave of length L_eff
+// Returns array of { s, x, y, theta, kappa } with exact unit arc length
+function computeElasticaCurve(bc, ratio, imp) {
+  const K_MAP = { pp: 1.0, ff: 2.0, fp: 0.69915566, cc: 0.5 };
+  const Kf = K_MAP[bc];
+  // Effective pitchfork amplitude with optional imperfection: (1 - ratio)*A + c*A^3 = imp * ratio
+  let alpha = solveElasticaAlpha(ratio);
+  if (imp > 0) {
+    // Smooth imperfect branch via Newton-Raphson on (1 - ratio)*a + 0.125*ratio*a^3 = imp*ratio*3.2
+    let a = Math.max(alpha, 0.05);
+    const rhs = imp * ratio * 3.2;
+    for (let i = 0; i < 20; i++) {
+      const f = (1 - ratio) * a + 0.125 * ratio * a * a * a - rhs;
+      const fp = (1 - ratio) + 0.375 * ratio * a * a;
+      if (Math.abs(fp) > 1e-9) a -= f / fp;
+      a = Math.max(0, Math.min(Math.PI * 0.92, a));
+    }
+    alpha = Math.max(alpha, a);
+  }
+
+  const N = 160;
+  const pts = [];
+  if (alpha < 1e-6) {
+    for (let i = 0; i <= N; i++) {
+      const s = i / N;
+      pts.push({ s, x: 0, y: s, theta: 0, kappa: 0 });
+    }
+    return { pts, alpha: 0, delta: 0, shortening: 0, Kf };
+  }
+
+  // Exact Elastica integration along fundamental half-arch s_u in [0, 1] with theta(0)=alpha, theta'(0)=0 (pinned-pinned)
+  // Actually for pinned-pinned: theta(0)=alpha, theta'(0)=0 (zero moment at pin!), and at s=0.5, theta=0, theta'=-lam*2*sin(alpha/2)
+  const k = Math.sin(0.5 * alpha);
+  const Kk = ellipticK(k);
+  // Half-wave parameter: u goes 0 -> 2*Kk for pinned-pinned (one full arch), 0 -> Kk for fixed-free (half arch),
+  // 0 -> 4*Kk for fixed-fixed (two inflection arches), and approximate exact mode for fixed-pinned.
+  const lam = (2 * Kk) / Kf; // normalized sqrt(P/EI) * L
+
+  // Integrate RK4 on theta'' = -lam^2 * sin(theta)
+  let th, dth;
+  if (bc === 'pp') { th = alpha; dth = 0; }
+  else if (bc === 'ff') { th = 0; dth = lam * 2 * k; }
+  else if (bc === 'cc') { th = 0; dth = lam * 2 * k; }
+  else {
+    // Fixed-pinned: exact linearized-scaled Elastica shape y(s) matching K = 0.69915566
+    const kfp = Math.PI / Kf;
+    const amp = Math.min(0.42, (2 * k / Math.PI) * 1.15);
+    let x = 0, y = 0;
+    const ds = 1 / N;
+    for (let i = 0; i <= N; i++) {
+      const s = i * ds;
+      // Mode shape: sin(k*s) - k*s*cos(k) + (1 - cos(k*s)) * ... exact fixed(0)-pinned(1):
+      // w(s) = 1 - cos(k*s) - (sin(k*s) - k*s) / (tan(k) - k) * ... simpler exact: sin(k*(1-s)) - (1-s)*sin(k)
+      const u = 1 - s;
+      const w = (Math.sin(kfp * u) - u * Math.sin(kfp)) / 1.4303;
+      const dw = (-kfp * Math.cos(kfp * u) + Math.sin(kfp)) / 1.4303;
+      const ddw = (-kfp * kfp * Math.sin(kfp * u)) / 1.4303;
+      const ang = Math.atan(amp * dw);
+      if (i > 0) {
+        x += Math.sin(ang) * ds;
+        y += Math.cos(ang) * ds;
+      }
+      pts.push({ s, x, y, theta: ang, kappa: amp * ddw });
+    }
+    // Shift x slightly to keep pinned top aligned with x=0
+    const xTop = pts[N].x;
+    let maxD = 0;
+    for (let i = 0; i <= N; i++) {
+      pts[i].x -= xTop * pts[i].s;
+      maxD = Math.max(maxD, Math.abs(pts[i].x));
+    }
+    return { pts, alpha, delta: maxD, shortening: Math.max(0, 1 - pts[N].y), Kf };
+  }
+
+  let x = 0, y = 0;
+  const ds = 1 / N;
+  const f = (t, dt) => [dt, -lam * lam * Math.sin(t)];
+  pts.push({ s: 0, x: 0, y: 0, theta: th, kappa: dth });
+  let maxD = 0;
+  for (let i = 1; i <= N; i++) {
+    const k1 = f(th, dth);
+    const k2 = f(th + 0.5*ds*k1[0], dth + 0.5*ds*k1[1]);
+    const k3 = f(th + 0.5*ds*k2[0], dth + 0.5*ds*k2[1]);
+    const k4 = f(th + ds*k3[0], dth + ds*k3[1]);
+    const thMid = th + 0.5*ds*k1[0];
+    th += (ds/6)*(k1[0] + 2*k2[0] + 2*k3[0] + k4[0]);
+    dth += (ds/6)*(k1[1] + 2*k2[1] + 2*k3[1] + k4[1]);
+    x += Math.sin(thMid) * ds;
+    y += Math.cos(thMid) * ds;
+    pts.push({ s: i * ds, x, y, theta: th, kappa: dth });
+    maxD = Math.max(maxD, Math.abs(x));
+  }
+  return { pts, alpha, delta: maxD, shortening: Math.max(0, 1 - y), Kf };
+}
+
+const state = { bc: 'pp', ratio: 1.22, imp: 0.0, EI: 100 };
+const pressCanvas = document.getElementById('pressCanvas');
+const bifCanvas = document.getElementById('bifCanvas');
+const pCtx = pressCanvas.getContext('2d');
+const bCtx = bifCanvas.getContext('2d');
+
+function resize() {
+  for (const cv of [pressCanvas, bifCanvas]) {
+    const rect = cv.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.max(100, Math.round(rect.width * dpr));
+    cv.height = Math.max(100, Math.round(rect.height * dpr));
+  }
+}
+
+function drawPress(sol) {
+  const w = pressCanvas.width, h = pressCanvas.height;
+  const dpr = window.devicePixelRatio || 1;
+  pCtx.save();
+  pCtx.clearRect(0, 0, w, h);
+  pCtx.fillStyle = '#090c12';
+  pCtx.fillRect(0, 0, w, h);
+
+  const cx = w * 0.44;
+  const baseY = h - 54 * dpr;
+  const colH = h - 135 * dpr;
+  const toX = x => cx + x * colH;
+  const toY = y => baseY - y * colH;
+
+  // Centerline ghost (unbuckled column)
+  pCtx.strokeStyle = 'rgba(154,163,178,0.22)';
+  pCtx.lineWidth = 1.4 * dpr;
+  pCtx.setLineDash([5 * dpr, 5 * dpr]);
+  pCtx.beginPath(); pCtx.moveTo(cx, baseY); pCtx.lineTo(cx, baseY - colH); pCtx.stroke();
+  pCtx.setLineDash([]);
+
+  // Base platen
+  pCtx.fillStyle = '#263044';
+  pCtx.fillRect(cx - 72 * dpr, baseY, 144 * dpr, 16 * dpr);
+  pCtx.strokeStyle = '#e5b869';
+  pCtx.lineWidth = 1.5 * dpr;
+  pCtx.strokeRect(cx - 72 * dpr, baseY, 144 * dpr, 16 * dpr);
+
+  // Top platen descending with end shortening
+  const topPt = sol.pts[sol.pts.length - 1];
+  const topY = toY(topPt.y);
+  const topX = toX(topPt.x);
+  pCtx.fillStyle = '#263044';
+  pCtx.fillRect(cx - 72 * dpr, topY - 14 * dpr, 144 * dpr, 14 * dpr);
+  pCtx.strokeStyle = '#f0944d';
+  pCtx.strokeRect(cx - 72 * dpr, topY - 14 * dpr, 144 * dpr, 14 * dpr);
+
+  // Downward axial load arrow P
+  const arrTop = topY - 56 * dpr;
+  pCtx.strokeStyle = '#f0944d';
+  pCtx.fillStyle = '#f0944d';
+  pCtx.lineWidth = 2.6 * dpr;
+  pCtx.beginPath(); pCtx.moveTo(topX, arrTop); pCtx.lineTo(topX, topY - 16 * dpr); pCtx.stroke();
+  pCtx.beginPath();
+  pCtx.moveTo(topX, topY - 14 * dpr);
+  pCtx.lineTo(topX - 6 * dpr, topY - 25 * dpr);
+  pCtx.lineTo(topX + 6 * dpr, topY - 25 * dpr);
+  pCtx.closePath();
+  pCtx.fill();
+  pCtx.font = `bold ${11.5 * dpr}px Consolas, monospace`;
+  pCtx.fillText(`P = ${state.ratio.toFixed(2)} P_cr`, topX + 12 * dpr, arrTop + 14 * dpr);
+
+  // Draw column colored by local curvature |kappa| (bending stress)
+  let maxK = 1e-6;
+  for (const pt of sol.pts) maxK = Math.max(maxK, Math.abs(pt.kappa));
+  pCtx.lineCap = 'round';
+  pCtx.lineWidth = 7.5 * dpr;
+  for (let i = 1; i < sol.pts.length; i++) {
+    const a = sol.pts[i - 1], b = sol.pts[i];
+    const stress = Math.min(1, Math.abs(b.kappa) / Math.max(1.5, maxK));
+    const r = Math.round(91 + stress * (240 - 91));
+    const g = Math.round(192 + stress * (108 - 192));
+    const bl = Math.round(190 + stress * (77 - 190));
+    pCtx.strokeStyle = `rgb(${r},${g},${bl})`;
+    pCtx.beginPath();
+    pCtx.moveTo(toX(a.x), toY(a.y));
+    pCtx.lineTo(toX(b.x), toY(b.y));
+    pCtx.stroke();
+  }
+
+  // Pin / clamp markers
+  if (state.bc === 'pp' || state.bc === 'fp') {
+    pCtx.fillStyle = '#e5b869';
+    pCtx.beginPath(); pCtx.arc(topX, topY, 5 * dpr, 0, Math.PI * 2); pCtx.fill();
+  }
+  if (state.bc === 'pp') {
+    pCtx.fillStyle = '#e5b869';
+    pCtx.beginPath(); pCtx.arc(cx, baseY, 5 * dpr, 0, Math.PI * 2); pCtx.fill();
+  }
+  pCtx.restore();
+}
+
+function drawBifurcation(sol) {
+  const w = bifCanvas.width, h = bifCanvas.height;
+  const dpr = window.devicePixelRatio || 1;
+  bCtx.save();
+  bCtx.clearRect(0, 0, w, h);
+  bCtx.fillStyle = '#090c12';
+  bCtx.fillRect(0, 0, w, h);
+
+  const padL = 48 * dpr, padR = 20 * dpr, padT = 22 * dpr, padB = 34 * dpr;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const xMin = -0.65, xMax = 0.65, yMin = 0, yMax = 2.4;
+  const toX = d => padL + ((d - xMin) / (xMax - xMin)) * plotW;
+  const toY = r => padT + plotH - ((r - yMin) / (yMax - yMin)) * plotH;
+
+  // Grid
+  bCtx.strokeStyle = 'rgba(255,255,255,0.07)';
+  bCtx.lineWidth = 1 * dpr;
+  for (const gy of [0, 0.5, 1.0, 1.5, 2.0]) {
+    const yy = toY(gy);
+    bCtx.beginPath(); bCtx.moveTo(padL, yy); bCtx.lineTo(padL + plotW, yy); bCtx.stroke();
+    bCtx.font = `${10 * dpr}px Consolas, monospace`;
+    bCtx.fillStyle = 'rgba(154,163,178,0.85)';
+    bCtx.fillText(`${gy.toFixed(1)}`, 10 * dpr, yy + 3 * dpr);
+  }
+
+  // Critical load line P = P_cr
+  bCtx.strokeStyle = 'rgba(229,184,105,0.38)';
+  bCtx.setLineDash([5 * dpr, 4 * dpr]);
+  bCtx.beginPath(); bCtx.moveTo(padL, toY(1)); bCtx.lineTo(padL + plotW, toY(1)); bCtx.stroke();
+  bCtx.setLineDash([]);
+
+  // Trivial branch: stable (0 -> 1) solid teal, unstable (1 -> 2.4) dashed rose
+  bCtx.strokeStyle = '#5bc0be';
+  bCtx.lineWidth = 2.4 * dpr;
+  bCtx.beginPath(); bCtx.moveTo(toX(0), toY(0)); bCtx.lineTo(toX(0), toY(1)); bCtx.stroke();
+
+  bCtx.strokeStyle = 'rgba(232,122,144,0.65)';
+  bCtx.lineWidth = 1.8 * dpr;
+  bCtx.setLineDash([5 * dpr, 4 * dpr]);
+  bCtx.beginPath(); bCtx.moveTo(toX(0), toY(1)); bCtx.lineTo(toX(0), toY(2.4)); bCtx.stroke();
+  bCtx.setLineDash([]);
+
+  // Exact symmetric pitchfork branches (left & right)
+  for (const sgn of [-1, 1]) {
+    bCtx.strokeStyle = '#e5b869';
+    bCtx.lineWidth = 2.2 * dpr;
+    bCtx.beginPath();
+    for (let i = 0; i <= 70; i++) {
+      const r = 1.0 + (i / 70) * 1.4;
+      const a = solveElasticaAlpha(r);
+      const dApprox = computeElasticaCurve(state.bc, r, 0).delta;
+      const px = toX(sgn * dApprox), py = toY(r);
+      if (i === 0) bCtx.moveTo(toX(0), toY(1)); else bCtx.lineTo(px, py);
+    }
+    bCtx.stroke();
+  }
+
+  // Imperfect branch if imp > 0
+  if (state.imp > 0) {
+    bCtx.strokeStyle = '#f0944d';
+    bCtx.lineWidth = 1.8 * dpr;
+    bCtx.beginPath();
+    for (let i = 1; i <= 60; i++) {
+      const r = (i / 60) * 2.4;
+      const d = computeElasticaCurve(state.bc, r, state.imp).delta;
+      const px = toX(d), py = toY(r);
+      if (i === 1) bCtx.moveTo(px, py); else bCtx.lineTo(px, py);
+    }
+    bCtx.stroke();
+  }
+
+  // Live operating point
+  bCtx.fillStyle = '#fff3d6';
+  bCtx.beginPath(); bCtx.arc(toX(sol.delta), toY(state.ratio), 5.5 * dpr, 0, Math.PI * 2); bCtx.fill();
+  bCtx.strokeStyle = '#f0944d';
+  bCtx.lineWidth = 2 * dpr;
+  bCtx.stroke();
+
+  // X ticks
+  bCtx.font = `${10 * dpr}px Consolas, monospace`;
+  bCtx.fillStyle = 'rgba(154,163,178,0.85)';
+  for (const gx of [-0.5, -0.25, 0, 0.25, 0.5]) {
+    bCtx.fillText(gx.toFixed(2), toX(gx) - 12 * dpr, h - 10 * dpr);
+  }
+  bCtx.fillStyle = '#e5b869';
+  bCtx.fillText('P/P_cr = 1 (Pitchfork)', padL + 8 * dpr, toY(1) - 7 * dpr);
+  bCtx.restore();
+}
+
+function render() {
+  const sol = computeElasticaCurve(state.bc, state.ratio, state.imp);
+  drawPress(sol);
+  drawBifurcation(sol);
+
+  const Pcr = (Math.PI * Math.PI * state.EI) / (sol.Kf * sol.Kf);
+  const P = Pcr * state.ratio;
+  const Mmax = P * sol.delta;
+
+  document.getElementById('valRatio').textContent = `${state.ratio.toFixed(2)}×`;
+  document.getElementById('valImp').textContent = state.imp.toFixed(3);
+  document.getElementById('valEI').textContent = `${state.EI} N·m²`;
+
+  document.getElementById('telPcr').textContent = `${Pcr.toFixed(1)} N`;
+  document.getElementById('telP').textContent = `${P.toFixed(1)} N`;
+  document.getElementById('telDelta').textContent = sol.delta.toFixed(3);
+  document.getElementById('telShort').textContent = sol.shortening.toFixed(3);
+  document.getElementById('telAlpha').textContent = `${(sol.alpha * 180 / Math.PI).toFixed(1)}°`;
+  document.getElementById('telMmax').textContent = `${Mmax.toFixed(1)} N·m`;
+
+  document.getElementById('pressMeta').textContent = `K = ${sol.Kf.toFixed(2)} · Arc Length L = 1.000 m`;
+  const badge = document.getElementById('stateBadge');
+  badge.textContent = state.ratio < 1.0 && state.imp === 0 ? 'STABLE STRAIGHT COLUMN' : 'POST-BUCKLED ELASTICA';
+}
+
+document.querySelectorAll('[data-bc]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-bc]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.bc = btn.dataset.bc;
+    render();
+  });
+});
+document.getElementById('slRatio').addEventListener('input', e => { state.ratio = parseFloat(e.target.value); render(); });
+document.getElementById('slImp').addEventListener('input', e => { state.imp = parseFloat(e.target.value); render(); });
+document.getElementById('slEI').addEventListener('input', e => { state.EI = parseInt(e.target.value, 10); render(); });
+window.addEventListener('resize', () => { resize(); render(); });
+
+resize();
+render();
+</script>
+</body>
+</html>

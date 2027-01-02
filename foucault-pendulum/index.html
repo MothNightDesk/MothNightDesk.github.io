@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Foucault Pendulum &amp; Coriolis Precession Floor (Paris Panthéon, 1851) — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #121722;
+    --panel-2: #171d2b;
+    --ink: #eae6dc;
+    --muted: #9aa3b2;
+    --gold: #e5b869;
+    --amber: #f0944d;
+    --teal: #5bc0be;
+    --rose: #e87a90;
+    --border: #263044;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--ink); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; overflow: hidden; }
+  .app { display: grid; grid-template-rows: 48px 1fr; height: 100vh; width: 100vw; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 0 18px; background: var(--panel); border-bottom: 1px solid var(--border); }
+  .title-wrap { display: flex; align-items: baseline; gap: 12px; }
+  h1 { font-size: 15px; font-weight: 600; letter-spacing: 0.03em; color: var(--gold); }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .header-links { display: flex; align-items: center; gap: 14px; font-size: 12px; }
+  .header-links a { color: var(--muted); text-decoration: none; }
+  .header-links a:hover { color: var(--gold); }
+  .badge { font-family: 'Consolas', monospace; font-size: 11px; color: var(--gold); background: rgba(229,184,105,0.14); border: 1px solid rgba(229,184,105,0.35); padding: 2px 8px; border-radius: 999px; }
+  main { display: grid; grid-template-columns: 1fr 316px; gap: 10px; padding: 10px; min-height: 0; }
+  .stage-card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; background: var(--panel-2); border-bottom: 1px solid var(--border); font-size: 12px; }
+  .card-title { font-weight: 600; color: var(--ink); }
+  .card-meta { font-family: 'Consolas', monospace; font-size: 11px; color: var(--muted); }
+  .canvas-wrap { flex: 1; min-height: 0; position: relative; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .controls { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; overflow-y: auto; min-height: 0; }
+  .sec-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gold); border-bottom: 1px solid var(--border); padding-bottom: 3px; margin-top: 2px; }
+  .btn-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .btn-row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .btn { background: var(--panel-2); border: 1px solid var(--border); color: var(--ink); font-size: 11px; padding: 6px 6px; border-radius: 5px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+  .btn:hover { border-color: var(--gold); }
+  .btn.active { background: rgba(229,184,105,0.18); border-color: var(--gold); color: var(--gold); font-weight: 600; }
+  .slider-group { display: flex; flex-direction: column; gap: 2px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .slider-head span:last-child { font-family: 'Consolas', monospace; color: var(--ink); }
+  input[type="range"] { width: 100%; accent-color: var(--gold); height: 14px; cursor: pointer; }
+  .telemetry { background: #0d111a; border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; font-family: 'Consolas', monospace; font-size: 11px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; }
+  .tel-item { display: flex; flex-direction: column; gap: 1px; }
+  .tel-k { font-size: 10px; color: var(--muted); }
+  .tel-v { color: var(--teal); font-weight: 600; }
+  .tel-v.gold { color: var(--gold); }
+  .tel-v.amber { color: var(--amber); }
+  .note { font-size: 11px; line-height: 1.4; color: var(--muted); background: rgba(229,184,105,0.06); border-left: 2px solid var(--gold); padding: 6px 8px; border-radius: 0 4px 4px 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-wrap">
+      <h1>Foucault Pendulum &amp; Coriolis Precession Floor</h1>
+      <span class="subtitle">Paris Panthéon, 1851 · Exhibit 141 · Ω_z = Ω sin φ · Rotating-Frame RK4 Rosette</span>
+    </div>
+    <div class="header-links">
+      <span class="badge" id="locBadge">PARIS PANTHÉON · 48.85° N</span>
+      <a href="../index.html">← Night Desk</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage-card">
+      <div class="card-head">
+        <span class="card-title">Panthéon Brass Compass Dial &amp; Knockdown Peg Ring</span>
+        <span class="card-meta" id="floorMeta">Precession: −11.30°/hr (CW) · Full Turn: 31.86 hr</span>
+      </div>
+      <div class="canvas-wrap"><canvas id="floorCanvas"></canvas></div>
+    </section>
+
+    <aside class="controls">
+      <div class="sec-label">Observatory Latitude φ</div>
+      <div class="btn-row2">
+        <button class="btn active" data-lat="48.846" data-name="Paris Panthéon">Paris (48.8° N)</button>
+        <button class="btn" data-lat="90" data-name="North Pole">North Pole (90° N)</button>
+        <button class="btn" data-lat="0" data-name="Equator">Equator (0°)</button>
+        <button class="btn" data-lat="-90" data-name="South Pole">South Pole (90° S)</button>
+      </div>
+
+      <div class="sec-label">Release Mode</div>
+      <div class="btn-row2">
+        <button class="btn active" data-rel="rest">Burn Thread (Cusps)</button>
+        <button class="btn" data-rel="ellipse">Inertial Kick (Loops)</button>
+      </div>
+
+      <div class="sec-label">Pendulum &amp; Time-Lapse</div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Latitude φ</span><span id="valLat">+48.8°</span></div>
+        <input type="range" id="slLat" min="-90" max="90" step="0.5" value="48.8">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Coriolis Scale (Visual)</span><span id="valScale">180×</span></div>
+        <input type="range" id="slScale" min="30" max="600" step="10" value="180">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Wire Length L</span><span id="valLen">67.0 m</span></div>
+        <input type="range" id="slLen" min="10" max="100" step="1" value="67">
+      </div>
+
+      <div class="btn-row3">
+        <button class="btn active" id="btnPlay">Pause</button>
+        <button class="btn" id="btnReset">Re-Burn</button>
+        <button class="btn" id="btnClear">Clear Trail</button>
+      </div>
+
+      <div class="sec-label">Live Panthéon Telemetry</div>
+      <div class="telemetry">
+        <div class="tel-item"><span class="tel-k">Swing Period T₀</span><span class="tel-v gold" id="telT0">16.42 s</span></div>
+        <div class="tel-item"><span class="tel-k">Precession Rate</span><span class="tel-v amber" id="telRate">−11.30°/hr</span></div>
+        <div class="tel-item"><span class="tel-k">Full Turn Period</span><span class="tel-v" id="telDay">31.86 hr</span></div>
+        <div class="tel-item"><span class="tel-k">Plane Azimuth</span><span class="tel-v gold" id="telAz">0.0°</span></div>
+        <div class="tel-item"><span class="tel-k">Pegs Knocked</span><span class="tel-v" id="telPegs">0 / 36</span></div>
+        <div class="tel-item"><span class="tel-k">Sense</span><span class="tel-v" id="telSense">Clockwise</span></div>
+      </div>
+
+      <div class="note">
+        In March 1851, Léon Foucault hung a 28 kg brass bob from a 67 m wire beneath the dome of the Paris Panthéon. Burning the retaining thread released the bob from rest in Earth's frame, tracing a cusped rosette that rotates clockwise at 11.3°/hr—making Earth's rotation visible to the naked eye.
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+const OMEGA_EARTH = 2 * Math.PI / 86164.0905; // rad/s (sidereal day)
+const G = 9.80665;
+const N_PEGS = 36;
+
+const state = {
+  latDeg: 48.846,
+  locName: 'Paris Panthéon',
+  L: 67.0,
+  visualScale: 180,
+  release: 'rest', // rest | ellipse
+  playing: true,
+  x: 1.0, y: 0.0, vx: 0.0, vy: 0.0,
+  t: 0,
+  trail: [],
+  pegs: new Array(N_PEGS).fill(true) // true = standing
+};
+
+function getOmegas() {
+  const w0 = Math.sqrt(G / state.L);
+  const oz = OMEGA_EARTH * Math.sin(state.latDeg * Math.PI / 180) * state.visualScale;
+  return { w0, oz };
+}
+
+function resetPendulum() {
+  const { oz } = getOmegas();
+  state.x = 1.0;
+  state.y = 0.0;
+  state.vx = 0.0;
+  // Burn thread from rest -> vy = 0 (cusped hypocycloid); inertial kick -> vy = -oz * x (smooth loops)
+  state.vy = state.release === 'rest' ? 0.0 : -oz * 1.0;
+  state.t = 0;
+  state.trail = [{ x: state.x, y: state.y }];
+  state.pegs.fill(true);
+}
+
+function stepRK4(dt) {
+  const { w0, oz } = getOmegas();
+  const w02 = w0 * w0;
+  const deriv = (x, y, vx, vy) => [
+    vx,
+    vy,
+    2 * oz * vy - w02 * x,
+    -2 * oz * vx - w02 * y
+  ];
+  const k1 = deriv(state.x, state.y, state.vx, state.vy);
+  const k2 = deriv(state.x + 0.5*dt*k1[0], state.y + 0.5*dt*k1[1], state.vx + 0.5*dt*k1[2], state.vy + 0.5*dt*k1[3]);
+  const k3 = deriv(state.x + 0.5*dt*k2[0], state.y + 0.5*dt*k2[1], state.vx + 0.5*dt*k2[2], state.vy + 0.5*dt*k2[3]);
+  const k4 = deriv(state.x + dt*k3[0], state.y + dt*k3[1], state.vx + dt*k3[2], state.vy + dt*k3[3]);
+  state.x += (dt/6)*(k1[0] + 2*k2[0] + 2*k3[0] + k4[0]);
+  state.y += (dt/6)*(k1[1] + 2*k2[1] + 2*k3[1] + k4[1]);
+  state.vx += (dt/6)*(k1[2] + 2*k2[2] + 2*k3[2] + k4[2]);
+  state.vy += (dt/6)*(k1[3] + 2*k2[3] + 2*k3[3] + k4[3]);
+  state.t += dt;
+
+  // Check peg knockdowns near outer rim r > 0.91
+  const r = Math.hypot(state.x, state.y);
+  if (r > 0.91) {
+    let ang = Math.atan2(state.y, state.x);
+    if (ang < 0) ang += Math.PI * 2;
+    const idx = Math.round((ang / (Math.PI * 2)) * N_PEGS) % N_PEGS;
+    state.pegs[idx] = false;
+  }
+}
+
+const canvas = document.getElementById('floorCanvas');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(100, Math.round(rect.width * dpr));
+  canvas.height = Math.max(100, Math.round(rect.height * dpr));
+}
+
+function draw() {
+  const w = canvas.width, h = canvas.height;
+  const dpr = window.devicePixelRatio || 1;
+  ctx.save();
+  ctx.clearRect(0, 0, w, h);
+
+  const cx = w * 0.5, cy = h * 0.5;
+  const R = Math.min(w, h) * 0.41;
+
+  // Marble rotunda floor
+  const bg = ctx.createRadialGradient(cx, cy, R * 0.05, cx, cy, R * 1.45);
+  bg.addColorStop(0, '#161c2a');
+  bg.addColorStop(0.7, '#0d111a');
+  bg.addColorStop(1, '#080a0f');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Brass compass rings
+  ctx.strokeStyle = 'rgba(229, 184, 105, 0.35)';
+  ctx.lineWidth = 2 * dpr;
+  ctx.beginPath(); ctx.arc(cx, cy, R * 1.04, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(229, 184, 105, 0.16)';
+  ctx.lineWidth = 1 * dpr;
+  ctx.beginPath(); ctx.arc(cx, cy, R * 0.94, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, R * 0.5, 0, Math.PI * 2); ctx.stroke();
+
+  // Degree ticks & cardinal compass labels
+  for (let d = 0; d < 360; d += 10) {
+    const a = d * Math.PI / 180;
+    const major = d % 30 === 0;
+    const r0 = R * (major ? 0.97 : 1.00);
+    ctx.strokeStyle = major ? 'rgba(229,184,105,0.65)' : 'rgba(229,184,105,0.25)';
+    ctx.lineWidth = (major ? 1.6 : 1) * dpr;
+    ctx.beginPath();
+    ctx.moveTo(cx + r0 * Math.cos(a), cy - r0 * Math.sin(a));
+    ctx.lineTo(cx + R * 1.04 * Math.cos(a), cy - R * 1.04 * Math.sin(a));
+    ctx.stroke();
+  }
+  ctx.font = `bold ${12 * dpr}px Georgia, serif`;
+  ctx.fillStyle = '#e5b869';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('N', cx, cy - R * 1.12);
+  ctx.fillText('S', cx, cy + R * 1.12);
+  ctx.fillText('E', cx + R * 1.12, cy);
+  ctx.fillText('W', cx - R * 1.12, cy);
+
+  // Instantaneous theoretical precession axis line
+  const { oz } = getOmegas();
+  const planeAng = -oz * state.t;
+  ctx.strokeStyle = 'rgba(91, 192, 190, 0.35)';
+  ctx.lineWidth = 1.4 * dpr;
+  ctx.setLineDash([6 * dpr, 5 * dpr]);
+  ctx.beginPath();
+  ctx.moveTo(cx - R * Math.cos(planeAng), cy + R * Math.sin(planeAng));
+  ctx.lineTo(cx + R * Math.cos(planeAng), cy - R * Math.sin(planeAng));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Knockdown brass pegs
+  for (let i = 0; i < N_PEGS; i++) {
+    const a = (2 * Math.PI * i) / N_PEGS;
+    const px = cx + R * 0.94 * Math.cos(a);
+    const py = cy - R * 0.94 * Math.sin(a);
+    if (state.pegs[i]) {
+      ctx.fillStyle = '#e5b869';
+      ctx.beginPath(); ctx.arc(px, py, 3.2 * dpr, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.strokeStyle = 'rgba(229, 184, 105, 0.35)';
+      ctx.lineWidth = 2 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px + 9 * dpr * Math.cos(a), py - 9 * dpr * Math.sin(a));
+      ctx.stroke();
+    }
+  }
+
+  // Sand-etched rosette trail
+  if (state.trail.length > 1) {
+    ctx.strokeStyle = 'rgba(240, 178, 84, 0.72)';
+    ctx.lineWidth = 1.6 * dpr;
+    ctx.beginPath();
+    for (let i = 0; i < state.trail.length; i++) {
+      const pt = state.trail[i];
+      const tx = cx + pt.x * R * 0.92, ty = cy - pt.y * R * 0.92;
+      if (i === 0) ctx.moveTo(tx, ty); else ctx.lineTo(tx, ty);
+    }
+    ctx.stroke();
+  }
+
+  // Brass wire projection + glowing pendulum bob
+  const bx = cx + state.x * R * 0.92;
+  const by = cy - state.y * R * 0.92;
+  ctx.strokeStyle = 'rgba(234, 230, 220, 0.35)';
+  ctx.lineWidth = 1.2 * dpr;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(bx, by); ctx.stroke();
+
+  const bobG = ctx.createRadialGradient(bx - 2*dpr, by - 2*dpr, 1*dpr, bx, by, 13*dpr);
+  bobG.addColorStop(0, '#fff4d4');
+  bobG.addColorStop(0.5, '#e5b869');
+  bobG.addColorStop(1, '#7a541d');
+  ctx.fillStyle = bobG;
+  ctx.beginPath(); ctx.arc(bx, by, 10 * dpr, 0, Math.PI * 2); ctx.fill();
+
+  ctx.restore();
+  updateUI(planeAng);
+}
+
+function updateUI(planeAng) {
+  const T0 = 2 * Math.PI * Math.sqrt(state.L / G);
+  const sinPhi = Math.sin(state.latDeg * Math.PI / 180);
+  const degPerHr = -15.04107 * sinPhi; // sidereal 360 / 23.93447
+  const fullHr = Math.abs(sinPhi) > 1e-4 ? 23.93447 / Math.abs(sinPhi) : Infinity;
+
+  document.getElementById('valLat').textContent = `${state.latDeg >= 0 ? '+' : ''}${state.latDeg.toFixed(1)}°`;
+  document.getElementById('valScale').textContent = `${state.visualScale}×`;
+  document.getElementById('valLen').textContent = `${state.L.toFixed(1)} m`;
+
+  document.getElementById('telT0').textContent = `${T0.toFixed(2)} s`;
+  document.getElementById('telRate').textContent = `${degPerHr >= 0 ? '+' : ''}${degPerHr.toFixed(2)}°/hr`;
+  document.getElementById('telDay').textContent = isFinite(fullHr) ? `${fullHr.toFixed(2)} hr` : '∞ (None)';
+  const azDeg = (((planeAng * 180 / Math.PI) % 360) + 360) % 360;
+  document.getElementById('telAz').textContent = `${azDeg.toFixed(1)}°`;
+  const knocked = state.pegs.filter(p => !p).length;
+  document.getElementById('telPegs').textContent = `${knocked} / ${N_PEGS}`;
+  document.getElementById('telSense').textContent = Math.abs(sinPhi) < 1e-3 ? 'Stationary' : (sinPhi > 0 ? 'Clockwise (N)' : 'CCW (S)');
+
+  const hemi = state.latDeg >= 0 ? 'N' : 'S';
+  document.getElementById('locBadge').textContent = `${state.locName.toUpperCase()} · ${Math.abs(state.latDeg).toFixed(2)}° ${hemi}`;
+  document.getElementById('floorMeta').textContent = `Precession: ${degPerHr.toFixed(2)}°/hr · Full Turn: ${isFinite(fullHr) ? fullHr.toFixed(2) + ' hr' : '∞'}`;
+}
+
+// Controls
+document.querySelectorAll('[data-lat]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-lat]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.latDeg = parseFloat(btn.dataset.lat);
+    state.locName = btn.dataset.name;
+    document.getElementById('slLat').value = state.latDeg;
+    resetPendulum();
+    draw();
+  });
+});
+
+document.querySelectorAll('[data-rel]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-rel]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.release = btn.dataset.rel;
+    resetPendulum();
+    draw();
+  });
+});
+
+document.getElementById('slLat').addEventListener('input', e => {
+  state.latDeg = parseFloat(e.target.value);
+  state.locName = 'Custom Site';
+  document.querySelectorAll('[data-lat]').forEach(b => b.classList.remove('active'));
+  draw();
+});
+document.getElementById('slScale').addEventListener('input', e => { state.visualScale = parseInt(e.target.value, 10); draw(); });
+document.getElementById('slLen').addEventListener('input', e => { state.L = parseFloat(e.target.value); draw(); });
+document.getElementById('btnPlay').addEventListener('click', e => {
+  state.playing = !state.playing;
+  e.target.textContent = state.playing ? 'Pause' : 'Play';
+  e.target.classList.toggle('active', state.playing);
+});
+document.getElementById('btnReset').addEventListener('click', () => { resetPendulum(); draw(); });
+document.getElementById('btnClear').addEventListener('click', () => { state.trail = [{ x: state.x, y: state.y }]; draw(); });
+
+window.addEventListener('resize', () => { resize(); draw(); });
+
+// Pre-seed 55 seconds of beautiful rosette on initial load
+resetPendulum();
+for (let i = 0; i < 650; i++) {
+  stepRK4(0.08);
+  state.trail.push({ x: state.x, y: state.y });
+}
+resize();
+draw();
+
+let lastNow = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastNow) / 1000);
+  lastNow = now;
+  if (state.playing) {
+    const simDt = dt * 6.5;
+    const sub = 6;
+    for (let s = 0; s < sub; s++) stepRK4(simDt / sub);
+    state.trail.push({ x: state.x, y: state.y });
+    if (state.trail.length > 2600) state.trail.shift();
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

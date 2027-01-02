@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Larmor Precession &amp; NMR / MRI Spin-Echo Vector Bench (1897 / 1950) — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #121722;
+    --panel-2: #171d2b;
+    --ink: #eae6dc;
+    --muted: #9aa3b2;
+    --gold: #e5b869;
+    --amber: #f0944d;
+    --teal: #5bc0be;
+    --rose: #e87a90;
+    --border: #263044;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--ink); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; overflow: hidden; }
+  .app { display: grid; grid-template-rows: 48px 1fr; height: 100vh; width: 100vw; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 0 18px; background: var(--panel); border-bottom: 1px solid var(--border); }
+  .title-wrap { display: flex; align-items: baseline; gap: 12px; }
+  h1 { font-size: 15px; font-weight: 600; letter-spacing: 0.03em; color: var(--gold); }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .header-links { display: flex; align-items: center; gap: 14px; font-size: 12px; }
+  .header-links a { color: var(--muted); text-decoration: none; }
+  .header-links a:hover { color: var(--gold); }
+  .badge { font-family: 'Consolas', monospace; font-size: 11px; color: var(--gold); background: rgba(229,184,105,0.14); border: 1px solid rgba(229,184,105,0.35); padding: 2px 8px; border-radius: 999px; }
+  main { display: grid; grid-template-columns: 1.05fr 1.15fr 306px; gap: 10px; padding: 10px; min-height: 0; }
+  .stage-card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; background: var(--panel-2); border-bottom: 1px solid var(--border); font-size: 12px; }
+  .card-title { font-weight: 600; color: var(--ink); }
+  .card-meta { font-family: 'Consolas', monospace; font-size: 11px; color: var(--muted); }
+  .canvas-wrap { flex: 1; min-height: 0; position: relative; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .controls { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; overflow-y: auto; min-height: 0; }
+  .sec-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--gold); border-bottom: 1px solid var(--border); padding-bottom: 3px; margin-top: 2px; }
+  .btn-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .btn-row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .btn { background: var(--panel-2); border: 1px solid var(--border); color: var(--ink); font-size: 11px; padding: 6px 5px; border-radius: 5px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+  .btn:hover { border-color: var(--gold); }
+  .btn.active { background: rgba(229,184,105,0.18); border-color: var(--gold); color: var(--gold); font-weight: 600; }
+  .slider-group { display: flex; flex-direction: column; gap: 2px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .slider-head span:last-child { font-family: 'Consolas', monospace; color: var(--ink); }
+  input[type="range"] { width: 100%; accent-color: var(--gold); height: 14px; cursor: pointer; }
+  .telemetry { background: #0d111a; border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; font-family: 'Consolas', monospace; font-size: 11px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; }
+  .tel-item { display: flex; flex-direction: column; gap: 1px; }
+  .tel-k { font-size: 10px; color: var(--muted); }
+  .tel-v { color: var(--teal); font-weight: 600; }
+  .tel-v.gold { color: var(--gold); }
+  .tel-v.amber { color: var(--amber); }
+  .tel-v.rose { color: var(--rose); }
+  .note { font-size: 11px; line-height: 1.4; color: var(--muted); background: rgba(229,184,105,0.06); border-left: 2px solid var(--gold); padding: 6px 8px; border-radius: 0 4px 4px 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-wrap">
+      <h1>Larmor Precession &amp; NMR / MRI Spin-Echo Vector Bench</h1>
+      <span class="subtitle">Cambridge, 1897 / Urbana, 1950 · Exhibit 145 Milestone · ω_L = γB₀ · Hahn 90°–τ–180°–τ Spin Echo</span>
+    </div>
+    <div class="header-links">
+      <span class="badge" id="nucBadge">¹H PROTON · 3.0 T · 127.7 MHz</span>
+      <a href="../index.html">← Night Desk</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage-card">
+      <div class="card-head">
+        <span class="card-title">Rotating-Frame Bloch Sphere · 17 Spin Isochromats</span>
+        <span class="card-meta" id="sphereMeta">Phase: REPHASING TO ECHO</span>
+      </div>
+      <div class="canvas-wrap"><canvas id="sphereCanvas"></canvas></div>
+    </section>
+
+    <section class="stage-card">
+      <div class="card-head">
+        <span class="card-title">NMR Free Induction Decay (FID) &amp; Hahn Spin-Echo Signal</span>
+        <span class="card-meta" id="sigMeta">Transverse |M_xy| (gold) · T₂ envelope (dashed) · M_z (teal)</span>
+      </div>
+      <div class="canvas-wrap"><canvas id="sigCanvas"></canvas></div>
+    </section>
+
+    <aside class="controls">
+      <div class="sec-label">Nuclear Isotope Preset</div>
+      <div class="btn-row2">
+        <button class="btn active" data-nuc="1H">¹H (42.58 MHz/T)</button>
+        <button class="btn" data-nuc="19F">¹⁹F (40.08 MHz/T)</button>
+        <button class="btn" data-nuc="31P">³¹P (17.24 MHz/T)</button>
+        <button class="btn" data-nuc="13C">¹³C (10.71 MHz/T)</button>
+      </div>
+
+      <div class="sec-label">RF Pulse Sequence</div>
+      <div class="btn-row3">
+        <button class="btn active" id="btnEcho">Hahn Echo</button>
+        <button class="btn" id="btn90">90°_x Pulse</button>
+        <button class="btn" id="btn180">180°_y Flip</button>
+      </div>
+
+      <div class="sec-label">Magnet &amp; Relaxation</div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Magnetic Field B₀</span><span id="valB0">3.00 T</span></div>
+        <input type="range" id="slB0" min="0.50" max="7.00" step="0.25" value="3.00">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Spin–Lattice T₁</span><span id="valT1">6.0 s</span></div>
+        <input type="range" id="slT1" min="2.0" max="14.0" step="0.5" value="6.0">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Spin–Spin T₂</span><span id="valT2">4.5 s</span></div>
+        <input type="range" id="slT2" min="1.2" max="10.0" step="0.2" value="4.5">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Inhomogeneity Δω</span><span id="valInh">1.80 rad/s</span></div>
+        <input type="range" id="slInh" min="0.0" max="3.5" step="0.1" value="1.8">
+      </div>
+
+      <div class="sec-label">Bloch Telemetry</div>
+      <div class="telemetry">
+        <div class="tel-item"><span class="tel-k">Larmor ν_L</span><span class="tel-v gold" id="telFreq">127.7 MHz</span></div>
+        <div class="tel-item"><span class="tel-k">Echo Time TE=2τ</span><span class="tel-v amber" id="telTE">3.20 s</span></div>
+        <div class="tel-item"><span class="tel-k">Signal |M_xy|</span><span class="tel-v gold" id="telMxy">0.482</span></div>
+        <div class="tel-item"><span class="tel-k">Longitudinal M_z</span><span class="tel-v" id="telMz">0.391</span></div>
+        <div class="tel-item"><span class="tel-k">T₂ Bound e^(-t/T₂)</span><span class="tel-v" id="telEnv">0.491</span></div>
+        <div class="tel-item"><span class="tel-k">Elapsed Time t</span><span class="tel-v" id="telTime">0.00 s</span></div>
+      </div>
+
+      <div class="note">
+        Joseph Larmor (1897) showed magnetic moments precess at <strong>ω_L = γB₀</strong>. In 1950, Erwin Hahn stunned physics by applying a <strong>180°</strong> refocusing pulse at time τ: fast and slow spins that had fanned out in an inhomogeneous magnet reverse order and snap back into a luminous <strong>Spin Echo</strong> at <em>t = 2τ</em>.
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+const NUCLEI = {
+  '1H':  { name: '¹H PROTON',     gamma: 42.577 },
+  '19F': { name: '¹⁹F FLUORINE',  gamma: 40.078 },
+  '31P': { name: '³¹P PHOSPHORUS',gamma: 17.235 },
+  '13C': { name: '¹³C CARBON',    gamma: 10.708 }
+};
+const N_ISO = 17;
+const TAU = 1.60; // 180-deg refocusing pulse at t = TAU, Spin Echo peaks at t = 2*TAU = 3.20 s
+const T_CYCLE = 5.4;
+
+const state = {
+  nuc: '1H',
+  B0: 3.0,
+  T1: 6.0,
+  T2: 4.5,
+  inhom: 1.8,
+  t: 0,
+  autoEcho: true,
+  flipped180: false,
+  spins: [], // { dwNorm, mx, my, mz }
+  history: []
+};
+
+function initSpins(tipped90 = true) {
+  state.spins = [];
+  for (let i = 0; i < N_ISO; i++) {
+    const f = (i / (N_ISO - 1)) * 2 - 1; // [-1, +1]
+    state.spins.push({
+      dwNorm: f,
+      mx: 0,
+      my: tipped90 ? 1.0 : 0.0,
+      mz: tipped90 ? 0.0 : 1.0
+    });
+  }
+  state.t = 0;
+  state.flipped180 = false;
+  state.history = [{ t: 0, mxy: tipped90 ? 1.0 : 0.0, mz: tipped90 ? 0.0 : 1.0, env: 1.0 }];
+}
+
+function applyPulse90x() {
+  for (const s of state.spins) {
+    // Rotate +90 deg around +x: (mx, my, mz) -> (mx, -mz, my) ... standard tip z -> +y: (mx, mz, -my)
+    const ny = s.mz, nz = -s.my;
+    s.my = ny; s.mz = nz;
+  }
+}
+
+function applyPulse180y() {
+  for (const s of state.spins) {
+    // Rotate 180 deg around +y: (mx, my, mz) -> (-mx, my, -mz)
+    s.mx = -s.mx;
+    s.mz = -s.mz;
+  }
+}
+
+function stepBloch(dt) {
+  const e1 = Math.exp(-dt / state.T1);
+  const e2 = Math.exp(-dt / state.T2);
+  for (const s of state.spins) {
+    const dw = s.dwNorm * state.inhom;
+    const ang = dw * dt;
+    const c = Math.cos(ang), sn = Math.sin(ang);
+    const nx = (s.mx * c - s.my * sn) * e2;
+    const ny = (s.mx * sn + s.my * c) * e2;
+    const nz = 1.0 - (1.0 - s.mz) * e1;
+    s.mx = nx; s.my = ny; s.mz = nz;
+  }
+  state.t += dt;
+  if (state.autoEcho && !state.flipped180 && state.t >= TAU) {
+    applyPulse180y();
+    state.flipped180 = true;
+  }
+}
+
+function getNetM() {
+  let sx = 0, sy = 0, sz = 0;
+  for (const s of state.spins) { sx += s.mx; sy += s.my; sz += s.mz; }
+  sx /= N_ISO; sy /= N_ISO; sz /= N_ISO;
+  return { mx: sx, my: sy, mz: sz, mxy: Math.hypot(sx, sy) };
+}
+
+const sphereCanvas = document.getElementById('sphereCanvas');
+const sigCanvas = document.getElementById('sigCanvas');
+const spCtx = sphereCanvas.getContext('2d');
+const sgCtx = sigCanvas.getContext('2d');
+
+function resize() {
+  for (const cv of [sphereCanvas, sigCanvas]) {
+    const rect = cv.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.max(100, Math.round(rect.width * dpr));
+    cv.height = Math.max(100, Math.round(rect.height * dpr));
+  }
+}
+
+// Isometric 3D projection of Bloch sphere (x right-front, y right-back, z up)
+function proj3D(x, y, z, cx, cy, R) {
+  const az = 0.56, el = 0.36;
+  const x1 = x * Math.cos(az) + y * Math.sin(az);
+  const y1 = -x * Math.sin(az) + y * Math.cos(az);
+  const sx = cx + x1 * R;
+  const sy = cy - (z * Math.cos(el) - y1 * Math.sin(el)) * R;
+  return [sx, sy];
+}
+
+function drawSphere(net) {
+  const w = sphereCanvas.width, h = sphereCanvas.height;
+  const dpr = window.devicePixelRatio || 1;
+  spCtx.save();
+  spCtx.clearRect(0, 0, w, h);
+  spCtx.fillStyle = '#090c12';
+  spCtx.fillRect(0, 0, w, h);
+
+  const cx = w * 0.5, cy = h * 0.52;
+  const R = Math.min(w, h) * 0.39;
+
+  // Outer sphere silhouette
+  spCtx.strokeStyle = 'rgba(229,184,105,0.28)';
+  spCtx.lineWidth = 1.6 * dpr;
+  spCtx.beginPath(); spCtx.arc(cx, cy, R, 0, Math.PI * 2); spCtx.stroke();
+
+  // Equatorial ring (xy plane)
+  spCtx.strokeStyle = 'rgba(91,192,190,0.32)';
+  spCtx.lineWidth = 1.3 * dpr;
+  spCtx.beginPath();
+  for (let i = 0; i <= 90; i++) {
+    const a = (2 * Math.PI * i) / 90;
+    const [px, py] = proj3D(Math.cos(a), Math.sin(a), 0, cx, cy, R);
+    if (i === 0) spCtx.moveTo(px, py); else spCtx.lineTo(px, py);
+  }
+  spCtx.stroke();
+
+  // Axes x', y', z (B0)
+  const axes = [
+    [[1.12,0,0], "x' (90°)", 'rgba(154,163,178,0.6)'],
+    [[0,1.12,0], "y' (180°)", 'rgba(154,163,178,0.6)'],
+    [[0,0,1.18], "z (B₀)", '#5bc0be']
+  ];
+  for (const [v, lbl, col] of axes) {
+    const [x0, y0] = proj3D(-v[0]*0.8, -v[1]*0.8, -v[2]*0.8, cx, cy, R);
+    const [x1, y1] = proj3D(v[0], v[1], v[2], cx, cy, R);
+    spCtx.strokeStyle = col;
+    spCtx.lineWidth = 1.2 * dpr;
+    spCtx.beginPath(); spCtx.moveTo(x0, y0); spCtx.lineTo(x1, y1); spCtx.stroke();
+    spCtx.font = `bold ${10.5 * dpr}px Consolas, monospace`;
+    spCtx.fillStyle = col;
+    spCtx.fillText(lbl, x1 + 4 * dpr, y1 - 3 * dpr);
+  }
+
+  // Individual spin isochromats
+  const [ox, oy] = proj3D(0, 0, 0, cx, cy, R);
+  for (let i = 0; i < N_ISO; i++) {
+    const s = state.spins[i];
+    const [px, py] = proj3D(s.mx, s.my, s.mz, cx, cy, R);
+    const hue = 175 + s.dwNorm * 140; // teal to amber/rose
+    spCtx.strokeStyle = `hsla(${(hue + 360) % 360}, 78%, 62%, 0.72)`;
+    spCtx.lineWidth = 1.6 * dpr;
+    spCtx.beginPath(); spCtx.moveTo(ox, oy); spCtx.lineTo(px, py); spCtx.stroke();
+    spCtx.fillStyle = `hsl(${(hue + 360) % 360}, 82%, 68%)`;
+    spCtx.beginPath(); spCtx.arc(px, py, 3.0 * dpr, 0, Math.PI * 2); spCtx.fill();
+  }
+
+  // Net magnetization vector M_net (blazing gold)
+  const [nx, ny] = proj3D(net.mx, net.my, net.mz, cx, cy, R);
+  spCtx.strokeStyle = '#e5b869';
+  spCtx.lineWidth = 3.2 * dpr;
+  spCtx.beginPath(); spCtx.moveTo(ox, oy); spCtx.lineTo(nx, ny); spCtx.stroke();
+  spCtx.fillStyle = '#fff3d6';
+  spCtx.beginPath(); spCtx.arc(nx, ny, 5.2 * dpr, 0, Math.PI * 2); spCtx.fill();
+
+  spCtx.restore();
+}
+
+function drawSignal() {
+  const w = sigCanvas.width, h = sigCanvas.height;
+  const dpr = window.devicePixelRatio || 1;
+  sgCtx.save();
+  sgCtx.clearRect(0, 0, w, h);
+  sgCtx.fillStyle = '#090c12';
+  sgCtx.fillRect(0, 0, w, h);
+
+  const padL = 44 * dpr, padR = 18 * dpr, padT = 22 * dpr, padB = 32 * dpr;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const toX = t => padL + (t / T_CYCLE) * plotW;
+  const toY = v => padT + plotH - ((v + 0.15) / 1.25) * plotH;
+
+  // Grid
+  sgCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+  sgCtx.lineWidth = 1 * dpr;
+  for (const gy of [0, 0.25, 0.5, 0.75, 1.0]) {
+    const yy = toY(gy);
+    sgCtx.beginPath(); sgCtx.moveTo(padL, yy); sgCtx.lineTo(padL + plotW, yy); sgCtx.stroke();
+    sgCtx.font = `${9.5 * dpr}px Consolas, monospace`;
+    sgCtx.fillStyle = 'rgba(154,163,178,0.85)';
+    sgCtx.fillText(gy.toFixed(2), 6 * dpr, yy + 3 * dpr);
+  }
+
+  // Pulse markers: 90° at t=0, 180° at t=TAU, Echo peak at t=2*TAU
+  for (const [tm, lbl, col] of [[0, '90°_x', '#5bc0be'], [TAU, '180°_y (τ)', '#e87a90'], [2*TAU, 'SPIN ECHO (2τ)', '#e5b869']]) {
+    const xx = toX(tm);
+    sgCtx.strokeStyle = col;
+    sgCtx.lineWidth = 1.2 * dpr;
+    sgCtx.setLineDash([4 * dpr, 4 * dpr]);
+    sgCtx.beginPath(); sgCtx.moveTo(xx, padT); sgCtx.lineTo(xx, padT + plotH); sgCtx.stroke();
+    sgCtx.setLineDash([]);
+    sgCtx.font = `bold ${9.5 * dpr}px Consolas, monospace`;
+    sgCtx.fillStyle = col;
+    sgCtx.fillText(lbl, xx + 4 * dpr, padT + 12 * dpr);
+  }
+
+  // Exact T2 decay envelope exp(-t/T2)
+  sgCtx.strokeStyle = 'rgba(240, 148, 77, 0.45)';
+  sgCtx.lineWidth = 1.5 * dpr;
+  sgCtx.setLineDash([5 * dpr, 4 * dpr]);
+  sgCtx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const tm = (i / 120) * T_CYCLE;
+    const px = toX(tm), py = toY(Math.exp(-tm / state.T2));
+    if (i === 0) sgCtx.moveTo(px, py); else sgCtx.lineTo(px, py);
+  }
+  sgCtx.stroke();
+  sgCtx.setLineDash([]);
+
+  // History traces: M_z (teal) and |M_xy| FID + Echo (gold)
+  if (state.history.length > 1) {
+    sgCtx.strokeStyle = '#5bc0be';
+    sgCtx.lineWidth = 1.7 * dpr;
+    sgCtx.beginPath();
+    state.history.forEach((pt, i) => {
+      if (i === 0) sgCtx.moveTo(toX(pt.t), toY(pt.mz)); else sgCtx.lineTo(toX(pt.t), toY(pt.mz));
+    });
+    sgCtx.stroke();
+
+    sgCtx.strokeStyle = '#e5b869';
+    sgCtx.lineWidth = 2.4 * dpr;
+    sgCtx.beginPath();
+    state.history.forEach((pt, i) => {
+      if (i === 0) sgCtx.moveTo(toX(pt.t), toY(pt.mxy)); else sgCtx.lineTo(toX(pt.t), toY(pt.mxy));
+    });
+    sgCtx.stroke();
+  }
+
+  sgCtx.font = `${10 * dpr}px Consolas, monospace`;
+  sgCtx.fillStyle = 'rgba(154,163,178,0.85)';
+  for (let ts = 0; ts <= 5; ts++) sgCtx.fillText(`${ts}s`, toX(ts) - 5 * dpr, h - 9 * dpr);
+  sgCtx.restore();
+}
+
+function updateUI(net) {
+  const n = NUCLEI[state.nuc];
+  const freq = n.gamma * state.B0;
+  document.getElementById('valB0').textContent = `${state.B0.toFixed(2)} T`;
+  document.getElementById('valT1').textContent = `${state.T1.toFixed(1)} s`;
+  document.getElementById('valT2').textContent = `${state.T2.toFixed(1)} s`;
+  document.getElementById('valInh').textContent = `${state.inhom.toFixed(2)} rad/s`;
+
+  document.getElementById('telFreq').textContent = `${freq.toFixed(1)} MHz`;
+  document.getElementById('telTE').textContent = `${(2 * TAU).toFixed(2)} s`;
+  document.getElementById('telMxy').textContent = net.mxy.toFixed(3);
+  document.getElementById('telMz').textContent = net.mz.toFixed(3);
+  document.getElementById('telEnv').textContent = Math.exp(-state.t / state.T2).toFixed(3);
+  document.getElementById('telTime').textContent = `${state.t.toFixed(2)} s`;
+
+  document.getElementById('nucBadge').textContent = `${n.name} · ${state.B0.toFixed(1)} T · ${freq.toFixed(1)} MHz`;
+  const phaseStr = state.t < TAU ? 'FID DEPHASING (0 → τ)' : (state.t < 2 * TAU ? 'REPHASING TO ECHO (τ → 2τ)' : 'POST-ECHO DECAY (> 2τ)');
+  document.getElementById('sphereMeta').textContent = `Phase: ${phaseStr}`;
+}
+
+function render() {
+  const net = getNetM();
+  drawSphere(net);
+  drawSignal();
+  updateUI(net);
+}
+
+document.querySelectorAll('[data-nuc]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-nuc]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.nuc = btn.dataset.nuc;
+    render();
+  });
+});
+
+document.getElementById('btnEcho').addEventListener('click', () => { state.autoEcho = true; initSpins(true); render(); });
+document.getElementById('btn90').addEventListener('click', () => { applyPulse90x(); render(); });
+document.getElementById('btn180').addEventListener('click', () => { applyPulse180y(); render(); });
+
+document.getElementById('slB0').addEventListener('input', e => { state.B0 = parseFloat(e.target.value); render(); });
+document.getElementById('slT1').addEventListener('input', e => { state.T1 = parseFloat(e.target.value); render(); });
+document.getElementById('slT2').addEventListener('input', e => { state.T2 = parseFloat(e.target.value); render(); });
+document.getElementById('slInh').addEventListener('input', e => { state.inhom = parseFloat(e.target.value); render(); });
+window.addEventListener('resize', () => { resize(); render(); });
+
+// Pre-seed to t = 3.25s (right at the luminous Spin Echo peak!)
+initSpins(true);
+for (let i = 0; i < 162; i++) {
+  stepBloch(0.02);
+  const net = getNetM();
+  state.history.push({ t: state.t, mxy: net.mxy, mz: net.mz });
+}
+resize();
+render();
+
+let lastNow = performance.now();
+function loop(now) {
+  const dt = Math.min(0.04, (now - lastNow) / 1000);
+  lastNow = now;
+  stepBloch(dt * 0.72);
+  if (state.t > T_CYCLE) initSpins(true);
+  else {
+    const net = getNetM();
+    state.history.push({ t: state.t, mxy: net.mxy, mz: net.mz });
+  }
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
