@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hero's Aeolipile &amp; Steam Reaction Turbine (c. 60 AD) — Moth's Night Desk</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312141a'/%3E%3Cpath d='M16 9c-4-4-11-3-11 3 0 4 4 6 8 7-3 1-5 3-4 6 1 2 4 1 7-3 3 4 6 5 7 3 1-3-1-5-4-6 4-1 8-3 8-7 0-6-7-7-11-3z' fill='%23d8b26e'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0e1015;
+    --panel: #151821;
+    --panel2: #1c202c;
+    --border: rgba(216, 178, 110, 0.22);
+    --gold: #d8b26e;
+    --gold-dim: #9e7f48;
+    --ink: #ece4d4;
+    --muted: #9a9488;
+    --mono: 'Consolas', 'Courier New', monospace;
+    --serif: 'Georgia', 'Times New Roman', serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    user-select: none;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 296px;
+    width: 100vw; height: 100vh;
+  }
+  .stage-wrap {
+    position: relative;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #0c0e13;
+  }
+  canvas#aeoCanvas {
+    display: block;
+    width: 100%; height: 100%;
+    cursor: pointer;
+  }
+  .hud-top {
+    position: absolute; top: 12px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none;
+  }
+  .title-badge {
+    background: rgba(14, 16, 22, 0.84);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 12px;
+  }
+  .title-badge .kicker {
+    font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--gold); font-family: var(--mono);
+  }
+  .title-badge h1 {
+    font-family: var(--serif); font-size: 16px; font-weight: 600;
+    color: var(--ink); margin-top: 2px;
+  }
+  .formula-pill {
+    background: rgba(14, 16, 22, 0.84);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-family: var(--mono); font-size: 11.5px; color: var(--gold);
+    text-align: right;
+  }
+  .formula-pill small {
+    display: block; font-size: 10px; color: var(--muted); margin-top: 2px;
+  }
+  .hud-hint {
+    position: absolute; bottom: 10px; left: 16px;
+    background: rgba(14, 16, 22, 0.78);
+    border: 1px solid rgba(216,178,110,0.16);
+    border-radius: 5px;
+    padding: 4px 10px;
+    font-size: 11px; color: var(--muted);
+    font-family: var(--mono);
+    pointer-events: none;
+  }
+  .sidebar {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 9px 11px;
+    display: flex; flex-direction: column; gap: 6px;
+    overflow-y: auto; overflow-x: hidden;
+  }
+  .sec-title {
+    font-size: 9.5px; letter-spacing: 0.13em; text-transform: uppercase;
+    color: var(--gold-dim); font-family: var(--mono);
+    margin-bottom: 3px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .card {
+    background: var(--panel2);
+    border: 1px solid rgba(216, 178, 110, 0.16);
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+  .telemetry-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+  }
+  .tel-box {
+    background: rgba(10, 12, 16, 0.55);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 4px;
+    padding: 4px 7px;
+  }
+  .tel-box .lbl { font-size: 8.5px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; }
+  .tel-box .val { font-size: 13px; font-weight: 700; color: var(--gold); font-family: var(--mono); margin-top: 1px; }
+  .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .btn {
+    background: #232836; color: var(--ink);
+    border: 1px solid rgba(216,178,110,0.25);
+    border-radius: 4px; padding: 5px 6px;
+    font-size: 10.5px; cursor: pointer;
+    transition: background 0.14s, border-color 0.14s;
+    font-family: inherit; text-align: center;
+  }
+  .btn:hover { background: #2c3345; border-color: var(--gold); }
+  .btn.active {
+    background: rgba(216, 178, 110, 0.22);
+    border-color: var(--gold); color: #fff4dd; font-weight: 600;
+  }
+  .btn-primary {
+    background: linear-gradient(180deg, #d48342, #9c4d1f);
+    color: #fff6ea; font-weight: 700; border-color: #f0a765;
+  }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+  .slider-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 7px;
+    font-size: 10.5px; color: var(--muted); font-family: var(--mono);
+    margin-top: 4px;
+  }
+  input[type=range] { flex: 1; accent-color: var(--gold); cursor: pointer; }
+  .footer-links {
+    margin-top: auto;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 10.5px; font-family: var(--mono); color: var(--muted);
+    padding-top: 4px; border-top: 1px solid rgba(216,178,110,0.12);
+  }
+  .footer-links a { color: var(--gold); text-decoration: none; }
+  .footer-links a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <canvas id="aeoCanvas"></canvas>
+    <div class="hud-top">
+      <div class="title-badge">
+        <div class="kicker">Exhibit No. 69 · Pneumatica, Alexandria (c. 60 AD)</div>
+        <h1>Hero's Aeolipile &amp; Steam Reaction Turbine</h1>
+      </div>
+      <div class="formula-pill" id="formulaPill">
+        &tau; = 2 &middot; m&#775; &middot; (v<sub>e</sub> &minus; &omega;R) &middot; R &middot; sin(&alpha;)
+        <small id="presetNote">Balanced charcoal brazier — steady tangential steam reaction.</small>
+      </div>
+    </div>
+    <div class="hud-hint">Click brazier or press [Space] to pump bellows · [V] Toggle Reaction Vectors · [W] Refill Water</div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="card">
+      <div class="sec-title"><span>Steam &amp; Turbine Telemetry</span><span id="stateBadge">BOILING</span></div>
+      <div class="telemetry-grid">
+        <div class="tel-box"><div class="lbl">Sphere RPM</div><div class="val" id="telRpm">412</div></div>
+        <div class="tel-box"><div class="lbl">Boiler Temp</div><div class="val" id="telTemp">112.4 °C</div></div>
+        <div class="tel-box"><div class="lbl">Steam Gauge</div><div class="val" id="telPress">55.2 kPa</div></div>
+        <div class="tel-box"><div class="lbl">Jet Velocity</div><div class="val" id="telVel">345 m/s</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Alexandrian Trials</span></div>
+      <div class="preset-grid" id="presetGrid">
+        <button class="btn active" data-preset="alexandria">Alexandrian</button>
+        <button class="btn" data-preset="full_brazier">Roaring Fire</button>
+        <button class="btn" data-preset="radial_stall">Radial (&alpha;=0°)</button>
+        <button class="btn" data-preset="simmer">Simmering</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Brazier &amp; Nozzle Geometry</span></div>
+      <div class="slider-row">
+        <span>Fire Q</span>
+        <input type="range" id="heatSlider" min="0" max="100" step="1" value="68">
+        <span id="heatVal">68%</span>
+      </div>
+      <div class="slider-row">
+        <span>Bore</span>
+        <input type="range" id="boreSlider" min="20" max="60" step="2" value="36">
+        <span id="boreVal">3.6mm</span>
+      </div>
+      <div class="slider-row">
+        <span>Angle &alpha;</span>
+        <input type="range" id="angleSlider" min="0" max="90" step="5" value="90">
+        <span id="angleVal">90°</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Stoking &amp; Instrumentation</span></div>
+      <div class="btn-row" style="margin-bottom:5px;">
+        <button class="btn btn-primary" id="btnBellows">Pump Bellows</button>
+        <button class="btn" id="btnRefill">Refill Boiler</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn active" id="btnVectors">Vectors: On</button>
+        <button class="btn" id="btnAudio">Steam Audio: Off</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Bronze Finish &amp; Plate</span></div>
+      <div class="btn-row-3" style="margin-bottom:5px;">
+        <button class="btn active" data-finish="bronze">Bronze</button>
+        <button class="btn" data-finish="verdigris">Patina</button>
+        <button class="btn" data-finish="blueprint">Blueprint</button>
+      </div>
+      <button class="btn" id="btnExport" style="width:100%;">Export Archival Plate (1600&times;1000 PNG)</button>
+    </div>
+
+    <div class="footer-links">
+      <span>Moth's Night Desk</span>
+      <a href="../index.html">&larr; Cabinet Index</a>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import { Aeolipile, PRESETS } from './aeolipile.js';
+
+const canvas = document.getElementById('aeoCanvas');
+const ctx = canvas.getContext('2d');
+
+const aeo = new Aeolipile('alexandria');
+let finish = 'bronze';
+let showVectors = true;
+let audioOn = false;
+let animTime = 0;
+
+// Steam plume particles & boiler bubbles
+const steam = [];
+const embers = [];
+const bubbles = [];
+
+// Filtered white-noise WebAudio steam hiss
+let audioCtx = null, steamGain = null, steamFilter = null;
+function initAudio() {
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+  const bufSize = audioCtx.sampleRate * 2;
+  const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+  steamFilter = audioCtx.createBiquadFilter();
+  steamFilter.type = 'bandpass';
+  steamFilter.frequency.value = 1800;
+  steamFilter.Q.value = 1.1;
+  steamGain = audioCtx.createGain();
+  steamGain.gain.value = 0.0001;
+  src.connect(steamFilter).connect(steamGain).connect(audioCtx.destination);
+  src.start();
+}
+
+function updateAudio(tel) {
+  if (!audioCtx || !steamGain) return;
+  const t = audioCtx.currentTime;
+  if (audioOn && tel.gaugeKPa > 1) {
+    const level = Math.min(0.16, (tel.gaugeKPa / 90) * 0.14);
+    steamGain.gain.setTargetAtTime(level, t, 0.06);
+    steamFilter.frequency.setTargetAtTime(1200 + tel.vExit * 3.2, t, 0.06);
+  } else {
+    steamGain.gain.setTargetAtTime(0.0001, t, 0.06);
+  }
+}
+
+const PALETTES = {
+  bronze: {
+    bgTop: '#181310', bgBot: '#0b0908',
+    bronzeDark: '#593b1a', bronzeMid: '#b57f3c', bronzeHi: '#f0ca86',
+    cauldronDark: '#472f17', cauldronMid: '#8c5c2b',
+    water: 'rgba(66, 152, 204, 0.72)', waterSurf: '#9be0ff',
+    steam: 'rgba(236, 242, 248, ',
+    fire1: '#ff6a24', fire2: '#ffd059',
+    vector: '#66d9e8', text: '#ece4d4', muted: '#9c8f7a', accent: '#e0b768'
+  },
+  verdigris: {
+    bgTop: '#111817', bgBot: '#080c0c',
+    bronzeDark: '#234740', bronzeMid: '#4c8c7d', bronzeHi: '#a6e0cf',
+    cauldronDark: '#1c3833', cauldronMid: '#3a6b60',
+    water: 'rgba(72, 168, 196, 0.70)', waterSurf: '#b0f0ff',
+    steam: 'rgba(225, 245, 242, ',
+    fire1: '#ff7b38', fire2: '#ffe07a',
+    vector: '#ffd166', text: '#e6f2ef', muted: '#809e96', accent: '#8cd9c4'
+  },
+  blueprint: {
+    bgTop: '#0d2238', bgBot: '#071423',
+    bronzeDark: '#133559', bronzeMid: '#2d6fa8', bronzeHi: '#a3daff',
+    cauldronDark: '#102b47', cauldronMid: '#205282',
+    water: 'rgba(93, 184, 245, 0.55)', waterSurf: '#d6f2ff',
+    steam: 'rgba(210, 238, 255, ',
+    fire1: '#ffd166', fire2: '#ffffff',
+    vector: '#7bf1a8', text: '#e6f5ff', muted: '#7bb2de', accent: '#8cd0ff'
+  }
+};
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// UI elements
+const telRpm = document.getElementById('telRpm');
+const telTemp = document.getElementById('telTemp');
+const telPress = document.getElementById('telPress');
+const telVel = document.getElementById('telVel');
+const stateBadge = document.getElementById('stateBadge');
+const formulaPill = document.getElementById('formulaPill');
+const heatSlider = document.getElementById('heatSlider');
+const heatVal = document.getElementById('heatVal');
+const boreSlider = document.getElementById('boreSlider');
+const boreVal = document.getElementById('boreVal');
+const angleSlider = document.getElementById('angleSlider');
+const angleVal = document.getElementById('angleVal');
+
+function syncUI() {
+  const tel = aeo.getTelemetry();
+  telRpm.textContent = `${Math.round(tel.rpm)}`;
+  telTemp.textContent = `${tel.tempC.toFixed(1)} °C`;
+  telPress.textContent = `${tel.gaugeKPa.toFixed(1)} kPa`;
+  telVel.textContent = `${Math.round(tel.vExit)} m/s`;
+  stateBadge.textContent = tel.waterFrac <= 0.01 ? 'DRY' : (tel.gaugeKPa > 1 ? 'STEAMING' : 'HEATING');
+
+  heatSlider.value = Math.round(aeo.heat * 100);
+  heatVal.textContent = `${Math.round(aeo.heat * 100)}%`;
+  boreSlider.value = Math.round(aeo.nozzleMm * 10);
+  boreVal.textContent = `${aeo.nozzleMm.toFixed(1)}mm`;
+  angleSlider.value = Math.round(aeo.angleDeg);
+  angleVal.textContent = `${Math.round(aeo.angleDeg)}°`;
+  formulaPill.innerHTML = `&tau; = 2&middot;m&#775;&middot;(v<sub>e</sub>&minus;&omega;R)&middot;R&middot;sin(${Math.round(aeo.angleDeg)}°) &nbsp;|&nbsp; ${tel.torqueMNm.toFixed(1)} mN&middot;m<small>${aeo.preset.note}</small>`;
+}
+
+function selectPreset(id) {
+  aeo.loadPreset(id, true);
+  document.querySelectorAll('#presetGrid .btn').forEach(b => b.classList.toggle('active', b.dataset.preset === id));
+  syncUI();
+}
+document.querySelectorAll('#presetGrid .btn').forEach(b => b.addEventListener('click', () => selectPreset(b.dataset.preset)));
+
+heatSlider.addEventListener('input', () => { aeo.heat = parseInt(heatSlider.value, 10) / 100; syncUI(); });
+boreSlider.addEventListener('input', () => { aeo.nozzleMm = parseInt(boreSlider.value, 10) / 10; syncUI(); });
+angleSlider.addEventListener('input', () => { aeo.angleDeg = parseInt(angleSlider.value, 10); syncUI(); });
+
+document.getElementById('btnBellows').addEventListener('click', () => aeo.pumpBellows());
+document.getElementById('btnRefill').addEventListener('click', () => { aeo.refillWater(); syncUI(); });
+
+const btnVectors = document.getElementById('btnVectors');
+btnVectors.addEventListener('click', () => {
+  showVectors = !showVectors;
+  btnVectors.textContent = `Vectors: ${showVectors ? 'On' : 'Off'}`;
+  btnVectors.classList.toggle('active', showVectors);
+});
+
+const btnAudio = document.getElementById('btnAudio');
+btnAudio.addEventListener('click', () => {
+  initAudio();
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  audioOn = !audioOn;
+  btnAudio.textContent = `Steam Audio: ${audioOn ? 'On' : 'Off'}`;
+  btnAudio.classList.toggle('active', audioOn);
+});
+
+document.querySelectorAll('[data-finish]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    finish = btn.dataset.finish;
+    document.querySelectorAll('[data-finish]').forEach(b => b.classList.toggle('active', b.dataset.finish === finish));
+  });
+});
+
+canvas.addEventListener('pointerdown', () => aeo.pumpBellows());
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') { e.preventDefault(); aeo.pumpBellows(); }
+  if (e.key === 'v' || e.key === 'V') btnVectors.click();
+  if (e.key === 'w' || e.key === 'W') { aeo.refillWater(); syncUI(); }
+});
+
+function renderScene(g, W, H, isExport = false) {
+  const pal = PALETTES[finish];
+  const tel = aeo.getTelemetry();
+
+  // Background
+  const bg = g.createRadialGradient(W * 0.5, H * 0.48, 30, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+  bg.addColorStop(0, pal.bgTop);
+  bg.addColorStop(1, pal.bgBot);
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
+
+  if (finish === 'blueprint') {
+    g.strokeStyle = 'rgba(120, 190, 255, 0.08)';
+    g.lineWidth = 1;
+    for (let x = 0; x < W; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for (let y = 0; y < H; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  }
+
+  const cx = W * 0.5;
+  const sphereY = H * (isExport ? 0.36 : 0.34);
+  const sphereR = Math.min(82, H * 0.125);
+  const boilerTop = sphereY + sphereR + 54;
+  const boilerH = Math.min(110, H * 0.165);
+  const boilerW = Math.min(250, W * 0.28);
+  const brazierY = boilerTop + boilerH + 34;
+
+  // Stone hearth floor
+  g.fillStyle = 'rgba(255,255,255,0.03)';
+  g.fillRect(40, brazierY + 26, W - 80, 4);
+
+  // Warm firelight underglow on background
+  const effHeat = Math.min(1.15, aeo.heat + aeo.bellowsBoost);
+  if (effHeat > 0.05) {
+    const fg = g.createRadialGradient(cx, brazierY - 6, 12, cx, brazierY - 12, 165 * effHeat);
+    fg.addColorStop(0, `rgba(255, 130, 45, ${0.32 * effHeat})`);
+    fg.addColorStop(1, 'rgba(255, 100, 30, 0)');
+    g.fillStyle = fg;
+    g.fillRect(cx - 220, brazierY - 180, 440, 220);
+  }
+
+  // Twin curved hollow bronze steam standpipes rising from boiler to sphere trunnions
+  const trunnionSpan = sphereR + 48;
+  g.strokeStyle = pal.bronzeMid;
+  g.lineWidth = 14;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  // Left standpipe
+  g.beginPath();
+  g.moveTo(cx - boilerW * 0.38, boilerTop + 6);
+  g.lineTo(cx - trunnionSpan, boilerTop - 16);
+  g.lineTo(cx - trunnionSpan, sphereY);
+  g.lineTo(cx - sphereR + 4, sphereY);
+  g.stroke();
+  // Right standpipe
+  g.beginPath();
+  g.moveTo(cx + boilerW * 0.38, boilerTop + 6);
+  g.lineTo(cx + trunnionSpan, boilerTop - 16);
+  g.lineTo(cx + trunnionSpan, sphereY);
+  g.lineTo(cx + sphereR - 4, sphereY);
+  g.stroke();
+
+  // Inner metallic highlight on pipes
+  g.strokeStyle = pal.bronzeHi;
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(cx - trunnionSpan - 2, boilerTop - 18);
+  g.lineTo(cx - trunnionSpan - 2, sphereY);
+  g.moveTo(cx + trunnionSpan - 2, boilerTop - 18);
+  g.lineTo(cx + trunnionSpan - 2, sphereY);
+  g.stroke();
+
+  // Boiler Cauldron (Cutaway revealing boiling water & steam dome)
+  const cGrad = g.createLinearGradient(cx - boilerW * 0.5, 0, cx + boilerW * 0.5, 0);
+  cGrad.addColorStop(0, pal.cauldronDark);
+  cGrad.addColorStop(0.5, pal.cauldronMid);
+  cGrad.addColorStop(1, pal.cauldronDark);
+  g.fillStyle = cGrad;
+  g.strokeStyle = pal.bronzeHi;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.roundRect(cx - boilerW * 0.5, boilerTop, boilerW, boilerH, [16, 16, 38, 38]);
+  g.fill();
+  g.stroke();
+
+  // Cutaway interior cavity of cauldron
+  const cavPad = 14;
+  const cavX = cx - boilerW * 0.5 + cavPad;
+  const cavY = boilerTop + 12;
+  const cavW = boilerW - cavPad * 2;
+  const cavH = boilerH - 22;
+  g.save();
+  g.beginPath();
+  g.roundRect(cavX, cavY, cavW, cavH, [8, 8, 28, 28]);
+  g.clip();
+  g.fillStyle = '#0c1117';
+  g.fillRect(cavX, cavY, cavW, cavH);
+
+  // Water fill inside boiler
+  const waterH = cavH * 0.78 * tel.waterFrac;
+  const waterY = cavY + cavH - waterH;
+  if (waterH > 1) {
+    g.fillStyle = pal.water;
+    g.fillRect(cavX, waterY, cavW, waterH);
+    // Ripple meniscus
+    g.strokeStyle = pal.waterSurf;
+    g.lineWidth = 2;
+    g.beginPath();
+    for (let x = cavX; x <= cavX + cavW; x += 8) {
+      const wave = Math.sin(x * 0.08 + animTime * (tel.tempC > 98 ? 9 : 2)) * (tel.tempC > 98 ? 2.5 : 0.8);
+      if (x === cavX) g.moveTo(x, waterY + wave); else g.lineTo(x, waterY + wave);
+    }
+    g.stroke();
+  }
+
+  // Boiling bubbles
+  for (const b of bubbles) {
+    g.beginPath();
+    g.arc(cavX + b.x * cavW, waterY + b.y * Math.max(8, waterH), b.r, 0, Math.PI * 2);
+    g.strokeStyle = 'rgba(210, 242, 255, 0.7)';
+    g.lineWidth = 1.2;
+    g.stroke();
+  }
+  g.restore();
+
+  // Brazier tripod & glowing coal bed beneath cauldron
+  const brW = boilerW * 0.72;
+  g.fillStyle = pal.bronzeDark;
+  g.strokeStyle = pal.bronzeMid;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(cx - brW * 0.5, brazierY);
+  g.lineTo(cx + brW * 0.5, brazierY);
+  g.lineTo(cx + brW * 0.36, brazierY + 22);
+  g.lineTo(cx - brW * 0.36, brazierY + 22);
+  g.closePath();
+  g.fill();
+  g.stroke();
+
+  // Animated charcoal flames
+  if (effHeat > 0.04) {
+    const flameCount = 9;
+    for (let i = 0; i < flameCount; i++) {
+      const u = (i + 0.5) / flameCount - 0.5;
+      const fx = cx + u * brW * 0.82;
+      const fh = (14 + 28 * effHeat) * (0.75 + 0.25 * Math.sin(animTime * 11 + i * 1.9));
+      const fw = 12 + 5 * effHeat;
+      const flg = g.createLinearGradient(fx, brazierY, fx, brazierY - fh);
+      flg.addColorStop(0, pal.fire1);
+      flg.addColorStop(0.65, pal.fire2);
+      flg.addColorStop(1, 'rgba(255, 240, 180, 0)');
+      g.fillStyle = flg;
+      g.beginPath();
+      g.moveTo(fx - fw * 0.5, brazierY);
+      g.quadraticCurveTo(fx + Math.sin(animTime * 8 + i) * 4, brazierY - fh * 0.6, fx, brazierY - fh);
+      g.quadraticCurveTo(fx - Math.sin(animTime * 8 + i) * 4, brazierY - fh * 0.6, fx + fw * 0.5, brazierY);
+      g.fill();
+    }
+  }
+
+  // Rising steam plume particles (drawn behind/around sphere)
+  for (const p of steam) {
+    g.beginPath();
+    g.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    g.fillStyle = `${pal.steam}${(p.life * 0.55).toFixed(3)})`;
+    g.fill();
+  }
+
+  // Spinning Bronze Aeolipile Sphere (3D-projected meridians + twin bent tangential nozzles)
+  const sGrad = g.createRadialGradient(cx - sphereR * 0.32, sphereY - sphereR * 0.32, sphereR * 0.1, cx, sphereY, sphereR);
+  sGrad.addColorStop(0, pal.bronzeHi);
+  sGrad.addColorStop(0.52, pal.bronzeMid);
+  sGrad.addColorStop(1, pal.bronzeDark);
+  g.beginPath();
+  g.arc(cx, sphereY, sphereR, 0, Math.PI * 2);
+  g.fillStyle = sGrad;
+  g.fill();
+  g.strokeStyle = pal.bronzeHi;
+  g.lineWidth = 2;
+  g.stroke();
+
+  // Rotating horizontal latitude bands & meridian seam showing spin around horizontal trunnion axis
+  g.save();
+  g.beginPath();
+  g.arc(cx, sphereY, sphereR - 1, 0, Math.PI * 2);
+  g.clip();
+  const visAngle = aeo.theta * 0.22;
+  for (let m = 0; m < 4; m++) {
+    const a = visAngle + (m * Math.PI) / 2;
+    const sinA = Math.sin(a);
+    const cosA = Math.cos(a);
+    if (cosA > -0.1) {
+      const bandY = sphereY + sinA * sphereR * 0.92;
+      g.strokeStyle = m % 2 === 0 ? pal.bronzeHi : pal.bronzeDark;
+      g.globalAlpha = 0.25 + 0.55 * Math.max(0, cosA);
+      g.lineWidth = m % 2 === 0 ? 3 : 1.5;
+      g.beginPath();
+      g.moveTo(cx - sphereR, bandY);
+      g.lineTo(cx + sphereR, bandY);
+      g.stroke();
+    }
+  }
+  g.restore();
+
+  // Two diametrically opposite bent nozzles at angles visAngle and visAngle + PI
+  const bendRad = (aeo.angleDeg * Math.PI) / 180;
+  for (let side = 0; side < 2; side++) {
+    const a = visAngle + side * Math.PI;
+    // Project nozzle tip in the vertical plane perpendicular to horizontal trunnion axis
+    const nzY = sphereY + Math.sin(a) * (sphereR + 22);
+    const depth = Math.cos(a); // +1 front, -1 back
+    const nzX = cx + (side === 0 ? -18 : 18) + depth * 12;
+    const baseY = sphereY + Math.sin(a) * (sphereR - 4);
+    const baseX = cx + (side === 0 ? -18 : 18);
+
+    // Nozzle pipe stem
+    g.strokeStyle = depth >= 0 ? pal.bronzeHi : pal.bronzeDark;
+    g.lineWidth = 7;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(baseX, baseY);
+    g.lineTo(nzX, nzY);
+    g.stroke();
+
+    // Bent tip directed according to angleDeg (90° = tangential, 0° = radial)
+    const radDirY = Math.sin(a);
+    const tanDirY = -Math.cos(a);
+    const jetDirY = radDirY * Math.cos(bendRad) + tanDirY * Math.sin(bendRad);
+    const jetDirX = (side === 0 ? -0.35 : 0.35) * Math.sin(bendRad) + depth * 0.25;
+
+    const tipX = nzX + jetDirX * 16;
+    const tipY = nzY + jetDirY * 16;
+    g.strokeStyle = pal.bronzeHi;
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(nzX, nzY);
+    g.lineTo(tipX, tipY);
+    g.stroke();
+
+    // Optional reaction thrust vector arrows
+    if (showVectors && tel.gaugeKPa > 1 && Math.abs(depth) > 0.15) {
+      const vecLen = Math.min(54, 14 + tel.vExit * 0.09);
+      // Reaction thrust is opposite to jet direction
+      const rx = tipX - jetDirX * vecLen;
+      const ry = tipY - jetDirY * vecLen;
+      g.strokeStyle = pal.vector;
+      g.lineWidth = 2.2;
+      g.beginPath();
+      g.moveTo(tipX, tipY);
+      g.lineTo(rx, ry);
+      g.stroke();
+      g.beginPath();
+      g.arc(rx, ry, 3.5, 0, Math.PI * 2);
+      g.fillStyle = pal.vector;
+      g.fill();
+    }
+
+    // Spawn steam plume particles from nozzle tip when live
+    if (!isExport && tel.gaugeKPa > 1.5 && Math.random() < Math.min(0.95, 0.35 + tel.gaugeKPa / 70)) {
+      const spd = 65 + tel.vExit * 0.35;
+      steam.push({
+        x: tipX,
+        y: tipY,
+        vx: jetDirX * spd + (Math.random() - 0.5) * 28,
+        vy: jetDirY * spd + (Math.random() - 0.5) * 28,
+        r: 3 + aeo.nozzleMm * 0.65,
+        life: 1.0
+      });
+    }
+  }
+
+  // Left Bench Gauge: Steam Pressure & Temperature Column
+  const gLeftX = Math.max(46, cx - boilerW * 0.5 - 145);
+  const gTopY = sphereY - 24;
+  const gH = 190;
+  g.fillStyle = 'rgba(12, 15, 20, 0.72)';
+  g.strokeStyle = pal.bronzeMid;
+  g.lineWidth = 1.5;
+  g.beginPath(); g.roundRect(gLeftX, gTopY, 86, gH, 6); g.fill(); g.stroke();
+  g.fillStyle = pal.muted;
+  g.font = '700 9.5px Consolas, monospace';
+  g.textAlign = 'center';
+  g.fillText('PRESSURE', gLeftX + 43, gTopY + 16);
+  const barMaxH = gH - 54;
+  const barH = Math.min(barMaxH, (tel.gaugeKPa / 110) * barMaxH);
+  g.fillStyle = '#18202c';
+  g.fillRect(gLeftX + 33, gTopY + 26, 20, barMaxH);
+  g.fillStyle = tel.gaugeKPa > 65 ? pal.fire1 : pal.vector;
+  g.fillRect(gLeftX + 33, gTopY + 26 + barMaxH - barH, 20, barH);
+  g.fillStyle = pal.text;
+  g.font = '700 11px Consolas, monospace';
+  g.fillText(`${tel.gaugeKPa.toFixed(0)} kPa`, gLeftX + 43, gTopY + gH - 10);
+
+  // Right Bench Gauge: Revolution Tachometer
+  const gRightX = Math.min(W - 132, cx + boilerW * 0.5 + 60);
+  const tCx = gRightX + 44;
+  const tCy = gTopY + 95;
+  const tR = 46;
+  g.beginPath(); g.arc(tCx, tCy, tR, 0, Math.PI * 2);
+  g.fillStyle = 'rgba(12, 15, 20, 0.78)'; g.fill();
+  g.strokeStyle = pal.bronzeMid; g.lineWidth = 2.5; g.stroke();
+  const nA = Math.PI * 0.75 + Math.min(1, tel.rpm / 900) * Math.PI * 1.5;
+  g.strokeStyle = pal.fire2; g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(tCx, tCy); g.lineTo(tCx + Math.cos(nA) * (tR - 10), tCy + Math.sin(nA) * (tR - 10)); g.stroke();
+  g.beginPath(); g.arc(tCx, tCy, 4, 0, Math.PI * 2); g.fillStyle = pal.bronzeHi; g.fill();
+  g.fillStyle = pal.text; g.font = '700 11px Consolas, monospace'; g.textAlign = 'center';
+  g.fillText(`${Math.round(tel.rpm)} RPM`, tCx, tCy + 28);
+  g.fillStyle = pal.muted; g.font = '700 9px Consolas, monospace';
+  g.fillText('TURBINE', tCx, tCy - 20);
+
+  if (isExport) {
+    g.strokeStyle = pal.accent; g.lineWidth = 2;
+    g.strokeRect(18, 18, W - 36, H - 36);
+    g.fillStyle = pal.accent; g.font = '700 14px Consolas, monospace'; g.textAlign = 'left';
+    g.fillText('EXHIBIT NO. 69 · MOTH’S NIGHT DESK · ARCHIVAL PLATE', 40, 50);
+    g.fillStyle = pal.text; g.font = '700 28px Georgia, serif';
+    g.fillText('Hero’s Aeolipile & Steam Reaction Turbine (c. 60 AD)', 40, 84);
+    g.fillStyle = pal.accent; g.font = '700 15px Consolas, monospace'; g.textAlign = 'right';
+    g.fillText(`${Math.round(tel.rpm)} RPM  |  ${tel.tempC.toFixed(1)} °C  |  ${tel.gaugeKPa.toFixed(1)} kPa  |  α = ${Math.round(aeo.angleDeg)}°`, W - 40, 80);
+  }
+}
+
+document.getElementById('btnExport').addEventListener('click', () => {
+  const exp = document.createElement('canvas');
+  exp.width = 1600;
+  exp.height = 1000;
+  const ectx = exp.getContext('2d');
+  renderScene(ectx, 1600, 1000, true);
+  const a = document.createElement('a');
+  a.download = `hero-aeolipile-${Math.round(aeo.getTelemetry().rpm)}rpm.png`;
+  a.href = exp.toDataURL('image/png');
+  a.click();
+});
+
+let lastTs = performance.now();
+let uiTimer = 0;
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  animTime += dt;
+
+  const tel = aeo.step(dt);
+  updateAudio(tel);
+
+  // Update steam particles
+  for (let i = steam.length - 1; i >= 0; i--) {
+    const p = steam[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt - 18 * dt;
+    p.vx *= Math.exp(-dt * 1.4);
+    p.vy *= Math.exp(-dt * 1.4);
+    p.r += dt * 16;
+    p.life -= dt * 1.35;
+    if (p.life <= 0) steam.splice(i, 1);
+  }
+  if (steam.length > 140) steam.splice(0, steam.length - 140);
+
+  // Update boiler bubbles
+  if (tel.tempC > 90 && tel.waterFrac > 0.05 && bubbles.length < 22 && Math.random() < 0.45) {
+    bubbles.push({ x: 0.12 + Math.random() * 0.76, y: 0.95, r: 2 + Math.random() * 3 });
+  }
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    bubbles[i].y -= dt * (tel.tempC > 100 ? 1.4 : 0.5);
+    if (bubbles[i].y <= 0.02) bubbles.splice(i, 1);
+  }
+
+  uiTimer += dt;
+  if (uiTimer >= 0.12) {
+    uiTimer = 0;
+    syncUI();
+  }
+
+  const rect = canvas.parentElement.getBoundingClientRect();
+  renderScene(ctx, rect.width, rect.height, false);
+  requestAnimationFrame(loop);
+}
+
+syncUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
