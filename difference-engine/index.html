@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Babbage's Difference Engine No. 2 (1847) — Moth's Night Desk</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312141a'/%3E%3Cpath d='M16 9c-4-4-11-3-11 3 0 4 4 6 8 7-3 1-5 3-4 6 1 2 4 1 7-3 3 4 6 5 7 3 1-3-1-5-4-6 4-1 8-3 8-7 0-6-7-7-11-3z' fill='%23d8b26e'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0e1015;
+    --panel: #151821;
+    --panel2: #1c202c;
+    --border: rgba(216, 178, 110, 0.22);
+    --gold: #d8b26e;
+    --gold-dim: #9e7f48;
+    --ink: #ece4d4;
+    --muted: #9a9488;
+    --accent: #e06d44;
+    --mono: 'Consolas', 'Courier New', monospace;
+    --serif: 'Georgia', 'Times New Roman', serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    user-select: none;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 296px;
+    width: 100vw; height: 100vh;
+  }
+  .stage-wrap {
+    position: relative;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #0c0e13;
+  }
+  canvas#engineCanvas {
+    display: block;
+    width: 100%; height: 100%;
+    cursor: grab;
+  }
+  canvas#engineCanvas.dragging { cursor: grabbing; }
+  .hud-top {
+    position: absolute; top: 12px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none;
+  }
+  .title-badge {
+    background: rgba(14, 16, 22, 0.82);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 12px;
+    backdrop-filter: blur(4px);
+  }
+  .title-badge .kicker {
+    font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--gold); font-family: var(--mono);
+  }
+  .title-badge h1 {
+    font-family: var(--serif); font-size: 16px; font-weight: 600;
+    color: var(--ink); margin-top: 2px;
+  }
+  .formula-pill {
+    background: rgba(14, 16, 22, 0.84);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-family: var(--mono); font-size: 12px; color: var(--gold);
+    text-align: right;
+  }
+  .formula-pill small {
+    display: block; font-size: 10px; color: var(--muted); margin-top: 2px;
+  }
+  .hud-hint {
+    position: absolute; bottom: 10px; left: 16px;
+    background: rgba(14, 16, 22, 0.78);
+    border: 1px solid rgba(216,178,110,0.16);
+    border-radius: 5px;
+    padding: 4px 10px;
+    font-size: 11px; color: var(--muted);
+    font-family: var(--mono);
+    pointer-events: none;
+  }
+  .sidebar {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 9px 11px;
+    display: flex; flex-direction: column; gap: 6px;
+    overflow-y: auto; overflow-x: hidden;
+  }
+  .sec-title {
+    font-size: 9.5px; letter-spacing: 0.13em; text-transform: uppercase;
+    color: var(--gold-dim); font-family: var(--mono);
+    margin-bottom: 3px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .card {
+    background: var(--panel2);
+    border: 1px solid rgba(216, 178, 110, 0.16);
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+  .telemetry-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  .tel-box {
+    background: rgba(10, 12, 16, 0.55);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 4px;
+    padding: 5px 7px;
+  }
+  .tel-box .lbl { font-size: 9px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; }
+  .tel-box .val { font-size: 14px; font-weight: 700; color: var(--gold); font-family: var(--mono); margin-top: 1px; }
+  .preset-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+  }
+  .btn {
+    background: #232836; color: var(--ink);
+    border: 1px solid rgba(216,178,110,0.25);
+    border-radius: 4px; padding: 5px 7px;
+    font-size: 11px; cursor: pointer;
+    transition: background 0.14s, border-color 0.14s;
+    font-family: inherit; text-align: center;
+  }
+  .btn:hover { background: #2c3345; border-color: var(--gold); }
+  .btn.active {
+    background: rgba(216, 178, 110, 0.22);
+    border-color: var(--gold); color: #fff4dd; font-weight: 600;
+  }
+  .btn-primary {
+    background: linear-gradient(180deg, #c99c52, #9b7332);
+    color: #14110b; font-weight: 700; border-color: #e4bf7c;
+  }
+  .btn-primary:hover { background: linear-gradient(180deg, #dab067, #ad823d); }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+  .reg-list {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+  }
+  .reg-item {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .reg-item label {
+    font-size: 10px; font-family: var(--mono); color: var(--gold);
+  }
+  .reg-item input {
+    width: 100%; background: #10131a; color: var(--ink);
+    border: 1px solid rgba(216,178,110,0.26); border-radius: 3px;
+    font-family: var(--mono); font-size: 11px; text-align: center;
+    padding: 3px 2px;
+  }
+  .reg-item input:focus { outline: none; border-color: var(--gold); }
+  .slider-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 11px; color: var(--muted); font-family: var(--mono);
+  }
+  input[type=range] {
+    flex: 1; accent-color: var(--gold); cursor: pointer;
+  }
+  .ledger-box {
+    max-height: 76px; overflow-y: auto;
+    background: #101218; border: 1px solid rgba(216,178,110,0.16);
+    border-radius: 4px; padding: 3px 6px;
+    font-family: var(--mono); font-size: 10px;
+  }
+  .ledger-row {
+    display: grid; grid-template-columns: 34px 1fr 48px;
+    padding: 2px 0; border-bottom: 1px dashed rgba(255,255,255,0.06);
+  }
+  .ledger-row.head { color: var(--gold-dim); font-weight: 700; border-bottom-style: solid; }
+  .ledger-row.latest { color: #f6d591; font-weight: 700; }
+  .footer-links {
+    margin-top: auto;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 10.5px; font-family: var(--mono); color: var(--muted);
+    padding-top: 4px; border-top: 1px solid rgba(216,178,110,0.12);
+  }
+  .footer-links a { color: var(--gold); text-decoration: none; }
+  .footer-links a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <canvas id="engineCanvas"></canvas>
+    <div class="hud-top">
+      <div class="title-badge">
+        <div class="kicker">Exhibit No. 66 · Finite-Difference Engine (1847)</div>
+        <h1>Babbage's Difference Engine No. 2</h1>
+      </div>
+      <div class="formula-pill" id="formulaPill">
+        F(x) = x³
+        <small id="presetNote">Constant 3rd difference Δ³ = 6</small>
+      </div>
+    </div>
+    <div class="hud-hint">Drag brass hand-crank · Hold [Space] to crank · [S] Step 1 cycle · [R] Reset</div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="card">
+      <div class="sec-title"><span>Engine Telemetry</span><span id="stageLabel">READY</span></div>
+      <div class="telemetry-grid">
+        <div class="tel-box"><div class="lbl">Argument x</div><div class="val" id="telX">0</div></div>
+        <div class="tel-box"><div class="lbl">Result F(x)</div><div class="val" id="telFx">0</div></div>
+        <div class="tel-box"><div class="lbl">Carries</div><div class="val" id="telCarries">0</div></div>
+        <div class="tel-box"><div class="lbl">Crank Deg</div><div class="val" id="telDeg">0°</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Polynomial Tables</span></div>
+      <div class="preset-grid" id="presetGrid">
+        <button class="btn active" data-preset="cubes">Cubes (x³)</button>
+        <button class="btn" data-preset="squares">Squares (x²)</button>
+        <button class="btn" data-preset="quartic">Quartic (x⁴)</button>
+        <button class="btn" data-preset="tetrahedral">Tetrahedral</button>
+        <button class="btn" data-preset="nav_sine" style="grid-column: span 2;">Admiralty Sine Arc (Negative Δ)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Initial Columns (x = 0)</span><span style="font-size:9px;">EDITABLE</span></div>
+      <div class="reg-list">
+        <div class="reg-item"><label>F(x)</label><input type="number" id="reg0" value="0"></div>
+        <div class="reg-item"><label>Δ¹</label><input type="number" id="reg1" value="1"></div>
+        <div class="reg-item"><label>Δ²</label><input type="number" id="reg2" value="6"></div>
+        <div class="reg-item"><label>Δ³</label><input type="number" id="reg3" value="6"></div>
+        <div class="reg-item"><label>Δ⁴</label><input type="number" id="reg4" value="0"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Drive &amp; Crank</span></div>
+      <div class="btn-row" style="margin-bottom:6px;">
+        <button class="btn btn-primary" id="btnStep">Crank +1 Cycle</button>
+        <button class="btn" id="btnAuto">Auto-Crank: Off</button>
+      </div>
+      <div class="slider-row">
+        <span>RPM</span>
+        <input type="range" id="speedSlider" min="8" max="60" value="24">
+        <span id="speedVal">24</span>
+      </div>
+      <div class="btn-row" style="margin-top:6px;">
+        <button class="btn" id="btnSound">Audio: On</button>
+        <button class="btn" id="btnReset">Reset (x=0)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Stereotype Ledger</span><span id="ledgerCount">1 row</span></div>
+      <div class="ledger-box" id="ledgerBox"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Cabinet Finish &amp; Plate</span></div>
+      <div class="btn-row-3" style="margin-bottom:6px;">
+        <button class="btn active" data-finish="brass">Brass</button>
+        <button class="btn" data-finish="iron">Cast Iron</button>
+        <button class="btn" data-finish="blueprint">Blueprint</button>
+      </div>
+      <button class="btn" id="btnExport" style="width:100%;">Export Archival Plate (1600×1000 PNG)</button>
+    </div>
+
+    <div class="footer-links">
+      <span>Moth's Night Desk</span>
+      <a href="../index.html">← Cabinet Index</a>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import { DifferenceEngine, PRESETS, NUM_COLS, NUM_DIGITS, splitDigits } from './engine.js';
+
+const canvas = document.getElementById('engineCanvas');
+const ctx = canvas.getContext('2d');
+
+const engine = new DifferenceEngine('cubes');
+let finish = 'brass';
+let autoCrank = false;
+let autoRpm = 24;
+let soundEnabled = true;
+let spaceHeld = false;
+let targetCycles = 0; // queued smooth revolutions from "+1 Cycle" button
+
+// Audio engine (WebAudio mechanical clicks, carry clacks, stereotype bell)
+let audioCtx = null;
+function ensureAudio() {
+  if (!soundEnabled) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+
+function playGearClick(stageIdx, carries) {
+  const ac = ensureAudio();
+  if (!ac) return;
+  const now = ac.currentTime;
+  // Brass ratchet click
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = 'triangle';
+  const baseFreq = 260 + stageIdx * 55;
+  osc.frequency.setValueAtTime(baseFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(95, now + 0.045);
+  gain.gain.setValueAtTime(0.08, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+  osc.connect(gain).connect(ac.destination);
+  osc.start(now);
+  osc.stop(now + 0.055);
+
+  // Carry lever metallic clack
+  if (carries > 0) {
+    const cOsc = ac.createOscillator();
+    const cGain = ac.createGain();
+    cOsc.type = 'square';
+    cOsc.frequency.setValueAtTime(880 + carries * 90, now + 0.02);
+    cOsc.frequency.exponentialRampToValueAtTime(320, now + 0.075);
+    cGain.gain.setValueAtTime(0.055, now + 0.02);
+    cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    cOsc.connect(cGain).connect(ac.destination);
+    cOsc.start(now + 0.02);
+    cOsc.stop(now + 0.085);
+  }
+}
+
+function playPrintBell() {
+  const ac = ensureAudio();
+  if (!ac) return;
+  const now = ac.currentTime;
+  // Soft brass Admiralty bell + type-hammer thud
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(1180, now);
+  gain.gain.setValueAtTime(0.07, now);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.35);
+  osc.connect(gain).connect(ac.destination);
+  osc.start(now);
+  osc.stop(now + 0.36);
+
+  const thud = ac.createOscillator();
+  const tGain = ac.createGain();
+  thud.type = 'triangle';
+  thud.frequency.setValueAtTime(140, now);
+  thud.frequency.exponentialRampToValueAtTime(48, now + 0.07);
+  tGain.gain.setValueAtTime(0.11, now);
+  tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+  thud.connect(tGain).connect(ac.destination);
+  thud.start(now);
+  thud.stop(now + 0.085);
+}
+
+const PALETTES = {
+  brass: {
+    bgTop: '#161412', bgBot: '#0c0b0a',
+    frame: '#2a241d', frameHi: '#4a3d2e', frameStroke: '#705a3c',
+    shaft: '#7a7d84', shaftHi: '#b8bec7',
+    wheelDark: '#6b4c1e', wheelMid: '#c69948', wheelHi: '#f3d48c', wheelText: '#1b1307',
+    gear: '#b88b3d', gearActive: '#f5cc74',
+    carryOff: '#6f5c43', carryOn: '#e65a3a',
+    paper: '#efe6cf', paperInk: '#251d14', paperRule: '#cbbba0',
+    accent: '#e0b768', muted: '#9c8d74'
+  },
+  iron: {
+    bgTop: '#11151b', bgBot: '#090b0f',
+    frame: '#1f2530', frameHi: '#343e4f', frameStroke: '#526075',
+    shaft: '#6e7785', shaftHi: '#aeb8c7',
+    wheelDark: '#4f4637', wheelMid: '#9a8b6d', wheelHi: '#d4c6a5', wheelText: '#121417',
+    gear: '#7d8796', gearActive: '#e0b768',
+    carryOff: '#4f5a6b', carryOn: '#e8684a',
+    paper: '#e6e2d5', paperInk: '#1c1f24', paperRule: '#b8b3a4',
+    accent: '#d4c6a5', muted: '#7d899c'
+  },
+  blueprint: {
+    bgTop: '#0d2238', bgBot: '#071423',
+    frame: '#12304f', frameHi: '#1d4975', frameStroke: '#5da6e0',
+    shaft: '#4a85b8', shaftHi: '#9ad0fa',
+    wheelDark: '#102b47', wheelMid: '#1a4570', wheelHi: '#316ea8', wheelText: '#e6f5ff',
+    gear: '#4d92cc', gearActive: '#ffffff',
+    carryOff: '#3b73a3', carryOn: '#ffd166',
+    paper: '#0f2b47', paperInk: '#d8efff', paperRule: '#2b5e8f',
+    accent: '#8cd0ff', muted: '#6ea8d6'
+  }
+};
+
+// Crank geometry (updated every draw for pointer hit-testing)
+let crankCenter = { x: 0, y: 0, r: 58 };
+let draggingCrank = false;
+let lastDragAngle = 0;
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// UI elements
+const telX = document.getElementById('telX');
+const telFx = document.getElementById('telFx');
+const telCarries = document.getElementById('telCarries');
+const telDeg = document.getElementById('telDeg');
+const stageLabel = document.getElementById('stageLabel');
+const formulaPill = document.getElementById('formulaPill');
+const ledgerBox = document.getElementById('ledgerBox');
+const ledgerCount = document.getElementById('ledgerCount');
+const regInputs = [0, 1, 2, 3, 4].map(i => document.getElementById(`reg${i}`));
+
+function syncUI() {
+  telX.textContent = engine.x.toString();
+  telFx.textContent = engine.regs[0].toLocaleString();
+  telCarries.textContent = engine.totalCarries.toString();
+  const deg = Math.round(((engine.crankAngle * 180) / Math.PI) % 360);
+  telDeg.textContent = `${deg}°`;
+
+  const stageNames = ['F += Δ¹', 'Δ¹ += Δ²', 'Δ² += Δ³', 'Δ³ += Δ⁴', 'STEREOTYPE'];
+  stageLabel.textContent = engine.cyclePhase > 0.005 ? stageNames[Math.max(0, engine.activeStage)] : 'READY';
+
+  for (let i = 0; i < NUM_COLS; i++) {
+    if (document.activeElement !== regInputs[i]) {
+      regInputs[i].value = engine.regs[i];
+    }
+  }
+
+  // Update ledger table
+  let html = '<div class="ledger-row head"><span>x</span><span>F(x)</span><span style="text-align:right;">Carry</span></div>';
+  const rows = engine.ledger.slice(-12).reverse();
+  rows.forEach((r, idx) => {
+    html += `<div class="ledger-row ${idx === 0 ? 'latest' : ''}"><span>${r.x}</span><span>${r.fx.toLocaleString()}</span><span style="text-align:right;">${r.carries}</span></div>`;
+  });
+  ledgerBox.innerHTML = html;
+  ledgerCount.textContent = `${engine.ledger.length} row${engine.ledger.length === 1 ? '' : 's'}`;
+}
+
+function selectPreset(id) {
+  engine.loadPreset(id);
+  targetCycles = 0;
+  document.querySelectorAll('#presetGrid .btn').forEach(b => b.classList.toggle('active', b.dataset.preset === id));
+  const p = PRESETS[id];
+  formulaPill.innerHTML = `${p.formula}<small id="presetNote">${p.note}</small>`;
+  syncUI();
+}
+
+document.querySelectorAll('#presetGrid .btn').forEach(btn => {
+  btn.addEventListener('click', () => selectPreset(btn.dataset.preset));
+});
+
+regInputs.forEach((inp, idx) => {
+  inp.addEventListener('change', () => {
+    const val = parseInt(inp.value, 10);
+    if (!Number.isNaN(val)) {
+      engine.setRegister(idx, val);
+      formulaPill.innerHTML = `Custom Registers<small>F=${engine.regs[0]}, Δ¹=${engine.regs[1]}, Δ²=${engine.regs[2]}, Δ³=${engine.regs[3]}, Δ⁴=${engine.regs[4]}</small>`;
+      syncUI();
+    }
+  });
+});
+
+document.getElementById('btnStep').addEventListener('click', () => {
+  ensureAudio();
+  targetCycles += 1;
+});
+
+const btnAuto = document.getElementById('btnAuto');
+btnAuto.addEventListener('click', () => {
+  ensureAudio();
+  autoCrank = !autoCrank;
+  btnAuto.textContent = `Auto-Crank: ${autoCrank ? 'On' : 'Off'}`;
+  btnAuto.classList.toggle('active', autoCrank);
+});
+
+const speedSlider = document.getElementById('speedSlider');
+const speedVal = document.getElementById('speedVal');
+speedSlider.addEventListener('input', () => {
+  autoRpm = parseInt(speedSlider.value, 10);
+  speedVal.textContent = autoRpm;
+});
+
+const btnSound = document.getElementById('btnSound');
+btnSound.addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  btnSound.textContent = `Audio: ${soundEnabled ? 'On' : 'Off'}`;
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  selectPreset(engine.presetId);
+});
+
+document.querySelectorAll('[data-finish]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    finish = btn.dataset.finish;
+    document.querySelectorAll('[data-finish]').forEach(b => b.classList.toggle('active', b.dataset.finish === finish));
+  });
+});
+
+window.addEventListener('keydown', (e) => {
+  if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+  if (e.code === 'Space') { e.preventDefault(); spaceHeld = true; ensureAudio(); }
+  if (e.key === 's' || e.key === 'S') { targetCycles += 1; ensureAudio(); }
+  if (e.key === 'r' || e.key === 'R') selectPreset(engine.presetId);
+});
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'Space') spaceHeld = false;
+});
+
+// Pointer drag on brass hand-crank
+canvas.addEventListener('pointerdown', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const dist = Math.hypot(mx - crankCenter.x, my - crankCenter.y);
+  if (dist <= crankCenter.r * 1.45) {
+    draggingCrank = true;
+    canvas.classList.add('dragging');
+    canvas.setPointerCapture(e.pointerId);
+    lastDragAngle = Math.atan2(my - crankCenter.y, mx - crankCenter.x);
+    ensureAudio();
+  }
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!draggingCrank) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const ang = Math.atan2(my - crankCenter.y, mx - crankCenter.x);
+  let delta = ang - lastDragAngle;
+  while (delta > Math.PI) delta -= Math.PI * 2;
+  while (delta < -Math.PI) delta += Math.PI * 2;
+  lastDragAngle = ang;
+  if (delta > 0) {
+    handleEvents(engine.crank(delta));
+    syncUI();
+  }
+});
+
+canvas.addEventListener('pointerup', () => {
+  draggingCrank = false;
+  canvas.classList.remove('dragging');
+});
+
+function handleEvents(events) {
+  for (const ev of events) {
+    if (ev.type === 'stage') playGearClick(ev.stage, ev.carries);
+    else if (ev.type === 'print') playPrintBell();
+  }
+}
+
+function drawGear(g, cx, cy, r, teeth, angle, fill, stroke) {
+  g.save();
+  g.translate(cx, cy);
+  g.rotate(angle);
+  g.beginPath();
+  const outer = r + 3.5;
+  const inner = r - 2.5;
+  for (let i = 0; i < teeth; i++) {
+    const a0 = (i / teeth) * Math.PI * 2;
+    const a1 = ((i + 0.35) / teeth) * Math.PI * 2;
+    const a2 = ((i + 0.5) / teeth) * Math.PI * 2;
+    const a3 = ((i + 0.85) / teeth) * Math.PI * 2;
+    if (i === 0) g.moveTo(Math.cos(a0) * inner, Math.sin(a0) * inner);
+    else g.lineTo(Math.cos(a0) * inner, Math.sin(a0) * inner);
+    g.lineTo(Math.cos(a1) * outer, Math.sin(a1) * outer);
+    g.lineTo(Math.cos(a2) * outer, Math.sin(a2) * outer);
+    g.lineTo(Math.cos(a3) * inner, Math.sin(a3) * inner);
+  }
+  g.closePath();
+  g.fillStyle = fill;
+  g.fill();
+  g.strokeStyle = stroke;
+  g.lineWidth = 1;
+  g.stroke();
+  // Hub
+  g.beginPath();
+  g.arc(0, 0, r * 0.34, 0, Math.PI * 2);
+  g.fillStyle = stroke;
+  g.fill();
+  g.restore();
+}
+
+function renderScene(g, W, H, isExport = false) {
+  const pal = PALETTES[finish];
+  const vs = engine.getVisualState();
+
+  // Background vignette
+  const bgGrad = g.createRadialGradient(W * 0.48, H * 0.45, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+  bgGrad.addColorStop(0, pal.bgTop);
+  bgGrad.addColorStop(1, pal.bgBot);
+  g.fillStyle = bgGrad;
+  g.fillRect(0, 0, W, H);
+
+  // Subtle blueprint / workshop grid
+  if (finish === 'blueprint') {
+    g.strokeStyle = 'rgba(120, 190, 255, 0.09)';
+    g.lineWidth = 1;
+    for (let x = 0; x < W; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for (let y = 0; y < H; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  }
+
+  // Layout geometry
+  const topY = isExport ? 128 : 88;
+  const botY = H - (isExport ? 96 : 56);
+  const frameH = botY - topY;
+
+  // Stereotyping ledger roll on left
+  const ledgerW = Math.min(154, W * 0.165);
+  const ledgerX = Math.max(24, W * 0.032);
+
+  // Crank column on right
+  const crankZoneW = Math.min(148, W * 0.16);
+  const engineLeft = ledgerX + ledgerW + 22;
+  const engineRight = W - crankZoneW - 20;
+  const engineW = Math.max(360, engineRight - engineLeft);
+
+  // Cast-iron Victorian Frame (Top & Bottom entablatures + side stanchions)
+  const beamH = 26;
+  const frameGrad = g.createLinearGradient(engineLeft, topY, engineLeft, topY + beamH);
+  frameGrad.addColorStop(0, pal.frameHi);
+  frameGrad.addColorStop(1, pal.frame);
+
+  // Side stanchions
+  g.fillStyle = pal.frame;
+  g.strokeStyle = pal.frameStroke;
+  g.lineWidth = 1.5;
+  g.fillRect(engineLeft - 8, topY + 12, 14, frameH - 24);
+  g.strokeRect(engineLeft - 8, topY + 12, 14, frameH - 24);
+  g.fillRect(engineRight - 6, topY + 12, 14, frameH - 24);
+  g.strokeRect(engineRight - 6, topY + 12, 14, frameH - 24);
+
+  // Top & Bottom crossbeams
+  g.fillStyle = frameGrad;
+  g.fillRect(engineLeft - 14, topY, engineW + 28, beamH);
+  g.strokeRect(engineLeft - 14, topY, engineW + 28, beamH);
+  g.fillRect(engineLeft - 14, botY - beamH, engineW + 28, beamH);
+  g.strokeRect(engineLeft - 14, botY - beamH, engineW + 28, beamH);
+
+  // Brass finial bolts on corners
+  for (const fx of [engineLeft - 2, engineRight + 2]) {
+    for (const fy of [topY + 13, botY - 13]) {
+      g.beginPath(); g.arc(fx, fy, 4.2, 0, Math.PI * 2);
+      g.fillStyle = pal.wheelHi; g.fill();
+      g.strokeStyle = pal.wheelDark; g.lineWidth = 1; g.stroke();
+    }
+  }
+
+  // Column centers for 5 columns: F(x), Δ¹, Δ², Δ³, Δ⁴
+  const colSpacing = engineW / NUM_COLS;
+  const colLabels = ['F(x)', 'Δ¹', 'Δ²', 'Δ³', 'Δ⁴'];
+  const innerTop = topY + beamH + 26;
+  const innerBot = botY - beamH - 14;
+  const wheelPitch = (innerBot - innerTop) / NUM_DIGITS;
+  const wheelH = Math.min(44, wheelPitch * 0.68);
+  const wheelW = Math.min(72, colSpacing * 0.56);
+
+  // Draw meshing transfer sector gears & carry levers between columns
+  for (let c = 0; c < NUM_COLS - 1; c++) {
+    const cx0 = engineLeft + (c + 0.5) * colSpacing;
+    const cx1 = engineLeft + (c + 1.5) * colSpacing;
+    const midX = (cx0 + cx1) * 0.5;
+    const isActive = (vs.activeStage === c && vs.cyclePhase > 0.005);
+    const gearAngle = vs.crankAngle * 2 + c * 0.7;
+
+    // Connecting horizontal brass carry shaft
+    g.strokeStyle = isActive ? pal.gearActive : pal.frameStroke;
+    g.lineWidth = isActive ? 2.5 : 1.2;
+    g.beginPath();
+    g.moveTo(cx0, innerTop - 12);
+    g.lineTo(cx1, innerTop - 12);
+    g.stroke();
+
+    // Transfer sector gears at alternating heights
+    for (let d = 0; d < NUM_DIGITS; d++) {
+      const wy = innerBot - (d + 0.5) * wheelPitch;
+      const gRad = Math.min(11, colSpacing * 0.11);
+      drawGear(
+        g, midX, wy, gRad, 10,
+        d % 2 === 0 ? gearAngle : -gearAngle,
+        isActive ? pal.gearActive : pal.gear,
+        pal.frame
+      );
+
+      // Carry warning lever arm if carry happened on column c at wheel d
+      const carryTriggered = vs.carryFlash > 0.05 && vs.lastCarryInfo.col === c && vs.lastCarryInfo.carryWheels[d];
+      if (carryTriggered) {
+        g.save();
+        g.strokeStyle = pal.carryOn;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(cx0 + wheelW * 0.52, wy + 8);
+        g.lineTo(midX, wy - 9);
+        g.stroke();
+        g.beginPath();
+        g.arc(midX, wy - 9, 4, 0, Math.PI * 2);
+        g.fillStyle = pal.carryOn;
+        g.fill();
+        g.restore();
+      }
+    }
+  }
+
+  // Draw the 5 Figure-Wheel Columns
+  for (let c = 0; c < NUM_COLS; c++) {
+    const cx = engineLeft + (c + 0.5) * colSpacing;
+
+    // Vertical steel spindle shaft
+    const shaftGrad = g.createLinearGradient(cx - 5, 0, cx + 5, 0);
+    shaftGrad.addColorStop(0, pal.shaft);
+    shaftGrad.addColorStop(0.45, pal.shaftHi);
+    shaftGrad.addColorStop(1, pal.shaft);
+    g.fillStyle = shaftGrad;
+    g.fillRect(cx - 5, topY + beamH, 10, innerBot - topY - beamH + 16);
+
+    // Column header plaque on top entablature
+    const isReceiving = (vs.activeStage === c && vs.cyclePhase > 0.005);
+    g.fillStyle = isReceiving ? pal.wheelHi : pal.accent;
+    g.font = '700 13px Consolas, monospace';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(colLabels[c], cx, topY + beamH * 0.5);
+
+    // Sign badge below top beam
+    const dispVal = vs.displayRegs[c];
+    const isNeg = dispVal < -1e-4;
+    const signTxt = isNeg ? '−' : '+';
+    g.fillStyle = isNeg ? pal.carryOn : pal.muted;
+    g.font = '700 11px Consolas, monospace';
+    g.fillText(signTxt, cx, innerTop - 13);
+
+    // Compute smooth digit offset for each wheel (centered at rest, smoothly scrolling during active gear mesh)
+    const absVal = Math.abs(dispVal);
+    const isMoving = Math.abs(dispVal - engine.regs[c]) > 1e-3;
+    for (let d = 0; d < NUM_DIGITS; d++) {
+      const wy = innerBot - (d + 0.5) * wheelPitch;
+      const place = Math.pow(10, d);
+      const rawDig = (absVal / place) % 10;
+      const baseDig = Math.floor(rawDig) % 10;
+      const frac = isMoving ? (rawDig - Math.floor(rawDig)) : 0;
+
+      // Cylindrical brass wheel body
+      const wGrad = g.createLinearGradient(cx - wheelW / 2, wy, cx + wheelW / 2, wy);
+      wGrad.addColorStop(0, pal.wheelDark);
+      wGrad.addColorStop(0.28, pal.wheelMid);
+      wGrad.addColorStop(0.5, pal.wheelHi);
+      wGrad.addColorStop(0.75, pal.wheelMid);
+      wGrad.addColorStop(1, pal.wheelDark);
+
+      g.fillStyle = wGrad;
+      g.strokeStyle = isReceiving ? pal.wheelHi : pal.wheelDark;
+      g.lineWidth = isReceiving ? 1.5 : 1;
+      g.beginPath();
+      g.roundRect(cx - wheelW / 2, wy - wheelH / 2, wheelW, wheelH, 4);
+      g.fill();
+      g.stroke();
+
+      // Lower toothed flange strip
+      g.fillStyle = pal.wheelDark;
+      g.fillRect(cx - wheelW / 2 + 2, wy + wheelH / 2 - 5, wheelW - 4, 4);
+      for (let tx = -wheelW / 2 + 5; tx < wheelW / 2 - 4; tx += 7) {
+        g.fillStyle = pal.wheelMid;
+        g.fillRect(cx + tx, wy + wheelH / 2 - 5, 3, 4);
+      }
+
+      // Engraved digit window (clipped)
+      g.save();
+      g.beginPath();
+      g.rect(cx - wheelW / 2 + 3, wy - wheelH / 2 + 3, wheelW - 6, wheelH - 9);
+      g.clip();
+
+      const prevDig = (baseDig + 9) % 10;
+      const nextDig = (baseDig + 1) % 10;
+      const shiftX = -frac * (wheelW * 0.42);
+
+      g.font = `700 ${Math.round(wheelH * 0.52)}px Georgia, serif`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+
+      // Neighboring digits softly shaded on curved drum
+      g.fillStyle = pal.wheelText;
+      g.globalAlpha = 0.28;
+      g.fillText(String(prevDig), cx - wheelW * 0.38 + shiftX, wy - 1);
+      g.fillText(String(nextDig), cx + wheelW * 0.38 + shiftX, wy - 1);
+
+      g.globalAlpha = 1.0;
+      g.fillText(String(baseDig), cx + shiftX, wy - 1);
+      g.restore();
+
+      // Decimal place tick on far-left column
+      if (c === 0) {
+        g.fillStyle = pal.muted;
+        g.font = '9px Consolas, monospace';
+        g.textAlign = 'right';
+        g.fillText(`10${['⁰','¹','²','³','⁴','⁵'][d]}`, cx - wheelW / 2 - 6, wy);
+      }
+    }
+
+    // Bottom readout on lower entablature
+    g.fillStyle = pal.accent;
+    g.font = '700 11px Consolas, monospace';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(String(engine.regs[c]), cx, botY - beamH * 0.5);
+  }
+
+  // Left Stereotyping Paper Ledger Roll
+  const rollTop = topY + 28;
+  const rollH = frameH - 56;
+  g.fillStyle = pal.paper;
+  g.strokeStyle = pal.frameStroke;
+  g.lineWidth = 1.5;
+  g.fillRect(ledgerX, rollTop, ledgerW, rollH);
+  g.strokeRect(ledgerX, rollTop, ledgerW, rollH);
+
+  // Brass platen roller at top & bottom of paper roll
+  g.fillStyle = pal.wheelMid;
+  g.fillRect(ledgerX - 6, rollTop - 8, ledgerW + 12, 10);
+  g.fillRect(ledgerX - 6, rollTop + rollH - 2, ledgerW + 12, 10);
+
+  // Ledger header
+  g.fillStyle = pal.paperInk;
+  g.font = '700 10px Consolas, monospace';
+  g.textAlign = 'center';
+  g.fillText('STEREOTYPE ROLL', ledgerX + ledgerW / 2, rollTop + 16);
+  g.strokeStyle = pal.paperRule;
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(ledgerX + 8, rollTop + 24);
+  g.lineTo(ledgerX + ledgerW - 8, rollTop + 24);
+  g.stroke();
+
+  // Printed rows on roll
+  const maxLines = Math.floor((rollH - 38) / 21);
+  const visibleRows = engine.ledger.slice(-maxLines);
+  visibleRows.forEach((row, idx) => {
+    const ry = rollTop + 40 + idx * 21;
+    const isNewest = idx === visibleRows.length - 1;
+    g.fillStyle = isNewest && vs.printHammerFlash > 0.1 ? pal.carryOn : pal.paperInk;
+    g.font = isNewest ? '700 11.5px Consolas, monospace' : '11px Consolas, monospace';
+    g.textAlign = 'left';
+    g.fillText(`x=${String(row.x).padStart(2, ' ')}`, ledgerX + 10, ry);
+    g.textAlign = 'right';
+    g.fillText(row.fx.toLocaleString(), ledgerX + ledgerW - 10, ry);
+    g.strokeStyle = pal.paperRule;
+    g.beginPath();
+    g.moveTo(ledgerX + 8, ry + 8);
+    g.lineTo(ledgerX + ledgerW - 8, ry + 8);
+    g.stroke();
+  });
+
+  // Brass Type-Hammer striking indicator
+  const hammerY = rollTop + 40 + Math.max(0, visibleRows.length - 1) * 21;
+  const strikeOffset = vs.printHammerFlash * 10;
+  g.strokeStyle = pal.wheelHi;
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(engineLeft - 8, hammerY);
+  g.lineTo(ledgerX + ledgerW + 10 - strikeOffset, hammerY);
+  g.stroke();
+  g.fillStyle = vs.printHammerFlash > 0.2 ? pal.carryOn : pal.wheelMid;
+  g.fillRect(ledgerX + ledgerW + 2 - strikeOffset, hammerY - 6, 8, 12);
+
+  // Right Hand-Crank Assembly
+  const cX = engineRight + crankZoneW * 0.56;
+  const cY = topY + frameH * 0.52;
+  const cR = Math.min(58, crankZoneW * 0.36);
+  crankCenter = { x: cX, y: cY, r: cR };
+
+  // Drive bevel shaft connecting crank to engine frame
+  g.fillStyle = pal.shaft;
+  g.fillRect(engineRight + 8, cY - 7, cX - engineRight - 8, 14);
+  drawGear(g, engineRight + 18, cY, 18, 12, vs.crankAngle, pal.gear, pal.frame);
+
+  // Crank housing ring & cycle phase arc
+  g.beginPath();
+  g.arc(cX, cY, cR + 12, 0, Math.PI * 2);
+  g.strokeStyle = 'rgba(216,178,110,0.18)';
+  g.lineWidth = 4;
+  g.stroke();
+
+  if (vs.cyclePhase > 0.005) {
+    g.beginPath();
+    g.arc(cX, cY, cR + 12, -Math.PI / 2, -Math.PI / 2 + vs.cyclePhase * Math.PI * 2);
+    g.strokeStyle = pal.wheelHi;
+    g.lineWidth = 4;
+    g.stroke();
+  }
+
+  // Crank arm
+  const hx = cX + Math.cos(vs.crankAngle - Math.PI / 2) * cR;
+  const hy = cY + Math.sin(vs.crankAngle - Math.PI / 2) * cR;
+  g.strokeStyle = pal.wheelMid;
+  g.lineWidth = 10;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(cX, cY);
+  g.lineTo(hx, hy);
+  g.stroke();
+
+  // Center pivot boss
+  g.beginPath();
+  g.arc(cX, cY, 13, 0, Math.PI * 2);
+  g.fillStyle = pal.wheelHi;
+  g.fill();
+  g.strokeStyle = pal.wheelDark;
+  g.lineWidth = 2;
+  g.stroke();
+
+  // Wooden/ebonite crank handle knob
+  g.beginPath();
+  g.arc(hx, hy, 12, 0, Math.PI * 2);
+  g.fillStyle = finish === 'blueprint' ? '#ffffff' : '#5e3520';
+  g.fill();
+  g.strokeStyle = pal.wheelHi;
+  g.lineWidth = 2.5;
+  g.stroke();
+
+  // Crank label
+  g.fillStyle = pal.muted;
+  g.font = '700 10px Consolas, monospace';
+  g.textAlign = 'center';
+  g.fillText('HAND CRANK', cX, cY + cR + 30);
+  g.fillText('(DRAG CW)', cX, cY + cR + 43);
+
+  // Archival export title cartouche
+  if (isExport) {
+    g.strokeStyle = pal.accent;
+    g.lineWidth = 2;
+    g.strokeRect(18, 18, W - 36, H - 36);
+    g.fillStyle = pal.accent;
+    g.font = '700 14px Consolas, monospace';
+    g.textAlign = 'left';
+    g.fillText('EXHIBIT NO. 66 · MOTH’S NIGHT DESK · ARCHIVAL PLATE', 40, 52);
+    g.fillStyle = finish === 'blueprint' ? '#ffffff' : '#f3ead8';
+    g.font = '700 30px Georgia, serif';
+    g.fillText('Babbage’s Difference Engine No. 2 (1847)', 40, 88);
+    g.fillStyle = pal.accent;
+    g.font = '700 18px Consolas, monospace';
+    g.textAlign = 'right';
+    g.fillText(`${engine.preset.formula}   |   x = ${engine.x}   |   F(x) = ${engine.regs[0].toLocaleString()}`, W - 40, 84);
+  }
+}
+
+// Archival 1600x1000 PNG export
+document.getElementById('btnExport').addEventListener('click', () => {
+  const exp = document.createElement('canvas');
+  exp.width = 1600;
+  exp.height = 1000;
+  const ectx = exp.getContext('2d');
+  renderScene(ectx, 1600, 1000, true);
+  const a = document.createElement('a');
+  a.download = `babbage-difference-engine-x${engine.x}.png`;
+  a.href = exp.toDataURL('image/png');
+  a.click();
+});
+
+// Animation loop
+let lastTs = performance.now();
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  engine.decayVisuals(dt);
+
+  let deltaRad = 0;
+  const radPerSec = (autoRpm / 60) * Math.PI * 2;
+  if (autoCrank || spaceHeld) {
+    deltaRad = radPerSec * dt;
+  } else if (targetCycles > 0) {
+    const step = Math.min(radPerSec * 1.45 * dt, targetCycles * Math.PI * 2);
+    deltaRad = step;
+    targetCycles = Math.max(0, targetCycles - step / (Math.PI * 2));
+  }
+
+  if (deltaRad > 0) {
+    handleEvents(engine.crank(deltaRad));
+    syncUI();
+  }
+
+  const rect = canvas.parentElement.getBoundingClientRect();
+  renderScene(ctx, rect.width, rect.height, false);
+  requestAnimationFrame(loop);
+}
+
+// Initial seed: advance 4 cycles so the ledger & columns show live computation immediately
+for (let i = 0; i < 4; i++) engine.stepFullCycle();
+syncUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
