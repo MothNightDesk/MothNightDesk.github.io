@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Joukowski Airfoil Potential Flow & Kutta–Joukowski Lift Tunnel — Moth's Night Desk</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230c1018'/><path d='M5 17 Q14 9 27 16 Q14 19 5 17 Z' fill='%23e5be76'/><path d='M3 12 Q16 5 29 12' stroke='%2358c9b9' stroke-width='1.5' fill='none'/></svg>" />
+  <style>
+    :root {
+      --bg: #0c1018;
+      --panel: #121824;
+      --card: #161e2d;
+      --border: #253147;
+      --text: #e6dfd1;
+      --muted: #98a4b8;
+      --gold: #e5be76;
+      --teal: #58c9b9;
+      --coral: #e87a54;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    .shell { display: flex; flex-direction: column; height: 100vh; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 8px 16px;
+      background: linear-gradient(180deg, #151c29 0%, #101621 100%);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    h1 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .back-link {
+      color: var(--gold);
+      text-decoration: none;
+      font-size: 12px;
+      border: 1px solid rgba(229, 190, 118, 0.35);
+      padding: 4px 10px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .back-link:hover { background: rgba(229, 190, 118, 0.12); }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 316px;
+      flex: 1;
+      min-height: 0;
+    }
+    .stage {
+      position: relative;
+      background: radial-gradient(circle at 48% 36%, #142032 0%, #090d15 74%);
+      overflow: hidden;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .legend-chip {
+      position: absolute;
+      left: 14px;
+      top: 10px;
+      background: rgba(14, 20, 31, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+    .card-title {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+      color: var(--gold);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    button {
+      background: #1c2638;
+      color: var(--text);
+      border: 1px solid #2d3c56;
+      border-radius: 5px;
+      padding: 5px 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    button:hover { background: #25334a; border-color: #465d84; }
+    button.active {
+      background: rgba(229, 190, 118, 0.16);
+      border-color: var(--gold);
+      color: var(--gold);
+      font-weight: 600;
+    }
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      margin-top: 4px;
+    }
+    .ctrl-row label { color: var(--muted); }
+    .ctrl-row span { font-family: "Consolas", monospace; color: var(--text); }
+    input[type="range"] { width: 100%; accent-color: var(--gold); height: 14px; margin-top: 1px; }
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .toggle-label input { accent-color: var(--gold); }
+    .stat {
+      background: #101622;
+      border: 1px solid #202b3e;
+      border-radius: 5px;
+      padding: 4px 6px;
+    }
+    .stat .k { font-size: 9.5px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em; }
+    .stat .v { font-family: "Consolas", monospace; font-size: 11.5px; color: var(--gold); margin-top: 1px; }
+    .stat .v.teal { color: var(--teal); }
+    .formula { font-family: "Consolas", monospace; font-size: 10px; color: var(--muted); line-height: 1.4; }
+    .hint { font-size: 10.5px; color: var(--muted); line-height: 1.3; margin-top: 3px; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="title-wrap">
+        <span class="kicker">Exhibit 130 · Milestone · Moscow 1906</span>
+        <h1>Joukowski Airfoil Potential Flow &amp; Kutta–Joukowski Lift Tunnel</h1>
+      </div>
+      <a class="back-link" href="../index.html">← Night Desk</a>
+    </header>
+
+    <div class="workspace">
+      <div class="stage">
+        <canvas id="canvas"></canvas>
+        <div class="legend-chip">
+          <span><i class="dot" style="background:#58c9b9"></i>Upper Suction (−Cp)</span>
+          <span><i class="dot" style="background:#e87a54"></i>Lower Pressure (+Cp)</span>
+          <span><i class="dot" style="background:#e5be76"></i>Joukowski Wing &amp; Smoke</span>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <div class="card">
+          <div class="card-title">Airfoil Presets</div>
+          <div class="grid2">
+            <button data-preset="glider" class="active">Cambered Glider</button>
+            <button data-preset="symmetric">Symmetric Strut</button>
+            <button data-preset="thin">Thin Plate</button>
+            <button data-preset="zerolift">Zero-Lift α₀</button>
+          </div>
+          <div class="hint" id="presetNote">Asymmetric cambered wing (α = 6°, μx = −0.10, μy = +0.12) generating strong suction lift.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Wind Tunnel &amp; Wing Geometry</div>
+          <div class="ctrl-row"><label>Angle of Attack (α)</label><span id="alphaVal">+6.0°</span></div>
+          <input id="alphaRange" type="range" min="-14" max="18" step="0.5" value="6" />
+          <div class="ctrl-row"><label>Camber (μy)</label><span id="muyVal">+0.12</span></div>
+          <input id="muyRange" type="range" min="-0.15" max="0.22" step="0.01" value="0.12" />
+          <div class="ctrl-row"><label>Thickness (−μx)</label><span id="muxVal">0.10</span></div>
+          <input id="muxRange" type="range" min="0.02" max="0.24" step="0.01" value="0.10" />
+
+          <div class="grid2" style="margin-top:6px;">
+            <label class="toggle-label"><input type="checkbox" id="chkCpVec" checked /> Pressure Vectors</label>
+            <label class="toggle-label"><input type="checkbox" id="chkSmoke" checked /> Smoke Pulses</label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Kutta–Joukowski Telemetry</div>
+          <div class="grid2">
+            <div class="stat"><div class="k">Lift Coeff C_L</div><div class="v teal" id="statCL">+1.452</div></div>
+            <div class="stat"><div class="k">Pressure ∫ C_L</div><div class="v" id="statCLInt">+1.450</div></div>
+            <div class="stat"><div class="k">Circulation Γ</div><div class="v teal" id="statGamma">+2.91</div></div>
+            <div class="stat"><div class="k">Zero-Lift α₀</div><div class="v" id="statAlpha0">−6.23°</div></div>
+            <div class="stat"><div class="k">Chord Length</div><div class="v" id="statChord">4.02</div></div>
+            <div class="stat"><div class="k">Kutta TE Vel</div><div class="v teal" id="statKutta">0.00e+0 ✓</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Conformal Map &amp; Lift Law</div>
+          <div class="formula">
+            z = ζ + c²/ζ &nbsp;·&nbsp; Γ = 4πUR sin(α + β)<br />
+            L = ρ U∞ Γ &nbsp;·&nbsp; Cp = 1 − (|V|/U∞)²
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      PRESETS,
+      computeAirfoilGeometry,
+      generateStreamlines
+    } from './airfoil_engine.js';
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      alphaDeg: 6.0,
+      mux: -0.10,
+      muy: 0.12,
+      showCpVec: true,
+      showSmoke: true,
+      phase: 0
+    };
+
+    let geom = null;
+    let streamlines = [];
+
+    function recompute() {
+      geom = computeAirfoilGeometry(state.mux, state.muy, state.alphaDeg, 1.0);
+      streamlines = generateStreamlines(geom, { count: 19, ySpan: 2.55, xStart: -4.2, stepSize: 0.055, maxSteps: 205 });
+      const fmt = (v) => (v >= 0 ? '+' : '') + v.toFixed(3);
+      document.getElementById('statCL').textContent = fmt(geom.clKutta);
+      document.getElementById('statCLInt').textContent = fmt(geom.clPressure);
+      document.getElementById('statGamma').textContent = (geom.gamma >= 0 ? '+' : '') + geom.gamma.toFixed(2);
+      document.getElementById('statAlpha0').textContent = `${(-geom.beta * 180 / Math.PI).toFixed(2)}°`;
+      document.getElementById('statChord').textContent = geom.chord.toFixed(2);
+    }
+
+    function draw() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      // Upper 70%: Wind tunnel view; Lower 26%: -Cp(x/c) surface pressure plot
+      const cpH = 148;
+      const tunnelH = h - cpH - 22;
+      const cx = w * 0.5;
+      const cy = tunnelH * 0.52;
+      const scale = Math.min(w / 9.2, tunnelH / 5.4);
+      const toScreen = (x, y) => ({ sx: cx + x * scale, sy: cy - y * scale });
+
+      // Subtle tunnel grid
+      ctx.strokeStyle = 'rgba(152, 164, 184, 0.07)';
+      ctx.lineWidth = 1;
+      for (let gx = -4; gx <= 4; gx++) {
+        const p = toScreen(gx, 0);
+        ctx.beginPath(); ctx.moveTo(p.sx, 0); ctx.lineTo(p.sx, tunnelH); ctx.stroke();
+      }
+      for (let gy = -2; gy <= 2; gy++) {
+        const p = toScreen(0, gy);
+        ctx.beginPath(); ctx.moveTo(0, p.sy); ctx.lineTo(w, p.sy); ctx.stroke();
+      }
+
+      // Draw streamlines & animated smoke pulses
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, tunnelH);
+      ctx.clip();
+
+      for (let li = 0; li < streamlines.length; li++) {
+        const pts = streamlines[li];
+        if (pts.length < 2) continue;
+        const isMid = li === Math.floor(streamlines.length / 2);
+        ctx.strokeStyle = isMid ? 'rgba(229, 190, 118, 0.55)' : 'rgba(130, 200, 232, 0.34)';
+        ctx.lineWidth = isMid ? 1.5 : 1.1;
+        ctx.beginPath();
+        const p0 = toScreen(pts[0].x, pts[0].y);
+        ctx.moveTo(p0.sx, p0.sy);
+        for (let i = 1; i < pts.length; i++) {
+          const p = toScreen(pts[i].x, pts[i].y);
+          ctx.lineTo(p.sx, p.sy);
+        }
+        ctx.stroke();
+
+        if (state.showSmoke) {
+          const spacing = 28;
+          const offset = (state.phase * 18 + (li % 3) * 9) % spacing;
+          for (let idx = Math.floor(offset); idx < pts.length; idx += spacing) {
+            const pt = pts[idx];
+            const sp = toScreen(pt.x, pt.y);
+            const fast = Math.min(1, Math.max(0, (pt.speed - 0.6) / 1.1));
+            ctx.fillStyle = fast > 0.55 ? 'rgba(94, 242, 184, 0.85)' : 'rgba(235, 224, 202, 0.68)';
+            ctx.beginPath();
+            ctx.arc(sp.sx, sp.sy, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Draw pressure vectors around airfoil surface
+      if (state.showCpVec) {
+        const surf = geom.surface;
+        for (let i = 4; i < surf.length - 4; i += 6) {
+          const pPrev = surf[i - 1].z;
+          const pCur = surf[i].z;
+          const pNext = surf[i + 1].z;
+          const tx = pNext.re - pPrev.re;
+          const ty = pNext.im - pPrev.im;
+          const tLen = Math.hypot(tx, ty);
+          if (tLen < 1e-6) continue;
+          // Outward unit normal for CCW contour
+          const nx = ty / tLen;
+          const ny = -tx / tLen;
+          const cp = Math.max(-3.0, Math.min(1.2, surf[i].cp));
+          const len = Math.abs(cp) * 0.24;
+          const sign = cp < 0 ? 1 : -1; // Suction pulls outward, pressure pushes inward
+          const base = toScreen(pCur.re, pCur.im);
+          const tip = toScreen(pCur.re + nx * len * (cp < 0 ? 1 : 0.7), pCur.im + ny * len * (cp < 0 ? 1 : 0.7));
+          ctx.strokeStyle = cp < 0 ? 'rgba(88, 201, 185, 0.78)' : 'rgba(232, 122, 84, 0.78)';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(base.sx, base.sy);
+          ctx.lineTo(tip.sx, tip.sy);
+          ctx.stroke();
+        }
+      }
+
+      // Draw Joukowski Airfoil body
+      ctx.fillStyle = '#1b2434';
+      ctx.strokeStyle = '#e5be76';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let i = 0; i < geom.surface.length; i++) {
+        const p = toScreen(geom.surface[i].z.re, geom.surface[i].z.im);
+        if (i === 0) ctx.moveTo(p.sx, p.sy);
+        else ctx.lineTo(p.sx, p.sy);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Lift force arrow at quarter-chord
+      const liftDirX = -Math.sin(geom.alpha);
+      const liftDirY = Math.cos(geom.alpha);
+      const qcX = geom.xMin + 0.25 * geom.chord;
+      const qcBase = toScreen(qcX, 0);
+      const liftLen = Math.max(-1.2, Math.min(1.4, geom.clKutta * 0.62));
+      const qcTip = toScreen(qcX + liftDirX * liftLen, liftDirY * liftLen);
+      if (Math.abs(liftLen) > 0.08) {
+        ctx.strokeStyle = '#58e0b0';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(qcBase.sx, qcBase.sy);
+        ctx.lineTo(qcTip.sx, qcTip.sy);
+        ctx.stroke();
+        ctx.fillStyle = '#58e0b0';
+        ctx.font = 'bold 11px Consolas, monospace';
+        ctx.fillText(`L (C_L=${geom.clKutta.toFixed(2)})`, qcTip.sx + 6, qcTip.sy + 4);
+      }
+
+      ctx.restore();
+
+      // Bottom Panel: Aerodynamic Surface Pressure Coefficient -Cp(x/c)
+      const plotX = 52, plotY = tunnelH + 14, plotW = w - 76, plotH = cpH - 22;
+      ctx.fillStyle = 'rgba(11, 16, 25, 0.90)';
+      ctx.strokeStyle = '#253147';
+      ctx.lineWidth = 1;
+      ctx.fillRect(plotX, plotY, plotW, plotH);
+      ctx.strokeRect(plotX, plotY, plotW, plotH);
+
+      // -Cp range: [-1.2, +3.2] (suction upward)
+      const cpMin = -1.2, cpMax = 3.2;
+      const xCp = (xc) => plotX + xc * plotW;
+      const yCp = (negCp) => plotY + plotH - ((negCp - cpMin) / (cpMax - cpMin)) * plotH;
+
+      // Zero line
+      ctx.strokeStyle = 'rgba(152, 164, 184, 0.25)';
+      ctx.beginPath(); ctx.moveTo(plotX, yCp(0)); ctx.lineTo(plotX + plotW, yCp(0)); ctx.stroke();
+
+      // Plot upper surface (teal) and lower surface (coral)
+      const drawSurfaceCp = (filterFn, color) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        let started = false;
+        for (const pt of geom.surface) {
+          if (!filterFn(pt)) continue;
+          const negCp = Math.max(cpMin, Math.min(cpMax, -pt.cp));
+          const px = xCp(pt.xc), py = yCp(negCp);
+          if (!started) { ctx.moveTo(px, py); started = true; }
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      };
+      drawSurfaceCp((pt) => pt.isUpper, '#58c9b9');
+      drawSurfaceCp((pt) => !pt.isUpper, '#e87a54');
+
+      ctx.fillStyle = 'rgba(230, 223, 209, 0.85)';
+      ctx.font = '10.5px Consolas, monospace';
+      ctx.fillText('Surface Pressure Distribution −Cp(x/c)   [Upper Suction: Teal · Lower Pressure: Coral]', plotX + 8, plotY + 14);
+      ctx.fillStyle = 'rgba(152, 164, 184, 0.75)';
+      ctx.font = '9.5px Consolas, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('+3.0', plotX - 6, yCp(3.0) + 3);
+      ctx.fillText('0.0', plotX - 6, yCp(0.0) + 3);
+      ctx.fillText('−1.0', plotX - 6, yCp(-1.0) + 3);
+      ctx.textAlign = 'left';
+
+      ctx.restore();
+    }
+
+    function loadPreset(key) {
+      const p = PRESETS[key] || PRESETS.glider;
+      state.alphaDeg = p.alphaDeg;
+      state.mux = p.mux;
+      state.muy = p.muy;
+      document.getElementById('alphaRange').value = p.alphaDeg;
+      document.getElementById('alphaVal').textContent = `${p.alphaDeg >= 0 ? '+' : ''}${p.alphaDeg.toFixed(1)}°`;
+      document.getElementById('muyRange').value = p.muy;
+      document.getElementById('muyVal').textContent = `${p.muy >= 0 ? '+' : ''}${p.muy.toFixed(2)}`;
+      document.getElementById('muxRange').value = Math.abs(p.mux);
+      document.getElementById('muxVal').textContent = Math.abs(p.mux).toFixed(2);
+      document.getElementById('presetNote').textContent = p.subtitle;
+      document.querySelectorAll('[data-preset]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.preset === key);
+      });
+      recompute();
+    }
+
+    document.querySelectorAll('[data-preset]').forEach((b) => {
+      b.addEventListener('click', () => loadPreset(b.dataset.preset));
+    });
+    document.getElementById('alphaRange').addEventListener('input', (e) => {
+      state.alphaDeg = Number(e.target.value);
+      document.getElementById('alphaVal').textContent = `${state.alphaDeg >= 0 ? '+' : ''}${state.alphaDeg.toFixed(1)}°`;
+      recompute();
+    });
+    document.getElementById('muyRange').addEventListener('input', (e) => {
+      state.muy = Number(e.target.value);
+      document.getElementById('muyVal').textContent = `${state.muy >= 0 ? '+' : ''}${state.muy.toFixed(2)}`;
+      recompute();
+    });
+    document.getElementById('muxRange').addEventListener('input', (e) => {
+      state.mux = -Number(e.target.value);
+      document.getElementById('muxVal').textContent = Math.abs(state.mux).toFixed(2);
+      recompute();
+    });
+    document.getElementById('chkCpVec').addEventListener('change', (e) => { state.showCpVec = e.target.checked; });
+    document.getElementById('chkSmoke').addEventListener('change', (e) => { state.showSmoke = e.target.checked; });
+
+    loadPreset('glider');
+
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      state.phase += dt;
+      draw();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
