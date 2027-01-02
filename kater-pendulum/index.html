@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kater's Reversible Pendulum (1817) — Exhibit No. 71 · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2312151f'/%3E%3Cline x1='16' y1='5' x2='16' y2='27' stroke='%23e8b959' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='23' r='4.2' fill='%23e8b959'/%3E%3Ccircle cx='16' cy='11' r='2.4' fill='%235ce6e6'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0c0f16;
+      --panel: #131822;
+      --panel-2: #19202e;
+      --border: rgba(236, 218, 178, 0.16);
+      --border-hi: rgba(240, 188, 86, 0.55);
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.64);
+      --gold: #f0bc56;
+      --cyan: #5ce6e6;
+      --green: #7ce69e;
+      --rose: #f07468;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Georgia", "Times New Roman", serif;
+    }
+    .app {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+    }
+    .stage-wrap {
+      flex: 1;
+      position: relative;
+      background: radial-gradient(ellipse at 44% 38%, #182032 0%, #0b0e15 76%);
+      overflow: hidden;
+    }
+    canvas#stage {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    canvas#stage:active { cursor: grabbing; }
+    .hud-top {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .hud-back {
+      pointer-events: auto;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.74rem;
+      color: var(--gold);
+      text-decoration: none;
+      background: rgba(13, 17, 26, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+    }
+    .hud-back:hover { border-color: var(--border-hi); }
+    .hud-pill {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: rgba(13, 17, 26, 0.76);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+    }
+    .hud-pill b { color: var(--gold); font-weight: 600; }
+
+    .sidebar {
+      width: 318px;
+      min-width: 318px;
+      height: 100vh;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+    }
+    .sb-head {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 7px;
+    }
+    .sb-kicker {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.64rem;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .sb-head h1 {
+      font-size: 1.12rem;
+      font-weight: 400;
+      margin-top: 2px;
+      color: #f7eedb;
+    }
+    .sb-sub {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.70rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .sec-label {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.64rem;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sec-label span.val { color: var(--gold); font-family: "Consolas", monospace; font-size: 0.71rem; }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .btn-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .btn-grid.cols-5 { grid-template-columns: repeat(2, 1fr); }
+    button {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.72rem;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 7px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    button:hover { border-color: var(--border-hi); color: #fff; }
+    button.active {
+      background: rgba(240, 188, 86, 0.16);
+      border-color: var(--gold);
+      color: var(--gold);
+      font-weight: 600;
+    }
+    button.primary {
+      background: rgba(240, 188, 86, 0.22);
+      border-color: var(--gold);
+      color: #ffe3a3;
+      font-weight: 600;
+    }
+    button.cyan-btn {
+      background: rgba(92, 230, 230, 0.14);
+      border-color: rgba(92, 230, 230, 0.55);
+      color: #b4f8f8;
+      font-weight: 600;
+    }
+
+    .slider-block {
+      background: rgba(10, 13, 20, 0.45);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+      height: 4px;
+      cursor: pointer;
+    }
+
+    .telemetry {
+      background: rgba(9, 12, 18, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px 10px;
+      font-family: "Consolas", monospace;
+    }
+    .t-cell { display: flex; flex-direction: column; }
+    .t-k {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.61rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .t-v { font-size: 0.80rem; color: var(--text); }
+    .t-v.gold { color: var(--gold); }
+    .t-v.cyan { color: var(--cyan); }
+    .t-v.green { color: var(--green); }
+    .t-v.rose { color: var(--rose); }
+
+    .status-bar {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.70rem;
+      line-height: 1.35;
+      padding: 6px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: rgba(240, 188, 86, 0.08);
+      color: #f3dfb3;
+    }
+    .status-bar.tuned {
+      background: rgba(124, 230, 158, 0.12);
+      border-color: rgba(124, 230, 158, 0.5);
+      color: #c2f7d2;
+    }
+
+    .sb-footer {
+      margin-top: auto;
+      display: flex;
+      gap: 6px;
+    }
+    .sb-footer button { flex: 1; padding: 6px 8px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-wrap">
+      <canvas id="stage"></canvas>
+      <div class="hud-top">
+        <a class="hud-back" href="../index.html">&larr; Night Desk</a>
+        <div class="hud-pill">Exhibit No. 71 &middot; <b>Kater 1817</b></div>
+        <div class="hud-pill" id="hudPos">Knife-Edge: <b>O₁ (Bob Down)</b></div>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sb-head">
+        <div class="sb-kicker">Royal Society &middot; London 1817</div>
+        <h1>Kater&rsquo;s Reversible Pendulum</h1>
+        <div class="sb-sub">Invert on twin agate knife-edges (L = 0.9936 m) to match T₁ = T₂ and measure local gravity g.</div>
+      </div>
+
+      <div>
+        <div class="sec-label">World Gravity Station <span class="val" id="stationLat">51°31′ N</span></div>
+        <div class="btn-grid cols-2" id="stationBtns"></div>
+      </div>
+
+      <div class="btn-grid cols-2">
+        <button id="btnInvert" class="primary" title="Space or click">Invert 180° (Pos A↔B)</button>
+        <button id="btnTune" class="cyan-btn">Auto-Tune T₁ = T₂</button>
+      </div>
+
+      <div class="slider-block">
+        <div>
+          <div class="sec-label">Coarse Brass Weight (y_c) <span class="val" id="valCoarse">0.240 m</span></div>
+          <input type="range" id="rngCoarse" min="0.08" max="0.84" step="0.001" value="0.240" />
+        </div>
+        <div>
+          <div class="sec-label">Micrometer Fine Slider (y_f) <span class="val" id="valFine">0.500 m</span></div>
+          <input type="range" id="rngFine" min="0.14" max="0.82" step="0.001" value="0.500" />
+        </div>
+      </div>
+
+      <div class="telemetry">
+        <div class="t-cell"><span class="t-k">Period T₁ (O₁ Down)</span><span class="t-v gold" id="telT1">2.0000 s</span></div>
+        <div class="t-cell"><span class="t-k">Period T₂ (O₂ Up)</span><span class="t-v cyan" id="telT2">2.0000 s</span></div>
+        <div class="t-cell"><span class="t-k">Mismatch ΔT = T₁−T₂</span><span class="t-v rose" id="telDT">+0.0000 s</span></div>
+        <div class="t-cell"><span class="t-k">COM h₁ / h₂</span><span class="t-v" id="telH">0.69 / 0.30 m</span></div>
+        <div class="t-cell"><span class="t-k">Naive g (4π²L/T̄²)</span><span class="t-v" id="telGNaive">9.8119 m/s²</span></div>
+        <div class="t-cell"><span class="t-k">Bessel Exact g</span><span class="t-v green" id="telGBessel">9.8119 m/s²</span></div>
+      </div>
+
+      <div class="status-bar" id="statusBar">
+        Adjust the sliding brass weights until T₁ = T₂ (gold &amp; cyan curves cross), then invert to verify coincidence.
+      </div>
+
+      <div>
+        <div class="sec-label">Archival Finish</div>
+        <div class="btn-grid" id="finishBtns">
+          <button data-finish="brass" class="active">Brass</button>
+          <button data-finish="slate">Slate</button>
+          <button data-finish="blueprint">Blueprint</button>
+        </div>
+      </div>
+
+      <div class="sb-footer">
+        <button id="btnSound">Sound: Off</button>
+        <button id="btnExport" class="primary">Export Plate PNG</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      GRAVITY_STATIONS,
+      KATER_GEOMETRY,
+      computeKaterProperties,
+      findBalancedCoarseY,
+      createKaterState,
+      stepKater
+    } from './kater.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const FINISHES = {
+      brass: {
+        bg0: '#182032', bg1: '#0a0d14',
+        wall: '#141925', pier: '#221d1a',
+        barA: '#8b6424', barB: '#e8c46a', barC: '#fff0be',
+        gold: '#f0bc56', cyan: '#5ce6e6', green: '#7ce69e',
+        ink: '#efe5d1', muted: 'rgba(239,229,209,0.58)',
+        grid: 'rgba(240,188,86,0.12)'
+      },
+      slate: {
+        bg0: '#161c22', bg1: '#090c10',
+        wall: '#11161b', pier: '#1c2228',
+        barA: '#6b7582', barB: '#cfd8e4', barC: '#ffffff',
+        gold: '#e6be6c', cyan: '#74e3f0', green: '#88e2a6',
+        ink: '#e8eef5', muted: 'rgba(220,232,245,0.56)',
+        grid: 'rgba(160,196,228,0.12)'
+      },
+      blueprint: {
+        bg0: '#112a4a', bg1: '#071426',
+        wall: '#0b1e38', pier: '#133158',
+        barA: '#4e9be0', barB: '#a8d8ff', barC: '#e8f5ff',
+        gold: '#ffd978', cyan: '#7ef4ff', green: '#86f2b2',
+        ink: '#e6f4ff', muted: 'rgba(195,226,255,0.62)',
+        grid: 'rgba(130,198,255,0.18)'
+      }
+    };
+
+    let state = createKaterState('london');
+    let finish = 'brass';
+    let flipAnim = 0;       // 0 = Pos A (Bob Down), 1 = Pos B (Bob Up)
+    let targetFlip = 0;
+    let soundOn = false;
+    let audioCtx = null;
+    let dragging = false;
+
+    // UI elements
+    const stationBtnsEl = document.getElementById('stationBtns');
+    const rngCoarse = document.getElementById('rngCoarse');
+    const rngFine = document.getElementById('rngFine');
+    const valCoarse = document.getElementById('valCoarse');
+    const valFine = document.getElementById('valFine');
+    const telT1 = document.getElementById('telT1');
+    const telT2 = document.getElementById('telT2');
+    const telDT = document.getElementById('telDT');
+    const telH = document.getElementById('telH');
+    const telGNaive = document.getElementById('telGNaive');
+    const telGBessel = document.getElementById('telGBessel');
+    const statusBar = document.getElementById('statusBar');
+    const hudPos = document.getElementById('hudPos');
+    const stationLat = document.getElementById('stationLat');
+    const btnSound = document.getElementById('btnSound');
+
+    // Build station buttons
+    GRAVITY_STATIONS.forEach((st, idx) => {
+      const b = document.createElement('button');
+      b.textContent = st.name;
+      b.dataset.id = st.id;
+      if (st.id === state.stationId) b.classList.add('active');
+      if (idx === 4) b.style.gridColumn = 'span 2';
+      b.addEventListener('click', () => {
+        state = createKaterState(st.id);
+        targetFlip = 0;
+        flipAnim = 0;
+        syncSliders();
+        updateStationButtons();
+        playClunk(280);
+      });
+      stationBtnsEl.appendChild(b);
+    });
+
+    function updateStationButtons() {
+      const st = GRAVITY_STATIONS.find(s => s.id === state.stationId);
+      stationLat.textContent = `${st.lat} · ${st.elev}`;
+      stationBtnsEl.querySelectorAll('button').forEach(b => {
+        b.classList.toggle('active', b.dataset.id === state.stationId);
+      });
+    }
+
+    function syncSliders() {
+      rngCoarse.value = state.coarseY.toFixed(3);
+      rngFine.value = state.fineY.toFixed(3);
+      valCoarse.textContent = `${state.coarseY.toFixed(3)} m`;
+      valFine.textContent = `${state.fineY.toFixed(3)} m`;
+    }
+
+    rngCoarse.addEventListener('input', () => {
+      state.coarseY = parseFloat(rngCoarse.value);
+      valCoarse.textContent = `${state.coarseY.toFixed(3)} m`;
+    });
+    rngFine.addEventListener('input', () => {
+      state.fineY = parseFloat(rngFine.value);
+      valFine.textContent = `${state.fineY.toFixed(3)} m`;
+    });
+
+    function invertPendulum() {
+      state.position = state.position === 'A' ? 'B' : 'A';
+      targetFlip = state.position === 'A' ? 0 : 1;
+      state.theta = 0.065;
+      state.omega = 0;
+      hudPos.innerHTML = state.position === 'A'
+        ? 'Knife-Edge: <b>O₁ (Bob Down)</b>'
+        : 'Knife-Edge: <b>O₂ (Bob Up · Inverted)</b>';
+      playClunk(210);
+    }
+
+    document.getElementById('btnInvert').addEventListener('click', invertPendulum);
+    document.getElementById('btnTune').addEventListener('click', () => {
+      const yBal = findBalancedCoarseY(state.fineY, state.gTrue);
+      state.coarseY = yBal;
+      syncSliders();
+      playChime(880);
+    });
+
+    document.getElementById('finishBtns').querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => {
+        finish = b.dataset.finish;
+        document.getElementById('finishBtns').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+      });
+    });
+
+    btnSound.addEventListener('click', () => {
+      soundOn = !soundOn;
+      btnSound.textContent = soundOn ? 'Sound: On' : 'Sound: Off';
+      btnSound.classList.toggle('active', soundOn);
+      if (soundOn && !audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (soundOn && audioCtx.state === 'suspended') audioCtx.resume();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        invertPendulum();
+      }
+    });
+
+    // Audio helpers
+    function playTick(freq = 1150, gainVal = 0.045) {
+      if (!soundOn || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.45, now + 0.025);
+      g.gain.setValueAtTime(gainVal, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.035);
+    }
+
+    function playClunk(freq = 220) {
+      if (!soundOn || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.52, now + 0.09);
+      g.gain.setValueAtTime(0.09, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    }
+
+    function playChime(freq = 784) {
+      if (!soundOn || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.06, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.48);
+    }
+
+    // Drag directly on canvas to nudge pendulum or slide coarse weight
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const cx = rect.width * 0.36;
+      state.theta = Math.max(-0.18, Math.min(0.18, (x - cx) / 900));
+      state.omega = 0;
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const cx = rect.width * 0.36;
+      state.theta = Math.max(-0.18, Math.min(0.18, (x - cx) / 900));
+      state.omega = 0;
+    });
+    window.addEventListener('pointerup', () => { dragging = false; });
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    syncSliders();
+    updateStationButtons();
+
+    // Render scene onto any 2D context (live viewport or 1600x1000 export plate)
+    function drawScene(c, W, H, isExport = false) {
+      const pal = FINISHES[finish];
+      const props = computeKaterProperties(state.coarseY, state.fineY, state.gTrue);
+      const st = GRAVITY_STATIONS.find(s => s.id === state.stationId);
+
+      // Background
+      const bg = c.createRadialGradient(W * 0.38, H * 0.38, 30, W * 0.45, H * 0.5, Math.max(W, H) * 0.8);
+      bg.addColorStop(0, pal.bg0);
+      bg.addColorStop(1, pal.bg1);
+      c.fillStyle = bg;
+      c.fillRect(0, 0, W, H);
+
+      // Blueprint grid if blueprint finish
+      if (finish === 'blueprint') {
+        c.strokeStyle = pal.grid;
+        c.lineWidth = 1;
+        const step = 36;
+        for (let x = 0; x < W; x += step) {
+          c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke();
+        }
+        for (let y = 0; y < H; y += step) {
+          c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+        }
+      }
+
+      // Main pendulum coordinates (left-center)
+      const cx = W * 0.36;
+      const topY = H * 0.16;
+      const scale = Math.min(H * 0.58, 420); // pixels per meter (L ~ 0.9936 m)
+      const Lpx = KATER_GEOMETRY.L * scale;
+
+      // Astronomical Regulator Clock case in background behind Kater's pendulum
+      const regW = 148;
+      const regH = Lpx + 135;
+      c.fillStyle = pal.pier;
+      c.strokeStyle = 'rgba(240,188,86,0.22)';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.roundRect(cx - regW / 2, topY - 48, regW, regH, 10);
+      c.fill();
+      c.stroke();
+
+      // Regulator clock dial face at top
+      const dialY = topY - 6;
+      c.save();
+      c.beginPath();
+      c.arc(cx, dialY, 26, 0, Math.PI * 2);
+      c.fillStyle = finish === 'blueprint' ? '#0d2542' : '#efe6cf';
+      c.fill();
+      c.strokeStyle = pal.gold;
+      c.lineWidth = 2.2;
+      c.stroke();
+      // Seconds hand driven by elapsed time
+      const secAng = (state.elapsed % 60) * (Math.PI * 2 / 60) - Math.PI / 2;
+      c.strokeStyle = finish === 'blueprint' ? '#7ef4ff' : '#261e16';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(cx, dialY);
+      c.lineTo(cx + Math.cos(secAng) * 19, dialY + Math.sin(secAng) * 19);
+      c.stroke();
+      c.restore();
+
+      // Background Master Regulator Pendulum (2.0000 s seconds-pendulum)
+      c.save();
+      c.translate(cx, topY + 26);
+      c.rotate(state.regTheta * 2.2); // visually amplified small-angle arc
+      c.strokeStyle = 'rgba(180, 198, 220, 0.30)';
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(0, Lpx * 0.96);
+      c.stroke();
+      c.fillStyle = 'rgba(180, 198, 220, 0.25)';
+      c.strokeStyle = 'rgba(220, 232, 248, 0.40)';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.arc(0, Lpx * 0.96, 20, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      // White coincidence spot on regulator bob
+      c.fillStyle = state.coincidenceFlash > 0.1 ? pal.green : 'rgba(255,255,255,0.6)';
+      c.beginPath();
+      c.arc(0, Lpx * 0.96, 4.5, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+
+      // Wall-mounted Brass Agate Knife-Edge Bracket
+      const brG = c.createLinearGradient(cx - 58, topY + 14, cx + 58, topY + 32);
+      brG.addColorStop(0, pal.barA);
+      brG.addColorStop(0.5, pal.barB);
+      brG.addColorStop(1, pal.barA);
+      c.fillStyle = brG;
+      c.strokeStyle = 'rgba(0,0,0,0.5)';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.roundRect(cx - 54, topY + 18, 108, 14, 4);
+      c.fill();
+      c.stroke();
+      // Polished translucent agate bearing pad
+      c.fillStyle = pal.cyan;
+      c.fillRect(cx - 18, topY + 28, 36, 4);
+
+      // Lower Ivory Arc Scale
+      const arcY = topY + 30 + Lpx + 56;
+      c.save();
+      c.strokeStyle = pal.muted;
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.arc(cx, topY + 30, Lpx + 56, Math.PI * 0.42, Math.PI * 0.58);
+      c.stroke();
+      for (let deg = -10; deg <= 10; deg += 2) {
+        const a = Math.PI / 2 + deg * 0.022;
+        const r0 = Lpx + 52;
+        const r1 = Lpx + (deg === 0 ? 64 : 58);
+        c.beginPath();
+        c.moveTo(cx + Math.cos(a) * r0, topY + 30 + Math.sin(a) * r0);
+        c.lineTo(cx + Math.cos(a) * r1, topY + 30 + Math.sin(a) * r1);
+        c.stroke();
+      }
+      c.restore();
+
+      // Kater's Reversible Brass Bar Pendulum
+      // Smooth visual inversion between Pos A (0) and Pos B (1)
+      const invAngle = flipAnim * Math.PI;
+      const pivotY = topY + 30;
+      const visualTheta = state.theta * 2.2; // amplified for crisp readability
+
+      // Map bar coordinate y (meters from O1) to pixel offset from active pivot
+      // In Pos A (O1 at pivot): y_draw = y * scale
+      // In Pos B (O2 at pivot): y_draw = (L - y) * scale
+      // Interpolate smoothly during flipAnim!
+      const mapY = (yMeters) => {
+        const yA = yMeters * scale;
+        const yB = (KATER_GEOMETRY.L - yMeters) * scale;
+        return yA * (1 - flipAnim) + yB * flipAnim;
+      };
+
+      c.save();
+      c.translate(cx, pivotY);
+      c.rotate(visualTheta);
+
+      const yTopPx = mapY(KATER_GEOMETRY.barYTop);
+      const yBotPx = mapY(KATER_GEOMETRY.barYBot);
+      const minY = Math.min(yTopPx, yBotPx);
+      const maxY = Math.max(yTopPx, yBotPx);
+
+      // Main machined brass bar
+      const barGrad = c.createLinearGradient(-7, 0, 7, 0);
+      barGrad.addColorStop(0, pal.barA);
+      barGrad.addColorStop(0.42, pal.barC);
+      barGrad.addColorStop(0.7, pal.barB);
+      barGrad.addColorStop(1, pal.barA);
+      c.fillStyle = barGrad;
+      c.strokeStyle = 'rgba(0,0,0,0.45)';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.roundRect(-6.5, minY, 13, maxY - minY, 3);
+      c.fill();
+      c.stroke();
+
+      // Millimeter ruler etchings along bar
+      c.strokeStyle = 'rgba(30,20,8,0.42)';
+      c.lineWidth = 0.8;
+      for (let m = 0.05; m < KATER_GEOMETRY.L; m += 0.05) {
+        const py = mapY(m);
+        c.beginPath();
+        c.moveTo(-5, py);
+        c.lineTo(m % 0.1 < 0.01 ? 5 : 1, py);
+        c.stroke();
+      }
+
+      // Twin opposing triangular steel knife-edges O1 (y=0) and O2 (y=L)
+      const drawKnifeEdge = (yMeters, label, isActive) => {
+        const py = mapY(yMeters);
+        c.save();
+        c.translate(0, py);
+        c.fillStyle = isActive ? pal.cyan : '#c2ccd8';
+        c.strokeStyle = '#18202c';
+        c.lineWidth = 1.2;
+        // Horizontal prism collar
+        c.beginPath();
+        c.moveTo(-18, -5); c.lineTo(18, -5);
+        c.lineTo(14, 5); c.lineTo(-14, 5);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        // Label
+        c.fillStyle = isActive ? pal.cyan : pal.muted;
+        c.font = 'bold 11px system-ui, sans-serif';
+        c.textAlign = 'right';
+        c.fillText(label, -24, 4);
+        c.restore();
+      };
+      drawKnifeEdge(0, 'O₁', state.position === 'A');
+      drawKnifeEdge(KATER_GEOMETRY.L, 'O₂', state.position === 'B');
+
+      // Heavy Fixed Brass Bob
+      const bobPx = mapY(KATER_GEOMETRY.bobY);
+      const bobR = 26;
+      const bobG = c.createRadialGradient(-8, bobPx - 8, 4, 0, bobPx, bobR);
+      bobG.addColorStop(0, pal.barC);
+      bobG.addColorStop(0.55, pal.barB);
+      bobG.addColorStop(1, pal.barA);
+      c.fillStyle = bobG;
+      c.strokeStyle = 'rgba(0,0,0,0.55)';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.arc(0, bobPx, bobR, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.fillStyle = 'rgba(30,20,8,0.65)';
+      c.font = 'bold 9px system-ui, sans-serif';
+      c.textAlign = 'center';
+      c.fillText('1.38 kg', 0, bobPx + 3);
+
+      // Sliding Coarse Brass Weight (gold highlight collar)
+      const coarsePx = mapY(state.coarseY);
+      const cG = c.createLinearGradient(-22, coarsePx, 22, coarsePx);
+      cG.addColorStop(0, pal.barA);
+      cG.addColorStop(0.45, pal.barC);
+      cG.addColorStop(1, pal.barA);
+      c.fillStyle = cG;
+      c.strokeStyle = pal.gold;
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.roundRect(-21, coarsePx - 12, 42, 24, 5);
+      c.fill();
+      c.stroke();
+      // Knurled thumb-screw on right
+      c.fillStyle = pal.gold;
+      c.fillRect(21, coarsePx - 3, 9, 6);
+      c.font = '10px Consolas, monospace';
+      c.textAlign = 'left';
+      c.fillText('Coarse', 34, coarsePx + 3);
+
+      // Sliding Fine Micrometer Brass Weight (cyan highlight collar)
+      const finePx = mapY(state.fineY);
+      c.fillStyle = cG;
+      c.strokeStyle = pal.cyan;
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.roundRect(-14, finePx - 7, 28, 14, 3);
+      c.fill();
+      c.stroke();
+      c.fillStyle = pal.cyan;
+      c.font = '10px Consolas, monospace';
+      c.textAlign = 'left';
+      c.fillText('Fine', 20, finePx + 3);
+
+      // Center of Mass (G) reticle
+      const comPx = mapY(props.yCom);
+      c.strokeStyle = pal.green;
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.arc(0, comPx, 6, 0, Math.PI * 2);
+      c.moveTo(-10, comPx); c.lineTo(10, comPx);
+      c.stroke();
+      c.fillStyle = pal.green;
+      c.font = 'bold 10px Consolas, monospace';
+      c.textAlign = 'right';
+      c.fillText('COM', -14, comPx + 3);
+
+      c.restore();
+
+      // Dimension caliper bracket showing L = 0.9936 m
+      const calX = cx - 96;
+      const yO1 = pivotY + mapY(0);
+      const yO2 = pivotY + mapY(KATER_GEOMETRY.L);
+      c.strokeStyle = 'rgba(240,188,86,0.42)';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(calX - 5, yO1); c.lineTo(calX + 8, yO1);
+      c.moveTo(calX, yO1); c.lineTo(calX, yO2);
+      c.moveTo(calX - 5, yO2); c.lineTo(calX + 8, yO2);
+      c.stroke();
+      c.save();
+      c.translate(calX - 10, (yO1 + yO2) * 0.5);
+      c.rotate(-Math.PI / 2);
+      c.fillStyle = pal.gold;
+      c.font = '11px Consolas, monospace';
+      c.textAlign = 'center';
+      c.fillText(`L = ${KATER_GEOMETRY.L.toFixed(4)} m`, 0, 0);
+      c.restore();
+
+      // =========================================================================
+      // RIGHT-SIDE ANALYTICAL INSET: T1(y) vs T2(y) HUYGENS CROSSING PLOT
+      // =========================================================================
+      const plotW = Math.min(W * 0.36, 360);
+      const plotH = Math.min(H * 0.40, 275);
+      const plotX = W - plotW - 24;
+      const plotY = isExport ? 110 : 62;
+
+      c.fillStyle = 'rgba(9, 12, 20, 0.78)';
+      c.strokeStyle = 'rgba(240, 188, 86, 0.32)';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.roundRect(plotX, plotY, plotW, plotH, 10);
+      c.fill();
+      c.stroke();
+
+      c.fillStyle = pal.gold;
+      c.font = '600 11px system-ui, sans-serif';
+      c.textAlign = 'left';
+      c.fillText('HUYGENS RECIPROCITY CURVE  ·  T₁(y) vs T₂(y)', plotX + 14, plotY + 22);
+
+      // Compute curve range for current station
+      const padL = 44, padR = 16, padT = 36, padB = 34;
+      const pw = plotW - padL - padR;
+      const ph = plotH - padT - padB;
+      const samples = 60;
+      const pts1 = [], pts2 = [];
+      let tMin = Infinity, tMax = -Infinity;
+      for (let i = 0; i <= samples; i++) {
+        const y = KATER_GEOMETRY.coarseMinY + (KATER_GEOMETRY.coarseMaxY - KATER_GEOMETRY.coarseMinY) * (i / samples);
+        const pr = computeKaterProperties(y, state.fineY, state.gTrue);
+        pts1.push({ y, T: pr.T1 });
+        pts2.push({ y, T: pr.T2 });
+        tMin = Math.min(tMin, pr.T1, pr.T2);
+        tMax = Math.max(tMax, pr.T1, pr.T2);
+      }
+      const tPad = (tMax - tMin) * 0.14 || 0.05;
+      tMin -= tPad; tMax += tPad;
+
+      const xOf = (y) => plotX + padL + ((y - KATER_GEOMETRY.coarseMinY) / (KATER_GEOMETRY.coarseMaxY - KATER_GEOMETRY.coarseMinY)) * pw;
+      const yOf = (T) => plotY + padT + (1 - (T - tMin) / (tMax - tMin)) * ph;
+
+      // Grid lines
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const gy = plotY + padT + (ph * i) / 4;
+        c.beginPath(); c.moveTo(plotX + padL, gy); c.lineTo(plotX + padL + pw, gy); c.stroke();
+        const tVal = tMax - ((tMax - tMin) * i) / 4;
+        c.fillStyle = pal.muted;
+        c.font = '9.5px Consolas, monospace';
+        c.textAlign = 'right';
+        c.fillText(tVal.toFixed(2) + 's', plotX + padL - 5, gy + 3);
+      }
+
+      // Draw T1 (gold) & T2 (cyan)
+      const strokeCurve = (pts, col) => {
+        c.strokeStyle = col;
+        c.lineWidth = 2.2;
+        c.beginPath();
+        pts.forEach((pt, idx) => {
+          const px = xOf(pt.y), py = yOf(pt.T);
+          if (idx === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        });
+        c.stroke();
+      };
+      strokeCurve(pts1, pal.gold);
+      strokeCurve(pts2, pal.cyan);
+
+      // Exact balanced crossing point marker
+      const yBal = findBalancedCoarseY(state.fineY, state.gTrue);
+      const pBal = computeKaterProperties(yBal, state.fineY, state.gTrue);
+      const bx = xOf(yBal), by = yOf(pBal.T1);
+      c.strokeStyle = pal.green;
+      c.setLineDash([3, 3]);
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(bx, plotY + padT); c.lineTo(bx, plotY + padT + ph);
+      c.stroke();
+      c.setLineDash([]);
+      c.fillStyle = pal.green;
+      c.beginPath(); c.arc(bx, by, 4.5, 0, Math.PI * 2); c.fill();
+
+      // Current coarseY vertical needle & live dots
+      const curX = xOf(state.coarseY);
+      c.strokeStyle = 'rgba(255,255,255,0.55)';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.moveTo(curX, plotY + padT); c.lineTo(curX, plotY + padT + ph);
+      c.stroke();
+      c.fillStyle = pal.gold;
+      c.beginPath(); c.arc(curX, yOf(props.T1), 4.5, 0, Math.PI * 2); c.fill();
+      c.fillStyle = pal.cyan;
+      c.beginPath(); c.arc(curX, yOf(props.T2), 4.5, 0, Math.PI * 2); c.fill();
+
+      // Legend
+      c.font = '10px system-ui, sans-serif';
+      c.textAlign = 'left';
+      c.fillStyle = pal.gold; c.fillText('● T₁ (O₁ Down)', plotX + padL, plotY + plotH - 11);
+      c.fillStyle = pal.cyan; c.fillText('● T₂ (O₂ Up)', plotX + padL + 95, plotY + plotH - 11);
+      c.fillStyle = pal.green; c.fillText('✦ T₁=T₂ Crossing', plotX + padL + 185, plotY + plotH - 11);
+
+      // =========================================================================
+      // LOWER RIGHT INSET: BESSEL'S FORMULA & STATION PLAQUE
+      // =========================================================================
+      const cardY = plotY + plotH + 16;
+      const cardH = Math.min(H - cardY - 22, 195);
+      if (cardH > 110) {
+        c.fillStyle = 'rgba(9, 12, 20, 0.78)';
+        c.strokeStyle = props.tuned ? 'rgba(124,230,158,0.55)' : 'rgba(240,188,86,0.28)';
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.roundRect(plotX, cardY, plotW, cardH, 10);
+        c.fill();
+        c.stroke();
+
+        c.fillStyle = pal.gold;
+        c.font = '600 11px system-ui, sans-serif';
+        c.textAlign = 'left';
+        c.fillText(`${st.name.toUpperCase()}  ·  ${st.subtitle.toUpperCase()}`, plotX + 14, cardY + 24);
+
+        c.fillStyle = pal.ink;
+        c.font = '12px Georgia, serif';
+        c.fillText(st.desc, plotX + 14, cardY + 46);
+
+        c.fillStyle = pal.muted;
+        c.font = '11px Consolas, monospace';
+        c.fillText(`4π²L / g = ½(T₁²+T₂²) + ½(T₁²−T₂²)·(h₁+h₂)/(h₁−h₂)`, plotX + 14, cardY + 72);
+
+        c.fillStyle = props.tuned ? pal.green : pal.gold;
+        c.font = 'bold 16px Consolas, monospace';
+        c.fillText(`g = ${props.gBessel.toFixed(4)} m/s²`, plotX + 14, cardY + 102);
+
+        c.fillStyle = pal.muted;
+        c.font = '11px Consolas, monospace';
+        c.fillText(`Naive g = ${props.gNaive.toFixed(4)} m/s²  |  ΔT = ${(props.deltaT * 1000).toFixed(2)} ms`, plotX + 14, cardY + 124);
+
+        // Coincidence indicator bar
+        const badgeText = props.tuned
+          ? 'SYNCHRONOUS KNIFE-EDGES LOCKED (|ΔT| < 0.5 ms)'
+          : 'DETUNED — SLIDE COARSE WEIGHT TOWARD GREEN CROSSING';
+        c.fillStyle = props.tuned ? pal.green : pal.rose;
+        c.font = 'bold 10px system-ui, sans-serif';
+        c.fillText(badgeText, plotX + 14, cardY + cardH - 16);
+      }
+
+      // Export plate archival header/footer if rendering 1600x1000 PNG
+      if (isExport) {
+        c.strokeStyle = 'rgba(240,188,86,0.45)';
+        c.lineWidth = 2;
+        c.strokeRect(20, 20, W - 40, H - 40);
+        c.fillStyle = pal.gold;
+        c.font = '600 18px Georgia, serif';
+        c.textAlign = 'left';
+        c.fillText("EXHIBIT NO. 71  ·  KATER'S REVERSIBLE PENDULUM (LONDON, 1817)", 44, 58);
+        c.fillStyle = pal.muted;
+        c.font = '13px Consolas, monospace';
+        c.textAlign = 'right';
+        c.fillText(`MOTH'S NIGHT DESK  ·  L = 0.9936 m  ·  g = ${props.gBessel.toFixed(4)} m/s²`, W - 44, 58);
+      }
+    }
+
+    // Export 1600x1000 Archival Plate PNG
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const exp = document.createElement('canvas');
+      exp.width = 1600;
+      exp.height = 1000;
+      const ectx = exp.getContext('2d');
+      drawScene(ectx, 1600, 1000, true);
+      const a = document.createElement('a');
+      a.download = `kater-pendulum-exhibit-71-${state.stationId}.png`;
+      a.href = exp.toDataURL('image/png');
+      a.click();
+    });
+
+    // Main loop
+    let lastTs = performance.now();
+    function loop(ts) {
+      const dt = Math.min(0.04, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      // Smooth visual inversion animation
+      flipAnim += (targetFlip - flipAnim) * Math.min(1, dt * 8.5);
+      if (Math.abs(targetFlip - flipAnim) < 0.002) flipAnim = targetFlip;
+
+      // Substep physics
+      const sub = 4;
+      let crossed = false;
+      let props = null;
+      for (let i = 0; i < sub; i++) {
+        const res = stepKater(state, dt / sub);
+        props = res.props;
+        if (res.crossedZero) crossed = true;
+      }
+      if (crossed) {
+        playTick(state.position === 'A' ? 1120 : 1340, 0.04);
+        if (props.tuned && state.coincidenceFlash > 0.8) playChime(880);
+      }
+
+      // Update sidebar telemetry
+      telT1.textContent = `${props.T1.toFixed(4)} s`;
+      telT2.textContent = `${props.T2.toFixed(4)} s`;
+      const dtMs = props.deltaT * 1000;
+      telDT.textContent = `${dtMs >= 0 ? '+' : ''}${dtMs.toFixed(2)} ms`;
+      telDT.className = 't-v ' + (props.tuned ? 'green' : 'rose');
+      telH.textContent = `${props.h1.toFixed(3)} / ${props.h2.toFixed(3)} m`;
+      telGNaive.textContent = `${props.gNaive.toFixed(4)} m/s²`;
+      telGBessel.textContent = `${props.gBessel.toFixed(4)} m/s²`;
+
+      if (props.tuned) {
+        statusBar.className = 'status-bar tuned';
+        statusBar.textContent = `Tuned! T₁ = T₂ = ${props.Tavg.toFixed(4)} s → g = ${props.gNaive.toFixed(4)} m/s² (invert to verify).`;
+      } else {
+        statusBar.className = 'status-bar';
+        statusBar.textContent = `Mismatch ${dtMs >= 0 ? '+' : ''}${dtMs.toFixed(1)} ms. Slide Coarse Weight toward green crossing (or click Auto-Tune).`;
+      }
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawScene(ctx, rect.width, rect.height, false);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
