@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doppler–Mach Supersonic Shock Cone &amp; Acoustic Wavefront Table (1842 / 1887) — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #121722;
+    --panel-2: #171d2b;
+    --ink: #eae6dc;
+    --muted: #9aa3b2;
+    --gold: #e5b869;
+    --amber: #f0944d;
+    --teal: #5bc0be;
+    --rose: #e87a90;
+    --border: #263044;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  .app {
+    display: grid;
+    grid-template-rows: 48px 1fr;
+    height: 100vh;
+    width: 100vw;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-wrap { display: flex; align-items: baseline; gap: 12px; }
+  h1 { font-size: 15px; font-weight: 600; letter-spacing: 0.03em; color: var(--gold); }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .header-links { display: flex; align-items: center; gap: 14px; font-size: 12px; }
+  .header-links a { color: var(--muted); text-decoration: none; }
+  .header-links a:hover { color: var(--gold); }
+  .badge {
+    font-family: 'Consolas', monospace;
+    font-size: 11px;
+    color: var(--teal);
+    background: rgba(91, 192, 190, 0.14);
+    border: 1px solid rgba(91, 192, 190, 0.35);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  main {
+    display: grid;
+    grid-template-columns: 1fr 310px;
+    gap: 10px;
+    padding: 10px;
+    min-height: 0;
+  }
+  .left-col {
+    display: grid;
+    grid-template-rows: 1fr 164px;
+    gap: 10px;
+    min-height: 0;
+  }
+  .stage-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .card-title { font-weight: 600; color: var(--ink); }
+  .card-meta { font-family: 'Consolas', monospace; font-size: 11px; color: var(--muted); }
+  .canvas-wrap { flex: 1; min-height: 0; position: relative; }
+  canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .sec-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--gold);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 3px;
+    margin-top: 2px;
+  }
+  .btn-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .btn-row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    font-size: 11px;
+    padding: 6px 7px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .btn:hover { border-color: var(--gold); }
+  .btn.active {
+    background: rgba(229, 184, 105, 0.18);
+    border-color: var(--gold);
+    color: var(--gold);
+    font-weight: 600;
+  }
+  .slider-group { display: flex; flex-direction: column; gap: 2px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .slider-head span:last-child { font-family: 'Consolas', monospace; color: var(--ink); }
+  input[type="range"] { width: 100%; accent-color: var(--gold); height: 14px; cursor: pointer; }
+  .telemetry {
+    background: #0d111a;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 9px;
+    font-family: 'Consolas', monospace;
+    font-size: 11px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 8px;
+  }
+  .tel-item { display: flex; flex-direction: column; gap: 1px; }
+  .tel-k { font-size: 10px; color: var(--muted); }
+  .tel-v { color: var(--teal); font-weight: 600; }
+  .tel-v.gold { color: var(--gold); }
+  .tel-v.amber { color: var(--amber); }
+  .tel-v.rose { color: var(--rose); }
+  .check-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .check-row label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+  .note {
+    font-size: 11px;
+    line-height: 1.42;
+    color: var(--muted);
+    background: rgba(229, 184, 105, 0.06);
+    border-left: 2px solid var(--gold);
+    padding: 6px 8px;
+    border-radius: 0 4px 4px 0;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-wrap">
+      <h1>Doppler–Mach Supersonic Shock Cone &amp; Acoustic Wavefront Table</h1>
+      <span class="subtitle">Prague, 1842 / Vienna, 1887 · Exhibit 138 · sin μ = 1/M · Retarded Wavefront Geometry</span>
+    </div>
+    <div class="header-links">
+      <span class="badge" id="regimeBadge">SUPERSONIC · M = 1.65</span>
+      <a href="../index.html">← Night Desk</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="left-col">
+      <section class="stage-card">
+        <div class="card-head">
+          <span class="card-title">Acoustic Wavefront Tank &amp; Mach Cone Envelope</span>
+          <span class="card-meta" id="tankMeta">Click/drag tank to reposition Observer Microphone</span>
+        </div>
+        <div class="canvas-wrap"><canvas id="tankCanvas"></canvas></div>
+      </section>
+
+      <section class="stage-card">
+        <div class="card-head">
+          <span class="card-title">Doppler Frequency Shift f_obs / f₀ vs Observation Angle θ</span>
+          <span class="card-meta" id="curveMeta">Approaching θ=0° · Transverse θ=90° · Receding θ=180°</span>
+        </div>
+        <div class="canvas-wrap"><canvas id="curveCanvas"></canvas></div>
+      </section>
+    </div>
+
+    <aside class="controls">
+      <div class="sec-label">Flight Regime Presets</div>
+      <div class="btn-row2">
+        <button class="btn" data-m="0.55">Subsonic M=0.55</button>
+        <button class="btn" data-m="1.00">Sonic M=1.00</button>
+        <button class="btn active" data-m="1.65">Supersonic M=1.65</button>
+        <button class="btn" data-m="2.40">Mach 2.40 Cone</button>
+      </div>
+
+      <div class="sec-label">Source &amp; Medium</div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Mach Number M = v/c</span><span id="valM">1.65</span></div>
+        <input type="range" id="slM" min="0.00" max="2.80" step="0.01" value="1.65">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Pulse Frequency f₀</span><span id="valF0">440 Hz</span></div>
+        <input type="range" id="slF0" min="220" max="880" step="10" value="440">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Ring Emission Rate</span><span id="valRate">7.0 /s</span></div>
+        <input type="range" id="slRate" min="2.0" max="14.0" step="0.5" value="7.0">
+      </div>
+
+      <div class="btn-row3">
+        <button class="btn active" id="btnPlay">Pause</button>
+        <button class="btn" id="btnReset">Restart</button>
+        <button class="btn" id="btnAudio">Sound Off</button>
+      </div>
+
+      <div class="check-row">
+        <label><input type="checkbox" id="chkCone" checked> Mach cone rays</label>
+        <label><input type="checkbox" id="chkRet" checked> Retarded rays</label>
+      </div>
+
+      <div class="sec-label">Live Acoustic Telemetry</div>
+      <div class="telemetry">
+        <div class="tel-item"><span class="tel-k">Mach Angle μ</span><span class="tel-v gold" id="telMu">37.31°</span></div>
+        <div class="tel-item"><span class="tel-k">Observer Zone</span><span class="tel-v amber" id="telZone">MACH CONE</span></div>
+        <div class="tel-item"><span class="tel-k">f_obs (Primary)</span><span class="tel-v" id="telFobs">512 Hz</span></div>
+        <div class="tel-item"><span class="tel-k">Shift f_obs / f₀</span><span class="tel-v" id="telRatio">1.16×</span></div>
+        <div class="tel-item"><span class="tel-k">Forward λ / λ₀</span><span class="tel-v rose" id="telLamF">SHOCK</span></div>
+        <div class="tel-item"><span class="tel-k">Trailing λ / λ₀</span><span class="tel-v" id="telLamB">2.650</span></div>
+      </div>
+
+      <div class="note">
+        Christian Doppler (1842) predicted the frequency shift of moving wave sources; Ernst Mach (1887) photographed supersonic bullets in Vienna, revealing the conical envelope sin μ = 1/M formed where expanding spherical wavefronts pile up constructively.
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+const C_SOUND = 125; // pixels per second in logical tank space
+
+const state = {
+  M: 1.65,
+  f0: 440,
+  rate: 7.0,
+  playing: true,
+  showCone: true,
+  showRetarded: true,
+  time: 0,
+  emitAcc: 0,
+  sourceX: 0.72, // normalized [0..1] across tank width
+  sourceY: 0.50,
+  obsX: 0.36,
+  obsY: 0.68,
+  rings: [], // { x, y, t0 }
+  audioOn: false
+};
+
+let audioCtx = null, oscNode = null, gainNode = null;
+
+function setAudio(on) {
+  state.audioOn = on;
+  const btn = document.getElementById('btnAudio');
+  btn.textContent = on ? 'Sound On' : 'Sound Off';
+  btn.classList.toggle('active', on);
+  if (on) {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      oscNode = audioCtx.createOscillator();
+      gainNode = audioCtx.createGain();
+      oscNode.type = 'triangle';
+      oscNode.frequency.value = state.f0;
+      gainNode.gain.value = 0.0;
+      oscNode.connect(gainNode).connect(audioCtx.destination);
+      oscNode.start();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } else if (gainNode && audioCtx) {
+    gainNode.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.04);
+  }
+}
+
+// Exact retarded emission times tau > 0 solving (dx + v*tau)^2 + dy^2 = (c*tau)^2
+// where (dx, dy) = observer - source_now, source moving along +x at speed v = M * c
+function solveRetarded(dx, dy, M, c) {
+  const v = M * c;
+  const A = v * v - c * c;
+  const B = 2 * dx * v;
+  const C = dx * dx + dy * dy;
+  const roots = [];
+  if (Math.abs(A) < 1e-9) {
+    if (Math.abs(B) > 1e-9) {
+      const tau = -C / B;
+      if (tau > 0) roots.push(tau);
+    }
+  } else {
+    const disc = B * B - 4 * A * C;
+    if (disc >= 0) {
+      const s = Math.sqrt(disc);
+      const t1 = (-B - s) / (2 * A);
+      const t2 = (-B + s) / (2 * A);
+      if (t1 > 0) roots.push(t1);
+      if (t2 > 0 && Math.abs(t2 - t1) > 1e-9) roots.push(t2);
+    }
+  }
+  roots.sort((a, b) => a - b);
+  return roots.map(tau => {
+    const rx = dx + v * tau; // vector from retarded source to observer
+    const ry = dy;
+    const r = Math.hypot(rx, ry);
+    const cosTh = r > 1e-9 ? rx / r : 0;
+    const denom = 1 - M * cosTh;
+    const ratio = Math.abs(denom) > 1e-4 ? Math.abs(1 / denom) : 99.9;
+    return { tau, rx, ry, r, cosTh, ratio, signedDenom: denom };
+  });
+}
+
+const tankCanvas = document.getElementById('tankCanvas');
+const curveCanvas = document.getElementById('curveCanvas');
+const tCtx = tankCanvas.getContext('2d');
+const cCtx = curveCanvas.getContext('2d');
+
+function resizeCanvases() {
+  for (const cv of [tankCanvas, curveCanvas]) {
+    const rect = cv.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.max(100, Math.round(rect.width * dpr));
+    cv.height = Math.max(100, Math.round(rect.height * dpr));
+  }
+}
+
+function resetSim() {
+  state.rings = [];
+  state.time = 0;
+  state.emitAcc = 0;
+  state.sourceX = state.M > 0.05 ? 0.12 : 0.50;
+  // Pre-seed a few wavefront rings so the frame is immediately rich
+  const w = tankCanvas.width || 900;
+  const h = tankCanvas.height || 420;
+  const dpr = window.devicePixelRatio || 1;
+  const sxNow = 0.68 * w;
+  const syNow = state.sourceY * h;
+  state.sourceX = 0.68;
+  const vPx = state.M * C_SOUND * dpr;
+  const dtRing = 1.0 / state.rate;
+  for (let k = 28; k >= 1; k--) {
+    const age = k * dtRing;
+    const rx = sxNow - vPx * age;
+    if (rx > -w * 0.4) {
+      state.rings.push({ x: rx, y: syNow, t0: -age });
+    }
+  }
+}
+
+function drawTank(ret) {
+  const w = tankCanvas.width, h = tankCanvas.height;
+  const dpr = window.devicePixelRatio || 1;
+  tCtx.save();
+  tCtx.clearRect(0, 0, w, h);
+  tCtx.fillStyle = '#090c12';
+  tCtx.fillRect(0, 0, w, h);
+
+  // Subtle acoustic grid
+  tCtx.strokeStyle = 'rgba(255,255,255,0.045)';
+  tCtx.lineWidth = 1 * dpr;
+  const step = 48 * dpr;
+  for (let x = 0; x < w; x += step) { tCtx.beginPath(); tCtx.moveTo(x, 0); tCtx.lineTo(x, h); tCtx.stroke(); }
+  for (let y = 0; y < h; y += step) { tCtx.beginPath(); tCtx.moveTo(0, y); tCtx.lineTo(w, y); tCtx.stroke(); }
+
+  const sx = state.sourceX * w;
+  const sy = state.sourceY * h;
+  const ox = state.obsX * w;
+  const oy = state.obsY * h;
+  const cPx = C_SOUND * dpr;
+
+  // Expanding wavefront rings
+  for (const r of state.rings) {
+    const age = state.time - r.t0;
+    const rad = age * cPx;
+    if (rad <= 0 || rad > Math.max(w, h) * 1.35) continue;
+    const alpha = Math.max(0.05, 0.72 * Math.exp(-age * 0.28));
+    tCtx.strokeStyle = `rgba(91, 192, 190, ${alpha.toFixed(3)})`;
+    tCtx.lineWidth = 1.5 * dpr;
+    tCtx.beginPath();
+    tCtx.arc(r.x, r.y, rad, 0, Math.PI * 2);
+    tCtx.stroke();
+  }
+
+  // Supersonic Mach Cone Envelope
+  if (state.showCone && state.M >= 1.0) {
+    const mu = state.M === 1.0 ? Math.PI * 0.5 : Math.asin(1.0 / state.M);
+    const rayLen = Math.hypot(w, h) * 1.2;
+    const dxRay = -Math.cos(mu) * rayLen;
+    const dyRay = Math.sin(mu) * rayLen;
+
+    // Shaded Mach cone interior
+    tCtx.fillStyle = 'rgba(240, 148, 77, 0.08)';
+    tCtx.beginPath();
+    tCtx.moveTo(sx, sy);
+    tCtx.lineTo(sx + dxRay, sy - dyRay);
+    tCtx.lineTo(sx + dxRay, sy + dyRay);
+    tCtx.closePath();
+    tCtx.fill();
+
+    // Glowing shock lines
+    tCtx.strokeStyle = '#f0944d';
+    tCtx.lineWidth = 2.4 * dpr;
+    tCtx.beginPath();
+    tCtx.moveTo(sx, sy); tCtx.lineTo(sx + dxRay, sy - dyRay);
+    tCtx.moveTo(sx, sy); tCtx.lineTo(sx + dxRay, sy + dyRay);
+    tCtx.stroke();
+
+    // Protractor arc for Mach angle mu
+    if (state.M > 1.02) {
+      const arcR = 54 * dpr;
+      tCtx.strokeStyle = 'rgba(229, 184, 105, 0.85)';
+      tCtx.lineWidth = 1.4 * dpr;
+      tCtx.beginPath();
+      tCtx.arc(sx, sy, arcR, Math.PI - mu, Math.PI);
+      tCtx.stroke();
+      tCtx.font = `bold ${11 * dpr}px Consolas, monospace`;
+      tCtx.fillStyle = '#e5b869';
+      tCtx.fillText(`μ=${(mu * 180 / Math.PI).toFixed(1)}°`, sx - arcR - 54 * dpr, sy - 10 * dpr);
+    }
+  }
+
+  // Retarded acoustic rays from past emission positions to observer
+  if (state.showRetarded && ret.length > 0) {
+    const vPx = state.M * cPx;
+    ret.forEach((sol, idx) => {
+      const ex = sx - vPx * sol.tau;
+      const ey = sy;
+      tCtx.strokeStyle = idx === 0 ? 'rgba(229,184,105,0.85)' : 'rgba(232,122,144,0.85)';
+      tCtx.lineWidth = 1.5 * dpr;
+      tCtx.setLineDash([5 * dpr, 4 * dpr]);
+      tCtx.beginPath();
+      tCtx.moveTo(ex, ey);
+      tCtx.lineTo(ox, oy);
+      tCtx.stroke();
+      tCtx.setLineDash([]);
+      tCtx.fillStyle = idx === 0 ? '#e5b869' : '#e87a90';
+      tCtx.beginPath();
+      tCtx.arc(ex, ey, 3.5 * dpr, 0, Math.PI * 2);
+      tCtx.fill();
+    });
+  }
+
+  // Source craft / emitter
+  tCtx.fillStyle = '#e5b869';
+  tCtx.beginPath();
+  tCtx.moveTo(sx + 10 * dpr, sy);
+  tCtx.lineTo(sx - 7 * dpr, sy - 5.5 * dpr);
+  tCtx.lineTo(sx - 4 * dpr, sy);
+  tCtx.lineTo(sx - 7 * dpr, sy + 5.5 * dpr);
+  tCtx.closePath();
+  tCtx.fill();
+
+  // Observer microphone
+  tCtx.fillStyle = ret.length > 0 ? '#5bc0be' : '#6c7587';
+  tCtx.beginPath();
+  tCtx.arc(ox, oy, 6.5 * dpr, 0, Math.PI * 2);
+  tCtx.fill();
+  tCtx.strokeStyle = '#eae6dc';
+  tCtx.lineWidth = 1.6 * dpr;
+  tCtx.stroke();
+  tCtx.font = `bold ${10.5 * dpr}px Consolas, monospace`;
+  tCtx.fillStyle = '#eae6dc';
+  tCtx.fillText('OBS', ox + 10 * dpr, oy + 4 * dpr);
+
+  tCtx.restore();
+}
+
+function drawCurve(ret) {
+  const w = curveCanvas.width, h = curveCanvas.height;
+  const dpr = window.devicePixelRatio || 1;
+  cCtx.save();
+  cCtx.clearRect(0, 0, w, h);
+  cCtx.fillStyle = '#090c12';
+  cCtx.fillRect(0, 0, w, h);
+
+  const padL = 46 * dpr, padR = 18 * dpr, padT = 14 * dpr, padB = 24 * dpr;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  const maxY = 4.0;
+  const toX = deg => padL + (deg / 180) * plotW;
+  const toY = r => padT + plotH - (Math.min(maxY, r) / maxY) * plotH;
+
+  // Grid lines
+  cCtx.strokeStyle = 'rgba(255,255,255,0.07)';
+  cCtx.lineWidth = 1 * dpr;
+  for (const gy of [0, 1, 2, 3, 4]) {
+    const yy = toY(gy);
+    cCtx.beginPath(); cCtx.moveTo(padL, yy); cCtx.lineTo(padL + plotW, yy); cCtx.stroke();
+    cCtx.font = `${9.5 * dpr}px Consolas, monospace`;
+    cCtx.fillStyle = 'rgba(154,163,178,0.85)';
+    cCtx.fillText(`${gy}.0×`, 8 * dpr, yy + 3 * dpr);
+  }
+  // Baseline f_obs = f0
+  cCtx.strokeStyle = 'rgba(229,184,105,0.35)';
+  cCtx.setLineDash([4 * dpr, 4 * dpr]);
+  cCtx.beginPath(); cCtx.moveTo(padL, toY(1)); cCtx.lineTo(padL + plotW, toY(1)); cCtx.stroke();
+  cCtx.setLineDash([]);
+
+  // Plot |1 / (1 - M cos(theta))|
+  cCtx.strokeStyle = '#5bc0be';
+  cCtx.lineWidth = 2.2 * dpr;
+  cCtx.beginPath();
+  let penDown = false;
+  for (let i = 0; i <= 360; i++) {
+    const deg = i * 0.5;
+    const rad = deg * Math.PI / 180;
+    const denom = 1 - state.M * Math.cos(rad);
+    if (Math.abs(denom) < 0.04) { penDown = false; continue; }
+    const val = Math.abs(1 / denom);
+    if (val > maxY * 1.15) { penDown = false; continue; }
+    const px = toX(deg), py = toY(val);
+    if (!penDown) { cCtx.moveTo(px, py); penDown = true; }
+    else cCtx.lineTo(px, py);
+  }
+  cCtx.stroke();
+
+  // Plot observer markers
+  ret.forEach((sol, idx) => {
+    const deg = Math.acos(Math.max(-1, Math.min(1, sol.cosTh))) * 180 / Math.PI;
+    cCtx.fillStyle = idx === 0 ? '#e5b869' : '#e87a90';
+    cCtx.beginPath();
+    cCtx.arc(toX(deg), toY(sol.ratio), 4.5 * dpr, 0, Math.PI * 2);
+    cCtx.fill();
+  });
+
+  // X ticks
+  cCtx.font = `${9.5 * dpr}px Consolas, monospace`;
+  cCtx.fillStyle = 'rgba(154,163,178,0.85)';
+  for (const gx of [0, 45, 90, 135, 180]) {
+    cCtx.fillText(`${gx}°`, toX(gx) - 8 * dpr, h - 7 * dpr);
+  }
+  cCtx.restore();
+}
+
+function updateUI(ret) {
+  document.getElementById('valM').textContent = state.M.toFixed(2);
+  document.getElementById('valF0').textContent = `${state.f0} Hz`;
+  document.getElementById('valRate').textContent = `${state.rate.toFixed(1)} /s`;
+
+  const badge = document.getElementById('regimeBadge');
+  if (state.M < 0.98) badge.textContent = `SUBSONIC · M = ${state.M.toFixed(2)}`;
+  else if (state.M <= 1.02) badge.textContent = `SONIC BARRIER · M = ${state.M.toFixed(2)}`;
+  else badge.textContent = `SUPERSONIC · M = ${state.M.toFixed(2)}`;
+
+  document.getElementById('telMu').textContent = state.M > 1.0
+    ? `${(Math.asin(1 / state.M) * 180 / Math.PI).toFixed(2)}°`
+    : (state.M === 1.0 ? '90.00°' : 'N/A (M<1)');
+
+  const zoneEl = document.getElementById('telZone');
+  if (ret.length === 0) {
+    zoneEl.textContent = 'SILENCE ZONE';
+    document.getElementById('telFobs').textContent = '— (ahead)';
+    document.getElementById('telRatio').textContent = '0.00×';
+  } else if (ret.length === 2) {
+    zoneEl.textContent = 'DOUBLE ARRIVAL';
+    document.getElementById('telFobs').textContent = `${Math.round(state.f0 * ret[0].ratio)} / ${Math.round(state.f0 * ret[1].ratio)} Hz`;
+    document.getElementById('telRatio').textContent = `${ret[0].ratio.toFixed(2)}× / ${ret[1].ratio.toFixed(2)}×`;
+  } else {
+    zoneEl.textContent = state.M < 1 ? 'SUBSONIC FIELD' : 'WAKE';
+    document.getElementById('telFobs').textContent = `${Math.round(state.f0 * ret[0].ratio)} Hz`;
+    document.getElementById('telRatio').textContent = `${ret[0].ratio.toFixed(2)}×`;
+  }
+
+  document.getElementById('telLamF').textContent = state.M < 1 ? (1 - state.M).toFixed(3) : 'SHOCK WALL';
+  document.getElementById('telLamB').textContent = (1 + state.M).toFixed(3);
+
+  if (state.audioOn && audioCtx && oscNode && gainNode) {
+    if (ret.length > 0) {
+      const targetF = Math.max(80, Math.min(2200, state.f0 * ret[0].ratio));
+      oscNode.frequency.setTargetAtTime(targetF, audioCtx.currentTime, 0.04);
+      gainNode.gain.setTargetAtTime(0.08, audioCtx.currentTime, 0.05);
+    } else {
+      gainNode.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.05);
+    }
+  }
+}
+
+function render() {
+  const w = tankCanvas.width, h = tankCanvas.height;
+  const dpr = window.devicePixelRatio || 1;
+  const dx = (state.obsX - state.sourceX) * w;
+  const dy = (state.obsY - state.sourceY) * h;
+  const ret = solveRetarded(dx, dy, state.M, C_SOUND * dpr);
+  drawTank(ret);
+  drawCurve(ret);
+  updateUI(ret);
+}
+
+// Controls
+document.querySelectorAll('[data-m]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-m]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.M = parseFloat(btn.dataset.m);
+    document.getElementById('slM').value = state.M;
+    resetSim();
+    render();
+  });
+});
+
+document.getElementById('slM').addEventListener('input', e => {
+  state.M = parseFloat(e.target.value);
+  document.querySelectorAll('[data-m]').forEach(b => b.classList.remove('active'));
+  render();
+});
+document.getElementById('slF0').addEventListener('input', e => { state.f0 = parseInt(e.target.value, 10); render(); });
+document.getElementById('slRate').addEventListener('input', e => { state.rate = parseFloat(e.target.value); render(); });
+document.getElementById('btnPlay').addEventListener('click', e => {
+  state.playing = !state.playing;
+  e.target.textContent = state.playing ? 'Pause' : 'Play';
+  e.target.classList.toggle('active', state.playing);
+});
+document.getElementById('btnReset').addEventListener('click', () => { resetSim(); render(); });
+document.getElementById('btnAudio').addEventListener('click', () => setAudio(!state.audioOn));
+document.getElementById('chkCone').addEventListener('change', e => { state.showCone = e.target.checked; render(); });
+document.getElementById('chkRet').addEventListener('change', e => { state.showRetarded = e.target.checked; render(); });
+
+let draggingObs = false;
+function moveObs(evt) {
+  const rect = tankCanvas.getBoundingClientRect();
+  state.obsX = Math.max(0.04, Math.min(0.96, (evt.clientX - rect.left) / rect.width));
+  state.obsY = Math.max(0.06, Math.min(0.94, (evt.clientY - rect.top) / rect.height));
+  render();
+}
+tankCanvas.addEventListener('mousedown', e => { draggingObs = true; moveObs(e); });
+window.addEventListener('mousemove', e => { if (draggingObs) moveObs(e); });
+window.addEventListener('mouseup', () => { draggingObs = false; });
+
+window.addEventListener('resize', () => { resizeCanvases(); render(); });
+
+let lastNow = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastNow) / 1000);
+  lastNow = now;
+  if (state.playing) {
+    const w = tankCanvas.width, h = tankCanvas.height;
+    const dpr = window.devicePixelRatio || 1;
+    state.time += dt;
+    const vPx = state.M * C_SOUND * dpr;
+    state.sourceX += (vPx * dt) / w;
+    if (state.sourceX > 1.08) {
+      state.sourceX = -0.05;
+      state.rings = [];
+    }
+    state.emitAcc += dt * state.rate;
+    while (state.emitAcc >= 1.0) {
+      state.emitAcc -= 1.0;
+      state.rings.push({ x: state.sourceX * w, y: state.sourceY * h, t0: state.time });
+      if (state.rings.length > 70) state.rings.shift();
+    }
+    render();
+  }
+  requestAnimationFrame(loop);
+}
+
+resizeCanvases();
+resetSim();
+render();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

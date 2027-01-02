@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nephroid–Cardioid Optical Caustic &amp; Modular Times-Table Loom (1694 / 1878) — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #121722;
+    --panel-2: #171d2b;
+    --ink: #eae6dc;
+    --muted: #9aa3b2;
+    --gold: #e5b869;
+    --amber: #f0944d;
+    --teal: #5bc0be;
+    --border: #263044;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  .app {
+    display: grid;
+    grid-template-rows: 48px 1fr;
+    height: 100vh;
+    width: 100vw;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-wrap { display: flex; align-items: baseline; gap: 12px; }
+  h1 { font-size: 15px; font-weight: 600; letter-spacing: 0.03em; color: var(--gold); }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .header-links { display: flex; align-items: center; gap: 14px; font-size: 12px; }
+  .header-links a { color: var(--muted); text-decoration: none; }
+  .header-links a:hover { color: var(--gold); }
+  .badge {
+    font-family: 'Consolas', monospace;
+    font-size: 11px;
+    color: var(--gold);
+    background: rgba(229, 184, 105, 0.14);
+    border: 1px solid rgba(229, 184, 105, 0.35);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  main {
+    display: grid;
+    grid-template-columns: 1fr 312px;
+    gap: 10px;
+    padding: 10px;
+    min-height: 0;
+  }
+  .stage-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 12px;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .card-title { font-weight: 600; color: var(--ink); }
+  .card-meta { font-family: 'Consolas', monospace; font-size: 11px; color: var(--muted); }
+  .canvas-wrap { flex: 1; min-height: 0; position: relative; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .sec-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--gold);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 3px;
+    margin-top: 2px;
+  }
+  .btn-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .btn-row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    font-size: 11px;
+    padding: 6px 7px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .btn:hover { border-color: var(--gold); }
+  .btn.active {
+    background: rgba(229, 184, 105, 0.18);
+    border-color: var(--gold);
+    color: var(--gold);
+    font-weight: 600;
+  }
+  .slider-group { display: flex; flex-direction: column; gap: 2px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .slider-head span:last-child { font-family: 'Consolas', monospace; color: var(--ink); }
+  input[type="range"] { width: 100%; accent-color: var(--gold); height: 14px; cursor: pointer; }
+  .telemetry {
+    background: #0d111a;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 9px;
+    font-family: 'Consolas', monospace;
+    font-size: 11px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 8px;
+  }
+  .tel-item { display: flex; flex-direction: column; gap: 1px; }
+  .tel-k { font-size: 10px; color: var(--muted); }
+  .tel-v { color: var(--teal); font-weight: 600; }
+  .tel-v.gold { color: var(--gold); }
+  .tel-v.amber { color: var(--amber); }
+  .check-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .check-row label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+  .note {
+    font-size: 11px;
+    line-height: 1.42;
+    color: var(--muted);
+    background: rgba(229, 184, 105, 0.06);
+    border-left: 2px solid var(--gold);
+    padding: 6px 8px;
+    border-radius: 0 4px 4px 0;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-wrap">
+      <h1>Nephroid–Cardioid Optical Caustic &amp; Modular Times-Table Loom</h1>
+      <span class="subtitle">Paris, 1694 / Cremona, 1878 · Exhibit 139 · Circular Mirror Caustics &amp; k ↦ m·k mod N</span>
+    </div>
+    <div class="header-links">
+      <span class="badge" id="shapeBadge">NEPHROID CAUSTIC · m = 3.00</span>
+      <a href="../index.html">← Night Desk</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage-card">
+      <div class="card-head">
+        <span class="card-title" id="stageTitle">Circular Mirror Optical Caustic · Parallel Rays → Nephroid Envelope</span>
+        <span class="card-meta" id="stageMeta">E(θ) = [m/(m+1)] P(θ) + [1/(m+1)] Q(θ)</span>
+      </div>
+      <div class="canvas-wrap"><canvas id="loomCanvas"></canvas></div>
+    </section>
+
+    <aside class="controls">
+      <div class="sec-label">Optical / Geometric Mode</div>
+      <div class="btn-row2">
+        <button class="btn active" data-mode="nephroid">Teacup Nephroid</button>
+        <button class="btn" data-mode="cardioid">Rim Cardioid</button>
+        <button class="btn" data-mode="modular">Modular Loom</button>
+        <button class="btn" data-mode="sweep">Continuous Sweep</button>
+      </div>
+
+      <div class="sec-label">Cremona Multiplier Presets</div>
+      <div class="btn-row3">
+        <button class="btn" data-m="2">m=2 Cardioid</button>
+        <button class="btn" data-m="3">m=3 Nephroid</button>
+        <button class="btn" data-m="4">m=4 Trefoil</button>
+        <button class="btn" data-m="5">m=5 Quad</button>
+        <button class="btn" data-m="6">m=6 Penta</button>
+        <button class="btn" data-m="9">m=9 Octa</button>
+      </div>
+
+      <div class="sec-label">Loom &amp; Mirror Parameters</div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Multiplier m</span><span id="valM">3.00</span></div>
+        <input type="range" id="slM" min="1.20" max="12.00" step="0.02" value="3.00">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Rays / Pins N</span><span id="valN">160</span></div>
+        <input type="range" id="slN" min="24" max="360" step="4" value="160">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Incident Angle φ</span><span id="valPhi">0°</span></div>
+        <input type="range" id="slPhi" min="-180" max="180" step="1" value="0">
+      </div>
+
+      <div class="check-row">
+        <label><input type="checkbox" id="chkEnv" checked> Exact epicycloid</label>
+        <label><input type="checkbox" id="chkInc" checked> Incident rays</label>
+      </div>
+
+      <div class="sec-label">Caustic Geometry Telemetry</div>
+      <div class="telemetry">
+        <div class="tel-item"><span class="tel-k">Cusps (m − 1)</span><span class="tel-v gold" id="telCusps">2</span></div>
+        <div class="tel-item"><span class="tel-k">Tangency Ratio</span><span class="tel-v" id="telRatio">1 / 4</span></div>
+        <div class="tel-item"><span class="tel-k">Inner Radius r_min</span><span class="tel-v amber" id="telRmin">0.500 R</span></div>
+        <div class="tel-item"><span class="tel-k">Active Chords</span><span class="tel-v" id="telChords">160</span></div>
+        <div class="tel-item"><span class="tel-k">Nephroid Arc L</span><span class="tel-v" id="telArc">6.000 R</span></div>
+        <div class="tel-item"><span class="tel-k">Enclosed Area A</span><span class="tel-v" id="telArea">2.356 R²</span></div>
+      </div>
+
+      <div class="note">
+        Light reflecting inside a round teacup traces a glowing <strong>Nephroid</strong> caustic (Huygens &amp; Tschirnhaus, 1694). Remarkably, Luigi Cremona's modular times-table loom (<em>k ↦ 3k</em> mod <em>N</em>) weaves the exact same curve — and sweeping real <em>m</em> blooms every epicycloid in mathematics.
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+const state = {
+  mode: 'nephroid', // nephroid | cardioid | modular | sweep
+  m: 3.0,
+  N: 160,
+  phiDeg: 0,
+  showEnv: true,
+  showInc: true
+};
+
+const canvas = document.getElementById('loomCanvas');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(100, Math.round(rect.width * dpr));
+  canvas.height = Math.max(100, Math.round(rect.height * dpr));
+}
+
+function draw() {
+  const w = canvas.width, h = canvas.height;
+  const dpr = window.devicePixelRatio || 1;
+  ctx.save();
+  ctx.clearRect(0, 0, w, h);
+
+  // Deep radial optical chamber background
+  const cx = w * 0.5, cy = h * 0.5;
+  const R = Math.min(w, h) * 0.41;
+  const bg = ctx.createRadialGradient(cx, cy, R * 0.05, cx, cy, R * 1.45);
+  bg.addColorStop(0, '#131824');
+  bg.addColorStop(1, '#080b10');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  const phi = state.phiDeg * Math.PI / 180;
+  const toX = x => cx + x * R;
+  const toY = y => cy - y * R;
+
+  // Outer brass mirror rim
+  ctx.strokeStyle = 'rgba(229, 184, 105, 0.55)';
+  ctx.lineWidth = 2.2 * dpr;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+
+  if (state.mode === 'nephroid') {
+    // Parallel rays at angle phi hitting semicircle from left
+    const nRays = state.N;
+    const dx = Math.cos(phi), dy = Math.sin(phi);
+    const nx = -dy, ny = dx; // perpendicular to beam
+    for (let i = 1; i < nRays; i++) {
+      const s = -0.992 + (2 * 0.992 * i) / nRays; // impact parameter in (-1, 1)
+      const alpha = Math.asin(s); // angle relative to beam axis
+      // Hit point on back half of circle (facing incoming beam)
+      const hitAng = phi + alpha;
+      const hx = Math.cos(hitAng), hy = Math.sin(hitAng);
+      // Entry point on front half
+      const ex = -Math.cos(alpha) * dx + s * nx;
+      const ey = -Math.cos(alpha) * dy + s * ny;
+
+      if (state.showInc) {
+        ctx.strokeStyle = 'rgba(91, 192, 190, 0.11)';
+        ctx.lineWidth = 0.9 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(toX(ex), toY(ey));
+        ctx.lineTo(toX(hx), toY(hy));
+        ctx.stroke();
+      }
+
+      // Exact reflection on circular mirror: exits at angle phi + 3*alpha - pi
+      const outAng = phi + 3 * alpha - Math.PI;
+      const ox = Math.cos(outAng), oy = Math.sin(outAng);
+      ctx.strokeStyle = 'rgba(240, 178, 84, 0.24)';
+      ctx.lineWidth = 1.15 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(toX(hx), toY(hy));
+      ctx.lineTo(toX(ox), toY(oy));
+      ctx.stroke();
+    }
+  } else if (state.mode === 'cardioid') {
+    // Point light source on rim at angle phi + pi
+    const srcAng = phi + Math.PI;
+    const sx = Math.cos(srcAng), sy = Math.sin(srcAng);
+    const nRays = state.N;
+    for (let i = 1; i < nRays; i++) {
+      const theta = -Math.PI + (2 * Math.PI * i) / nRays;
+      if (Math.abs(Math.abs(theta) - Math.PI) < 0.04) continue;
+      const hitAng = phi + theta;
+      const hx = Math.cos(hitAng), hy = Math.sin(hitAng);
+
+      if (state.showInc) {
+        ctx.strokeStyle = 'rgba(91, 192, 190, 0.11)';
+        ctx.lineWidth = 0.9 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(toX(sx), toY(sy));
+        ctx.lineTo(toX(hx), toY(hy));
+        ctx.stroke();
+      }
+
+      // Exact reflection from rim source: exits at phi + 2*theta
+      const outAng = phi + 2 * theta;
+      const ox = Math.cos(outAng), oy = Math.sin(outAng);
+      ctx.strokeStyle = 'rgba(240, 178, 84, 0.24)';
+      ctx.lineWidth = 1.15 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(toX(hx), toY(hy));
+      ctx.lineTo(toX(ox), toY(oy));
+      ctx.stroke();
+    }
+    // Glowing point source lamp on rim
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#fff3d6';
+    ctx.beginPath();
+    ctx.arc(toX(sx), toY(sy), 5.5 * dpr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
+  } else {
+    // Modular times-table loom: k -> (m * k) mod N
+    const N = state.N;
+    const m = state.m;
+    for (let k = 0; k < N; k++) {
+      const a1 = phi + (2 * Math.PI * k) / N;
+      const a2 = phi + (2 * Math.PI * m * k) / N;
+      const hue = 32 + 24 * Math.sin(a1 * 2);
+      ctx.strokeStyle = `hsla(${hue.toFixed(1)}, 86%, 64%, 0.24)`;
+      ctx.lineWidth = 1.1 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(toX(Math.cos(a1)), toY(Math.sin(a1)));
+      ctx.lineTo(toX(Math.cos(a2)), toY(Math.sin(a2)));
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // Exact analytical Epicycloid Envelope Overlay
+  if (state.showEnv) {
+    const mEff = state.mode === 'nephroid' ? 3 : (state.mode === 'cardioid' ? 2 : state.m);
+    const phaseShift = state.mode === 'nephroid' ? Math.PI : 0;
+    const steps = 420;
+    ctx.strokeStyle = '#5bc0be';
+    ctx.lineWidth = 2.0 * dpr;
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const th = (2 * Math.PI * i) / steps;
+      const a1 = phi + th;
+      const a2 = phi + mEff * th - phaseShift;
+      // Exact envelope point E(th) = (m/(m+1)) P(a1) + (1/(m+1)) Q(a2)
+      const ex = (mEff * Math.cos(a1) + Math.cos(a2)) / (mEff + 1);
+      const ey = (mEff * Math.sin(a1) + Math.sin(a2)) / (mEff + 1);
+      if (i === 0) ctx.moveTo(toX(ex), toY(ey));
+      else ctx.lineTo(toX(ex), toY(ey));
+    }
+    ctx.stroke();
+  }
+
+  ctx.restore();
+  updateTelemetry();
+}
+
+function updateTelemetry() {
+  const mEff = state.mode === 'nephroid' ? 3 : (state.mode === 'cardioid' ? 2 : state.m);
+  document.getElementById('valM').textContent = mEff.toFixed(2);
+  document.getElementById('valN').textContent = String(state.N);
+  document.getElementById('valPhi').textContent = `${state.phiDeg}°`;
+
+  const cusps = Math.max(1, mEff - 1);
+  document.getElementById('telCusps').textContent = Number.isInteger(cusps) ? String(cusps) : cusps.toFixed(2);
+  document.getElementById('telRatio').textContent = `1 / ${(mEff + 1).toFixed(2)}`;
+  const rMin = Math.abs(mEff - 1) / (mEff + 1);
+  document.getElementById('telRmin').textContent = `${rMin.toFixed(3)} R`;
+  document.getElementById('telChords').textContent = String(state.N);
+
+  // Exact epicycloid arc length & area for integer k = m-1, rolling radius b = 1/(m+1), fixed radius a = (m-1)/(m+1)
+  const k = Math.max(0.2, mEff - 1);
+  const b = 1 / (mEff + 1);
+  const arcL = 8 * (k + 1) * b; // total length of k-cusped epicycloid
+  const area = Math.PI * b * b * (k + 1) * (k + 2);
+  document.getElementById('telArc').textContent = `${arcL.toFixed(3)} R`;
+  document.getElementById('telArea').textContent = `${area.toFixed(3)} R²`;
+
+  const badge = document.getElementById('shapeBadge');
+  const title = document.getElementById('stageTitle');
+  if (state.mode === 'nephroid') {
+    badge.textContent = 'NEPHROID CAUSTIC · m = 3.00';
+    title.textContent = 'Circular Mirror Optical Caustic · Parallel Rays → Nephroid Envelope';
+  } else if (state.mode === 'cardioid') {
+    badge.textContent = 'CARDIOID CAUSTIC · m = 2.00';
+    title.textContent = 'Circular Mirror Optical Caustic · Rim Point Source → Cardioid Envelope';
+  } else {
+    const name = Math.abs(mEff - 2) < 0.05 ? 'CARDIOID' : (Math.abs(mEff - 3) < 0.05 ? 'NEPHROID' : `${cusps.toFixed(1)}-CUSP EPICYCLOID`);
+    badge.textContent = `${name} · m = ${mEff.toFixed(2)}`;
+    title.textContent = `Cremona Modular Times-Table Loom · k ↦ (${mEff.toFixed(2)}·k) mod ${state.N}`;
+  }
+}
+
+// Controls
+document.querySelectorAll('[data-mode]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.mode = btn.dataset.mode;
+    if (state.mode === 'nephroid') { state.m = 3.0; document.getElementById('slM').value = 3.0; }
+    if (state.mode === 'cardioid') { state.m = 2.0; document.getElementById('slM').value = 2.0; }
+    draw();
+  });
+});
+
+document.querySelectorAll('[data-m]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.m = parseFloat(btn.dataset.m);
+    state.mode = 'modular';
+    document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === 'modular'));
+    document.getElementById('slM').value = state.m;
+    draw();
+  });
+});
+
+document.getElementById('slM').addEventListener('input', e => {
+  state.m = parseFloat(e.target.value);
+  if (state.mode === 'nephroid' || state.mode === 'cardioid') {
+    state.mode = 'modular';
+    document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === 'modular'));
+  }
+  draw();
+});
+document.getElementById('slN').addEventListener('input', e => { state.N = parseInt(e.target.value, 10); draw(); });
+document.getElementById('slPhi').addEventListener('input', e => { state.phiDeg = parseInt(e.target.value, 10); draw(); });
+document.getElementById('chkEnv').addEventListener('change', e => { state.showEnv = e.target.checked; draw(); });
+document.getElementById('chkInc').addEventListener('change', e => { state.showInc = e.target.checked; draw(); });
+
+window.addEventListener('resize', () => { resize(); draw(); });
+
+let lastNow = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastNow) / 1000);
+  lastNow = now;
+  if (state.mode === 'sweep') {
+    state.m += dt * 0.35;
+    if (state.m > 9.0) state.m = 1.5;
+    document.getElementById('slM').value = state.m.toFixed(2);
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+
+resize();
+draw();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

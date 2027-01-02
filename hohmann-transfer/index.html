@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hohmann Orbital Transfer &amp; Interplanetary Launch Window Orrery (Essen, 1925) — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #121722;
+    --panel-2: #171d2b;
+    --ink: #eae6dc;
+    --muted: #9aa3b2;
+    --gold: #e5b869;
+    --amber: #f0944d;
+    --teal: #5bc0be;
+    --rose: #e87a90;
+    --border: #263044;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  .app {
+    display: grid;
+    grid-template-rows: 48px 1fr;
+    height: 100vh;
+    width: 100vw;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-wrap { display: flex; align-items: baseline; gap: 12px; }
+  h1 { font-size: 15px; font-weight: 600; letter-spacing: 0.03em; color: var(--gold); }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .header-links { display: flex; align-items: center; gap: 14px; font-size: 12px; }
+  .header-links a { color: var(--muted); text-decoration: none; }
+  .header-links a:hover { color: var(--gold); }
+  .badge {
+    font-family: 'Consolas', monospace;
+    font-size: 11px;
+    color: var(--gold);
+    background: rgba(229, 184, 105, 0.14);
+    border: 1px solid rgba(229, 184, 105, 0.35);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  main {
+    display: grid;
+    grid-template-columns: 1fr 316px;
+    gap: 10px;
+    padding: 10px;
+    min-height: 0;
+  }
+  .stage-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 12px;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .card-title { font-weight: 600; color: var(--ink); }
+  .card-meta { font-family: 'Consolas', monospace; font-size: 11px; color: var(--muted); }
+  .canvas-wrap { flex: 1; min-height: 0; position: relative; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .sec-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--gold);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 3px;
+    margin-top: 2px;
+  }
+  .btn-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .btn-row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    font-size: 11px;
+    padding: 6px 7px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .btn:hover { border-color: var(--gold); }
+  .btn.active {
+    background: rgba(229, 184, 105, 0.18);
+    border-color: var(--gold);
+    color: var(--gold);
+    font-weight: 600;
+  }
+  .slider-group { display: flex; flex-direction: column; gap: 2px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .slider-head span:last-child { font-family: 'Consolas', monospace; color: var(--ink); }
+  input[type="range"] { width: 100%; accent-color: var(--gold); height: 14px; cursor: pointer; }
+  .telemetry {
+    background: #0d111a;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-family: 'Consolas', monospace;
+    font-size: 11px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 8px;
+  }
+  .tel-item { display: flex; flex-direction: column; gap: 1px; }
+  .tel-k { font-size: 10px; color: var(--muted); }
+  .tel-v { color: var(--teal); font-weight: 600; }
+  .tel-v.gold { color: var(--gold); }
+  .tel-v.amber { color: var(--amber); }
+  .tel-v.rose { color: var(--rose); }
+  .note {
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--muted);
+    background: rgba(229, 184, 105, 0.06);
+    border-left: 2px solid var(--gold);
+    padding: 6px 8px;
+    border-radius: 0 4px 4px 0;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-wrap">
+      <h1>Hohmann Orbital Transfer &amp; Interplanetary Launch Window Orrery</h1>
+      <span class="subtitle">Essen, 1925 · Exhibit 140 Milestone · Exact Vis-Viva Burns &amp; Keplerian Rendezvous</span>
+    </div>
+    <div class="header-links">
+      <span class="badge" id="missionBadge">EARTH → MARS · HOHMANN</span>
+      <a href="../index.html">← Night Desk</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage-card">
+      <div class="card-head">
+        <span class="card-title" id="stageTitle">Heliocentric Transfer Orrery · Two-Impulse Cotangential Ellipse</span>
+        <span class="card-meta" id="stageMeta">T_H = π√(a_t³/μ) · Launch Phase φ_lead = +44.3°</span>
+      </div>
+      <div class="canvas-wrap"><canvas id="orreryCanvas"></canvas></div>
+    </section>
+
+    <aside class="controls">
+      <div class="sec-label">Interplanetary Missions</div>
+      <div class="btn-row2">
+        <button class="btn active" data-mission="mars">Earth → Mars</button>
+        <button class="btn" data-mission="venus">Earth → Venus</button>
+        <button class="btn" data-mission="jupiter">Earth → Jupiter</button>
+        <button class="btn" data-mission="bi">Bi-Elliptic (16×)</button>
+      </div>
+
+      <div class="sec-label">Transfer Architecture</div>
+      <div class="btn-row2">
+        <button class="btn active" data-arch="hohmann">Hohmann (2-Burn)</button>
+        <button class="btn" data-arch="bielliptic">Bi-Elliptic (3-Burn)</button>
+      </div>
+
+      <div class="sec-label">Orbital Radii (AU)</div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Departure Orbit r₁</span><span id="valR1">1.00 AU</span></div>
+        <input type="range" id="slR1" min="0.40" max="3.00" step="0.02" value="1.00">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Arrival Orbit r₂</span><span id="valR2">1.52 AU</span></div>
+        <input type="range" id="slR2" min="0.40" max="16.00" step="0.02" value="1.524">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Bi-Elliptic Apoapsis r_b</span><span id="valRb">24.0 AU</span></div>
+        <input type="range" id="slRb" min="2.0" max="60.0" step="0.5" value="24.0">
+      </div>
+
+      <div class="btn-row3">
+        <button class="btn active" id="btnPlay">Pause</button>
+        <button class="btn" id="btnLaunch">Relaunch</button>
+        <button class="btn" id="btnSpeed">1× Speed</button>
+      </div>
+
+      <div class="sec-label">Astrodynamics Telemetry</div>
+      <div class="telemetry">
+        <div class="tel-item"><span class="tel-k">Burn 1 Δv₁</span><span class="tel-v gold" id="telDv1">2.94 km/s</span></div>
+        <div class="tel-item"><span class="tel-k">Burn 2 Δv₂</span><span class="tel-v amber" id="telDv2">2.65 km/s</span></div>
+        <div class="tel-item"><span class="tel-k">Total Δv</span><span class="tel-v" id="telDvTot">5.59 km/s</span></div>
+        <div class="tel-item"><span class="tel-k">Transfer Time</span><span class="tel-v" id="telTime">258.9 d</span></div>
+        <div class="tel-item"><span class="tel-k">Launch Phase φ</span><span class="tel-v gold" id="telPhase">+44.3°</span></div>
+        <div class="tel-item"><span class="tel-k">Alt. Δv Compare</span><span class="tel-v rose" id="telAlt">—</span></div>
+      </div>
+
+      <div class="note">
+        In <em>Die Erreichbarkeit der Himmelskörper</em> (1925), Walter Hohmann proved that a half-ellipse cotangential to both circular orbits minimizes fuel for radius ratios below 11.94. Beyond that threshold, a daring 3-burn <strong>Bi-Elliptic</strong> swing out to deep space actually saves Δv.
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+const MU_AU_YR = 4 * Math.PI * Math.PI; // AU^3 / yr^2
+const V_EARTH_KMS = 29.7846918; // km/s = 1 AU * 2pi / yr
+const AU_YR_TO_KMS = V_EARTH_KMS / (2 * Math.PI);
+
+function solveKepler(M, e) {
+  let E = M + e * Math.sin(M);
+  for (let k = 0; k < 14; k++) {
+    const f = E - e * Math.sin(E) - M;
+    const fp = 1 - e * Math.cos(E);
+    const dE = -f / fp;
+    E += dE;
+    if (Math.abs(dE) < 1e-13) break;
+  }
+  return E;
+}
+
+function computeHohmann(r1, r2) {
+  const at = 0.5 * (r1 + r2);
+  const et = Math.abs(r2 - r1) / (r1 + r2);
+  const v1c = Math.sqrt(MU_AU_YR / r1);
+  const v2c = Math.sqrt(MU_AU_YR / r2);
+  const vt1 = Math.sqrt(MU_AU_YR * (2 / r1 - 1 / at));
+  const vt2 = Math.sqrt(MU_AU_YR * (2 / r2 - 1 / at));
+  const dv1 = Math.abs(vt1 - v1c) * AU_YR_TO_KMS;
+  const dv2 = Math.abs(v2c - vt2) * AU_YR_TO_KMS;
+  const TH_yr = Math.PI * Math.sqrt((at * at * at) / MU_AU_YR);
+  const omega2 = Math.sqrt(MU_AU_YR / (r2 * r2 * r2));
+  const phaseRad = Math.PI - omega2 * TH_yr; // target lead angle ahead of departure at t=0
+  return { at, et, dv1, dv2, dvTot: dv1 + dv2, T_yr: TH_yr, phaseRad };
+}
+
+function computeBiElliptic(r1, r2, rbRaw) {
+  const rb = Math.max(rbRaw, Math.max(r1, r2) * 1.15);
+  const a1 = 0.5 * (r1 + rb);
+  const a2 = 0.5 * (rb + r2);
+  const v1c = Math.sqrt(MU_AU_YR / r1);
+  const v2c = Math.sqrt(MU_AU_YR / r2);
+  const v1t = Math.sqrt(MU_AU_YR * (2 / r1 - 1 / a1));
+  const vbt1 = Math.sqrt(MU_AU_YR * (2 / rb - 1 / a1));
+  const vbt2 = Math.sqrt(MU_AU_YR * (2 / rb - 1 / a2));
+  const v2t = Math.sqrt(MU_AU_YR * (2 / r2 - 1 / a2));
+  const dv1 = Math.abs(v1t - v1c) * AU_YR_TO_KMS;
+  const dv2 = Math.abs(vbt2 - vbt1) * AU_YR_TO_KMS;
+  const dv3 = Math.abs(v2c - v2t) * AU_YR_TO_KMS;
+  const T1 = Math.PI * Math.sqrt((a1 * a1 * a1) / MU_AU_YR);
+  const T2 = Math.PI * Math.sqrt((a2 * a2 * a2) / MU_AU_YR);
+  const omega2 = Math.sqrt(MU_AU_YR / (r2 * r2 * r2));
+  // Spacecraft finishes at angle 2*pi (0 mod 2pi) after T1+T2
+  const phaseRad = -omega2 * (T1 + T2);
+  return { rb, a1, a2, e1: (rb - r1) / (rb + r1), e2: (rb - r2) / (rb + r2), dv1, dv2, dv3, dvTot: dv1 + dv2 + dv3, T1, T2, T_yr: T1 + T2, phaseRad };
+}
+
+const state = {
+  mission: 'mars',
+  arch: 'hohmann', // hohmann | bielliptic
+  r1: 1.00,
+  r2: 1.524,
+  rb: 24.0,
+  name1: 'Earth',
+  name2: 'Mars',
+  col1: '#5bc0be',
+  col2: '#e87a90',
+  playing: true,
+  speedIdx: 0,
+  speeds: [1, 2.5, 6],
+  frac: 0.34, // progress in [0, 1] along transfer
+  trail: []
+};
+
+const STARS = Array.from({ length: 90 }, (_, i) => ({
+  x: ((Math.sin(i * 127.1 + 1.3) * 43758.5453) % 1 + 1) % 1,
+  y: ((Math.sin(i * 311.7 + 2.7) * 43758.5453) % 1 + 1) % 1,
+  r: 0.6 + (i % 3) * 0.45,
+  a: 0.18 + (i % 5) * 0.09
+}));
+
+const canvas = document.getElementById('orreryCanvas');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(100, Math.round(rect.width * dpr));
+  canvas.height = Math.max(100, Math.round(rect.height * dpr));
+}
+
+function getCraftState(hoh, bi) {
+  if (state.arch === 'hohmann') {
+    const t = state.frac * hoh.T_yr;
+    const M = Math.PI * state.frac;
+    const outward = state.r2 >= state.r1;
+    // Outward: periapsis at theta=0 (M: 0->pi); Inward: apoapsis at theta=0 (M: pi->2pi)
+    let x, y;
+    if (outward) {
+      const E = solveKepler(M, hoh.et);
+      const nu = 2 * Math.atan2(Math.sqrt(1 + hoh.et) * Math.sin(E * 0.5), Math.sqrt(1 - hoh.et) * Math.cos(E * 0.5));
+      const r = hoh.at * (1 - hoh.et * Math.cos(E));
+      x = r * Math.cos(nu); y = r * Math.sin(nu);
+    } else {
+      const E = solveKepler(Math.PI + M, hoh.et);
+      const nu = 2 * Math.atan2(Math.sqrt(1 + hoh.et) * Math.sin(E * 0.5), Math.sqrt(1 - hoh.et) * Math.cos(E * 0.5));
+      const r = hoh.at * (1 - hoh.et * Math.cos(E));
+      // Rotate by pi so launch is at +x (theta=0) and arrival at -x (theta=pi)
+      x = -r * Math.cos(nu); y = -r * Math.sin(nu);
+    }
+    const omega1 = Math.sqrt(MU_AU_YR / (state.r1 ** 3));
+    const omega2 = Math.sqrt(MU_AU_YR / (state.r2 ** 3));
+    const th1 = omega1 * t;
+    const th2 = hoh.phaseRad + omega2 * t;
+    const burning = state.frac < 0.045 || state.frac > 0.955;
+    return { x, y, th1, th2, t, burning };
+  } else {
+    const t = state.frac * bi.T_yr;
+    let x, y, burning = false;
+    if (t <= bi.T1) {
+      const M = Math.PI * (t / bi.T1);
+      const E = solveKepler(M, bi.e1);
+      const nu = 2 * Math.atan2(Math.sqrt(1 + bi.e1) * Math.sin(E * 0.5), Math.sqrt(1 - bi.e1) * Math.cos(E * 0.5));
+      const r = bi.a1 * (1 - bi.e1 * Math.cos(E));
+      x = r * Math.cos(nu); y = r * Math.sin(nu);
+      burning = (t / bi.T1) < 0.05 || (t / bi.T1) > 0.95;
+    } else {
+      const f2 = (t - bi.T1) / bi.T2;
+      const M = Math.PI + Math.PI * f2;
+      const E = solveKepler(M, bi.e2);
+      const nu = 2 * Math.atan2(Math.sqrt(1 + bi.e2) * Math.sin(E * 0.5), Math.sqrt(1 - bi.e2) * Math.cos(E * 0.5));
+      const r = bi.a2 * (1 - bi.e2 * Math.cos(E));
+      x = r * Math.cos(nu); y = r * Math.sin(nu);
+      burning = f2 < 0.05 || f2 > 0.95;
+    }
+    const omega1 = Math.sqrt(MU_AU_YR / (state.r1 ** 3));
+    const omega2 = Math.sqrt(MU_AU_YR / (state.r2 ** 3));
+    const th1 = omega1 * t;
+    const th2 = bi.phaseRad + omega2 * t;
+    return { x, y, th1, th2, t, burning };
+  }
+}
+
+function draw() {
+  const w = canvas.width, h = canvas.height;
+  const dpr = window.devicePixelRatio || 1;
+  const hoh = computeHohmann(state.r1, state.r2);
+  const bi = computeBiElliptic(state.r1, state.r2, state.rb);
+  const craft = getCraftState(hoh, bi);
+
+  ctx.save();
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#080b11';
+  ctx.fillRect(0, 0, w, h);
+
+  // Starfield
+  for (const s of STARS) {
+    ctx.fillStyle = `rgba(234,230,220,${s.a})`;
+    ctx.beginPath();
+    ctx.arc(s.x * w, s.y * h, s.r * dpr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const maxR = state.arch === 'bielliptic' ? bi.rb * 1.06 : Math.max(state.r1, state.r2) * 1.18;
+  const cx = state.arch === 'bielliptic' ? w * 0.62 : w * 0.50;
+  const cy = h * 0.50;
+  const pxPerAU = (Math.min(w * (state.arch === 'bielliptic' ? 0.56 : 0.44), h * 0.44)) / maxR;
+
+  const toX = x => cx + x * pxPerAU;
+  const toY = y => cy - y * pxPerAU;
+
+  // Departure & Arrival Circular Orbits
+  ctx.strokeStyle = 'rgba(91, 192, 190, 0.38)';
+  ctx.lineWidth = 1.4 * dpr;
+  ctx.beginPath(); ctx.arc(cx, cy, state.r1 * pxPerAU, 0, Math.PI * 2); ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(232, 122, 144, 0.38)';
+  ctx.lineWidth = 1.4 * dpr;
+  ctx.beginPath(); ctx.arc(cx, cy, state.r2 * pxPerAU, 0, Math.PI * 2); ctx.stroke();
+
+  // Transfer Ellipse(s)
+  if (state.arch === 'hohmann') {
+    const outward = state.r2 >= state.r1;
+    ctx.strokeStyle = 'rgba(229, 184, 105, 0.72)';
+    ctx.lineWidth = 2.0 * dpr;
+    ctx.setLineDash([6 * dpr, 4 * dpr]);
+    ctx.beginPath();
+    for (let i = 0; i <= 180; i++) {
+      const nu = (Math.PI * i) / 180;
+      const r = (hoh.at * (1 - hoh.et * hoh.et)) / (1 + hoh.et * Math.cos(outward ? nu : Math.PI + nu));
+      const x = (outward ? 1 : -1) * r * Math.cos(outward ? nu : Math.PI + nu);
+      const y = (outward ? 1 : -1) * r * Math.sin(outward ? nu : Math.PI + nu);
+      if (i === 0) ctx.moveTo(toX(x), toY(y)); else ctx.lineTo(toX(x), toY(y));
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Launch phase angle arc at t=0
+    const rArc = Math.min(state.r1, state.r2) * pxPerAU * 0.65;
+    ctx.strokeStyle = 'rgba(229,184,105,0.45)';
+    ctx.lineWidth = 1.2 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy); ctx.lineTo(toX(state.r2), cy);
+    ctx.moveTo(cx, cy); ctx.lineTo(toX(state.r2 * Math.cos(hoh.phaseRad)), toY(state.r2 * Math.sin(hoh.phaseRad)));
+    ctx.stroke();
+    if (rArc > 18 * dpr) {
+      ctx.beginPath();
+      if (hoh.phaseRad >= 0) ctx.arc(cx, cy, rArc, -hoh.phaseRad, 0);
+      else ctx.arc(cx, cy, rArc, 0, -hoh.phaseRad);
+      ctx.stroke();
+    }
+  } else {
+    // Two half-ellipses of Bi-Elliptic transfer
+    ctx.strokeStyle = 'rgba(229, 184, 105, 0.72)';
+    ctx.lineWidth = 1.9 * dpr;
+    ctx.setLineDash([6 * dpr, 4 * dpr]);
+    ctx.beginPath();
+    for (let i = 0; i <= 160; i++) {
+      const nu = (Math.PI * i) / 160;
+      const r = (bi.a1 * (1 - bi.e1 * bi.e1)) / (1 + bi.e1 * Math.cos(nu));
+      if (i === 0) ctx.moveTo(toX(r * Math.cos(nu)), toY(r * Math.sin(nu)));
+      else ctx.lineTo(toX(r * Math.cos(nu)), toY(r * Math.sin(nu)));
+    }
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(240, 148, 77, 0.72)';
+    ctx.beginPath();
+    for (let i = 0; i <= 160; i++) {
+      const nu = Math.PI + (Math.PI * i) / 160;
+      const r = (bi.a2 * (1 - bi.e2 * bi.e2)) / (1 + bi.e2 * Math.cos(nu));
+      if (i === 0) ctx.moveTo(toX(r * Math.cos(nu)), toY(r * Math.sin(nu)));
+      else ctx.lineTo(toX(r * Math.cos(nu)), toY(r * Math.sin(nu)));
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Sun glow
+  const sunGrad = ctx.createRadialGradient(cx, cy, 2 * dpr, cx, cy, 24 * dpr);
+  sunGrad.addColorStop(0, '#fff7dc');
+  sunGrad.addColorStop(0.35, '#f6b352');
+  sunGrad.addColorStop(1, 'rgba(246,179,82,0)');
+  ctx.fillStyle = sunGrad;
+  ctx.beginPath(); ctx.arc(cx, cy, 24 * dpr, 0, Math.PI * 2); ctx.fill();
+
+  // Departure & Arrival Planets
+  const p1x = toX(state.r1 * Math.cos(craft.th1)), p1y = toY(state.r1 * Math.sin(craft.th1));
+  const p2x = toX(state.r2 * Math.cos(craft.th2)), p2y = toY(state.r2 * Math.sin(craft.th2));
+
+  ctx.fillStyle = state.col1;
+  ctx.beginPath(); ctx.arc(p1x, p1y, 5.5 * dpr, 0, Math.PI * 2); ctx.fill();
+  ctx.font = `bold ${10.5 * dpr}px Consolas, monospace`;
+  ctx.fillText(state.name1, p1x + 9 * dpr, p1y - 6 * dpr);
+
+  ctx.fillStyle = state.col2;
+  ctx.beginPath(); ctx.arc(p2x, p2y, 6 * dpr, 0, Math.PI * 2); ctx.fill();
+  ctx.fillText(state.name2, p2x + 9 * dpr, p2y - 6 * dpr);
+
+  // Spacecraft + Burn Plume
+  const sx = toX(craft.x), sy = toY(craft.y);
+  if (craft.burning) {
+    const burnG = ctx.createRadialGradient(sx, sy, 1 * dpr, sx, sy, 18 * dpr);
+    burnG.addColorStop(0, '#fff3cc');
+    burnG.addColorStop(0.5, 'rgba(240,148,77,0.65)');
+    burnG.addColorStop(1, 'rgba(240,148,77,0)');
+    ctx.fillStyle = burnG;
+    ctx.beginPath(); ctx.arc(sx, sy, 18 * dpr, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = '#fff3d6';
+  ctx.beginPath(); ctx.arc(sx, sy, 4.2 * dpr, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#e5b869';
+  ctx.lineWidth = 1.6 * dpr;
+  ctx.stroke();
+
+  // Telemetry & Labels
+  document.getElementById('valR1').textContent = `${state.r1.toFixed(2)} AU`;
+  document.getElementById('valR2').textContent = `${state.r2.toFixed(2)} AU`;
+  document.getElementById('valRb').textContent = `${state.rb.toFixed(1)} AU`;
+
+  const fmtTime = yr => yr < 2.0 ? `${(yr * 365.25).toFixed(1)} d` : `${yr.toFixed(2)} yr`;
+  if (state.arch === 'hohmann') {
+    const deg = (hoh.phaseRad * 180 / Math.PI);
+    document.getElementById('telDv1').textContent = `${hoh.dv1.toFixed(2)} km/s`;
+    document.getElementById('telDv2').textContent = `${hoh.dv2.toFixed(2)} km/s`;
+    document.getElementById('telDvTot').textContent = `${hoh.dvTot.toFixed(2)} km/s`;
+    document.getElementById('telTime').textContent = fmtTime(hoh.T_yr);
+    document.getElementById('telPhase').textContent = `${deg >= 0 ? '+' : ''}${deg.toFixed(1)}°`;
+    document.getElementById('telAlt').textContent = `Bi-Ell: ${bi.dvTot.toFixed(2)}`;
+    document.getElementById('missionBadge').textContent = `${state.name1.toUpperCase()} → ${state.name2.toUpperCase()} · HOHMANN`;
+    document.getElementById('stageMeta').textContent = `T_H = ${fmtTime(hoh.T_yr)} · Launch Phase φ_lead = ${deg >= 0 ? '+' : ''}${deg.toFixed(1)}°`;
+  } else {
+    document.getElementById('telDv1').textContent = `${bi.dv1.toFixed(2)} km/s`;
+    document.getElementById('telDv2').textContent = `${bi.dv2.toFixed(2)} + ${bi.dv3.toFixed(2)}`;
+    document.getElementById('telDvTot').textContent = `${bi.dvTot.toFixed(2)} km/s`;
+    document.getElementById('telTime').textContent = fmtTime(bi.T_yr);
+    document.getElementById('telPhase').textContent = `r_b = ${bi.rb.toFixed(1)} AU`;
+    const diff = bi.dvTot - hoh.dvTot;
+    document.getElementById('telAlt').textContent = diff < 0 ? `SAVES ${(-diff).toFixed(2)}` : `+${diff.toFixed(2)} vs Hoh`;
+    document.getElementById('missionBadge').textContent = `${state.name1.toUpperCase()} → ${state.name2.toUpperCase()} · BI-ELLIPTIC`;
+    document.getElementById('stageMeta').textContent = `3-Burn Bi-Elliptic · Ratio r₂/r₁ = ${(state.r2 / state.r1).toFixed(2)}`;
+  }
+
+  ctx.restore();
+}
+
+// Mission presets
+const MISSIONS = {
+  mars: { r1: 1.00, r2: 1.524, rb: 10.0, arch: 'hohmann', name1: 'Earth', name2: 'Mars', col1: '#5bc0be', col2: '#e87a90' },
+  venus: { r1: 1.00, r2: 0.723, rb: 6.0, arch: 'hohmann', name1: 'Earth', name2: 'Venus', col1: '#5bc0be', col2: '#e5b869' },
+  jupiter: { r1: 1.00, r2: 5.203, rb: 22.0, arch: 'hohmann', name1: 'Earth', name2: 'Jupiter', col1: '#5bc0be', col2: '#f0944d' },
+  bi: { r1: 1.00, r2: 16.0, rb: 48.0, arch: 'bielliptic', name1: 'Inner (1 AU)', name2: 'Outer (16 AU)', col1: '#5bc0be', col2: '#a78bfa' }
+};
+
+document.querySelectorAll('[data-mission]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-mission]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const m = MISSIONS[btn.dataset.mission];
+    Object.assign(state, m);
+    state.frac = 0.0;
+    document.querySelectorAll('[data-arch]').forEach(b => b.classList.toggle('active', b.dataset.arch === state.arch));
+    document.getElementById('slR1').value = state.r1;
+    document.getElementById('slR2').value = state.r2;
+    document.getElementById('slRb').value = state.rb;
+    draw();
+  });
+});
+
+document.querySelectorAll('[data-arch]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-arch]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.arch = btn.dataset.arch;
+    state.frac = 0.0;
+    draw();
+  });
+});
+
+document.getElementById('slR1').addEventListener('input', e => { state.r1 = parseFloat(e.target.value); state.name1 = 'Orbit 1'; draw(); });
+document.getElementById('slR2').addEventListener('input', e => { state.r2 = parseFloat(e.target.value); state.name2 = 'Orbit 2'; draw(); });
+document.getElementById('slRb').addEventListener('input', e => { state.rb = parseFloat(e.target.value); draw(); });
+
+document.getElementById('btnPlay').addEventListener('click', e => {
+  state.playing = !state.playing;
+  e.target.textContent = state.playing ? 'Pause' : 'Play';
+  e.target.classList.toggle('active', state.playing);
+});
+document.getElementById('btnLaunch').addEventListener('click', () => { state.frac = 0.0; draw(); });
+document.getElementById('btnSpeed').addEventListener('click', e => {
+  state.speedIdx = (state.speedIdx + 1) % state.speeds.length;
+  e.target.textContent = `${state.speeds[state.speedIdx]}× Speed`;
+});
+
+window.addEventListener('resize', () => { resize(); draw(); });
+
+let lastNow = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastNow) / 1000);
+  lastNow = now;
+  if (state.playing) {
+    state.frac += dt * 0.14 * state.speeds[state.speedIdx];
+    if (state.frac >= 1.0) state.frac = 0.0;
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+
+resize();
+draw();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

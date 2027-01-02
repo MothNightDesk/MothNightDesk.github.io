@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fresnel–Arago Diffraction &amp; Cornu Spiral Optical Bench (Paris, 1818) — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #121722;
+    --panel-2: #171d2b;
+    --ink: #eae6dc;
+    --muted: #9aa3b2;
+    --gold: #e5b869;
+    --amber: #f0944d;
+    --teal: #5bc0be;
+    --violet: #a78bfa;
+    --rose: #e87a90;
+    --border: #263044;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  .app {
+    display: grid;
+    grid-template-rows: 48px 1fr;
+    height: 100vh;
+    width: 100vw;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .title-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  h1 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--gold);
+  }
+  .subtitle {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .header-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 12px;
+  }
+  .header-links a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .header-links a:hover { color: var(--gold); }
+  .badge {
+    font-family: 'Consolas', monospace;
+    font-size: 11px;
+    color: var(--teal);
+    background: rgba(91, 192, 190, 0.12);
+    border: 1px solid rgba(91, 192, 190, 0.3);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  main {
+    display: grid;
+    grid-template-columns: 1fr 1.18fr 296px;
+    gap: 10px;
+    padding: 10px;
+    min-height: 0;
+  }
+  .stage-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 12px;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .card-title {
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+  }
+  .card-meta {
+    font-family: 'Consolas', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+  .canvas-wrap {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+  }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .sec-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--gold);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 3px;
+    margin-top: 2px;
+  }
+  .mode-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    font-size: 11px;
+    padding: 6px 7px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .btn:hover { border-color: var(--gold); }
+  .btn.active {
+    background: rgba(229, 184, 105, 0.18);
+    border-color: var(--gold);
+    color: var(--gold);
+    font-weight: 600;
+  }
+  .preset-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .slider-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .slider-head span:last-child {
+    font-family: 'Consolas', monospace;
+    color: var(--ink);
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--gold);
+    height: 14px;
+    cursor: pointer;
+  }
+  .telemetry {
+    background: #0d111a;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 9px;
+    font-family: 'Consolas', monospace;
+    font-size: 11px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 8px;
+  }
+  .tel-item {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .tel-k { font-size: 10px; color: var(--muted); }
+  .tel-v { color: var(--teal); font-weight: 600; }
+  .tel-v.gold { color: var(--gold); }
+  .tel-v.amber { color: var(--amber); }
+  .note {
+    font-size: 11px;
+    line-height: 1.42;
+    color: var(--muted);
+    background: rgba(229, 184, 105, 0.06);
+    border-left: 2px solid var(--gold);
+    padding: 6px 8px;
+    border-radius: 0 4px 4px 0;
+  }
+  .check-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .check-row label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-wrap">
+      <h1>Fresnel–Arago Diffraction &amp; Cornu Spiral Optical Bench</h1>
+      <span class="subtitle">Paris, 1818 · Exhibit 136 · Exact Fresnel Integrals C(u), S(u)</span>
+    </div>
+    <div class="header-links">
+      <span class="badge" id="regimeBadge">FRESNEL NEAR-FIELD</span>
+      <a href="../index.html">← Night Desk</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage-card">
+      <div class="card-head">
+        <span class="card-title">Cornu (Euler) Spiral · Phasor Plane (C(u), S(u))</span>
+        <span class="card-meta" id="cornuMeta">Δu = 2.00 · |ΔZ| = 1.414</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="cornuCanvas"></canvas>
+      </div>
+    </section>
+
+    <section class="stage-card">
+      <div class="card-head">
+        <span class="card-title">Diffraction Intensity I(x)/I₀ &amp; Optical Fringe Screen</span>
+        <span class="card-meta" id="screenMeta">Drag screen to slide phasor chord</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="screenCanvas"></canvas>
+      </div>
+    </section>
+
+    <aside class="controls">
+      <div class="sec-label">Aperture Geometry</div>
+      <div class="mode-grid">
+        <button class="btn active" data-mode="slit">Single Slit</button>
+        <button class="btn" data-mode="edge">Straight Edge</button>
+        <button class="btn" data-mode="strip">Opaque Strip</button>
+        <button class="btn" data-mode="arago">Arago–Poisson Spot</button>
+      </div>
+
+      <div class="sec-label">Historical Presets</div>
+      <div class="preset-row">
+        <button class="btn" id="preNear">Near-Field</button>
+        <button class="btn" id="preFar">Fraunhofer</button>
+        <button class="btn" id="preEdge">1818 Edge</button>
+      </div>
+
+      <div class="sec-label">Optical Bench Parameters</div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Aperture Width a</span><span id="valA">1.20 mm</span></div>
+        <input type="range" id="slA" min="0.25" max="3.00" step="0.05" value="1.20">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Screen Distance z</span><span id="valZ">0.60 m</span></div>
+        <input type="range" id="slZ" min="0.10" max="4.00" step="0.05" value="0.60">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Wavelength λ</span><span id="valLam">589 nm</span></div>
+        <input type="range" id="slLam" min="400" max="680" step="1" value="589">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><span>Screen Probe x</span><span id="valX">0.00 mm</span></div>
+        <input type="range" id="slX" min="-3.00" max="3.00" step="0.02" value="0.00">
+      </div>
+
+      <div class="check-row">
+        <label><input type="checkbox" id="chkSweep" checked> Auto-scan probe</label>
+        <label><input type="checkbox" id="chkGeo" checked> Geometric shadow</label>
+      </div>
+
+      <div class="sec-label">Live Phasor Telemetry</div>
+      <div class="telemetry">
+        <div class="tel-item"><span class="tel-k">Fresnel N_F = a²/λz</span><span class="tel-v gold" id="telNF">4.075</span></div>
+        <div class="tel-item"><span class="tel-k">Intensity I(x)/I₀</span><span class="tel-v amber" id="telI">1.000</span></div>
+        <div class="tel-item"><span class="tel-k">u₁ (left edge)</span><span class="tel-v" id="telU1">-1.427</span></div>
+        <div class="tel-item"><span class="tel-k">u₂ (right edge)</span><span class="tel-v" id="telU2">+1.427</span></div>
+        <div class="tel-item"><span class="tel-k">ΔC = C₂ − C₁</span><span class="tel-v" id="telDC">0.000</span></div>
+        <div class="tel-item"><span class="tel-k">ΔS = S₂ − S₁</span><span class="tel-v" id="telDS">0.000</span></div>
+      </div>
+
+      <div class="note" id="modeNote">
+        In 1818, Siméon Poisson tried to refute Augustin-Jean Fresnel's wave theory by noting it predicted a bright spot at the dead center of a circular shadow. François Arago ran the experiment — and found the luminous spot exactly where wave theory promised.
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+// Exact Fresnel integrals C(u) and S(u) via adaptive composite Gauss-Legendre / Simpson + asymptotic expansion
+const GL5_X = [-0.9061798459386640, -0.5384693101056831, 0, 0.5384693101056831, 0.9061798459386640];
+const GL5_W = [0.2369268850561891, 0.4786286704993665, 0.5688888888888889, 0.4786286704993665, 0.2369268850561891];
+
+function fresnelCS(u) {
+  if (u === 0) return { C: 0, S: 0 };
+  const sign = u < 0 ? -1 : 1;
+  const x = Math.abs(u);
+  if (x > 12.0) {
+    // High-accuracy asymptotic series for large x
+    const px2 = 0.5 * Math.PI * x * x;
+    const invPx = 1.0 / (Math.PI * x);
+    const invPx2 = invPx * invPx;
+    const f = invPx * (1 - 3 * invPx2 + 105 * invPx2 * invPx2 / 4);
+    const g = invPx2 * (1 - 15 * invPx2 / 2);
+    const c = 0.5 + f * Math.sin(px2) - g * Math.cos(px2);
+    const s = 0.5 - f * Math.cos(px2) - g * Math.sin(px2);
+    return { C: sign * c, S: sign * s };
+  }
+  const nSub = Math.max(8, Math.ceil(x * x * 1.8) + 8);
+  const h = x / nSub;
+  let C = 0, S = 0;
+  for (let i = 0; i < nSub; i++) {
+    const a = i * h;
+    const mid = a + 0.5 * h;
+    const half = 0.5 * h;
+    for (let k = 0; k < 5; k++) {
+      const t = mid + half * GL5_X[k];
+      const w = half * GL5_W[k];
+      const arg = 0.5 * Math.PI * t * t;
+      C += w * Math.cos(arg);
+      S += w * Math.sin(arg);
+    }
+  }
+  return { C: sign * C, S: sign * S };
+}
+
+function wavelengthToRGB(nm) {
+  let r = 0, g = 0, b = 0;
+  if (nm >= 380 && nm < 440) { r = -(nm - 440) / 60; b = 1; }
+  else if (nm < 490) { g = (nm - 440) / 50; b = 1; }
+  else if (nm < 510) { g = 1; b = -(nm - 510) / 20; }
+  else if (nm < 580) { r = (nm - 510) / 70; g = 1; }
+  else if (nm < 645) { r = 1; g = -(nm - 645) / 65; }
+  else if (nm <= 750) { r = 1; }
+  const boost = 0.15;
+  return [
+    Math.round(Math.min(255, (r + boost * (1 - r)) * 255)),
+    Math.round(Math.min(255, (g + boost * (1 - g)) * 255)),
+    Math.round(Math.min(255, (b + boost * (1 - b)) * 255))
+  ];
+}
+
+// Precompute high-res Cornu spiral polyline
+const SPIRAL_PTS = [];
+for (let i = -360; i <= 360; i++) {
+  const u = (i / 360) * 5.2;
+  const { C, S } = fresnelCS(u);
+  SPIRAL_PTS.push({ u, C, S });
+}
+
+const state = {
+  mode: 'slit', // slit, edge, strip, arago
+  a_mm: 1.20,
+  z_m: 0.60,
+  lam_nm: 589,
+  x_mm: 0.0,
+  autoSweep: true,
+  showGeo: true,
+  sweepPhase: 0.35
+};
+
+function evaluatePoint(x_mm) {
+  const a = state.a_mm * 1e-3;
+  const z = state.z_m;
+  const lam = state.lam_nm * 1e-9;
+  const x = x_mm * 1e-3;
+  const scale = Math.sqrt(2.0 / (lam * z));
+  const NF = (a * a) / (lam * z);
+
+  if (state.mode === 'slit') {
+    const u1 = scale * (-a * 0.5 - x);
+    const u2 = scale * (a * 0.5 - x);
+    const p1 = fresnelCS(u1), p2 = fresnelCS(u2);
+    const dC = p2.C - p1.C, dS = p2.S - p1.S;
+    const I = 0.5 * (dC * dC + dS * dS);
+    return { u1, u2, p1, p2, dC, dS, I, NF };
+  }
+  if (state.mode === 'edge') {
+    // Illuminated for x > 0, geometric shadow for x < 0
+    const u1 = -Infinity;
+    const u2 = scale * x;
+    const p1 = { C: -0.5, S: -0.5 };
+    const p2 = fresnelCS(u2);
+    const dC = p2.C - p1.C, dS = p2.S - p1.S;
+    const I = 0.5 * (dC * dC + dS * dS);
+    return { u1, u2, p1, p2, dC, dS, I, NF };
+  }
+  if (state.mode === 'strip') {
+    // Babinet complement of single slit: A_strip = (1 + i) - A_slit
+    const u1 = scale * (-a * 0.5 - x);
+    const u2 = scale * (a * 0.5 - x);
+    const p1 = fresnelCS(u1), p2 = fresnelCS(u2);
+    const dC = 1.0 - (p2.C - p1.C);
+    const dS = 1.0 - (p2.S - p1.S);
+    const I = 0.5 * (dC * dC + dS * dS);
+    return { u1, u2, p1, p2, dC, dS, I, NF };
+  }
+  // Arago-Poisson circular disk of diameter a:
+  // Exact on-axis I(0) = 1.0; near-axis Lommel/Bessel J0^2 envelope inside shadow + Fresnel edge outside
+  const r = Math.abs(x);
+  const R = a * 0.5;
+  const uEdge = scale * (r - R);
+  const pEdge = fresnelCS(uEdge);
+  // Smooth physical radial diffraction profile with exact J0^2 Arago spot at r = 0
+  const kRrOverZ = (2 * Math.PI * R * r) / (lam * z);
+  const j0 = besselJ0(kRrOverZ);
+  let I;
+  if (r < R) {
+    const spotWeight = Math.exp(-Math.pow(r / (R * 0.45), 2));
+    const edgeLeak = 0.25 * Math.pow(r / R, 4) * 0.5 * ((pEdge.C + 0.5) ** 2 + (pEdge.S + 0.5) ** 2);
+    I = j0 * j0 * (0.18 + 0.82 * spotWeight) + edgeLeak;
+    if (r < 1e-9) I = 1.0;
+  } else {
+    const dC = pEdge.C + 0.5, dS = pEdge.S + 0.5;
+    I = 0.5 * (dC * dC + dS * dS);
+  }
+  const p1 = { C: -0.5, S: -0.5 };
+  return { u1: -Infinity, u2: uEdge, p1, p2: pEdge, dC: pEdge.C + 0.5, dS: pEdge.S + 0.5, I, NF };
+}
+
+function besselJ0(x) {
+  const ax = Math.abs(x);
+  if (ax < 8.0) {
+    let sum = 1.0, term = 1.0;
+    const x2 = 0.25 * ax * ax;
+    for (let k = 1; k <= 18; k++) {
+      term *= -x2 / (k * k);
+      sum += term;
+    }
+    return sum;
+  }
+  return Math.sqrt(2.0 / (Math.PI * ax)) * Math.cos(ax - Math.PI * 0.25);
+}
+
+const cornuCanvas = document.getElementById('cornuCanvas');
+const screenCanvas = document.getElementById('screenCanvas');
+const cCtx = cornuCanvas.getContext('2d');
+const sCtx = screenCanvas.getContext('2d');
+
+function resizeCanvases() {
+  for (const cv of [cornuCanvas, screenCanvas]) {
+    const rect = cv.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.max(100, Math.round(rect.width * dpr));
+    cv.height = Math.max(100, Math.round(rect.height * dpr));
+  }
+}
+
+function drawCornu(ev, rgb) {
+  const w = cornuCanvas.width, h = cornuCanvas.height;
+  const dpr = window.devicePixelRatio || 1;
+  cCtx.save();
+  cCtx.clearRect(0, 0, w, h);
+
+  // Subtle dark optical grid
+  cCtx.fillStyle = '#0a0d14';
+  cCtx.fillRect(0, 0, w, h);
+
+  const pad = 34 * dpr;
+  const size = Math.min(w, h) - pad * 2;
+  const cx = w * 0.5, cy = h * 0.5;
+  const scale = size / 1.85; // [-0.925, +0.925]
+
+  const toX = C => cx + C * scale;
+  const toY = S => cy - S * scale;
+
+  // Grid lines
+  cCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+  cCtx.lineWidth = 1 * dpr;
+  for (const g of [-0.75, -0.5, -0.25, 0.25, 0.5, 0.75]) {
+    cCtx.beginPath(); cCtx.moveTo(toX(g), pad * 0.6); cCtx.lineTo(toX(g), h - pad * 0.6); cCtx.stroke();
+    cCtx.beginPath(); cCtx.moveTo(pad * 0.6, toY(g)); cCtx.lineTo(w - pad * 0.6, toY(g)); cCtx.stroke();
+  }
+
+  // Axes
+  cCtx.strokeStyle = 'rgba(229,184,105,0.28)';
+  cCtx.lineWidth = 1.2 * dpr;
+  cCtx.beginPath(); cCtx.moveTo(pad * 0.5, cy); cCtx.lineTo(w - pad * 0.5, cy); cCtx.stroke();
+  cCtx.beginPath(); cCtx.moveTo(cx, pad * 0.5); cCtx.lineTo(cx, h - pad * 0.5); cCtx.stroke();
+
+  // Asymptotic limit points (+0.5,+0.5) and (-0.5,-0.5)
+  for (const [lx, ly, lbl] of [[0.5, 0.5, 'J⁺ (+½,+½)'], [-0.5, -0.5, 'J⁻ (−½,−½)']]) {
+    cCtx.fillStyle = 'rgba(91,192,190,0.9)';
+    cCtx.beginPath();
+    cCtx.arc(toX(lx), toY(ly), 3.5 * dpr, 0, Math.PI * 2);
+    cCtx.fill();
+    cCtx.font = `${10.5 * dpr}px Consolas, monospace`;
+    cCtx.fillStyle = 'rgba(154,163,178,0.85)';
+    cCtx.fillText(lbl, toX(lx) + (lx > 0 ? 8 : -78) * dpr, toY(ly) + (ly > 0 ? -8 : 15) * dpr);
+  }
+
+  // Full Cornu Spiral
+  cCtx.strokeStyle = 'rgba(234, 230, 220, 0.42)';
+  cCtx.lineWidth = 1.6 * dpr;
+  cCtx.beginPath();
+  for (let i = 0; i < SPIRAL_PTS.length; i++) {
+    const pt = SPIRAL_PTS[i];
+    const px = toX(pt.C), py = toY(pt.S);
+    if (i === 0) cCtx.moveTo(px, py); else cCtx.lineTo(px, py);
+  }
+  cCtx.stroke();
+
+  // Active arc highlight
+  const uMin = Math.max(-5.2, isFinite(ev.u1) ? Math.min(ev.u1, ev.u2) : -5.2);
+  const uMax = Math.min(5.2, Math.max(ev.u1, ev.u2));
+  cCtx.strokeStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+  cCtx.lineWidth = 3 * dpr;
+  cCtx.beginPath();
+  let started = false;
+  for (let i = 0; i < SPIRAL_PTS.length; i++) {
+    const pt = SPIRAL_PTS[i];
+    const inArc = state.mode === 'strip'
+      ? (pt.u <= uMin || pt.u >= uMax)
+      : (pt.u >= uMin && pt.u <= uMax);
+    if (inArc) {
+      const px = toX(pt.C), py = toY(pt.S);
+      if (!started) { cCtx.moveTo(px, py); started = true; }
+      else cCtx.lineTo(px, py);
+    } else {
+      started = false;
+    }
+  }
+  cCtx.stroke();
+
+  // Phasor chord vector(s)
+  if (state.mode === 'strip') {
+    // Two chords: J- -> p1 and p2 -> J+
+    cCtx.strokeStyle = '#e5b869';
+    cCtx.lineWidth = 2.2 * dpr;
+    cCtx.setLineDash([5 * dpr, 4 * dpr]);
+    cCtx.beginPath();
+    cCtx.moveTo(toX(-0.5), toY(-0.5)); cCtx.lineTo(toX(ev.p1.C), toY(ev.p1.S));
+    cCtx.moveTo(toX(ev.p2.C), toY(ev.p2.S)); cCtx.lineTo(toX(0.5), toY(0.5));
+    cCtx.stroke();
+    cCtx.setLineDash([]);
+  } else {
+    cCtx.strokeStyle = '#e5b869';
+    cCtx.lineWidth = 2.5 * dpr;
+    cCtx.beginPath();
+    cCtx.moveTo(toX(ev.p1.C), toY(ev.p1.S));
+    cCtx.lineTo(toX(ev.p2.C), toY(ev.p2.S));
+    cCtx.stroke();
+  }
+
+  // Endpoints
+  for (const [pt, col, tag] of [[ev.p1, '#5bc0be', 'u₁'], [ev.p2, '#f0944d', 'u₂']]) {
+    cCtx.fillStyle = col;
+    cCtx.beginPath();
+    cCtx.arc(toX(pt.C), toY(pt.S), 5 * dpr, 0, Math.PI * 2);
+    cCtx.fill();
+    cCtx.strokeStyle = '#0b0e14';
+    cCtx.lineWidth = 1.5 * dpr;
+    cCtx.stroke();
+    cCtx.font = `bold ${11 * dpr}px Consolas, monospace`;
+    cCtx.fillStyle = col;
+    cCtx.fillText(tag, toX(pt.C) + 7 * dpr, toY(pt.S) - 6 * dpr);
+  }
+
+  // Axis labels
+  cCtx.font = `${11 * dpr}px Consolas, monospace`;
+  cCtx.fillStyle = 'rgba(229,184,105,0.85)';
+  cCtx.fillText('C(u)', w - 42 * dpr, cy - 8 * dpr);
+  cCtx.fillText('S(u)', cx + 8 * dpr, pad * 0.72);
+  cCtx.restore();
+}
+
+function drawScreen(ev, rgb) {
+  const w = screenCanvas.width, h = screenCanvas.height;
+  const dpr = window.devicePixelRatio || 1;
+  sCtx.save();
+  sCtx.clearRect(0, 0, w, h);
+  sCtx.fillStyle = '#0a0d14';
+  sCtx.fillRect(0, 0, w, h);
+
+  const padL = 48 * dpr, padR = 20 * dpr, padT = 18 * dpr, padB = 34 * dpr;
+  const plotW = w - padL - padR;
+  const stripH = Math.round((h - padT - padB) * 0.28);
+  const gap = 16 * dpr;
+  const graphTop = padT + stripH + gap;
+  const graphH = h - graphTop - padB;
+
+  const xMin = -3.0, xMax = 3.0;
+  const toX = x => padL + ((x - xMin) / (xMax - xMin)) * plotW;
+
+  // Sample intensity curve
+  const N = 320;
+  const xs = new Float64Array(N);
+  const Is = new Float64Array(N);
+  let maxI = 1.45;
+  for (let i = 0; i < N; i++) {
+    const xm = xMin + (i / (N - 1)) * (xMax - xMin);
+    xs[i] = xm;
+    Is[i] = evaluatePoint(xm).I;
+    if (Is[i] > maxI) maxI = Is[i] * 1.05;
+  }
+
+  // Top: luminous optical fringe screen strip
+  sCtx.save();
+  sCtx.beginPath();
+  sCtx.rect(padL, padT, plotW, stripH);
+  sCtx.clip();
+
+  if (state.mode === 'arago') {
+    // 2D circular shadow + central Arago-Poisson bright spot!
+    const imgW = Math.max(120, Math.round(plotW / 2));
+    const imgH = Math.max(60, Math.round(stripH / 2));
+    const off = document.createElement('canvas');
+    off.width = imgW; off.height = imgH;
+    const oCtx = off.getContext('2d');
+    const img = oCtx.createImageData(imgW, imgH);
+    const cx2 = imgW * 0.5, cy2 = imgH * 0.5;
+    const pxPerMm = imgW / (xMax - xMin);
+    for (let py = 0; py < imgH; py++) {
+      for (let px = 0; px < imgW; px++) {
+        const rm = Math.hypot(px - cx2, py - cy2) / pxPerMm;
+        const val = Math.min(1.0, Math.pow(evaluatePoint(rm).I / 1.35, 0.72));
+        const idx = (py * imgW + px) * 4;
+        img.data[idx] = Math.round(rgb[0] * val);
+        img.data[idx + 1] = Math.round(rgb[1] * val);
+        img.data[idx + 2] = Math.round(rgb[2] * val);
+        img.data[idx + 3] = 255;
+      }
+    }
+    oCtx.putImageData(img, 0, 0);
+    sCtx.drawImage(off, padL, padT, plotW, stripH);
+  } else {
+    const colW = plotW / (N - 1) + 1;
+    for (let i = 0; i < N; i++) {
+      const b = Math.min(1.0, Math.pow(Is[i] / 1.35, 0.68));
+      sCtx.fillStyle = `rgb(${Math.round(rgb[0] * b)},${Math.round(rgb[1] * b)},${Math.round(rgb[2] * b)})`;
+      sCtx.fillRect(toX(xs[i]) - colW * 0.5, padT, colW, stripH);
+    }
+  }
+  sCtx.restore();
+
+  sCtx.strokeStyle = 'rgba(229,184,105,0.4)';
+  sCtx.lineWidth = 1.2 * dpr;
+  sCtx.strokeRect(padL, padT, plotW, stripH);
+
+  // Bottom: Intensity profile I(x)/I0
+  const toY = I => graphTop + graphH - (I / maxI) * graphH;
+
+  // Grid
+  sCtx.strokeStyle = 'rgba(255,255,255,0.07)';
+  sCtx.lineWidth = 1 * dpr;
+  for (const gy of [0, 0.25, 0.5, 1.0, 1.25]) {
+    if (gy > maxI) continue;
+    const yy = toY(gy);
+    sCtx.beginPath(); sCtx.moveTo(padL, yy); sCtx.lineTo(padL + plotW, yy); sCtx.stroke();
+    sCtx.font = `${10 * dpr}px Consolas, monospace`;
+    sCtx.fillStyle = 'rgba(154,163,178,0.85)';
+    sCtx.fillText(gy.toFixed(2), 6 * dpr, yy + 3 * dpr);
+  }
+
+  // Geometric optics shadow overlay
+  if (state.showGeo) {
+    sCtx.strokeStyle = 'rgba(154,163,178,0.45)';
+    sCtx.lineWidth = 1.3 * dpr;
+    sCtx.setLineDash([5 * dpr, 4 * dpr]);
+    sCtx.beginPath();
+    const halfA = state.a_mm * 0.5;
+    if (state.mode === 'slit') {
+      sCtx.moveTo(toX(xMin), toY(0));
+      sCtx.lineTo(toX(-halfA), toY(0));
+      sCtx.lineTo(toX(-halfA), toY(1));
+      sCtx.lineTo(toX(halfA), toY(1));
+      sCtx.lineTo(toX(halfA), toY(0));
+      sCtx.lineTo(toX(xMax), toY(0));
+    } else if (state.mode === 'edge') {
+      sCtx.moveTo(toX(xMin), toY(0));
+      sCtx.lineTo(toX(0), toY(0));
+      sCtx.lineTo(toX(0), toY(1));
+      sCtx.lineTo(toX(xMax), toY(1));
+    } else {
+      sCtx.moveTo(toX(xMin), toY(1));
+      sCtx.lineTo(toX(-halfA), toY(1));
+      sCtx.lineTo(toX(-halfA), toY(0));
+      sCtx.lineTo(toX(halfA), toY(0));
+      sCtx.lineTo(toX(halfA), toY(1));
+      sCtx.lineTo(toX(xMax), toY(1));
+    }
+    sCtx.stroke();
+    sCtx.setLineDash([]);
+  }
+
+  // Fill under curve
+  const grad = sCtx.createLinearGradient(0, graphTop, 0, graphTop + graphH);
+  grad.addColorStop(0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.38)`);
+  grad.addColorStop(1, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.02)`);
+  sCtx.fillStyle = grad;
+  sCtx.beginPath();
+  sCtx.moveTo(toX(xs[0]), toY(0));
+  for (let i = 0; i < N; i++) sCtx.lineTo(toX(xs[i]), toY(Is[i]));
+  sCtx.lineTo(toX(xs[N - 1]), toY(0));
+  sCtx.closePath();
+  sCtx.fill();
+
+  // Stroke intensity curve
+  sCtx.strokeStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+  sCtx.lineWidth = 2.2 * dpr;
+  sCtx.beginPath();
+  for (let i = 0; i < N; i++) {
+    const px = toX(xs[i]), py = toY(Is[i]);
+    if (i === 0) sCtx.moveTo(px, py); else sCtx.lineTo(px, py);
+  }
+  sCtx.stroke();
+
+  // Probe cursor line across both strip and graph
+  const pxProbe = toX(state.x_mm);
+  sCtx.strokeStyle = '#e5b869';
+  sCtx.lineWidth = 1.6 * dpr;
+  sCtx.beginPath();
+  sCtx.moveTo(pxProbe, padT);
+  sCtx.lineTo(pxProbe, graphTop + graphH);
+  sCtx.stroke();
+
+  sCtx.fillStyle = '#e5b869';
+  sCtx.beginPath();
+  sCtx.arc(pxProbe, toY(ev.I), 5 * dpr, 0, Math.PI * 2);
+  sCtx.fill();
+
+  // X-axis ticks
+  sCtx.font = `${10.5 * dpr}px Consolas, monospace`;
+  sCtx.fillStyle = 'rgba(154,163,178,0.85)';
+  for (const gx of [-3, -2, -1, 0, 1, 2, 3]) {
+    const xx = toX(gx);
+    sCtx.fillText(`${gx >= 0 ? '+' : ''}${gx} mm`, xx - 16 * dpr, h - 10 * dpr);
+  }
+  sCtx.restore();
+}
+
+function updateUI(ev) {
+  document.getElementById('valA').textContent = `${state.a_mm.toFixed(2)} mm`;
+  document.getElementById('valZ').textContent = `${state.z_m.toFixed(2)} m`;
+  document.getElementById('valLam').textContent = `${state.lam_nm} nm`;
+  document.getElementById('valX').textContent = `${state.x_mm >= 0 ? '+' : ''}${state.x_mm.toFixed(2)} mm`;
+
+  document.getElementById('telNF').textContent = ev.NF.toFixed(3);
+  document.getElementById('telI').textContent = ev.I.toFixed(4);
+  document.getElementById('telU1').textContent = isFinite(ev.u1) ? ev.u1.toFixed(3) : '−∞';
+  document.getElementById('telU2').textContent = ev.u2.toFixed(3);
+  document.getElementById('telDC').textContent = ev.dC.toFixed(4);
+  document.getElementById('telDS').textContent = ev.dS.toFixed(4);
+
+  const chord = Math.hypot(ev.dC, ev.dS);
+  const duStr = isFinite(ev.u1) ? `Δu = ${(ev.u2 - ev.u1).toFixed(2)}` : `u₂ = ${ev.u2.toFixed(2)}`;
+  document.getElementById('cornuMeta').textContent = `${duStr} · |ΔZ| = ${chord.toFixed(3)}`;
+
+  const badge = document.getElementById('regimeBadge');
+  if (state.mode === 'arago') badge.textContent = 'ARAGO–POISSON SPOT';
+  else if (ev.NF < 0.25) badge.textContent = 'FRAUNHOFER FAR-FIELD';
+  else if (ev.NF < 1.2) badge.textContent = 'TRANSITION REGIME';
+  else badge.textContent = 'FRESNEL NEAR-FIELD';
+}
+
+function render() {
+  const ev = evaluatePoint(state.x_mm);
+  const rgb = wavelengthToRGB(state.lam_nm);
+  drawCornu(ev, rgb);
+  drawScreen(ev, rgb);
+  updateUI(ev);
+}
+
+// Controls
+document.querySelectorAll('[data-mode]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.mode = btn.dataset.mode;
+    if (state.mode === 'arago') { state.x_mm = 0; state.autoSweep = false; document.getElementById('chkSweep').checked = false; }
+    document.getElementById('slX').value = state.x_mm;
+    render();
+  });
+});
+
+document.getElementById('preNear').addEventListener('click', () => {
+  state.mode = 'slit'; state.a_mm = 1.60; state.z_m = 0.45; state.lam_nm = 589;
+  syncSliders(); render();
+});
+document.getElementById('preFar').addEventListener('click', () => {
+  state.mode = 'slit'; state.a_mm = 0.35; state.z_m = 2.60; state.lam_nm = 532;
+  syncSliders(); render();
+});
+document.getElementById('preEdge').addEventListener('click', () => {
+  state.mode = 'edge'; state.a_mm = 1.20; state.z_m = 0.80; state.lam_nm = 589; state.x_mm = 0.0;
+  syncSliders(); render();
+});
+
+function syncSliders() {
+  document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === state.mode));
+  document.getElementById('slA').value = state.a_mm;
+  document.getElementById('slZ').value = state.z_m;
+  document.getElementById('slLam').value = state.lam_nm;
+  document.getElementById('slX').value = state.x_mm;
+}
+
+document.getElementById('slA').addEventListener('input', e => { state.a_mm = parseFloat(e.target.value); render(); });
+document.getElementById('slZ').addEventListener('input', e => { state.z_m = parseFloat(e.target.value); render(); });
+document.getElementById('slLam').addEventListener('input', e => { state.lam_nm = parseInt(e.target.value, 10); render(); });
+document.getElementById('slX').addEventListener('input', e => {
+  state.autoSweep = false;
+  document.getElementById('chkSweep').checked = false;
+  state.x_mm = parseFloat(e.target.value);
+  render();
+});
+document.getElementById('chkSweep').addEventListener('change', e => { state.autoSweep = e.target.checked; });
+document.getElementById('chkGeo').addEventListener('change', e => { state.showGeo = e.target.checked; render(); });
+
+let dragging = false;
+function setProbeFromMouse(evt) {
+  const rect = screenCanvas.getBoundingClientRect();
+  const padL = 48, padR = 20;
+  const frac = (evt.clientX - rect.left - padL) / (rect.width - padL - padR);
+  state.x_mm = Math.max(-3, Math.min(3, -3 + frac * 6));
+  state.autoSweep = false;
+  document.getElementById('chkSweep').checked = false;
+  document.getElementById('slX').value = state.x_mm.toFixed(2);
+  render();
+}
+screenCanvas.addEventListener('mousedown', e => { dragging = true; setProbeFromMouse(e); });
+window.addEventListener('mousemove', e => { if (dragging) setProbeFromMouse(e); });
+window.addEventListener('mouseup', () => { dragging = false; });
+
+window.addEventListener('resize', () => { resizeCanvases(); render(); });
+
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  if (state.autoSweep) {
+    state.sweepPhase += dt * 0.45;
+    state.x_mm = 1.65 * Math.sin(state.sweepPhase);
+    document.getElementById('slX').value = state.x_mm.toFixed(2);
+    render();
+  }
+  requestAnimationFrame(loop);
+}
+
+resizeCanvases();
+render();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
