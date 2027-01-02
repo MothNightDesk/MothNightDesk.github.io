@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shannon Entropy &amp; Huffman Prefix-Code Telegraph Bench — Bell Labs, 1948 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23080d16'/%3E%3Ccircle cx='16' cy='9' r='3' fill='%234ef2a8'/%3E%3Ccircle cx='9' cy='22' r='3' fill='%235ce1e6'/%3E%3Ccircle cx='23' cy='22' r='3' fill='%23f5c35c'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070c14;
+      --panel: #0f1724;
+      --border: #20344d;
+      --text: #edf4fa;
+      --muted: #8aa4be;
+      --accent: #4ef2a8;
+      --cyan: #5ce1e6;
+      --gold: #f5c35c;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #252534;
+      --accent: #68f5b8; --gold: #f0b868;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #8cf2ff; --gold: #ffd479;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(11, 18, 29, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 9px;
+      padding: 10px 12px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(7, 12, 20, 0.58); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 7px; font-size: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active { background: rgba(78, 242, 168, 0.20); border-color: var(--accent); color: #e2fff1; font-weight: 600; }
+    .note { font-size: 10.5px; line-height: 1.38; color: var(--muted); margin-top: 6px; }
+    .ctrl { margin-bottom: 5px; }
+    .ctrl:last-child { margin-bottom: 0; }
+    .ctrl-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px; }
+    .ctrl-val { font-family: 'JetBrains Mono', Consolas, monospace; color: var(--accent); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); height: 4px; cursor: pointer; }
+    .btn-row { display: flex; gap: 6px; margin-top: 5px; }
+    .btn-row button { flex: 1; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .metric { background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 5px; padding: 5px 7px; }
+    .metric-label { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .metric-val { font-size: 12px; font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 700; color: var(--text); margin-top: 1px; }
+    .metric-val.emerald { color: var(--accent); }
+    .metric-val.cyan { color: var(--cyan); }
+    .metric-val.gold { color: var(--gold); }
+    .theme-row { display: flex; gap: 5px; margin-top: 5px; }
+    .theme-row button { flex: 1; font-size: 10.5px; padding: 4px 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">EXHIBIT NO. 112</span>
+          <h1>Shannon Entropy &amp; Huffman Prefix-Code Telegraph Bench</h1>
+          <span class="sub">Bell Telephone Laboratories &middot; Claude E. Shannon (1948) &amp; David A. Huffman (1952)</span>
+        </div>
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      </header>
+      <div class="canvas-wrap"><canvas id="stage"></canvas></div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>SOURCE SOURCES</span><span>BELL LABS 1948</span></div>
+        <div class="preset-grid" id="trial-btns"></div>
+        <p class="note" id="trial-note"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>SOURCE &amp; NOISE</span><span>H(X) ≤ L &lt; H+1</span></div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Dominant Symbol 'E' Weight</span><span class="ctrl-val" id="val-w0">36</span></div>
+          <input type="range" id="sl-w0" min="4" max="90" step="1" value="36" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Second Symbol 'T' Weight</span><span class="ctrl-val" id="val-w1">24</span></div>
+          <input type="range" id="sl-w1" min="2" max="60" step="1" value="24" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Channel Bit-Flip Noise p_e</span><span class="ctrl-val" id="val-pe">0.05</span></div>
+          <input type="range" id="sl-pe" min="0.00" max="0.50" step="0.01" value="0.05" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>CODING TELEMETRY</span><span>BITS / SYMBOL</span></div>
+        <div class="readout-grid">
+          <div class="metric"><div class="metric-label">SHANNON H(X)</div><div class="metric-val emerald" id="m-h">2.262 b</div></div>
+          <div class="metric"><div class="metric-label">HUFFMAN L</div><div class="metric-val gold" id="m-l">2.320 b</div></div>
+          <div class="metric"><div class="metric-label">EFFICIENCY</div><div class="metric-val cyan" id="m-eff">97.5%</div></div>
+          <div class="metric"><div class="metric-label">BSC CAPACITY</div><div class="metric-val" id="m-cap">0.714 b</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>BENCH &amp; PLATE</span><span>TOOLS</span></div>
+        <div class="btn-row">
+          <button id="btn-export">Export 1600&times;1000 PNG</button>
+        </div>
+        <div class="theme-row">
+          <button class="active" data-theme="">Bell Labs</button>
+          <button data-theme="theme-darkroom">Darkroom</button>
+          <button data-theme="theme-blueprint">Blueprint</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import { SYMBOLS, TRIALS, normalizeProbs, buildHuffmanTree, bscCapacity } from './shannon.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      weights: [...TRIALS[0].weights],
+      pe: TRIALS[0].pe,
+      trialId: 'english',
+      probs: [],
+      huff: null
+    };
+
+    const slW0 = document.getElementById('sl-w0');
+    const slW1 = document.getElementById('sl-w1');
+    const slPe = document.getElementById('sl-pe');
+    const trialBtns = document.getElementById('trial-btns');
+    const trialNote = document.getElementById('trial-note');
+
+    function recompute() {
+      state.probs = normalizeProbs(state.weights);
+      state.huff = buildHuffmanTree(state.probs, SYMBOLS);
+      const cap = bscCapacity(state.pe);
+
+      document.getElementById('val-w0').textContent = Math.round(state.weights[0]);
+      document.getElementById('val-w1').textContent = Math.round(state.weights[1]);
+      document.getElementById('val-pe').textContent = state.pe.toFixed(2);
+      document.getElementById('m-h').textContent = `${state.huff.H.toFixed(3)} b`;
+      document.getElementById('m-l').textContent = `${state.huff.avgLength.toFixed(3)} b`;
+      document.getElementById('m-eff').textContent = `${(state.huff.efficiency * 100).toFixed(1)}%`;
+      document.getElementById('m-cap').textContent = `${cap.toFixed(3)} b`;
+      render();
+    }
+
+    TRIALS.forEach((tr) => {
+      const b = document.createElement('button');
+      b.textContent = tr.name;
+      if (tr.id === state.trialId) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state.trialId = tr.id;
+        state.weights = [...tr.weights];
+        state.pe = tr.pe;
+        slW0.value = tr.weights[0];
+        slW1.value = tr.weights[1];
+        slPe.value = tr.pe;
+        trialBtns.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        trialNote.textContent = tr.note;
+        recompute();
+      });
+      trialBtns.appendChild(b);
+    });
+    trialNote.textContent = TRIALS[0].note;
+
+    slW0.addEventListener('input', () => { state.weights[0] = parseFloat(slW0.value); recompute(); });
+    slW1.addEventListener('input', () => { state.weights[1] = parseFloat(slW1.value); recompute(); });
+    slPe.addEventListener('input', () => { state.pe = parseFloat(slPe.value); recompute(); });
+
+    document.querySelectorAll('.theme-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.body.className = btn.dataset.theme;
+        document.querySelectorAll('.theme-row button').forEach((x) => x.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+      });
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = 1600; off.height = 1000;
+      drawScene(off.getContext('2d'), 1600, 1000);
+      const a = document.createElement('a');
+      a.download = 'exhibit-112-shannon-entropy-huffman.png';
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    function drawScene(c, W, H) {
+      const cs = getComputedStyle(document.body);
+      const bg = cs.getPropertyValue('--bg').trim() || '#070c14';
+      const accent = cs.getPropertyValue('--accent').trim() || '#4ef2a8';
+      const cyan = cs.getPropertyValue('--cyan').trim() || '#5ce1e6';
+      const gold = cs.getPropertyValue('--gold').trim() || '#f5c35c';
+
+      c.fillStyle = bg;
+      c.fillRect(0, 0, W, H);
+
+      c.strokeStyle = 'rgba(255,255,255,0.028)';
+      c.lineWidth = 1;
+      for (let x = 0; x < W; x += 44) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+      for (let y = 0; y < H; y += 44) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+
+      // === TOP 52%: Optimal Binary Huffman Prefix Tree ===
+      c.fillStyle = '#edf4fa';
+      c.font = `600 ${Math.round(H * 0.021)}px Georgia, serif`;
+      c.fillText('Optimal Binary Huffman Prefix Tree  (Cyan = 0 · Gold = 1 · Kraft Σ 2⁻ˡ = 1.000)', W * 0.03, H * 0.058);
+
+      const treeTop = H * 0.11;
+      const treeH = H * 0.40;
+      const maxDepth = Math.max(...Object.values(state.huff.codes).map((s) => s.length));
+      const levelDy = treeH / Math.max(2, maxDepth + 0.5);
+
+      function drawNode(node, x, y, span) {
+        if (!node) return;
+        if (node.left) {
+          const lx = x - span * 0.5;
+          const ly = y + levelDy;
+          c.strokeStyle = cyan;
+          c.lineWidth = 2.0;
+          c.beginPath(); c.moveTo(x, y); c.lineTo(lx, ly); c.stroke();
+          c.fillStyle = cyan;
+          c.font = '700 10px monospace';
+          c.fillText('0', (x + lx) * 0.5 - 10, (y + ly) * 0.5);
+          drawNode(node.left, lx, ly, span * 0.52);
+        }
+        if (node.right) {
+          const rx = x + span * 0.5;
+          const ry = y + levelDy;
+          c.strokeStyle = gold;
+          c.lineWidth = 2.0;
+          c.beginPath(); c.moveTo(x, y); c.lineTo(rx, ry); c.stroke();
+          c.fillStyle = gold;
+          c.font = '700 10px monospace';
+          c.fillText('1', (x + rx) * 0.5 + 4, (y + ry) * 0.5);
+          drawNode(node.right, rx, ry, span * 0.52);
+        }
+        // Node circle
+        const isLeaf = node.symbol !== null;
+        c.fillStyle = isLeaf ? '#122638' : '#182436';
+        c.strokeStyle = isLeaf ? accent : 'rgba(255,255,255,0.45)';
+        c.lineWidth = isLeaf ? 2.2 : 1.4;
+        c.beginPath(); c.arc(x, y, isLeaf ? 16 : 12, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#edf4fa';
+        c.textAlign = 'center';
+        c.font = isLeaf ? '700 12px monospace' : '600 9px monospace';
+        c.fillText(isLeaf ? node.symbol : node.prob.toFixed(2), x, y + 4);
+        if (isLeaf) {
+          c.fillStyle = gold;
+          c.font = '700 10px monospace';
+          c.fillText(state.huff.codes[node.symbol], x, y + 29);
+        }
+        c.textAlign = 'left';
+      }
+      drawNode(state.huff.root, W * 0.50, treeTop, W * 0.42);
+
+      // === BOTTOM LEFT: Symbol Probability & Self-Information Bar Chart ===
+      const bx = W * 0.04;
+      const by = H * 0.59;
+      const bw = W * 0.46;
+      const bh = H * 0.31;
+
+      c.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.beginPath(); c.roundRect(bx - 8, by - 18, bw + 16, bh + 34, 8); c.fill(); c.stroke();
+      c.fillStyle = '#edf4fa';
+      c.font = '700 10px monospace';
+      c.fillText('SYMBOL PROBABILITIES p_i & CODEWORD LENGTHS', bx, by - 4);
+
+      const barW = (bw - 24) / SYMBOLS.length;
+      SYMBOLS.forEach((sym, i) => {
+        const p = state.probs[i];
+        const x = bx + 12 + i * barW;
+        const h = p * (bh - 34);
+        c.fillStyle = accent;
+        c.fillRect(x + 6, by + bh - 20 - h, barW - 14, h);
+        c.fillStyle = '#edf4fa';
+        c.font = '700 10.5px monospace';
+        c.fillText(`${sym} (${state.huff.codes[sym]})`, x + 4, by + bh - 4);
+        c.fillStyle = cyan;
+        c.font = '9.5px monospace';
+        c.fillText(`${(p * 100).toFixed(0)}%`, x + 8, by + bh - 24 - h);
+      });
+
+      // === BOTTOM RIGHT: Binary Symmetric Channel Capacity C(p_e) ===
+      const cx0 = W * 0.54;
+      const cw = W * 0.42;
+      c.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.beginPath(); c.roundRect(cx0 - 8, by - 18, cw + 16, bh + 34, 8); c.fill(); c.stroke();
+      c.fillStyle = '#edf4fa';
+      c.font = '700 10px monospace';
+      c.fillText('SHANNON CHANNEL CAPACITY C = 1 − H₂(p_e)', cx0, by - 4);
+
+      const xOfP = (p) => cx0 + 10 + (p / 0.50) * (cw - 20);
+      const yOfC = (cap) => by + bh - 16 - cap * (bh - 28);
+
+      c.strokeStyle = cyan;
+      c.lineWidth = 2.2;
+      c.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const p = (i / 100) * 0.50;
+        const px = xOfP(p), py = yOfC(bscCapacity(p));
+        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      c.stroke();
+
+      // Current p_e dot
+      c.fillStyle = gold;
+      c.beginPath(); c.arc(xOfP(state.pe), yOfC(bscCapacity(state.pe)), 6, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = '#9db4cc';
+      c.font = '9.5px monospace';
+      c.fillText('p_e = 0.00 (1 bit)', cx0 + 8, by + bh + 4);
+      c.fillText('p_e = 0.50 (0 bits)', cx0 + cw - 110, by + bh + 4);
+
+      // Footer plaque
+      c.fillStyle = 'rgba(255,255,255,0.06)';
+      c.strokeStyle = 'rgba(255,255,255,0.12)';
+      c.beginPath(); c.roundRect(W * 0.03, H - 30, W * 0.68, 22, 5); c.fill(); c.stroke();
+      c.fillStyle = '#c4daf0';
+      c.font = '10.5px sans-serif';
+      c.fillText(
+        `Source Coding Theorem: H(X) = ${state.huff.H.toFixed(3)} ≤ L_Huff = ${state.huff.avgLength.toFixed(3)} < H(X)+1 · Fixed-length = 3.000 bits`,
+        W * 0.04, H - 15
+      );
+    }
+
+    function render() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawScene(ctx, rect.width, rect.height);
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (state.huff) render();
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    recompute();
+  </script>
+</body>
+</html>
