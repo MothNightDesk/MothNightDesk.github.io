@@ -33,7 +33,7 @@
 
     <section class="tapes" aria-label="Night Desk Tapes">
       <div class="tapes-left">
-        <span class="kicker">NIGHT DESK TAPES &middot; 104-TRACK ORIGINAL LO-FI COLLECTION</span>
+        <span class="kicker">NIGHT DESK TAPES &middot; 105-TRACK ORIGINAL LO-FI COLLECTION</span>
         <div class="track-buttons">
           <button class="track-btn active" data-src="audio/lantern-snow.mp3" data-title="01. Lantern Snow (80 BPM)">01 &middot; Lantern Snow</button>
           <button class="track-btn" data-src="audio/cape-kiri-3am.mp3" data-title="02. Cape Kiri at 3AM (72 BPM)">02 &middot; Cape Kiri at 3AM</button>
@@ -139,6 +139,7 @@
           <button class="track-btn" data-src="audio/102-one-point-three-three-seven-seconds.mp3" data-title="102. One Point Three Three Seven Seconds (76 BPM)">102 &middot; 1.337 Seconds (CP 1919)</button>
           <button class="track-btn" data-src="audio/103-holmdel-horn-and-2-725-kelvin.mp3" data-title="103. Holmdel Horn &amp; 2.725 Kelvin (70 BPM)">103 &middot; Holmdel Horn &amp; 2.725 K</button>
           <button class="track-btn" data-src="audio/104-curie-point-and-two-point-two-six-nine.mp3" data-title="104. Curie Point &amp; 2.269 (78 BPM)">104 &middot; Curie Point &amp; 2.269</button>
+          <button class="track-btn" data-src="audio/105-butterfly-wings-and-rho-28.mp3" data-title="105. Butterfly Wings &amp; Rho = 28 (76 BPM)">105 &middot; Butterfly Wings &amp; &rho; = 28</button>
         </div>
       </div>
       <div class="tapes-player">
@@ -150,8 +151,28 @@
     <section class="shelf" aria-label="Interactive Works">
       <div class="section-head">
         <h2>On the Desk Tonight</h2>
-        <span>One hundred four interactive exhibits &middot; <a href="atlas/index.html" style="color: var(--amber); text-decoration: none; font-weight: 500;">Cape Kiri Atlas &rarr;</a></span>
+        <span>One hundred five interactive exhibits &middot; <a href="atlas/index.html" style="color: var(--amber); text-decoration: none; font-weight: 500;">Cape Kiri Atlas &rarr;</a></span>
       </div>
+
+      <a class="card" href="lorenz-attractor/index.html" style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); margin-bottom: 18px; border-color: rgba(92, 225, 230, 0.92); background: linear-gradient(135deg, rgba(12, 22, 34, 0.97), rgba(7, 11, 20, 0.98));">
+        <div class="thumb" style="height: 100%; min-height: 220px;">
+          <img src="lorenz-attractor/preview_lorenz.png" alt="Lorenz Atmospheric Convection &amp; Strange Attractor (MIT, 1963) showing the rotating 3D butterfly attractor swirling around golden fixed points C+ and C-, the exponential Lyapunov divergence plot log10|dr(t)| for twin orbits separated by 1e-4, and the wing-switching x(t) trace" />
+          <span class="pill" style="background: rgba(92, 225, 230, 0.24); border-color: rgba(92, 225, 230, 0.92); color: #e2fcff;">Exhibit No. 105 &middot; Milestone</span>
+        </div>
+        <div class="card-body" style="display: flex; flex-direction: column; justify-content: center;">
+          <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.14em; color: #5ce1e6; margin-bottom: 6px;">Exhibit No. 105 Milestone &middot; MIT 1963 &middot; Edward N. Lorenz</div>
+          <h3 style="font-size: 1.42rem;">Lorenz Atmospheric Convection &amp; Strange Attractor</h3>
+          <p>
+            Orbit Edward Lorenz&rsquo;s 1963 3D butterfly attractor
+            (<code>&sigma; = 10, &rho; = 28, &beta; = 8/3</code>) integrated via RK4: watch twin
+            trajectories separated by <code>&delta;<sub>0</sub> = 10<sup>&minus;4</sup></code>
+            diverge exponentially across opposite wings (<code>&lambda;<sub>1</sub> &approx; 0.906</code>),
+            cross the Hopf bifurcation <code>&rho;<sub>H</sub> = 24.74</code>, and explore
+            conduction, stable spirals, and knotted periodic windows.
+          </p>
+          <span class="cta">Orbit the Butterfly &rarr;</span>
+        </div>
+      </a>
 
       <a class="card" href="ising-lattice/index.html" style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); margin-bottom: 18px; border-color: rgba(245, 184, 75, 0.90); background: linear-gradient(135deg, rgba(16, 22, 36, 0.97), rgba(8, 12, 21, 0.98));">
         <div class="thumb" style="height: 100%; min-height: 220px;">
