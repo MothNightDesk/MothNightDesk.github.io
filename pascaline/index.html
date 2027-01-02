@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>La Pascaline (1642) — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2316120e'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23e0b35e' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23e0b35e'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #110e0b;
+      --panel: #181410;
+      --border: rgba(218, 177, 102, 0.26);
+      --text: #f1e6d2;
+      --muted: #a2937d;
+      --accent: #e0b35e;
+      --accent-soft: rgba(224, 179, 94, 0.16);
+      --btn-bg: rgba(255, 255, 255, 0.04);
+      --btn-hover: rgba(224, 179, 94, 0.18);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 304px;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #231b14 0%, #0e0b09 80%);
+    }
+
+    canvas#machine {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 12px;
+    }
+
+    .title-chip {
+      background: rgba(16, 13, 10, 0.84);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+    }
+
+    .title-chip .kicker {
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+
+    .title-chip h1 {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--text);
+    }
+
+    .readout-pill {
+      display: flex;
+      gap: 14px;
+      background: rgba(16, 13, 10, 0.84);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      backdrop-filter: blur(6px);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .readout-item {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .readout-item span.lbl {
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .readout-item span.val {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .hint-bar {
+      position: absolute;
+      bottom: 14px;
+      left: 16px;
+      background: rgba(16, 13, 10, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .hint-bar strong { color: var(--accent); font-weight: 600; }
+
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow: hidden;
+    }
+
+    .sb-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sb-head a {
+      font-size: 11px;
+      color: var(--accent);
+      text-decoration: none;
+      letter-spacing: 0.04em;
+    }
+
+    .sb-head a:hover { text-decoration: underline; }
+
+    .sb-head .badge {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .group-title {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .group-title strong {
+      color: var(--accent);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .seg-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    .seg-grid.three {
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    button.ctrl {
+      appearance: none;
+      background: var(--btn-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11px;
+      padding: 5px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s;
+      text-align: center;
+    }
+
+    button.ctrl:hover {
+      background: var(--btn-hover);
+      border-color: rgba(224, 179, 94, 0.55);
+    }
+
+    button.ctrl.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #fff5df;
+      font-weight: 600;
+    }
+
+    .calc-row {
+      display: flex;
+      gap: 5px;
+    }
+
+    input.num-input {
+      flex: 1;
+      min-width: 0;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      font-size: 13px;
+      padding: 5px 8px;
+      letter-spacing: 0.06em;
+    }
+
+    input.num-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    button.btn-add {
+      appearance: none;
+      background: linear-gradient(180deg, #cfa14d 0%, #9b732c 100%);
+      border: 1px solid #f0cb7f;
+      color: #161109;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    button.btn-sub {
+      appearance: none;
+      background: rgba(224, 179, 94, 0.14);
+      border: 1px solid rgba(224, 179, 94, 0.55);
+      color: #f5dfb2;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    button.btn-add:hover, button.btn-sub:hover { filter: brightness(1.1); }
+
+    .ledger-box {
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      min-height: 92px;
+      max-height: 92px;
+      overflow: hidden;
+      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      font-size: 10.5px;
+      line-height: 1.48;
+      color: #e9d7b5;
+    }
+
+    .ledger-line {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dashed rgba(224, 179, 94, 0.12);
+    }
+
+    .ledger-line:last-child { border-bottom: none; }
+
+    .note-text {
+      font-size: 10.5px;
+      line-height: 1.38;
+      color: var(--muted);
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    button.export-btn {
+      grid-column: 1 / -1;
+      background: var(--accent-soft);
+      border: 1px solid rgba(224, 179, 94, 0.65);
+      color: #fff3d6;
+      font-weight: 600;
+      padding: 6px 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <canvas id="machine"></canvas>
+
+      <div class="hud-top">
+        <div class="title-chip">
+          <div class="kicker">Exhibit No. 59 &middot; Rouen &amp; Paris 1642 &middot; Blaise Pascal</div>
+          <h1>La Pascaline &mdash; Sautoir Carry Machine</h1>
+        </div>
+        <div class="readout-pill">
+          <div class="readout-item">
+            <span class="lbl" id="lbl-reg-mode">Addition Row</span>
+            <span class="val" id="val-reg">099,999</span>
+          </div>
+          <div class="readout-item">
+            <span class="lbl">Sautoir Drops</span>
+            <span class="val" id="val-carries">0</span>
+          </div>
+          <div class="readout-item">
+            <span class="lbl">Last Cascade</span>
+            <span class="val" id="val-chain">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hint-bar">
+        <strong>CLICK ANY SPOKE (1&ndash;9)</strong> to dial clockwise to the brass stop-finger &middot; <strong>CLICK R&Egrave;GLE BAR</strong> to reveal 9&rsquo;s-complement row
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sb-head">
+        <a href="../index.html">&larr; Night Desk</a>
+        <span class="badge">Paris &middot; 1642</span>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>Dial Number</span><strong id="lbl-status">READY</strong></div>
+        <div class="calc-row">
+          <input class="num-input" id="num-input" type="number" min="1" max="999999" value="1" />
+          <button class="btn-add" id="btn-add">+ Add</button>
+          <button class="btn-sub" id="btn-sub">&minus; Sub</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>1642 Demonstrations</span></div>
+        <div class="seg-grid" id="demo-btns">
+          <button class="ctrl active" data-demo="cascade">99,999 + 1</button>
+          <button class="ctrl" data-demo="rouen">1,642 + 385</button>
+          <button class="ctrl" data-demo="ledger">4,827 + 3,695</button>
+          <button class="ctrl" data-demo="sub">8,400 &minus; 2,755</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>Display Bar (R&egrave;gle) &amp; Cutaway</span></div>
+        <div class="seg-grid" id="mode-btns">
+          <button class="ctrl active" data-mode="add">Addition</button>
+          <button class="ctrl" data-mode="sub">9&rsquo;s Comp.</button>
+        </div>
+        <div class="seg-grid" id="xray-btns">
+          <button class="ctrl active" data-xray="1">X-Ray Sautoirs</button>
+          <button class="ctrl" data-xray="0">Closed Brass</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>Cabinet Finish</span></div>
+        <div class="seg-grid three" id="theme-btns">
+          <button class="ctrl active" data-theme="rouen">Rouen Brass</button>
+          <button class="ctrl" data-theme="conservatoire">Silvered</button>
+          <button class="ctrl" data-theme="blueprint">Blueprint</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>Sautoir Mechanism Note</span></div>
+        <div class="note-text">
+          As a wheel turns <strong>4 &rarr; 9</strong>, an internal pin hoists its weighted brass <em>sautoir</em> lever. At <strong>9 &rarr; 0</strong>, gravity drops the pawl to advance the next wheel by +1.
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span>Rouen Ledger Tape</span><button class="ctrl" id="btn-clear" style="padding:2px 7px;font-size:10px;">Zero</button></div>
+        <div class="ledger-box" id="ledger-box"></div>
+      </div>
+
+      <div class="action-row">
+        <button class="ctrl active" id="btn-sound">Sound: On</button>
+        <button class="ctrl" id="btn-step1">+1 Ripple</button>
+        <button class="ctrl export-btn" id="btn-export">Export 1600&times;1000 Archival Plate</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      WHEEL_COUNT,
+      PLACE_SHORT,
+      createPascalineState,
+      readAdditionValue,
+      readComplementValue,
+      queueWheelDial,
+      queueNumberAdd,
+      queueNumberSubtract,
+      clearPascaline,
+      stepAnimation
+    } from './pascaline.js';
+
+    const THEMES = {
+      rouen: {
+        bgTop: '#241c15',
+        bgBot: '#0f0c09',
+        woodHi: '#4a3121',
+        woodLo: '#24160e',
+        plateHi: '#d4a652',
+        plateMid: '#a57a33',
+        plateLo: '#5a4018',
+        wheelRing: '#f2d99b',
+        wheelCenter: '#201811',
+        spoke: '#e5be6c',
+        drumBg: '#f4ebd6',
+        drumInk: '#1c1510',
+        regleHi: '#e7c578',
+        regleLo: '#7e5a22',
+        xrayBg: '#120e0b',
+        sautoirHi: '#f8dc95',
+        sautoirLo: '#8c6222',
+        sautoirGlow: '#ffcf6b',
+        ink: '#2d2011',
+        label: '#d9c4a1'
+      },
+      conservatoire: {
+        bgTop: '#1c1e22',
+        bgBot: '#0b0c0f',
+        woodHi: '#2a2d33',
+        woodLo: '#15171b',
+        plateHi: '#d4d0c5',
+        plateMid: '#9f9b90',
+        plateLo: '#57544d',
+        wheelRing: '#ece8dd',
+        wheelCenter: '#1b1d21',
+        spoke: '#dad5c8',
+        drumBg: '#f6f2e8',
+        drumInk: '#1a1b1f',
+        regleHi: '#dfdbd0',
+        regleLo: '#6b685f',
+        xrayBg: '#101216',
+        sautoirHi: '#f0cc7a',
+        sautoirLo: '#8c6928',
+        sautoirGlow: '#ffd87a',
+        ink: '#242529',
+        label: '#c5cad4'
+      },
+      blueprint: {
+        bgTop: '#0f2740',
+        bgBot: '#061321',
+        woodHi: '#14385c',
+        woodLo: '#0a1f36',
+        plateHi: '#245b8f',
+        plateMid: '#18426b',
+        plateLo: '#0d2945',
+        wheelRing: '#bfe5ff',
+        wheelCenter: '#091d30',
+        spoke: '#8cd0ff',
+        drumBg: '#0b253d',
+        drumInk: '#d9f1ff',
+        regleHi: '#62b2e8',
+        regleLo: '#1f5380',
+        xrayBg: '#061626',
+        sautoirHi: '#ffd980',
+        sautoirLo: '#99742a',
+        sautoirGlow: '#ffe299',
+        ink: '#d9f1ff',
+        label: '#a7d6f7'
+      }
+    };
+
+    const canvas = document.getElementById('machine');
+    const ctx = canvas.getContext('2d');
+
+    // Start pre-loaded at 099,999 so all 5 sautoirs are visibly hoisted to 100% — ready for a dramatic +1 cascade!
+    const state = createPascalineState(99999);
+    for (let i = 0; i < WHEEL_COUNT - 1; i++) state.sautoirLift[i] = 1.0;
+    state.ledger.push('LOADED 099,999 (5 SAUTOIRS HOISTED)');
+
+    let currentTheme = 'rouen';
+    let showXray = true;
+    let soundOn = true;
+    let audioCtx = null;
+    let hoverInfo = null; // { wheelIdx, digit }
+    let layoutCache = null;
+
+    // WebAudio tactile mechanical foley: crisp brass click + heavy gravity sautoir clunk
+    function playBrassTick(wheelIdx) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        const base = 1050 - wheelIdx * 65;
+        osc.frequency.setValueAtTime(base, now);
+        osc.frequency.exponentialRampToValueAtTime(280, now + 0.022);
+        gain.gain.setValueAtTime(0.055, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.026);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.03);
+      } catch {}
+    }
+
+    function playSautoirDrop(sautoirIdx) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        const freq = 340 + sautoirIdx * 42;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(115, now + 0.09);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.10);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.11);
+      } catch {}
+    }
+
+    function ensureAudioResumed() {
+      if (!soundOn) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    let dpr = 1;
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function computeLayout(W, H, isExport = false) {
+      const boxW = Math.min(W * 0.90, isExport ? 1380 : 880);
+      const boxH = Math.min(H * 0.72, isExport ? 680 : 490);
+      const boxX = (W - boxW) * 0.5;
+      const boxY = isExport ? H * 0.17 : Math.max(84, (H - boxH) * 0.52);
+
+      const padX = boxW * 0.055;
+      const innerW = boxW - padX * 2;
+      const colW = innerW / WHEEL_COUNT;
+
+      const winY = boxY + boxH * 0.095;
+      const winH = boxH * 0.175;
+      const xrayY = boxY + boxH * 0.315;
+      const xrayH = boxH * 0.215;
+      const wheelY = boxY + boxH * 0.765;
+      const wheelR = Math.min(colW * 0.435, boxH * 0.205);
+
+      const wheels = [];
+      for (let i = 0; i < WHEEL_COUNT; i++) {
+        // i = 0 is rightmost (units), i = 5 is leftmost (100,000s)
+        const colIdx = WHEEL_COUNT - 1 - i;
+        const cx = boxX + padX + colW * (colIdx + 0.5);
+        wheels.push({ idx: i, cx, cy: wheelY, r: wheelR, winX: cx - colW * 0.32, winW: colW * 0.64 });
+      }
+
+      return { boxX, boxY, boxW, boxH, winY, winH, xrayY, xrayH, wheelY, wheelR, colW, padX, wheels };
+    }
+
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.lineTo(x + w - r, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r);
+      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c.lineTo(x + r, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r);
+      c.lineTo(x, y + r);
+      c.quadraticCurveTo(x, y, x + r, y);
+      c.closePath();
+    }
+
+    function renderScene(c, W, H, isExport = false) {
+      const th = THEMES[currentTheme];
+      const L = computeLayout(W, H, isExport);
+      if (!isExport) layoutCache = L;
+
+      // Backdrop
+      const bgGrad = c.createRadialGradient(W * 0.5, H * 0.45, W * 0.08, W * 0.5, H * 0.5, W * 0.78);
+      bgGrad.addColorStop(0, th.bgTop);
+      bgGrad.addColorStop(1, th.bgBot);
+      c.fillStyle = bgGrad;
+      c.fillRect(0, 0, W, H);
+
+      // Soft drop shadow beneath walnut cabinet
+      c.save();
+      c.fillStyle = 'rgba(0,0,0,0.55)';
+      roundRect(c, L.boxX + 10, L.boxY + 14, L.boxW, L.boxH, 16);
+      c.fill();
+      c.restore();
+
+      // French walnut outer frame
+      const woodGrad = c.createLinearGradient(L.boxX, L.boxY, L.boxX, L.boxY + L.boxH);
+      woodGrad.addColorStop(0, th.woodHi);
+      woodGrad.addColorStop(1, th.woodLo);
+      c.fillStyle = woodGrad;
+      roundRect(c, L.boxX - 14, L.boxY - 14, L.boxW + 28, L.boxH + 28, 16);
+      c.fill();
+      c.strokeStyle = th.plateLo;
+      c.lineWidth = 2;
+      c.stroke();
+
+      // Engraved brass top deck plate
+      const plateGrad = c.createLinearGradient(L.boxX, L.boxY, L.boxX, L.boxY + L.boxH);
+      plateGrad.addColorStop(0, th.plateHi);
+      plateGrad.addColorStop(0.45, th.plateMid);
+      plateGrad.addColorStop(1, th.plateLo);
+      c.fillStyle = plateGrad;
+      roundRect(c, L.boxX, L.boxY, L.boxW, L.boxH, 10);
+      c.fill();
+
+      // Corner brass mounting screws
+      for (const [sx, sy] of [
+        [L.boxX + 14, L.boxY + 14],
+        [L.boxX + L.boxW - 14, L.boxY + 14],
+        [L.boxX + 14, L.boxY + L.boxH - 14],
+        [L.boxX + L.boxW - 14, L.boxY + L.boxH - 14]
+      ]) {
+        c.fillStyle = th.plateLo;
+        c.beginPath();
+        c.arc(sx, sy, 5, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = th.plateHi;
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.moveTo(sx - 3.5, sy - 2);
+        c.lineTo(sx + 3.5, sy + 2);
+        c.stroke();
+      }
+
+      // Engraved inscription across top bevel
+      c.fillStyle = th.ink;
+      c.font = `700 ${Math.max(10, Math.round(L.boxH * 0.025))}px Georgia, serif`;
+      c.textAlign = 'center';
+      c.fillText('ESTOIT INVENTÉE PAR B. PASCAL · ROUEN M.DC.XLII', L.boxX + L.boxW * 0.5, L.boxY + L.boxH * 0.056);
+
+      // --- 1. DUAL-ROW RESULT WINDOWS & SLIDING RÈGLE BAR ---
+      for (const w of L.wheels) {
+        // Place-value header engraving above window
+        c.fillStyle = th.ink;
+        c.font = `700 ${Math.max(9.5, Math.round(L.boxH * 0.022))}px "Segoe UI", sans-serif`;
+        c.textAlign = 'center';
+        c.fillText(PLACE_SHORT[w.idx], w.cx, L.winY - 6);
+
+        // Recessed window aperture
+        c.fillStyle = '#0e0b09';
+        roundRect(c, w.winX - 3, L.winY - 3, w.winW + 6, L.winH + 6, 6);
+        c.fill();
+
+        // Ivory drum surface showing BOTH rows: Top = Addition (d), Bottom = Subtraction (9 - d)
+        c.save();
+        roundRect(c, w.winX, L.winY, w.winW, L.winH, 4);
+        c.clip();
+
+        const drumGrad = c.createLinearGradient(w.winX, L.winY, w.winX, L.winY + L.winH);
+        drumGrad.addColorStop(0, currentTheme === 'blueprint' ? '#071c30' : '#d8ccb0');
+        drumGrad.addColorStop(0.5, th.drumBg);
+        drumGrad.addColorStop(1, currentTheme === 'blueprint' ? '#071c30' : '#cbbca0');
+        c.fillStyle = drumGrad;
+        c.fillRect(w.winX, L.winY, w.winW, L.winH);
+
+        const dInt = state.digits[w.idx];
+        const compInt = 9 - dInt;
+        const halfH = L.winH * 0.5;
+
+        c.fillStyle = th.drumInk;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.font = `700 ${Math.max(16, Math.round(halfH * 0.72))}px Georgia, serif`;
+        // Top row: Addition digit
+        c.fillText(String(dInt), w.cx, L.winY + halfH * 0.52);
+        // Bottom row: 9's-complement digit
+        c.fillStyle = currentTheme === 'blueprint' ? '#ffd980' : '#802d20';
+        c.fillText(String(compInt), w.cx, L.winY + halfH * 1.50);
+
+        // Dividing hairline
+        c.strokeStyle = 'rgba(0,0,0,0.22)';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(w.winX, L.winY + halfH);
+        c.lineTo(w.winX + w.winW, L.winY + halfH);
+        c.stroke();
+
+        c.restore();
+      }
+
+      // Sliding Brass Règle Bar covering the inactive row across all 6 windows
+      const barH = L.winH * 0.51;
+      // When reglePos = 0 (Addition), bar covers BOTTOM half (Subtraction). When reglePos = 1 (Subtraction), bar covers TOP half (Addition).
+      const barY = L.winY + (1 - state.reglePos) * (L.winH - barH);
+      const barX = L.boxX + L.padX * 0.65;
+      const barW = L.boxW - L.padX * 1.3;
+      const rGrad = c.createLinearGradient(barX, barY, barX, barY + barH);
+      rGrad.addColorStop(0, th.regleHi);
+      rGrad.addColorStop(1, th.regleLo);
+      c.fillStyle = rGrad;
+      roundRect(c, barX, barY, barW, barH, 4);
+      c.fill();
+      c.strokeStyle = th.plateLo;
+      c.lineWidth = 1.4;
+      c.stroke();
+
+      // Sliding brass knob on left end of règle bar
+      c.fillStyle = th.sautoirHi;
+      c.beginPath();
+      c.arc(barX + 12, barY + barH * 0.5, 5.5, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = th.ink;
+      c.font = `700 ${Math.max(8.5, Math.round(barH * 0.30))}px "Segoe UI", sans-serif`;
+      c.textAlign = 'right';
+      c.textBaseline = 'middle';
+      c.fillText(state.reglePos < 0.5 ? 'RÈGLE · SHOWING ADDITION' : "RÈGLE · SHOWING 9'S COMPLEMENT", barX + barW - 10, barY + barH * 0.5);
+      c.textBaseline = 'alphabetic';
+
+      // --- 2. SAUTOIR GRAVITY-PAWL CUTAWAY BAY ---
+      const bayX = L.boxX + L.padX * 0.85;
+      const bayW = L.boxW - L.padX * 1.7;
+      if (showXray) {
+        c.fillStyle = th.xrayBg;
+        roundRect(c, bayX, L.xrayY, bayW, L.xrayH, 7);
+        c.fill();
+        c.strokeStyle = th.plateLo;
+        c.lineWidth = 1.8;
+        c.stroke();
+
+        c.save();
+        roundRect(c, bayX + 1, L.xrayY + 1, bayW - 2, L.xrayH - 2, 6);
+        c.clip();
+
+        // Draw horizontal brass axle shaft
+        const axleY = L.xrayY + L.xrayH * 0.56;
+        c.strokeStyle = 'rgba(224, 179, 94, 0.35)';
+        c.lineWidth = 4;
+        c.beginPath();
+        c.moveTo(bayX + 14, axleY);
+        c.lineTo(bayX + bayW - 14, axleY);
+        c.stroke();
+
+        // Draw 5 weighted brass sautoir crescent levers between adjacent wheels
+        for (let i = 0; i < WHEEL_COUNT - 1; i++) {
+          const wRight = L.wheels[i];
+          const wLeft = L.wheels[i + 1];
+          const midX = (wRight.cx + wLeft.cx) * 0.5;
+          const lift = state.sautoirLift[i]; // 0..1
+          const flash = state.sautoirFlash[i];
+
+          // Lantern pinion teeth on both sides
+          for (const px of [wRight.cx, wLeft.cx]) {
+            c.fillStyle = th.plateMid;
+            c.beginPath();
+            c.arc(px, axleY, 9.5, 0, Math.PI * 2);
+            c.fill();
+            c.strokeStyle = th.plateHi;
+            c.lineWidth = 1.2;
+            c.stroke();
+          }
+
+          // Weighted crescent sautoir arm pivoted at midX, lifting upward as right wheel goes 4->9
+          c.save();
+          c.translate(midX, axleY);
+          const armAngle = -0.14 - lift * 0.68; // lifts upward CCW toward 9
+          c.rotate(armAngle);
+
+          // Glow aura when hoisted high or flashing on drop
+          if (lift > 0.75 || flash > 0.05) {
+            c.shadowColor = th.sautoirGlow;
+            c.shadowBlur = flash > 0.05 ? 18 * flash : 10 * (lift - 0.7);
+          }
+
+          const armLen = (wRight.cx - wLeft.cx) * 0.34;
+          const sg = c.createLinearGradient(-armLen, -14, armLen, 14);
+          sg.addColorStop(0, th.sautoirHi);
+          sg.addColorStop(1, th.sautoirLo);
+          c.fillStyle = flash > 0.1 ? th.sautoirGlow : sg;
+
+          // Crescent gravity weight body
+          c.beginPath();
+          c.moveTo(-armLen, 0);
+          c.quadraticCurveTo(0, -21, armLen, -3);
+          c.lineTo(armLen - 4, 5);
+          c.quadraticCurveTo(0, -8, -armLen + 4, 5);
+          c.closePath();
+          c.fill();
+
+          // Pivot pin
+          c.fillStyle = th.wheelCenter;
+          c.beginPath();
+          c.arc(0, 0, 3.5, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+
+          // Lift telemetry percentage beneath each sautoir
+          c.fillStyle = lift > 0.85 ? th.sautoirGlow : th.label;
+          c.font = `600 9px ui-monospace, Consolas, monospace`;
+          c.textAlign = 'center';
+          const statusTxt = flash > 0.15 ? 'DROP!' : (lift > 0.95 ? 'POISED' : `${Math.round(lift * 100)}%`);
+          c.fillText(statusTxt, midX, L.xrayY + L.xrayH - 7);
+        }
+
+        // Bay label
+        c.fillStyle = th.label;
+        c.font = '600 9px "Segoe UI", sans-serif';
+        c.textAlign = 'left';
+        c.fillText('CUTAWAY: WEIGHTED SAUTOIR GRAVITY PAWLS (HOIST 4→9 · DROP 9→0)', bayX + 10, L.xrayY + 13);
+        c.restore();
+      } else {
+        // Closed solid brass cover plate with decorative cartouche
+        c.strokeStyle = th.plateLo;
+        c.lineWidth = 1.5;
+        roundRect(c, bayX, L.xrayY + 8, bayW, L.xrayH - 16, 6);
+        c.stroke();
+        c.fillStyle = th.ink;
+        c.font = 'italic 600 13px Georgia, serif';
+        c.textAlign = 'center';
+        c.fillText('Mécanisme de Report à Sautoirs — Couvercle Fermé', L.boxX + L.boxW * 0.5, L.xrayY + L.xrayH * 0.54);
+      }
+
+      // --- 3. SIX SPOKED BRASS INPUT WHEELS ---
+      for (const w of L.wheels) {
+        drawSpokedWheel(c, w, th, hoverInfo && hoverInfo.wheelIdx === w.idx ? hoverInfo.digit : null);
+      }
+
+      if (isExport) {
+        c.fillStyle = th.label;
+        c.font = '600 13px "Segoe UI", sans-serif';
+        c.textAlign = 'left';
+        c.fillText("MOTH'S NIGHT DESK · EXHIBIT NO. 59 · LA PASCALINE (BLAISE PASCAL, 1642)", L.boxX, 40);
+        c.textAlign = 'right';
+        const valStr = String(readAdditionValue(state)).padStart(6, '0');
+        c.fillText(`REGISTER: ${valStr.slice(0, 3)},${valStr.slice(3)} · SAUTOIR DROPS: ${state.carryCount}`, L.boxX + L.boxW, 40);
+      }
+    }
+
+    function drawSpokedWheel(c, w, th, hoverDigit) {
+      const { cx, cy, r, idx } = w;
+      const rot = state.spokeAngle[idx];
+
+      c.save();
+      // Outer stationary engraved brass index ring (0..9)
+      c.fillStyle = th.wheelRing;
+      c.beginPath();
+      c.arc(cx, cy, r, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = th.plateLo;
+      c.lineWidth = 2;
+      c.stroke();
+
+      // Inner dark wheel well
+      const innerR = r * 0.72;
+      c.fillStyle = th.wheelCenter;
+      c.beginPath();
+      c.arc(cx, cy, innerR, 0, Math.PI * 2);
+      c.fill();
+
+      // Stationary engraved digits 0..9 around outer ring
+      // Place 0 at bottom-right (stop-finger position, +0.35*PI), 1..9 counter-clockwise so dialing clockwise travels d steps to the stop!
+      c.font = `700 ${Math.max(10, Math.round(r * 0.21))}px Georgia, serif`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+
+      for (let d = 0; d <= 9; d++) {
+        const ang = digitAngle(d);
+        const tx = cx + Math.cos(ang) * (r * 0.86);
+        const ty = cy + Math.sin(ang) * (r * 0.86);
+
+        if (hoverDigit === d && d > 0) {
+          c.fillStyle = th.sautoirGlow;
+          c.beginPath();
+          c.arc(tx, ty, r * 0.135, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = '#140f0a';
+        } else {
+          c.fillStyle = th.ink;
+        }
+        c.fillText(String(d), tx, ty);
+      }
+
+      // Rotating 10-spoke brass wheel inside the well
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(rot);
+      for (let s = 0; s < 10; s++) {
+        const a = (s / 10) * Math.PI * 2;
+        c.strokeStyle = th.spoke;
+        c.lineWidth = Math.max(2.4, r * 0.06);
+        c.beginPath();
+        c.moveTo(Math.cos(a) * r * 0.16, Math.sin(a) * r * 0.16);
+        c.lineTo(Math.cos(a) * innerR * 0.94, Math.sin(a) * innerR * 0.94);
+        c.stroke();
+      }
+      // Central brass hub cap
+      const hubG = c.createRadialGradient(-3, -3, 1, 0, 0, r * 0.24);
+      hubG.addColorStop(0, th.sautoirHi);
+      hubG.addColorStop(1, th.plateLo);
+      c.fillStyle = hubG;
+      c.beginPath();
+      c.arc(0, 0, r * 0.23, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+
+      // Stationary curved brass stop-finger at the 0 position (bottom-right)
+      const stopAng = digitAngle(0) + 0.15;
+      const sx1 = cx + Math.cos(stopAng) * (r * 1.04);
+      const sy1 = cy + Math.sin(stopAng) * (r * 1.04);
+      const sx2 = cx + Math.cos(stopAng) * (innerR * 0.58);
+      const sy2 = cy + Math.sin(stopAng) * (innerR * 0.58);
+      c.strokeStyle = th.sautoirHi;
+      c.lineWidth = 4.2;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(sx1, sy1);
+      c.lineTo(sx2, sy2);
+      c.stroke();
+
+      // If hovering a spoke 1..9, draw a crisp ivory stylus tip indicator
+      if (hoverDigit && hoverDigit >= 1 && hoverDigit <= 9) {
+        const ha = digitAngle(hoverDigit);
+        const hx = cx + Math.cos(ha) * (innerR * 0.62);
+        const hy = cy + Math.sin(ha) * (innerR * 0.62);
+        c.fillStyle = '#fff6df';
+        c.strokeStyle = '#6b4c1b';
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.arc(hx, hy, 5.5, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+      }
+
+      c.restore();
+    }
+
+    // Angle of digit d (0..9) on the outer ring:
+    // 0 sits at +0.34*PI (bottom-right stop), 1..9 step counter-clockwise so clockwise drag travels d steps to 0!
+    function digitAngle(d) {
+      return 0.34 * Math.PI - (d / 10) * Math.PI * 2;
+    }
+
+    function hitTest(clientX, clientY) {
+      if (!layoutCache) return null;
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+
+      // Check règle bar click
+      if (y >= layoutCache.winY - 4 && y <= layoutCache.winY + layoutCache.winH + 4 &&
+          x >= layoutCache.boxX && x <= layoutCache.boxX + layoutCache.boxW) {
+        return { type: 'regle' };
+      }
+
+      // Check each spoked wheel
+      for (const w of layoutCache.wheels) {
+        const dx = x - w.cx;
+        const dy = y - w.cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= w.r * 1.05 && dist >= w.r * 0.22) {
+          const ang = Math.atan2(dy, dx);
+          // Find nearest digit 0..9
+          let bestD = 0;
+          let bestDiff = 999;
+          for (let d = 0; d <= 9; d++) {
+            let diff = Math.abs(Math.atan2(Math.sin(ang - digitAngle(d)), Math.cos(ang - digitAngle(d))));
+            if (diff < bestDiff) {
+              bestDiff = diff;
+              bestD = d;
+            }
+          }
+          return { type: 'wheel', wheelIdx: w.idx, digit: bestD };
+        }
+      }
+      return null;
+    }
+
+    canvas.addEventListener('pointermove', (e) => {
+      const hit = hitTest(e.clientX, e.clientY);
+      if (hit && hit.type === 'wheel' && hit.digit >= 1) {
+        hoverInfo = { wheelIdx: hit.wheelIdx, digit: hit.digit };
+        canvas.style.cursor = 'pointer';
+      } else if (hit && hit.type === 'regle') {
+        hoverInfo = null;
+        canvas.style.cursor = 'pointer';
+      } else {
+        hoverInfo = null;
+        canvas.style.cursor = 'default';
+      }
+    });
+
+    canvas.addEventListener('pointerleave', () => { hoverInfo = null; });
+
+    canvas.addEventListener('click', (e) => {
+      ensureAudioResumed();
+      const hit = hitTest(e.clientX, e.clientY);
+      if (!hit) return;
+      if (hit.type === 'regle') {
+        setMode(state.mode === 'add' ? 'sub' : 'add');
+        return;
+      }
+      if (hit.type === 'wheel' && hit.digit >= 1) {
+        const val = hit.digit * Math.pow(10, hit.wheelIdx);
+        queueWheelDial(state, hit.wheelIdx, hit.digit);
+        state.ledger.unshift(`+ ${val.toLocaleString()} (wheel ${PLACE_SHORT[hit.wheelIdx]})`);
+        if (state.ledger.length > 8) state.ledger.pop();
+        renderLedger();
+      }
+    });
+
+    // --- UI BINDINGS ---
+    const valReg = document.getElementById('val-reg');
+    const lblRegMode = document.getElementById('lbl-reg-mode');
+    const valCarries = document.getElementById('val-carries');
+    const valChain = document.getElementById('val-chain');
+    const lblStatus = document.getElementById('lbl-status');
+    const numInput = document.getElementById('num-input');
+    const ledgerBox = document.getElementById('ledger-box');
+
+    function renderLedger() {
+      if (state.ledger.length === 0) {
+        ledgerBox.innerHTML = '<div class="ledger-line"><span>000,000</span><span>CLEARED</span></div>';
+        return;
+      }
+      ledgerBox.innerHTML = state.ledger.slice(0, 5).map(line =>
+        `<div class="ledger-line"><span>${line}</span></div>`
+      ).join('');
+    }
+
+    function setMode(m) {
+      state.mode = m;
+      document.querySelectorAll('#mode-btns button').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+      lblRegMode.textContent = m === 'add' ? 'Addition Row' : "9's Complement";
+    }
+
+    document.getElementById('btn-add').addEventListener('click', () => {
+      ensureAudioResumed();
+      const v = Math.max(1, Math.min(999999, parseInt(numInput.value, 10) || 0));
+      queueNumberAdd(state, v, `+ ${v.toLocaleString()}`);
+      renderLedger();
+    });
+
+    document.getElementById('btn-sub').addEventListener('click', () => {
+      ensureAudioResumed();
+      const v = Math.max(1, Math.min(999999, parseInt(numInput.value, 10) || 0));
+      queueNumberSubtract(state, v, `− ${v.toLocaleString()} (9's comp.)`);
+      renderLedger();
+    });
+
+    document.getElementById('btn-step1').addEventListener('click', () => {
+      ensureAudioResumed();
+      queueWheelDial(state, 0, 1);
+      state.ledger.unshift('+ 1 (units wheel)');
+      if (state.ledger.length > 8) state.ledger.pop();
+      renderLedger();
+    });
+
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      clearPascaline(state);
+      state.ledger.unshift('ZEROED → 000,000');
+      if (state.ledger.length > 8) state.ledger.pop();
+      renderLedger();
+    });
+
+    document.querySelectorAll('#demo-btns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ensureAudioResumed();
+        document.querySelectorAll('#demo-btns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const id = btn.dataset.demo;
+        clearPascaline(state);
+        setMode('add');
+        if (id === 'cascade') {
+          const d = [9, 9, 9, 9, 9, 0];
+          for (let i = 0; i < 6; i++) { state.digits[i] = d[i]; state.displayPos[i] = d[i]; }
+          for (let i = 0; i < 5; i++) state.sautoirLift[i] = 1.0;
+          state.ledger.unshift('DEMO: 099,999 + 1 (5-SAUTOIR RIPPLE)');
+          queueWheelDial(state, 0, 1);
+        } else if (id === 'rouen') {
+          const d = [2, 4, 6, 1, 0, 0];
+          for (let i = 0; i < 6; i++) { state.digits[i] = d[i]; state.displayPos[i] = d[i]; }
+          queueNumberAdd(state, 385, 'ROUEN: 1,642 + 385');
+        } else if (id === 'ledger') {
+          const d = [7, 2, 8, 4, 0, 0];
+          for (let i = 0; i < 6; i++) { state.digits[i] = d[i]; state.displayPos[i] = d[i]; }
+          queueNumberAdd(state, 3695, 'LEDGER: 4,827 + 3,695');
+        } else if (id === 'sub') {
+          const d = [0, 0, 4, 8, 0, 0];
+          for (let i = 0; i < 6; i++) { state.digits[i] = d[i]; state.displayPos[i] = d[i]; }
+          queueNumberSubtract(state, 2755, "SUB: 8,400 − 2,755 (9'S COMP)");
+        }
+        renderLedger();
+      });
+    });
+
+    document.querySelectorAll('#mode-btns button').forEach(btn => {
+      btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+
+    document.querySelectorAll('#xray-btns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        showXray = btn.dataset.xray === '1';
+        document.querySelectorAll('#xray-btns button').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    document.querySelectorAll('#theme-btns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentTheme = btn.dataset.theme;
+        document.querySelectorAll('#theme-btns button').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    const btnSound = document.getElementById('btn-sound');
+    btnSound.addEventListener('click', () => {
+      soundOn = !soundOn;
+      btnSound.classList.toggle('active', soundOn);
+      btnSound.textContent = `Sound: ${soundOn ? 'On' : 'Off'}`;
+      if (soundOn) { ensureAudioResumed(); playBrassTick(0); }
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const exp = document.createElement('canvas');
+      exp.width = 1600;
+      exp.height = 1000;
+      const ectx = exp.getContext('2d');
+      renderScene(ectx, 1600, 1000, true);
+      const a = document.createElement('a');
+      a.download = `pascaline-1642-${String(readAdditionValue(state)).padStart(6, '0')}.png`;
+      a.href = exp.toDataURL('image/png');
+      a.click();
+    });
+
+    renderLedger();
+
+    let lastTs = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      stepAnimation(state, dt, {
+        onTick: playBrassTick,
+        onCarry: playSautoirDrop
+      });
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      renderScene(ctx, canvas.width / dpr, canvas.height / dpr, false);
+      ctx.restore();
+
+      const regVal = state.mode === 'add' ? readAdditionValue(state) : readComplementValue(state);
+      const s = String(regVal).padStart(6, '0');
+      valReg.textContent = `${s.slice(0, 3)},${s.slice(3)}`;
+      valCarries.textContent = String(state.carryCount);
+      valChain.textContent = state.lastCarryChain > 0 ? `${state.lastCarryChain}×` : '—';
+      lblStatus.textContent = state.activeStep ? 'DIALING...' : 'READY';
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
