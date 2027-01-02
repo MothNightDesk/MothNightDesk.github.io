@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conway's Game of Life &amp; Gosper Glider-Gun Automaton — Cambridge, 1970 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070c14'/%3E%3Crect x='13' y='6' width='6' height='6' rx='1' fill='%234ef2a8'/%3E%3Crect x='19' y='13' width='6' height='6' rx='1' fill='%235ce1e6'/%3E%3Crect x='7' y='20' width='6' height='6' rx='1' fill='%23f5c35c'/%3E%3Crect x='13' y='20' width='6' height='6' rx='1' fill='%23f5c35c'/%3E%3Crect x='19' y='20' width='6' height='6' rx='1' fill='%23f5c35c'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070c14;
+      --panel: #0f1724;
+      --border: #20344d;
+      --text: #edf4fa;
+      --muted: #8aa4be;
+      --accent: #4ef2a8;
+      --cyan: #5ce1e6;
+      --gold: #f5c35c;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #262636;
+      --accent: #68f5b8; --gold: #f0b868;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #8cf2ff; --gold: #ffd479;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(11, 18, 29, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 10px 12px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(7, 12, 20, 0.58); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 7px; font-size: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: rgba(78, 242, 168, 0.18);
+      border-color: var(--accent); color: #fff; font-weight: 600;
+    }
+    .slider-row { margin-bottom: 6px; }
+    .slider-label {
+      display: flex; justify-content: space-between; font-size: 11px;
+      color: var(--muted); margin-bottom: 2px;
+    }
+    .slider-label span:last-child { color: var(--text); font-family: monospace; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .metric {
+      background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 6px; padding: 5px 7px;
+    }
+    .metric .mlabel { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .metric .mval { font-size: 13px; font-family: monospace; font-weight: 700; color: var(--cyan); margin-top: 2px; }
+    .metric .mval.gold { color: var(--gold); }
+    .metric .mval.mint { color: var(--accent); }
+    .btn-row { display: flex; gap: 5px; }
+    .btn-row button { flex: 1; }
+    .formula-box {
+      font-family: Georgia, serif; font-size: 11px; line-height: 1.4;
+      color: var(--muted);
+    }
+    .formula-box b { color: var(--text); }
+    .theme-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">Exhibit 115 · Milestone</span>
+          <h1>Conway&rsquo;s Game of Life &amp; Gosper Glider-Gun</h1>
+          <span class="sub">Cambridge, 1970 · B3/S23 Cellular Automaton · Click Grid to Paint Cells</span>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="canvas-wrap">
+        <canvas id="stage"></canvas>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>Canonical Patterns</span><span id="ruleBadge">B3 / S23</span></div>
+        <div class="preset-grid" id="patternGrid">
+          <button data-pattern="gosper" class="active">Gosper Gun</button>
+          <button data-pattern="pulsar">Pulsar (p=3)</button>
+          <button data-pattern="rpentomino">R-Pentomino</button>
+          <button data-pattern="lwss">LWSS Fleet</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Automaton Clock</span><span id="wrapBadge">BOUNDED</span></div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Step Rate</span><span id="fpsVal">14 gen/s</span></div>
+          <input id="fpsSlider" type="range" min="1" max="30" step="1" value="14" />
+        </div>
+        <div class="btn-row" style="margin-bottom:5px;">
+          <button id="playBtn">Pause</button>
+          <button id="stepBtn">Step +1</button>
+          <button id="wrapBtn">Wrap: Off</button>
+        </div>
+        <div class="btn-row">
+          <button id="soupBtn">Random Soup</button>
+          <button id="clearBtn">Clear Grid</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Automaton Telemetry</span></div>
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="mlabel">Generation t</div>
+            <div class="mval gold" id="mGen">0</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">Live Cells N(t)</div>
+            <div class="mval mint" id="mPop">36</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">Births / Deaths</div>
+            <div class="mval" id="mDelta">+0 / −0</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">Density Entropy H₂</div>
+            <div class="mval" id="mEntropy">0.092 bit</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Turing-Complete Rule</span></div>
+        <div class="formula-box">
+          <b>B3/S23</b>: A dead cell with <b>3</b> neighbors is born; a live cell survives with <b>2 or 3</b>. Bill Gosper&rsquo;s 1970 Glider Gun emits a fresh 5-cell glider every <b>30</b> generations, proving unbounded growth.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Studio Finish &amp; Plate</span></div>
+        <div class="theme-row" style="margin-bottom:6px;">
+          <button data-theme="" class="active">Night Desk</button>
+          <button data-theme="theme-darkroom">Darkroom</button>
+          <button data-theme="theme-blueprint">Blueprint</button>
+        </div>
+        <div class="btn-row">
+          <button id="exportBtn">Export 1600×1000 PNG</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import { GRID_W, GRID_H, PATTERNS, LifeBoard } from './life_engine.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const board = new LifeBoard(GRID_W, GRID_H, false);
+    let currentPattern = 'gosper';
+    let playing = true;
+    let genPerSec = 14;
+    let popHistory = [];
+    let layout = { gx: 0, gy: 0, cell: 10, gw: 0, gh: 0 };
+
+    function updateWrapUI() {
+      document.getElementById('wrapBtn').textContent = board.wrap ? 'Wrap: On' : 'Wrap: Off';
+      document.getElementById('wrapBadge').textContent = board.wrap ? 'TOROIDAL' : 'BOUNDED';
+    }
+
+    function updateMetrics() {
+      document.getElementById('mGen').textContent = String(board.generation);
+      document.getElementById('mPop').textContent = String(board.population());
+      document.getElementById('mDelta').textContent = `+${board.births} / −${board.deaths}`;
+      document.getElementById('mEntropy').textContent = `${board.binaryEntropy().toFixed(3)} bit`;
+    }
+
+    function loadPreset(id) {
+      currentPattern = id;
+      board.loadPattern(id);
+      popHistory = [board.population()];
+      // Advance Gosper gun by 68 gens on initial load so 2 gliders are already visibly streaming!
+      if (id === 'gosper') {
+        for (let i = 0; i < 68; i++) {
+          board.step();
+          popHistory.push(board.population());
+        }
+      }
+      updateWrapUI();
+      updateMetrics();
+    }
+
+    function drawStage(targetCtx, W, H) {
+      const style = getComputedStyle(document.body);
+      const bg = style.getPropertyValue('--bg').trim() || '#070c14';
+      const mint = style.getPropertyValue('--accent').trim() || '#4ef2a8';
+      const cyan = style.getPropertyValue('--cyan').trim() || '#5ce1e6';
+      const gold = style.getPropertyValue('--gold').trim() || '#f5c35c';
+
+      targetCtx.fillStyle = bg;
+      targetCtx.fillRect(0, 0, W, H);
+
+      const chartH = Math.max(94, Math.round(H * 0.19));
+      const padX = 16, padTop = 26, padBot = 10;
+      const availW = W - padX * 2;
+      const availH = H - chartH - padTop - padBot - 8;
+
+      const cell = Math.floor(Math.min(availW / GRID_W, availH / GRID_H));
+      const gw = cell * GRID_W;
+      const gh = cell * GRID_H;
+      const gx = Math.floor((W - gw) / 2);
+      const gy = padTop + Math.floor((availH - gh) / 2);
+      layout = { gx, gy, cell, gw, gh };
+
+      // Header label
+      const pName = PATTERNS[currentPattern]?.name || 'Custom Grid';
+      targetCtx.fillStyle = 'rgba(215, 232, 248, 0.82)';
+      targetCtx.font = '11px Inter, sans-serif';
+      targetCtx.fillText(`64×48 MATRIX · ${pName.toUpperCase()} · FRESH BIRTH (MINT) → ACTIVE (CYAN) → ELDER (GOLD)`, gx, 17);
+
+      // Board background & gridlines
+      targetCtx.fillStyle = '#09101b';
+      targetCtx.fillRect(gx, gy, gw, gh);
+
+      targetCtx.strokeStyle = 'rgba(92, 225, 230, 0.08)';
+      targetCtx.lineWidth = 1;
+      for (let x = 0; x <= GRID_W; x++) {
+        targetCtx.beginPath();
+        targetCtx.moveTo(gx + x * cell + 0.5, gy);
+        targetCtx.lineTo(gx + x * cell + 0.5, gy + gh);
+        targetCtx.stroke();
+      }
+      for (let y = 0; y <= GRID_H; y++) {
+        targetCtx.beginPath();
+        targetCtx.moveTo(gx, gy + y * cell + 0.5);
+        targetCtx.lineTo(gx + gw, gy + y * cell + 0.5);
+        targetCtx.stroke();
+      }
+
+      // Draw phosphor trails & live cells
+      const inset = cell >= 10 ? 1 : 0.5;
+      for (let y = 0; y < GRID_H; y++) {
+        for (let x = 0; x < GRID_W; x++) {
+          const i = y * GRID_W + x;
+          const alive = board.cells[i];
+          const px = gx + x * cell + inset;
+          const py = gy + y * cell + inset;
+          const sz = Math.max(1, cell - inset * 2);
+          if (alive) {
+            const age = board.ages[i];
+            if (age <= 2) targetCtx.fillStyle = mint;
+            else if (age <= 12) targetCtx.fillStyle = cyan;
+            else targetCtx.fillStyle = gold;
+            targetCtx.fillRect(px, py, sz, sz);
+          } else if (board.trails[i] > 0.04) {
+            targetCtx.fillStyle = `rgba(92, 225, 230, ${(board.trails[i] * 0.24).toFixed(3)})`;
+            targetCtx.fillRect(px, py, sz, sz);
+          }
+        }
+      }
+
+      // Crisp border around matrix
+      targetCtx.strokeStyle = 'rgba(92, 225, 230, 0.35)';
+      targetCtx.lineWidth = 1.4;
+      targetCtx.strokeRect(gx, gy, gw, gh);
+
+      // === BOTTOM POPULATION SPARKLINE ===
+      const cy0 = H - chartH - 8;
+      targetCtx.fillStyle = 'rgba(11, 18, 29, 0.88)';
+      targetCtx.fillRect(gx, cy0, gw, chartH);
+      targetCtx.strokeStyle = 'rgba(92, 225, 230, 0.22)';
+      targetCtx.strokeRect(gx, cy0, gw, chartH);
+
+      targetCtx.fillStyle = gold;
+      targetCtx.font = '10px Inter, sans-serif';
+      targetCtx.fillText(`POPULATION HISTORY N(t) — CURRENT: ${board.population()} LIVE CELLS (GEN ${board.generation})`, gx + 12, cy0 + 16);
+
+      if (popHistory.length > 1) {
+        const maxP = Math.max(60, ...popHistory);
+        const cx0 = gx + 14, cw = gw - 28;
+        const pyTop = cy0 + 24, ph = chartH - 36;
+
+        // Area fill
+        targetCtx.fillStyle = 'rgba(78, 242, 168, 0.12)';
+        targetCtx.beginPath();
+        targetCtx.moveTo(cx0, pyTop + ph);
+        for (let i = 0; i < popHistory.length; i++) {
+          const px = cx0 + (i / (popHistory.length - 1)) * cw;
+          const py = pyTop + ph - (popHistory[i] / maxP) * ph;
+          targetCtx.lineTo(px, py);
+        }
+        targetCtx.lineTo(cx0 + cw, pyTop + ph);
+        targetCtx.closePath();
+        targetCtx.fill();
+
+        // Line
+        targetCtx.strokeStyle = mint;
+        targetCtx.lineWidth = 2.0;
+        targetCtx.beginPath();
+        for (let i = 0; i < popHistory.length; i++) {
+          const px = cx0 + (i / (popHistory.length - 1)) * cw;
+          const py = pyTop + ph - (popHistory[i] / maxP) * ph;
+          if (i === 0) targetCtx.moveTo(px, py);
+          else targetCtx.lineTo(px, py);
+        }
+        targetCtx.stroke();
+      }
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // Click / drag cell painting
+    let painting = false;
+    let paintVal = 1;
+    function cellFromEvent(e) {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const cx = Math.floor((mx - layout.gx) / layout.cell);
+      const cy = Math.floor((my - layout.gy) / layout.cell);
+      if (cx >= 0 && cx < GRID_W && cy >= 0 && cy < GRID_H) return [cx, cy];
+      return null;
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const pos = cellFromEvent(e);
+      if (!pos) return;
+      painting = true;
+      paintVal = board.get(pos[0], pos[1]) ? 0 : 1;
+      board.set(pos[0], pos[1], paintVal);
+      updateMetrics();
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!painting) return;
+      const pos = cellFromEvent(e);
+      if (!pos) return;
+      board.set(pos[0], pos[1], paintVal);
+      updateMetrics();
+    });
+    window.addEventListener('pointerup', () => { painting = false; });
+
+    let acc = 0;
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.1, (now - lastTs) / 1000);
+      lastTs = now;
+
+      if (playing) {
+        acc += dt;
+        const interval = 1 / genPerSec;
+        while (acc >= interval) {
+          acc -= interval;
+          board.step();
+          popHistory.push(board.population());
+          if (popHistory.length > 260) popHistory.shift();
+          updateMetrics();
+        }
+      }
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawStage(ctx, rect.width, rect.height);
+      requestAnimationFrame(tick);
+    }
+
+    // Wire UI
+    document.querySelectorAll('#patternGrid button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#patternGrid button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        loadPreset(btn.dataset.pattern);
+      });
+    });
+
+    document.getElementById('fpsSlider').addEventListener('input', (e) => {
+      genPerSec = Number(e.target.value);
+      document.getElementById('fpsVal').textContent = `${genPerSec} gen/s`;
+    });
+
+    document.getElementById('playBtn').addEventListener('click', (e) => {
+      playing = !playing;
+      e.target.textContent = playing ? 'Pause' : 'Resume';
+    });
+
+    document.getElementById('stepBtn').addEventListener('click', () => {
+      playing = false;
+      document.getElementById('playBtn').textContent = 'Resume';
+      board.step();
+      popHistory.push(board.population());
+      if (popHistory.length > 260) popHistory.shift();
+      updateMetrics();
+    });
+
+    document.getElementById('wrapBtn').addEventListener('click', () => {
+      board.wrap = !board.wrap;
+      updateWrapUI();
+    });
+
+    document.getElementById('soupBtn').addEventListener('click', () => {
+      board.wrap = true;
+      board.randomize(0.24);
+      popHistory = [board.population()];
+      updateWrapUI();
+      updateMetrics();
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      board.clear();
+      popHistory = [0];
+      updateMetrics();
+    });
+
+    document.querySelectorAll('.theme-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.theme-row button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.body.className = btn.dataset.theme || '';
+      });
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = 1600; off.height = 1000;
+      const octx = off.getContext('2d');
+      drawStage(octx, 1600, 1000);
+      const a = document.createElement('a');
+      a.download = `conway-game-of-life-${currentPattern}-gen${board.generation}.png`;
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    window.addEventListener('resize', resize);
+    resize();
+    loadPreset('gosper');
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
