@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gravitational Lensing &amp; Einstein Ring — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23121622'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e16;
+      --panel: #131826;
+      --border: rgba(238, 226, 200, 0.14);
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.65);
+      --amber: #f2b84b;
+      --cyan: #5ce6e6;
+      --rose: #ff7b93;
+      --mint: #8ce6a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .app { display: grid; grid-template-columns: 1fr 310px; height: 100vh; width: 100vw; }
+    .stage {
+      display: grid; grid-template-rows: 46px 1fr; gap: 8px;
+      padding: 10px 12px 10px 14px; min-width: 0; min-height: 0;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 0 14px;
+    }
+    .title-group { display: flex; align-items: baseline; gap: 10px; }
+    .exhibit-tag { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    h1 { font-family: Georgia, serif; font-size: 1.05rem; font-weight: 400; }
+    .back-link { font-size: 0.76rem; color: var(--amber); text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+    .main-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 8px; min-height: 0; }
+    .right-col { display: grid; grid-template-rows: 1fr 1fr; gap: 8px; min-height: 0; }
+    .canvas-card {
+      position: relative; background: #0e1320; border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; min-height: 0;
+    }
+    .canvas-card canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      background: var(--panel); border-left: 1px solid var(--border);
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; overflow: hidden;
+    }
+    .sec-title { font-size: 0.68rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button.btn {
+      background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border);
+      color: var(--text); border-radius: 7px; padding: 5px 7px; font-size: 0.74rem; cursor: pointer;
+    }
+    button.btn:hover { border-color: rgba(242, 184, 75, 0.5); }
+    button.btn.active { background: rgba(242, 184, 75, 0.16); border-color: var(--amber); color: var(--amber); font-weight: 600; }
+    .control { display: flex; flex-direction: column; gap: 3px; }
+    .control-head { display: flex; justify-content: space-between; font-size: 0.75rem; }
+    .control-val { color: var(--cyan); font-variant-numeric: tabular-nums; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; height: 15px; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .metric { background: rgba(8, 11, 18, 0.7); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; }
+    .metric-lbl { font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .metric-val { font-size: 0.85rem; font-variant-numeric: tabular-nums; font-weight: 600; margin-top: 1px; }
+    .formula-box {
+      background: rgba(8, 11, 18, 0.75); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 9px; font-family: Georgia, serif;
+      font-size: 0.74rem; line-height: 1.42; color: var(--muted);
+    }
+    .formula-box strong { color: var(--amber); font-weight: 500; }
+    .action-row { display: flex; gap: 6px; }
+    .action-row button { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <header class="topbar">
+        <div class="title-group">
+          <span class="exhibit-tag">Exhibit 188 · General Relativity</span>
+          <h1>Gravitational Lensing &amp; Einstein Ring</h1>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="main-grid">
+        <div class="canvas-card">
+          <canvas id="skyCanvas" style="cursor: crosshair;"></canvas>
+        </div>
+        <div class="right-col">
+          <div class="canvas-card"><canvas id="lcCanvas"></canvas></div>
+          <div class="canvas-card"><canvas id="rayCanvas"></canvas></div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sec-title">Alignment Presets</div>
+      <div class="preset-grid" id="alBtns">
+        <button class="btn" data-al="ring">Einstein Ring (u=0)</button>
+        <button class="btn active" data-al="arcs">Twin Arcs (u=0.22)</button>
+        <button class="btn" data-al="double">Double Image (u=0.7)</button>
+        <button class="btn" data-al="transit">Microlens Transit</button>
+      </div>
+
+      <div class="sec-title">Lens &amp; Source Controls</div>
+      <div class="control">
+        <div class="control-head">
+          <span>Impact Param u = β / θ_E</span>
+          <span class="control-val" id="uVal">0.22</span>
+        </div>
+        <input id="uSlider" type="range" min="0.00" max="2.20" step="0.01" value="0.22" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Source Radius R_s / θ_E</span>
+          <span class="control-val" id="rsVal">0.14</span>
+        </div>
+        <input id="rsSlider" type="range" min="0.04" max="0.35" step="0.01" value="0.14" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Einstein Radius θ_E</span>
+          <span class="control-val" id="teVal">1.20″</span>
+        </div>
+        <input id="teSlider" type="range" min="0.50" max="2.40" step="0.05" value="1.20" />
+      </div>
+
+      <div class="action-row">
+        <button class="btn" id="sweepBtn">Animate Transit</button>
+        <button class="btn" id="centerBtn">Center Ring</button>
+      </div>
+
+      <div class="sec-title">Point-Mass Lens Optics</div>
+      <div class="readout-grid">
+        <div class="metric">
+          <div class="metric-lbl">Outer θ₊ / θ_E</div>
+          <div class="metric-val" id="mTp">1.116</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Inner θ₋ / θ_E</div>
+          <div class="metric-val" id="mTm">-0.896</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Magnification μ₊</div>
+          <div class="metric-val" id="mMp">2.84×</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Magnification |μ₋|</div>
+          <div class="metric-val" id="mMm">1.84×</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Total Mag μ_tot</div>
+          <div class="metric-val" id="mMtot">4.68×</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Flux Diff μ₊ − |μ₋|</div>
+          <div class="metric-val" id="mDiff">1.000</div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <strong>Lens equation:</strong> θ² − βθ − θ_E² = 0, with θ_E = √(4GM D_LS / c² D_L D_S).<br/>
+        Drag across the sky field to move the background galaxy. Exact alignment (β = 0) stretches the source into a complete <strong>Einstein ring</strong> of radius θ_E.
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const state = {
+      ux: 0.22,
+      uy: 0.00,
+      rs: 0.14,
+      thetaE: 1.20,
+      animating: false,
+      transitPhase: -2.2,
+      dragging: false
+    };
+
+    function lensQuantities(u) {
+      const uu = Math.max(1e-4, u);
+      const s = Math.sqrt(uu * uu + 4);
+      const tp = 0.5 * (uu + s);
+      const tm = 0.5 * (uu - s);
+      const mtot = (uu * uu + 2) / (uu * s);
+      const mp = 0.5 * (mtot + 1);
+      const mm = 0.5 * (mtot - 1);
+      return { tp, tm, mp, mm, mtot };
+    }
+
+    function fitCanvas(c) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = c.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(rect.width * dpr));
+      const h = Math.max(1, Math.floor(rect.height * dpr));
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    const skyCanvas = document.getElementById('skyCanvas');
+    const lcCanvas = document.getElementById('lcCanvas');
+    const rayCanvas = document.getElementById('rayCanvas');
+
+    // Offscreen low-res buffer for crisp ray-traced gravitational lensing
+    const buf = document.createElement('canvas');
+    buf.width = 240; buf.height = 240;
+    const bctx = buf.getContext('2d');
+
+    function drawSky() {
+      const { ctx, w, h } = fitCanvas(skyCanvas);
+      ctx.fillStyle = '#070a13';
+      ctx.fillRect(0, 0, w, h);
+
+      const sz = Math.min(w, h) - 24;
+      const ox = (w - sz) * 0.5, oy = (h - sz) * 0.5 + 6;
+      const span = 2.6; // in units of theta_E from center to edge
+
+      // Ray-trace backward from image plane theta to source plane beta = theta - theta / |theta|^2
+      const bw = buf.width, bh = buf.height;
+      const imgData = bctx.createImageData(bw, bh);
+      const data = imgData.data;
+      const ux = state.ux, uy = state.uy;
+      const rs2 = state.rs * state.rs;
+
+      for (let py = 0; py < bh; py++) {
+        const ty = ((py / (bh - 1)) * 2 - 1) * span;
+        for (let px = 0; px < bw; px++) {
+          const tx = ((px / (bw - 1)) * 2 - 1) * span;
+          const r2 = tx * tx + ty * ty;
+          const idx = (py * bw + px) * 4;
+          if (r2 < 0.004) {
+            data[idx] = 255; data[idx + 1] = 220; data[idx + 2] = 140; data[idx + 3] = 255;
+            continue;
+          }
+          // Inverse lens map: beta = theta * (1 - 1 / |theta|^2)
+          const inv = 1 - 1 / r2;
+          const bx = tx * inv;
+          const by = ty * inv;
+          const dx = bx - ux, dy = by - uy;
+          const d2 = dx * dx + dy * dy;
+
+          // Extended background galaxy brightness profile (Gaussian core + soft halo)
+          const src = Math.exp(-d2 / (0.65 * rs2)) + 0.35 * Math.exp(-d2 / (2.4 * rs2));
+          // Subtle foreground lens galaxy glow at origin
+          const lensGlow = 0.72 * Math.exp(-r2 / 0.045);
+
+          // Background deep sky
+          let r = 8 + src * 115 + lensGlow * 242;
+          let g = 12 + src * 228 + lensGlow * 184;
+          let b = 24 + src * 255 + lensGlow * 90;
+          // Bright core tint
+          if (src > 0.85) { r += (src - 0.85) * 180; g += (src - 0.85) * 120; }
+
+          data[idx] = Math.min(255, r);
+          data[idx + 1] = Math.min(255, g);
+          data[idx + 2] = Math.min(255, b);
+          data[idx + 3] = 255;
+        }
+      }
+      bctx.putImageData(imgData, 0, 0);
+      ctx.drawImage(buf, ox, oy, sz, sz);
+
+      const cx = ox + sz * 0.5, cy = oy + sz * 0.5;
+      const pxPerE = (sz * 0.5) / span;
+
+      // Dashed Einstein ring reference circle (r = theta_E)
+      ctx.strokeStyle = 'rgba(242, 184, 75, 0.45)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(cx, cy, pxPerE, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Unlensed true source position marker (small hollow circle)
+      const sx = cx + ux * pxPerE, sy = cy + uy * pxPerE;
+      ctx.strokeStyle = 'rgba(255, 123, 147, 0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(sx, sy, Math.max(4, state.rs * pxPerE * 0.7), 0, Math.PI * 2); ctx.stroke();
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11.5px system-ui, sans-serif';
+      ctx.fillText('Lensed Sky Plane (drag to move unlensed pink source)', ox, 18);
+      ctx.fillStyle = '#f2b84b';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText(`dashed gold: Einstein Radius θ_E = ${state.thetaE.toFixed(2)}″`, ox, h - 6);
+    }
+
+    function drawLightCurve() {
+      const { ctx, w, h } = fitCanvas(lcCanvas);
+      ctx.fillStyle = '#0e1320';
+      ctx.fillRect(0, 0, w, h);
+      const pad = { l: 44, r: 16, t: 26, b: 30 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+      const u0 = Math.max(0.08, Math.abs(state.uy) > 0.02 ? Math.abs(state.uy) : 0.22);
+      const tMax = 2.4, mMax = Math.min(12, Math.max(4.5, lensQuantities(u0).mtot * 1.15));
+      const mapX = t => pad.l + ((t + tMax) / (2 * tMax)) * pw;
+      const mapY = m => pad.t + ph - ((Math.min(mMax, m) - 1) / (mMax - 1)) * ph;
+
+      // Baseline mu = 1
+      ctx.strokeStyle = 'rgba(238, 226, 200, 0.16)';
+      ctx.beginPath(); ctx.moveTo(pad.l, mapY(1)); ctx.lineTo(pad.l + pw, mapY(1)); ctx.stroke();
+
+      // Paczynski light curve
+      ctx.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const t = -tMax + (i / 140) * (2 * tMax);
+        const u = Math.hypot(t, u0);
+        const m = lensQuantities(u).mtot;
+        const x = mapX(t), y = mapY(m);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#5ce6e6';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Current x marker
+      const curU = Math.hypot(state.ux, state.uy);
+      const curM = lensQuantities(Math.max(0.05, curU)).mtot;
+      ctx.fillStyle = '#f2b84b';
+      ctx.beginPath(); ctx.arc(mapX(Math.max(-tMax, Math.min(tMax, state.ux))), mapY(curM), 4.2, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText('Paczyński Microlensing Light Curve μ(t)', pad.l, 16);
+      ctx.fillStyle = 'rgba(239, 229, 209, 0.65)';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('Transit Time (t − t₀) / t_E', pad.l + 44, h - 8);
+    }
+
+    function drawRays() {
+      const { ctx, w, h } = fitCanvas(rayCanvas);
+      ctx.fillStyle = '#0e1320';
+      ctx.fillRect(0, 0, w, h);
+
+      const obsX = 32, lensX = w * 0.50, srcX = w - 30;
+      const cy = h * 0.54;
+      const u = Math.hypot(state.ux, state.uy);
+      const q = lensQuantities(u);
+      const scale = Math.min(h * 0.19, 34);
+
+      // Optical axis
+      ctx.strokeStyle = 'rgba(238, 226, 200, 0.2)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(obsX, cy); ctx.lineTo(srcX, cy); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const srcY = cy - Math.min(2.1, u) * scale * 0.85;
+      const lTopY = cy - Math.min(2.2, q.tp) * scale;
+      const lBotY = cy - Math.max(-2.2, q.tm) * scale;
+
+      // Upper ray (theta_+)
+      ctx.strokeStyle = '#5ce6e6'; ctx.lineWidth = 1.9;
+      ctx.beginPath(); ctx.moveTo(obsX, cy); ctx.lineTo(lensX, lTopY); ctx.lineTo(srcX, srcY); ctx.stroke();
+
+      // Lower ray (theta_-)
+      ctx.strokeStyle = '#ff7b93'; ctx.lineWidth = 1.7;
+      ctx.beginPath(); ctx.moveTo(obsX, cy); ctx.lineTo(lensX, lBotY); ctx.lineTo(srcX, srcY); ctx.stroke();
+
+      // Lens mass & endpoints
+      ctx.fillStyle = '#f2b84b';
+      ctx.beginPath(); ctx.arc(lensX, cy, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8ce6a6';
+      ctx.beginPath(); ctx.arc(obsX, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5ce6e6';
+      ctx.beginPath(); ctx.arc(srcX, srcY, 4.5, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText('Spacetime Deflection Geometry (α = 4GM / c²b)', 14, 16);
+      ctx.fillStyle = 'rgba(239, 229, 209, 0.65)';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('Observer', 12, h - 8);
+      ctx.fillText('Lens M', lensX - 18, h - 8);
+      ctx.fillText('Source', srcX - 24, h - 8);
+    }
+
+    function renderAll() {
+      const u = Math.hypot(state.ux, state.uy);
+      const q = lensQuantities(u);
+      document.getElementById('uVal').textContent = u.toFixed(2);
+      document.getElementById('rsVal').textContent = state.rs.toFixed(2);
+      document.getElementById('teVal').textContent = `${state.thetaE.toFixed(2)}″`;
+      document.getElementById('mTp').textContent = q.tp.toFixed(3);
+      document.getElementById('mTm').textContent = q.tm.toFixed(3);
+      document.getElementById('mMp').textContent = u < 0.01 ? 'Ring ∞' : `${q.mp.toFixed(2)}×`;
+      document.getElementById('mMm').textContent = u < 0.01 ? 'Ring ∞' : `${q.mm.toFixed(2)}×`;
+      document.getElementById('mMtot').textContent = u < 0.01 ? 'Einstein Ring' : `${q.mtot.toFixed(2)}×`;
+      document.getElementById('mDiff').textContent = (q.mp - q.mm).toFixed(3);
+
+      drawSky();
+      drawLightCurve();
+      drawRays();
+    }
+
+    // Pointer dragging on sky canvas
+    function updateFromPointer(ev) {
+      const rect = skyCanvas.getBoundingClientRect();
+      const sz = Math.min(rect.width, rect.height) - 24;
+      const cx = rect.width * 0.5, cy = rect.height * 0.5 + 6;
+      const pxPerE = (sz * 0.5) / 2.6;
+      state.ux = Math.max(-2.2, Math.min(2.2, (ev.clientX - rect.left - cx) / pxPerE));
+      state.uy = Math.max(-2.2, Math.min(2.2, (ev.clientY - rect.top - cy) / pxPerE));
+      document.getElementById('uSlider').value = Math.min(2.2, Math.hypot(state.ux, state.uy));
+      state.animating = false;
+      renderAll();
+    }
+    skyCanvas.addEventListener('pointerdown', e => { state.dragging = true; updateFromPointer(e); });
+    window.addEventListener('pointermove', e => { if (state.dragging) updateFromPointer(e); });
+    window.addEventListener('pointerup', () => { state.dragging = false; });
+
+    document.querySelectorAll('#alBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#alBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.animating = false;
+        const m = btn.dataset.al;
+        if (m === 'ring') { state.ux = 0; state.uy = 0; }
+        else if (m === 'arcs') { state.ux = 0.22; state.uy = 0; }
+        else if (m === 'double') { state.ux = 0.70; state.uy = 0.15; }
+        else if (m === 'transit') { state.animating = true; state.transitPhase = -2.0; state.uy = 0.18; }
+        document.getElementById('uSlider').value = Math.hypot(state.ux, state.uy);
+        renderAll();
+      });
+    });
+
+    document.getElementById('uSlider').addEventListener('input', e => {
+      state.animating = false;
+      state.ux = Number(e.target.value);
+      state.uy = 0;
+      renderAll();
+    });
+    document.getElementById('rsSlider').addEventListener('input', e => { state.rs = Number(e.target.value); renderAll(); });
+    document.getElementById('teSlider').addEventListener('input', e => { state.thetaE = Number(e.target.value); renderAll(); });
+    document.getElementById('sweepBtn').addEventListener('click', () => {
+      state.animating = !state.animating;
+      if (state.animating) { state.transitPhase = -2.0; state.uy = 0.16; }
+    });
+    document.getElementById('centerBtn').addEventListener('click', () => {
+      state.animating = false; state.ux = 0; state.uy = 0;
+      document.getElementById('uSlider').value = 0;
+      renderAll();
+    });
+    window.addEventListener('resize', renderAll);
+
+    renderAll();
+    function tick() {
+      if (state.animating) {
+        state.transitPhase += 0.014;
+        if (state.transitPhase > 2.0) state.transitPhase = -2.0;
+        state.ux = state.transitPhase;
+        document.getElementById('uSlider').value = Math.min(2.2, Math.hypot(state.ux, state.uy));
+        renderAll();
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Johnson–Nyquist Thermal Noise — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23121622'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e16;
+      --panel: #131826;
+      --border: rgba(238, 226, 200, 0.14);
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.65);
+      --amber: #f2b84b;
+      --cyan: #5ce6e6;
+      --rose: #ff7b93;
+      --mint: #8ce6a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .app { display: grid; grid-template-columns: 1fr 310px; height: 100vh; width: 100vw; }
+    .stage {
+      display: grid; grid-template-rows: 46px 1fr 1fr; gap: 8px;
+      padding: 10px 12px 10px 14px; min-width: 0; min-height: 0;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 0 14px;
+    }
+    .title-group { display: flex; align-items: baseline; gap: 10px; }
+    .exhibit-tag { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    h1 { font-family: Georgia, serif; font-size: 1.05rem; font-weight: 400; }
+    .back-link { font-size: 0.76rem; color: var(--amber); text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+    .canvas-card {
+      position: relative; background: #0e1320; border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; min-height: 0;
+    }
+    .canvas-card canvas { display: block; width: 100%; height: 100%; }
+    .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: 0; }
+    .sidebar {
+      background: var(--panel); border-left: 1px solid var(--border);
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; overflow: hidden;
+    }
+    .sec-title { font-size: 0.68rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button.btn {
+      background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border);
+      color: var(--text); border-radius: 7px; padding: 5px 7px; font-size: 0.74rem; cursor: pointer;
+    }
+    button.btn:hover { border-color: rgba(242, 184, 75, 0.5); }
+    button.btn.active { background: rgba(242, 184, 75, 0.16); border-color: var(--amber); color: var(--amber); font-weight: 600; }
+    .control { display: flex; flex-direction: column; gap: 3px; }
+    .control-head { display: flex; justify-content: space-between; font-size: 0.75rem; }
+    .control-val { color: var(--cyan); font-variant-numeric: tabular-nums; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; height: 15px; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .metric { background: rgba(8, 11, 18, 0.7); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; }
+    .metric-lbl { font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .metric-val { font-size: 0.85rem; font-variant-numeric: tabular-nums; font-weight: 600; margin-top: 1px; }
+    .formula-box {
+      background: rgba(8, 11, 18, 0.75); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 9px; font-family: Georgia, serif;
+      font-size: 0.74rem; line-height: 1.42; color: var(--muted);
+    }
+    .formula-box strong { color: var(--amber); font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <header class="topbar">
+        <div class="title-group">
+          <span class="exhibit-tag">Exhibit 189 · Fluctuation–Dissipation</span>
+          <h1>Johnson–Nyquist Thermal Noise &amp; Quantum Roll-Off</h1>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="canvas-card"><canvas id="scopeCanvas"></canvas></div>
+      <div class="bottom-row">
+        <div class="canvas-card"><canvas id="psdCanvas"></canvas></div>
+        <div class="canvas-card"><canvas id="histCanvas"></canvas></div>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sec-title">Circuit Presets</div>
+      <div class="preset-grid" id="preBtns">
+        <button class="btn active" data-pre="room">Room 10 kΩ</button>
+        <button class="btn" data-pre="audio">High-Z 1 MΩ</button>
+        <button class="btn" data-pre="ln2">Liquid N₂ (77 K)</button>
+        <button class="btn" data-pre="cryo">Dilution (4 K)</button>
+      </div>
+
+      <div class="sec-title">Resistor &amp; RC Filter</div>
+      <div class="control">
+        <div class="control-head">
+          <span>Temperature T</span>
+          <span class="control-val" id="tVal">300 K</span>
+        </div>
+        <input id="tSlider" type="range" min="4" max="600" step="1" value="300" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Resistance log₁₀(R / Ω)</span>
+          <span class="control-val" id="rVal">10.0 kΩ</span>
+        </div>
+        <input id="rSlider" type="range" min="1.0" max="6.0" step="0.1" value="4.0" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Bandwidth Δf (kHz)</span>
+          <span class="control-val" id="bwVal">20.0 kHz</span>
+        </div>
+        <input id="bwSlider" type="range" min="1" max="100" step="1" value="20" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Shunt Cap C (pF)</span>
+          <span class="control-val" id="cVal">100 pF</span>
+        </div>
+        <input id="cSlider" type="range" min="10" max="500" step="10" value="100" />
+      </div>
+
+      <div class="sec-title">Fluctuation Readouts</div>
+      <div class="readout-grid">
+        <div class="metric">
+          <div class="metric-lbl">Noise √S_V</div>
+          <div class="metric-val" id="mSv">12.9 nV/√Hz</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Band V_rms</div>
+          <div class="metric-val" id="mVrms">1.82 μV</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">kTC Noise √(kT/C)</div>
+          <div class="metric-val" id="mKtc">6.44 μV</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Quantum f_q=kT/h</div>
+          <div class="metric-val" id="mFq">6.25 THz</div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <strong>S_V(f) = 4 k_B T R · [ (hf/k_BT) / (e^{hf/k_BT} − 1) ]</strong>.<br/>
+        Thermal electron agitation generates white voltage noise flat up to <strong>f_q = k_BT/h</strong>. Integrated over an RC shunt, <strong>⟨V²⟩ = k_BT / C</strong>—independent of R!
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const K_B = 1.380649e-23;
+    const H_P = 6.62607015e-34;
+
+    const PRESETS = {
+      room:  { T: 300, logR: 4.0, bw: 20, C_pF: 100 },
+      audio: { T: 300, logR: 6.0, bw: 20, C_pF: 50  },
+      ln2:   { T: 77,  logR: 4.0, bw: 20, C_pF: 100 },
+      cryo:  { T: 4,   logR: 3.0, bw: 20, C_pF: 100 }
+    };
+
+    const state = {
+      T: 300, logR: 4.0, bw: 20, C_pF: 100,
+      trace: new Float32Array(260),
+      hist: new Int32Array(33),
+      vState: 0
+    };
+
+    function svQuantum(f, T, R) {
+      const x = (H_P * f) / (K_B * T);
+      const factor = x < 1e-4 ? 1 - 0.5 * x : (x > 60 ? 0 : x / (Math.exp(x) - 1));
+      return 4 * K_B * T * R * factor;
+    }
+
+    function fitCanvas(c) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = c.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(rect.width * dpr));
+      const h = Math.max(1, Math.floor(rect.height * dpr));
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    const scopeCanvas = document.getElementById('scopeCanvas');
+    const psdCanvas = document.getElementById('psdCanvas');
+    const histCanvas = document.getElementById('histCanvas');
+
+    function randn() {
+      const u1 = Math.max(1e-7, Math.random()), u2 = Math.random();
+      return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    }
+
+    function stepNoise() {
+      const R = Math.pow(10, state.logR);
+      const vrms = Math.sqrt(4 * K_B * state.T * R * (state.bw * 1e3)); // Volts
+      const alpha = Math.min(0.95, 0.12 + 0.8 * (state.bw / 100));
+      for (let k = 0; k < 4; k++) {
+        // Ornstein-Uhlenbeck stationary process with variance = vrms^2
+        state.vState = (1 - alpha) * state.vState + Math.sqrt(1 - (1 - alpha) * (1 - alpha)) * vrms * randn();
+        state.trace.copyWithin(0, 1);
+        state.trace[state.trace.length - 1] = state.vState;
+        const z = state.vState / Math.max(1e-12, vrms);
+        const bin = Math.floor((z + 3.5) / 7.0 * state.hist.length);
+        if (bin >= 0 && bin < state.hist.length) state.hist[bin]++;
+      }
+    }
+
+    function drawScope() {
+      const { ctx, w, h } = fitCanvas(scopeCanvas);
+      ctx.fillStyle = '#090d17';
+      ctx.fillRect(0, 0, w, h);
+      const pad = { l: 54, r: 20, t: 28, b: 26 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+      const R = Math.pow(10, state.logR);
+      const vrms = Math.sqrt(4 * K_B * state.T * R * (state.bw * 1e3));
+      const vScale = Math.max(1e-9, vrms * 3.6);
+
+      // Graticule
+      ctx.strokeStyle = 'rgba(92, 230, 230, 0.08)';
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.t + (i / 4) * ph;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      }
+      // ±1 sigma band
+      const yTop = pad.t + ph * 0.5 - (vrms / vScale) * (ph * 0.48);
+      const yBot = pad.t + ph * 0.5 + (vrms / vScale) * (ph * 0.48);
+      ctx.fillStyle = 'rgba(242, 184, 75, 0.09)';
+      ctx.fillRect(pad.l, yTop, pw, yBot - yTop);
+
+      // Trace
+      ctx.beginPath();
+      for (let i = 0; i < state.trace.length; i++) {
+        const x = pad.l + (i / (state.trace.length - 1)) * pw;
+        const y = pad.t + ph * 0.5 - (state.trace[i] / vScale) * (ph * 0.48);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#5ce6e6';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11.5px system-ui, sans-serif';
+      ctx.fillText(`Live Thermal Noise Oscilloscope   (±1σ band = ±${(vrms * 1e6).toFixed(2)} μV)`, pad.l, 17);
+      ctx.fillStyle = 'rgba(239, 229, 209, 0.65)';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText(`+${(vScale * 1e6).toFixed(1)} μV`, 6, pad.t + 6);
+      ctx.fillText(`0 μV`, 18, pad.t + ph * 0.5 + 3);
+      ctx.fillText(`-${(vScale * 1e6).toFixed(1)} μV`, 6, pad.t + ph);
+    }
+
+    function drawPSD() {
+      const { ctx, w, h } = fitCanvas(psdCanvas);
+      ctx.fillStyle = '#0e1320';
+      ctx.fillRect(0, 0, w, h);
+      const pad = { l: 48, r: 16, t: 26, b: 30 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+      const R = Math.pow(10, state.logR);
+      const s0 = 4 * K_B * state.T * R;
+      const logFMin = 9, logFMax = 14.5; // 1 GHz to 300 THz showing Planck quantum roll-off
+      const mapX = lf => pad.l + ((lf - logFMin) / (logFMax - logFMin)) * pw;
+      const mapY = frac => pad.t + ph - Math.max(0, Math.min(1.05, frac)) * ph * 0.92;
+
+      // Classical Nyquist flat white plateau (dashed)
+      ctx.strokeStyle = 'rgba(242, 184, 75, 0.55)';
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(pad.l, mapY(1)); ctx.lineTo(pad.l + pw, mapY(1)); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Quantum Planck roll-off curve
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const lf = logFMin + (i / 120) * (logFMax - logFMin);
+        const f = Math.pow(10, lf);
+        const frac = svQuantum(f, state.T, R) / s0;
+        const x = mapX(lf), y = mapY(frac);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#ff7b93';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // f_q = k_B T / h marker
+      const fq = (K_B * state.T) / H_P;
+      const lfq = Math.log10(fq);
+      if (lfq >= logFMin && lfq <= logFMax) {
+        const fx = mapX(lfq);
+        ctx.strokeStyle = '#8ce6a6';
+        ctx.beginPath(); ctx.moveTo(fx, pad.t); ctx.lineTo(fx, pad.t + ph); ctx.stroke();
+      }
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText('Normalized PSD S_V(f) / 4k_BTR — Quantum Roll-Off', pad.l, 16);
+      ctx.fillStyle = 'rgba(239, 229, 209, 0.65)';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('Frequency log₁₀(f / Hz): 10⁹ → 10¹⁴·⁵ (green: f_q = k_BT/h)', pad.l + 2, h - 8);
+    }
+
+    function drawHist() {
+      const { ctx, w, h } = fitCanvas(histCanvas);
+      ctx.fillStyle = '#0e1320';
+      ctx.fillRect(0, 0, w, h);
+      const pad = { l: 38, r: 16, t: 26, b: 30 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+      const N = state.hist.length;
+      let maxC = 1;
+      for (let i = 0; i < N; i++) if (state.hist[i] > maxC) maxC = state.hist[i];
+
+      const bw = pw / N;
+      for (let i = 0; i < N; i++) {
+        const bh = (state.hist[i] / maxC) * ph * 0.90;
+        ctx.fillStyle = 'rgba(92, 230, 230, 0.42)';
+        ctx.fillRect(pad.l + i * bw + 1, pad.t + ph - bh, Math.max(1, bw - 2), bh);
+      }
+
+      // Exact Gaussian overlay
+      ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const z = -3.5 + (i / 100) * 7.0;
+        const g = Math.exp(-0.5 * z * z);
+        const x = pad.l + (i / 100) * pw;
+        const y = pad.t + ph - g * ph * 0.90;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#f2b84b';
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText('Amplitude Distribution vs Exact Gaussian', pad.l, 16);
+      ctx.fillStyle = 'rgba(239, 229, 209, 0.65)';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('Normalized Voltage V / V_rms (−3.5σ to +3.5σ)', pad.l + 18, h - 8);
+    }
+
+    function fmtR(r) {
+      if (r >= 1e6) return `${(r / 1e6).toFixed(2)} MΩ`;
+      if (r >= 1e3) return `${(r / 1e3).toFixed(1)} kΩ`;
+      return `${r.toFixed(0)} Ω`;
+    }
+    function fmtF(f) {
+      if (f >= 1e12) return `${(f / 1e12).toFixed(2)} THz`;
+      return `${(f / 1e9).toFixed(1)} GHz`;
+    }
+
+    function updateReadouts() {
+      const R = Math.pow(10, state.logR);
+      const sqrtSv = Math.sqrt(4 * K_B * state.T * R);
+      const vrms = sqrtSv * Math.sqrt(state.bw * 1e3);
+      const ktc = Math.sqrt(K_B * state.T / (state.C_pF * 1e-12));
+      const fq = (K_B * state.T) / H_P;
+
+      document.getElementById('tVal').textContent = `${state.T} K`;
+      document.getElementById('rVal').textContent = fmtR(R);
+      document.getElementById('bwVal').textContent = `${state.bw.toFixed(1)} kHz`;
+      document.getElementById('cVal').textContent = `${state.C_pF} pF`;
+      document.getElementById('mSv').textContent = `${(sqrtSv * 1e9).toFixed(2)} nV/√Hz`;
+      document.getElementById('mVrms').textContent = `${(vrms * 1e6).toFixed(2)} μV`;
+      document.getElementById('mKtc').textContent = `${(ktc * 1e6).toFixed(2)} μV`;
+      document.getElementById('mFq').textContent = fmtF(fq);
+      drawPSD();
+    }
+
+    document.querySelectorAll('#preBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#preBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const p = PRESETS[btn.dataset.pre];
+        Object.assign(state, p);
+        document.getElementById('tSlider').value = p.T;
+        document.getElementById('rSlider').value = p.logR;
+        document.getElementById('bwSlider').value = p.bw;
+        document.getElementById('cSlider').value = p.C_pF;
+        state.hist.fill(0);
+        updateReadouts();
+      });
+    });
+
+    for (const [id, key] of [['tSlider', 'T'], ['rSlider', 'logR'], ['bwSlider', 'bw'], ['cSlider', 'C_pF']]) {
+      document.getElementById(id).addEventListener('input', e => {
+        state[key] = Number(e.target.value);
+        document.querySelectorAll('#preBtns button').forEach(b => b.classList.remove('active'));
+        state.hist.fill(0);
+        updateReadouts();
+      });
+    }
+
+    updateReadouts();
+    for (let i = 0; i < 80; i++) stepNoise();
+
+    let frame = 0;
+    function loop() {
+      stepNoise();
+      drawScope();
+      if (frame % 4 === 0) drawHist();
+      frame++;
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

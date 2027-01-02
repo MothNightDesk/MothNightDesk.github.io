@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Josephson Superconducting Junction &amp; Shapiro Steps — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23121622'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e16;
+      --panel: #131826;
+      --border: rgba(238, 226, 200, 0.14);
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.65);
+      --amber: #f2b84b;
+      --cyan: #5ce6e6;
+      --rose: #ff7b93;
+      --mint: #8ce6a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .app { display: grid; grid-template-columns: 1fr 310px; height: 100vh; width: 100vw; }
+    .stage {
+      display: grid; grid-template-rows: 46px 1fr 1fr; gap: 8px;
+      padding: 10px 12px 10px 14px; min-width: 0; min-height: 0;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 0 14px;
+    }
+    .title-group { display: flex; align-items: baseline; gap: 10px; }
+    .exhibit-tag { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    h1 { font-family: Georgia, serif; font-size: 1.05rem; font-weight: 400; }
+    .back-link { font-size: 0.76rem; color: var(--amber); text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+    .canvas-card {
+      position: relative; background: #0e1320; border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; min-height: 0;
+    }
+    .canvas-card canvas { display: block; width: 100%; height: 100%; }
+    .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: 0; }
+    .sidebar {
+      background: var(--panel); border-left: 1px solid var(--border);
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; overflow: hidden;
+    }
+    .sec-title { font-size: 0.68rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button.btn {
+      background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border);
+      color: var(--text); border-radius: 7px; padding: 5px 7px; font-size: 0.74rem; cursor: pointer;
+    }
+    button.btn:hover { border-color: rgba(242, 184, 75, 0.5); }
+    button.btn.active { background: rgba(242, 184, 75, 0.16); border-color: var(--amber); color: var(--amber); font-weight: 600; }
+    .control { display: flex; flex-direction: column; gap: 3px; }
+    .control-head { display: flex; justify-content: space-between; font-size: 0.75rem; }
+    .control-val { color: var(--cyan); font-variant-numeric: tabular-nums; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; height: 15px; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .metric { background: rgba(8, 11, 18, 0.7); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; }
+    .metric-lbl { font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .metric-val { font-size: 0.85rem; font-variant-numeric: tabular-nums; font-weight: 600; margin-top: 1px; }
+    .formula-box {
+      background: rgba(8, 11, 18, 0.75); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 9px; font-family: Georgia, serif;
+      font-size: 0.74rem; line-height: 1.42; color: var(--muted);
+    }
+    .formula-box strong { color: var(--amber); font-weight: 500; }
+    .action-row { display: flex; gap: 6px; }
+    .action-row button { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <header class="topbar">
+        <div class="title-group">
+          <span class="exhibit-tag">Exhibit 186 · Superconductivity</span>
+          <h1>Josephson Tunnel Junction &amp; Tilted Washboard</h1>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="canvas-card">
+        <canvas id="washCanvas"></canvas>
+      </div>
+      <div class="bottom-row">
+        <div class="canvas-card">
+          <canvas id="ivCanvas"></canvas>
+        </div>
+        <div class="canvas-card">
+          <canvas id="waveCanvas"></canvas>
+        </div>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sec-title">Operating Regimes</div>
+      <div class="preset-grid" id="regBtns">
+        <button class="btn" data-reg="dc">Zero-V Supercurrent</button>
+        <button class="btn active" data-reg="ac">AC Running State</button>
+        <button class="btn" data-reg="shapiro">Shapiro Steps (RF)</button>
+        <button class="btn" data-reg="under">Underdamped β_c</button>
+      </div>
+
+      <div class="sec-title">RCSJ Junction Controls</div>
+      <div class="control">
+        <div class="control-head">
+          <span>DC Bias i_dc = I / I_c</span>
+          <span class="control-val" id="idcVal">1.35</span>
+        </div>
+        <input id="idcSlider" type="range" min="0.00" max="2.60" step="0.02" value="1.35" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>RF Drive Amp i_rf</span>
+          <span class="control-val" id="irfVal">0.00</span>
+        </div>
+        <input id="irfSlider" type="range" min="0.00" max="1.60" step="0.05" value="0.00" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>RF Freq Ω = ω_rf / ω_c</span>
+          <span class="control-val" id="omVal">0.80</span>
+        </div>
+        <input id="omSlider" type="range" min="0.40" max="1.80" step="0.05" value="0.80" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>McCumber β_c</span>
+          <span class="control-val" id="bcVal">0.20</span>
+        </div>
+        <input id="bcSlider" type="range" min="0.05" max="4.00" step="0.05" value="0.20" />
+      </div>
+
+      <div class="action-row">
+        <button class="btn" id="pauseBtn">Pause</button>
+        <button class="btn" id="resetBtn">Reset φ</button>
+      </div>
+
+      <div class="sec-title">Quantum Phase Readout</div>
+      <div class="readout-grid">
+        <div class="metric">
+          <div class="metric-lbl">Avg ⟨V⟩ / I_cR</div>
+          <div class="metric-val" id="mVavg">0.907</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Supercurrent I_s/I_c</div>
+          <div class="metric-val" id="mIs">0.42</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Shapiro Step n</div>
+          <div class="metric-val" id="mStep">free</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Flux Quantum Φ₀</div>
+          <div class="metric-val">2.07×10⁻¹⁵ Wb</div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <strong>RCSJ:</strong> β_c φ̈ + φ̇ + sin φ = i_dc + i_rf sin(Ωτ).<br/>
+        For <strong>|i_dc| &lt; 1</strong> the phase sits trapped in a washboard well (V = 0 supercurrent). Above I_c, φ runs downhill emitting AC Josephson pulses; RF drive phase-locks quantized <strong>Shapiro steps ⟨V⟩ = n Ω</strong>.
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const PRESETS = {
+      dc:      { idc: 0.65, irf: 0.00, om: 0.80, bc: 0.20 },
+      ac:      { idc: 1.35, irf: 0.00, om: 0.80, bc: 0.20 },
+      shapiro: { idc: 1.28, irf: 1.15, om: 0.80, bc: 0.12 },
+      under:   { idc: 1.15, irf: 0.00, om: 0.80, bc: 3.00 }
+    };
+
+    const state = {
+      idc: 1.35, irf: 0.00, om: 0.80, bc: 0.20,
+      paused: false,
+      phi: 0.4, dphi: 0.9, tau: 0,
+      vHist: new Float32Array(220),
+      iHist: new Float32Array(220),
+      histIdx: 0,
+      ivCurve: []
+    };
+
+    function stepRCSJ(phi, dphi, tau, dt, idc, irf, om, bc) {
+      const accel = (p, dp, t) => (idc + irf * Math.sin(om * t) - Math.sin(p) - dp) / bc;
+      const k1p = dphi, k1v = accel(phi, dphi, tau);
+      const k2p = dphi + 0.5 * dt * k1v, k2v = accel(phi + 0.5 * dt * k1p, k2p, tau + 0.5 * dt);
+      const k3p = dphi + 0.5 * dt * k2v, k3v = accel(phi + 0.5 * dt * k2p, k3p, tau + 0.5 * dt);
+      const k4p = dphi + dt * k3v, k4v = accel(phi + dt * k3p, k4p, tau + dt);
+      return [
+        phi + (dt / 6) * (k1p + 2 * k2p + 2 * k3p + k4p),
+        dphi + (dt / 6) * (k1v + 2 * k2v + 2 * k3v + k4v)
+      ];
+    }
+
+    function computeAverageV(idc, irf, om, bc) {
+      if (irf < 1e-4 && bc <= 0.35) {
+        return idc <= 1.0 ? 0.0 : Math.sqrt(idc * idc - 1.0);
+      }
+      let p = 0, dp = 0, t = 0;
+      const dt = Math.min(0.03, 0.25 * bc);
+      // Warm up
+      for (let i = 0; i < 650; i++) { [p, dp] = stepRCSJ(p, dp, t, dt, idc, irf, om, bc); t += dt; }
+      const p0 = p, t0 = t;
+      for (let i = 0; i < 950; i++) { [p, dp] = stepRCSJ(p, dp, t, dt, idc, irf, om, bc); t += dt; }
+      return (p - p0) / (t - t0);
+    }
+
+    function rebuildIV() {
+      const pts = [];
+      const N = 64;
+      for (let i = 0; i <= N; i++) {
+        const idc = (i / N) * 2.6;
+        pts.push({ idc, v: computeAverageV(idc, state.irf, state.om, state.bc) });
+      }
+      state.ivCurve = pts;
+    }
+
+    function fitCanvas(c) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = c.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(rect.width * dpr));
+      const h = Math.max(1, Math.floor(rect.height * dpr));
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    const washCanvas = document.getElementById('washCanvas');
+    const ivCanvas = document.getElementById('ivCanvas');
+    const waveCanvas = document.getElementById('waveCanvas');
+
+    function drawWashboard() {
+      const { ctx, w, h } = fitCanvas(washCanvas);
+      ctx.fillStyle = '#0b0f1b';
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = { l: 42, r: 24, t: 30, b: 28 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+      // Center window around current phi so particle always stays visible
+      const phiCenter = Math.floor(state.phi / (2 * Math.PI)) * 2 * Math.PI + Math.PI;
+      const span = 5.0 * Math.PI;
+      const pMin = phiCenter - span * 0.5;
+      const pMax = phiCenter + span * 0.5;
+
+      const iEff = state.idc + state.irf * Math.sin(state.om * state.tau);
+      const U = p => -Math.cos(p) - iEff * (p - phiCenter);
+
+      let uMin = Infinity, uMax = -Infinity;
+      for (let i = 0; i <= 140; i++) {
+        const p = pMin + (i / 140) * span;
+        const val = U(p);
+        if (val < uMin) uMin = val;
+        if (val > uMax) uMax = val;
+      }
+      const margin = Math.max(1.2, (uMax - uMin) * 0.22);
+      uMin -= margin; uMax += margin;
+
+      const mapX = p => pad.l + ((p - pMin) / span) * pw;
+      const mapY = u => pad.t + ph - ((u - uMin) / (uMax - uMin)) * ph;
+
+      // Fill below washboard curve
+      ctx.beginPath();
+      ctx.moveTo(pad.l, pad.t + ph);
+      for (let i = 0; i <= 180; i++) {
+        const p = pMin + (i / 180) * span;
+        ctx.lineTo(mapX(p), mapY(U(p)));
+      }
+      ctx.lineTo(pad.l + pw, pad.t + ph);
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + ph);
+      grad.addColorStop(0, 'rgba(92, 230, 230, 0.22)');
+      grad.addColorStop(1, 'rgba(14, 19, 32, 0.05)');
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Washboard curve
+      ctx.beginPath();
+      for (let i = 0; i <= 180; i++) {
+        const p = pMin + (i / 180) * span;
+        const x = mapX(p), y = mapY(U(p));
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#5ce6e6';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      // Phase particle bead
+      const bx = mapX(state.phi);
+      const by = mapY(U(state.phi));
+      const glow = ctx.createRadialGradient(bx, by, 2, bx, by, 22);
+      glow.addColorStop(0, '#fff7dc');
+      glow.addColorStop(0.4, 'rgba(242, 184, 75, 0.85)');
+      glow.addColorStop(1, 'rgba(242, 184, 75, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(bx, by, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f2b84b';
+      ctx.beginPath(); ctx.arc(bx, by, 6.5, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11.5px system-ui, sans-serif';
+      ctx.fillText(`Tilted Washboard Potential U(φ) = −cos(φ) − i_eff·φ   (i_eff = ${iEff.toFixed(2)})`, pad.l, 18);
+      ctx.fillStyle = 'rgba(239, 229, 209, 0.65)';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('Superconducting Phase Difference φ = φ₁ − φ₂', pad.l + pw * 0.34, h - 8);
+    }
+
+    function drawIV() {
+      const { ctx, w, h } = fitCanvas(ivCanvas);
+      ctx.fillStyle = '#0e1320';
+      ctx.fillRect(0, 0, w, h);
+      const pad = { l: 46, r: 16, t: 26, b: 30 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+      const vMax = 2.6, iMax = 2.6;
+      const mapX = v => pad.l + (Math.min(vMax, v) / vMax) * pw;
+      const mapY = idc => pad.t + ph - (Math.min(iMax, idc) / iMax) * ph;
+
+      // Ohmic asymptote I = V/R
+      ctx.strokeStyle = 'rgba(238, 226, 200, 0.18)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(mapX(0), mapY(0)); ctx.lineTo(mapX(2.6), mapY(2.6)); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Shapiro voltage guides V = n * om
+      if (state.irf > 0.05) {
+        ctx.strokeStyle = 'rgba(140, 230, 166, 0.25)';
+        for (let n = 1; n * state.om < vMax; n++) {
+          const x = mapX(n * state.om);
+          ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+        }
+      }
+
+      // I-V curve
+      ctx.beginPath();
+      for (let k = 0; k < state.ivCurve.length; k++) {
+        const pt = state.ivCurve[k];
+        const x = mapX(pt.v), y = mapY(pt.idc);
+        if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#f2b84b';
+      ctx.lineWidth = 2.3;
+      ctx.stroke();
+
+      // Current operating point
+      const curV = computeAverageV(state.idc, state.irf, state.om, state.bc);
+      ctx.beginPath();
+      ctx.arc(mapX(curV), mapY(state.idc), 4.8, 0, Math.PI * 2);
+      ctx.fillStyle = '#5ce6e6';
+      ctx.fill();
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText('I–V Characteristic (Shapiro Steps when i_rf > 0)', pad.l, 16);
+      ctx.fillStyle = 'rgba(239, 229, 209, 0.65)';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('Time-Average Voltage ⟨V⟩ / (I_c R)', pad.l + 30, h - 8);
+    }
+
+    function drawWave() {
+      const { ctx, w, h } = fitCanvas(waveCanvas);
+      ctx.fillStyle = '#0e1320';
+      ctx.fillRect(0, 0, w, h);
+      const pad = { l: 42, r: 16, t: 26, b: 30 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+      const N = state.vHist.length;
+      const mapX = i => pad.l + (i / (N - 1)) * pw;
+      const mapY = v => pad.t + ph * 0.62 - (v / 3.8) * (ph * 0.56);
+
+      ctx.strokeStyle = 'rgba(238, 226, 200, 0.18)';
+      ctx.beginPath(); ctx.moveTo(pad.l, mapY(0)); ctx.lineTo(pad.l + pw, mapY(0)); ctx.stroke();
+
+      // Supercurrent sin(phi)
+      ctx.beginPath();
+      for (let i = 0; i < N; i++) {
+        const idx = (state.histIdx + i) % N;
+        const x = mapX(i), y = mapY(state.iHist[idx]);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#8ce6a6';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Voltage dphi/dtau
+      ctx.beginPath();
+      for (let i = 0; i < N; i++) {
+        const idx = (state.histIdx + i) % N;
+        const x = mapX(i), y = mapY(state.vHist[idx]);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#ff7b93';
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText('Live AC Josephson Voltage V(τ) & Supercurrent sin(φ)', pad.l, 16);
+      ctx.fillStyle = '#ff7b93'; ctx.font = '10px system-ui, sans-serif'; ctx.fillText('— V(τ) = φ̇', pad.l + 6, h - 8);
+      ctx.fillStyle = '#8ce6a6'; ctx.fillText('— I_s/I_c = sin(φ)', pad.l + 82, h - 8);
+    }
+
+    function updateUI() {
+      document.getElementById('idcVal').textContent = state.idc.toFixed(2);
+      document.getElementById('irfVal').textContent = state.irf.toFixed(2);
+      document.getElementById('omVal').textContent = state.om.toFixed(2);
+      document.getElementById('bcVal').textContent = state.bc.toFixed(2);
+      const curV = computeAverageV(state.idc, state.irf, state.om, state.bc);
+      document.getElementById('mVavg').textContent = curV.toFixed(3);
+      document.getElementById('mIs').textContent = Math.sin(state.phi).toFixed(2);
+      if (state.irf > 0.05) {
+        const nNearest = Math.round(curV / state.om);
+        const locked = Math.abs(curV - nNearest * state.om) < 0.035;
+        document.getElementById('mStep').textContent = locked ? `n = ${nNearest} locked` : 'unlocked';
+      } else {
+        document.getElementById('mStep').textContent = curV < 1e-3 ? 'n = 0 (DC)' : 'free AC';
+      }
+    }
+
+    document.querySelectorAll('#regBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#regBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const p = PRESETS[btn.dataset.reg];
+        Object.assign(state, p);
+        document.getElementById('idcSlider').value = p.idc;
+        document.getElementById('irfSlider').value = p.irf;
+        document.getElementById('omSlider').value = p.om;
+        document.getElementById('bcSlider').value = p.bc;
+        rebuildIV();
+        drawIV();
+        updateUI();
+      });
+    });
+
+    for (const [id, key, needIV] of [
+      ['idcSlider', 'idc', false],
+      ['irfSlider', 'irf', true],
+      ['omSlider', 'om', true],
+      ['bcSlider', 'bc', true]
+    ]) {
+      document.getElementById(id).addEventListener('input', e => {
+        state[key] = Number(e.target.value);
+        document.querySelectorAll('#regBtns button').forEach(b => b.classList.remove('active'));
+        if (needIV) rebuildIV();
+        drawIV();
+        updateUI();
+      });
+    }
+    document.getElementById('pauseBtn').addEventListener('click', e => {
+      state.paused = !state.paused;
+      e.target.textContent = state.paused ? 'Resume' : 'Pause';
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      state.phi = 0.2; state.dphi = 0.0; state.tau = 0;
+    });
+
+    rebuildIV();
+    drawIV();
+    updateUI();
+
+    let frame = 0;
+    function loop() {
+      if (!state.paused) {
+        const dt = Math.min(0.025, 0.22 * state.bc);
+        const sub = Math.max(4, Math.round(0.14 / dt));
+        for (let s = 0; s < sub; s++) {
+          [state.phi, state.dphi] = stepRCSJ(state.phi, state.dphi, state.tau, dt, state.idc, state.irf, state.om, state.bc);
+          state.tau += dt;
+        }
+        state.vHist[state.histIdx] = state.dphi;
+        state.iHist[state.histIdx] = Math.sin(state.phi);
+        state.histIdx = (state.histIdx + 1) % state.vHist.length;
+      }
+      drawWashboard();
+      drawWave();
+      if (frame % 10 === 0) updateUI();
+      frame++;
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

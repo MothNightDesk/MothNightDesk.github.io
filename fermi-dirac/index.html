@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fermi–Dirac Degenerate Electron Gas — Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23121622'/%3E%3Cpath d='M16 14 C10 6 3 9 5 16 C7 20 12 19 16 17 C20 19 25 20 27 16 C29 9 22 6 16 14 Z' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e16;
+      --panel: #131826;
+      --border: rgba(238, 226, 200, 0.14);
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.65);
+      --amber: #f2b84b;
+      --cyan: #5ce6e6;
+      --rose: #ff7b93;
+      --mint: #8ce6a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .app { display: grid; grid-template-columns: 1fr 310px; height: 100vh; width: 100vw; }
+    .stage {
+      display: grid; grid-template-rows: 46px 1fr 1fr; gap: 8px;
+      padding: 10px 12px 10px 14px; min-width: 0; min-height: 0;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 0 14px;
+    }
+    .title-group { display: flex; align-items: baseline; gap: 10px; }
+    .exhibit-tag { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    h1 { font-family: Georgia, serif; font-size: 1.05rem; font-weight: 400; }
+    .back-link { font-size: 0.76rem; color: var(--amber); text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+    .top-row, .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: 0; }
+    .canvas-card {
+      position: relative; background: #0e1320; border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; min-height: 0;
+    }
+    .canvas-card canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      background: var(--panel); border-left: 1px solid var(--border);
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; overflow: hidden;
+    }
+    .sec-title { font-size: 0.68rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--amber); font-weight: 600; }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button.btn {
+      background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border);
+      color: var(--text); border-radius: 7px; padding: 5px 7px; font-size: 0.74rem; cursor: pointer;
+    }
+    button.btn:hover { border-color: rgba(242, 184, 75, 0.5); }
+    button.btn.active { background: rgba(242, 184, 75, 0.16); border-color: var(--amber); color: var(--amber); font-weight: 600; }
+    .control { display: flex; flex-direction: column; gap: 3px; }
+    .control-head { display: flex; justify-content: space-between; font-size: 0.75rem; }
+    .control-val { color: var(--cyan); font-variant-numeric: tabular-nums; font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; height: 15px; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .metric { background: rgba(8, 11, 18, 0.7); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; }
+    .metric-lbl { font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .metric-val { font-size: 0.85rem; font-variant-numeric: tabular-nums; font-weight: 600; margin-top: 1px; }
+    .formula-box {
+      background: rgba(8, 11, 18, 0.75); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 9px; font-family: Georgia, serif;
+      font-size: 0.74rem; line-height: 1.42; color: var(--muted);
+    }
+    .formula-box strong { color: var(--amber); font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="stage">
+      <header class="topbar">
+        <div class="title-group">
+          <span class="exhibit-tag">Exhibit 187 · Quantum Statistical Mechanics</span>
+          <h1>Fermi–Dirac Degenerate Electron Gas &amp; Sommerfeld Law</h1>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="top-row">
+        <div class="canvas-card"><canvas id="sphereCanvas"></canvas></div>
+        <div class="canvas-card"><canvas id="fdCanvas"></canvas></div>
+      </div>
+      <div class="bottom-row">
+        <div class="canvas-card"><canvas id="dosCanvas"></canvas></div>
+        <div class="canvas-card"><canvas id="muCanvas"></canvas></div>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sec-title">Quantum Gas Presets</div>
+      <div class="preset-grid" id="matBtns">
+        <button class="btn active" data-mat="copper">Copper (300 K)</button>
+        <button class="btn" data-mat="warm">Warm Metal</button>
+        <button class="btn" data-mat="white">White Dwarf</button>
+        <button class="btn" data-mat="classical">Classical Limit</button>
+      </div>
+
+      <div class="sec-title">Degeneracy Controls</div>
+      <div class="control">
+        <div class="control-head">
+          <span>Reduced Temp T / T_F</span>
+          <span class="control-val" id="tVal">0.12</span>
+        </div>
+        <input id="tSlider" type="range" min="0.005" max="1.60" step="0.005" value="0.12" />
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span>Fermi Energy E_F (eV)</span>
+          <span class="control-val" id="efVal">7.00 eV</span>
+        </div>
+        <input id="efSlider" type="range" min="1.5" max="14.0" step="0.1" value="7.0" />
+      </div>
+
+      <div class="sec-title">Exact 3D Observables</div>
+      <div class="readout-grid">
+        <div class="metric">
+          <div class="metric-lbl">Chemical μ / E_F</div>
+          <div class="metric-val" id="mMu">0.988</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Sommerfeld μ_S</div>
+          <div class="metric-val" id="mMuS">0.988</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Mean E / E_F</div>
+          <div class="metric-val" id="mU">0.634</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Heat Cap C_V/Nk_B</div>
+          <div class="metric-val" id="mCv">0.55</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Fermi Temp T_F</div>
+          <div class="metric-val" id="mTf">81,230 K</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Actual Temp T</div>
+          <div class="metric-val" id="mTact">9,748 K</div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <strong>f(E) = 1 / [exp((E − μ)/k_BT) + 1]</strong>.<br/>
+        Pauli exclusion locks electrons into a sharp Fermi sea at T ≪ T_F, with <strong>μ(T) ≈ E_F[1 − (π²/12)(T/T_F)²]</strong> and linear heat capacity <strong>C_V / Nk_B ≈ (π²/2)(T/T_F)</strong>, crossing smoothly to 3/2 at high T.
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const EV_TO_K = 11604.518;
+    const PRESETS = {
+      copper:    { tOverTf: 0.04, ef: 7.0 },
+      warm:      { tOverTf: 0.22, ef: 7.0 },
+      white:     { tOverTf: 0.015, ef: 12.0 },
+      classical: { tOverTf: 1.30, ef: 5.0 }
+    };
+
+    // Fermi-Dirac occupancy in units where E_F = 1
+    function fd(e, mu, t) {
+      const x = (e - mu) / Math.max(1e-5, t);
+      if (x > 60) return 0;
+      if (x < -60) return 1;
+      return 1 / (Math.exp(x) + 1);
+    }
+
+    // Solve int_0^inf sqrt(e) f(e; mu, t) de = 2/3 via bisection
+    function solveMu(t) {
+      if (t < 0.008) return 1 - (Math.PI * Math.PI / 12) * t * t;
+      const eMax = Math.max(6.0, 1.5 + 14 * t);
+      const N = 280;
+      function integral(mu) {
+        let s = 0;
+        const du = Math.sqrt(eMax) / N;
+        // Change variable e = u^2 => sqrt(e) de = 2 u^2 du (eliminates sqrt singularity at 0!)
+        for (let i = 0; i < N; i++) {
+          const u = (i + 0.5) * du;
+          s += 2 * u * u * fd(u * u, mu, t) * du;
+        }
+        return s;
+      }
+      let lo = -12 * t - 2, hi = 1.05;
+      for (let it = 0; it < 42; it++) {
+        const mid = 0.5 * (lo + hi);
+        if (integral(mid) > 2 / 3) hi = mid; else lo = mid;
+      }
+      return 0.5 * (lo + hi);
+    }
+
+    // Mean energy per particle <E>/E_F = (3/2) int_0^inf e^(3/2) f(e) de
+    function meanEnergy(t, mu) {
+      const eMax = Math.max(6.0, 1.5 + 16 * t);
+      const N = 280;
+      const du = Math.sqrt(eMax) / N;
+      let s = 0;
+      for (let i = 0; i < N; i++) {
+        const u = (i + 0.5) * du;
+        const e = u * u;
+        s += 2 * u * u * e * fd(e, mu, t) * du;
+      }
+      return 1.5 * s;
+    }
+
+    function heatCapacity(t) {
+      const dt = Math.max(0.002, t * 0.02);
+      const t1 = Math.max(0.002, t - dt), t2 = t + dt;
+      const u1 = meanEnergy(t1, solveMu(t1));
+      const u2 = meanEnergy(t2, solveMu(t2));
+      return (u2 - u1) / (t2 - t1);
+    }
+
+    const state = { tOverTf: 0.12, ef: 7.0, muCurve: [] };
+
+    // Precompute mu(T) and Cv(T) curve for bottom-right plot
+    for (let i = 0; i <= 64; i++) {
+      const t = 0.005 + (i / 64) * 1.595;
+      const mu = solveMu(t);
+      const cv = heatCapacity(t);
+      state.muCurve.push({ t, mu, cv });
+    }
+
+    function fitCanvas(c) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = c.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(rect.width * dpr));
+      const h = Math.max(1, Math.floor(rect.height * dpr));
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    const sphereCanvas = document.getElementById('sphereCanvas');
+    const fdCanvas = document.getElementById('fdCanvas');
+    const dosCanvas = document.getElementById('dosCanvas');
+    const muCanvas = document.getElementById('muCanvas');
+
+    function drawSphere(mu) {
+      const { ctx, w, h } = fitCanvas(sphereCanvas);
+      ctx.fillStyle = '#0b0f1b';
+      ctx.fillRect(0, 0, w, h);
+
+      const cx = w * 0.5, cy = h * 0.54;
+      const R = Math.min(w, h) * 0.30;
+
+      // Grid of momentum-space k-states colored by Fermi-Dirac occupancy f(k^2)
+      const step = 9;
+      for (let gx = -12; gx <= 12; gx++) {
+        for (let gy = -10; gy <= 10; gy++) {
+          const px = cx + gx * step;
+          const py = cy + gy * step;
+          const kNorm = Math.hypot(gx * step, gy * step) / R;
+          const eNorm = kNorm * kNorm;
+          const occ = fd(eNorm, mu, state.tOverTf);
+          if (occ < 0.015) continue;
+          const r = Math.round(92 + (1 - occ) * 163);
+          const g = Math.round(230 - (1 - occ) * 70);
+          const b = Math.round(230 - (1 - occ) * 150);
+          ctx.fillStyle = `rgba(${r},${g},${b},${(0.15 + 0.85 * occ).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(px, py, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Fermi sphere boundary k = k_F
+      ctx.strokeStyle = 'rgba(242, 184, 75, 0.82)';
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11.5px system-ui, sans-serif';
+      ctx.fillText('Momentum-Space Fermi Sea (k-states)', 14, 18);
+      ctx.fillStyle = '#f2b84b';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('dashed: k = k_F', 14, h - 8);
+    }
+
+    function drawFD(mu) {
+      const { ctx, w, h } = fitCanvas(fdCanvas);
+      ctx.fillStyle = '#0e1320';
+      ctx.fillRect(0, 0, w, h);
+      const pad = { l: 44, r: 16, t: 28, b: 30 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+      const eMax = 2.6;
+      const mapX = e => pad.l + (e / eMax) * pw;
+      const mapY = f => pad.t + ph - f * ph;
+
+      // Grid
+      ctx.strokeStyle = 'rgba(238, 226, 200, 0.1)';
+      for (const f of [0.5, 1.0]) {
+        ctx.beginPath(); ctx.moveTo(pad.l, mapY(f)); ctx.lineTo(pad.l + pw, mapY(f)); ctx.stroke();
+      }
+
+      // T=0 step function (dashed)
+      ctx.strokeStyle = 'rgba(239, 229, 209, 0.32)';
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(mapX(0), mapY(1));
+      ctx.lineTo(mapX(1), mapY(1));
+      ctx.lineTo(mapX(1), mapY(0));
+      ctx.lineTo(mapX(eMax), mapY(0));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Exact f(E)
+      ctx.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const e = (i / 140) * eMax;
+        const x = mapX(e), y = mapY(fd(e, mu, state.tOverTf));
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#5ce6e6';
+      ctx.lineWidth = 2.3;
+      ctx.stroke();
+
+      // mu marker at f = 0.5
+      if (mu >= 0 && mu <= eMax) {
+        ctx.beginPath(); ctx.arc(mapX(mu), mapY(0.5), 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#f2b84b'; ctx.fill();
+      }
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11.5px system-ui, sans-serif';
+      ctx.fillText('Fermi–Dirac Occupancy f(E)', pad.l, 17);
+      ctx.fillStyle = 'rgba(239, 229, 209, 0.65)';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('Energy E / E_F   (gold dot: μ at f = ½)', pad.l + 18, h - 8);
+    }
+
+    function drawDOS(mu) {
+      const { ctx, w, h } = fitCanvas(dosCanvas);
+      ctx.fillStyle = '#0e1320';
+      ctx.fillRect(0, 0, w, h);
+      const pad = { l: 44, r: 16, t: 28, b: 30 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+      const eMax = 2.6, yMax = 1.7;
+      const mapX = e => pad.l + (e / eMax) * pw;
+      const mapY = y => pad.t + ph - (Math.min(yMax, y) / yMax) * ph;
+
+      // Filled occupied density g(E)*f(E)
+      ctx.beginPath();
+      ctx.moveTo(mapX(0), mapY(0));
+      for (let i = 0; i <= 140; i++) {
+        const e = (i / 140) * eMax;
+        ctx.lineTo(mapX(e), mapY(Math.sqrt(e) * fd(e, mu, state.tOverTf)));
+      }
+      ctx.lineTo(mapX(eMax), mapY(0));
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(92, 230, 230, 0.25)';
+      ctx.fill();
+
+      // Total 3D DOS g(E) ~ sqrt(E)
+      ctx.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const e = (i / 140) * eMax;
+        const x = mapX(e), y = mapY(Math.sqrt(e));
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = 'rgba(242, 184, 75, 0.72)';
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Occupied outline
+      ctx.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const e = (i / 140) * eMax;
+        const x = mapX(e), y = mapY(Math.sqrt(e) * fd(e, mu, state.tOverTf));
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#5ce6e6';
+      ctx.lineWidth = 2.1;
+      ctx.stroke();
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11.5px system-ui, sans-serif';
+      ctx.fillText('3D Density of States g(E) ∝ √E & Filled Sea', pad.l, 17);
+      ctx.fillStyle = 'rgba(239, 229, 209, 0.65)';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('Energy E / E_F   (shaded: thermally active tail)', pad.l + 10, h - 8);
+    }
+
+    function drawMuCv(mu, cv) {
+      const { ctx, w, h } = fitCanvas(muCanvas);
+      ctx.fillStyle = '#0e1320';
+      ctx.fillRect(0, 0, w, h);
+      const pad = { l: 44, r: 16, t: 28, b: 30 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+      const tMax = 1.6, yMin = -0.6, yMax = 1.7;
+      const mapX = t => pad.l + (t / tMax) * pw;
+      const mapY = y => pad.t + ph - ((Math.max(yMin, Math.min(yMax, y)) - yMin) / (yMax - yMin)) * ph;
+
+      // Zero & classical Cv = 1.5 reference
+      ctx.strokeStyle = 'rgba(238, 226, 200, 0.16)';
+      ctx.beginPath(); ctx.moveTo(pad.l, mapY(0)); ctx.lineTo(pad.l + pw, mapY(0)); ctx.stroke();
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(pad.l, mapY(1.5)); ctx.lineTo(pad.l + pw, mapY(1.5)); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // mu(T)/E_F
+      ctx.beginPath();
+      state.muCurve.forEach((p, i) => {
+        const x = mapX(p.t), y = mapY(p.mu);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#f2b84b'; ctx.lineWidth = 2.1; ctx.stroke();
+
+      // Cv(T)/(N k_B)
+      ctx.beginPath();
+      state.muCurve.forEach((p, i) => {
+        const x = mapX(p.t), y = mapY(p.cv);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#8ce6a6'; ctx.lineWidth = 2.1; ctx.stroke();
+
+      // Operating markers
+      ctx.fillStyle = '#f2b84b';
+      ctx.beginPath(); ctx.arc(mapX(state.tOverTf), mapY(mu), 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8ce6a6';
+      ctx.beginPath(); ctx.arc(mapX(state.tOverTf), mapY(cv), 4.2, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#efe5d1';
+      ctx.font = '11.5px system-ui, sans-serif';
+      ctx.fillText('Chemical Potential μ/E_F & Heat Capacity C_V/Nk_B', pad.l, 17);
+      ctx.fillStyle = '#f2b84b'; ctx.font = '10px system-ui, sans-serif'; ctx.fillText('— μ/E_F', pad.l + 8, h - 8);
+      ctx.fillStyle = '#8ce6a6'; ctx.fillText('— C_V/Nk_B (→ 3/2)', pad.l + 70, h - 8);
+    }
+
+    function renderAll() {
+      const t = state.tOverTf;
+      const mu = solveMu(t);
+      const muS = 1 - (Math.PI * Math.PI / 12) * t * t;
+      const uMean = meanEnergy(t, mu);
+      const cv = heatCapacity(t);
+      const Tf = state.ef * EV_TO_K;
+
+      document.getElementById('tVal').textContent = t.toFixed(3);
+      document.getElementById('efVal').textContent = `${state.ef.toFixed(1)} eV`;
+      document.getElementById('mMu').textContent = mu.toFixed(3);
+      document.getElementById('mMuS').textContent = t < 0.6 ? muS.toFixed(3) : 'N/A';
+      document.getElementById('mU').textContent = uMean.toFixed(3);
+      document.getElementById('mCv').textContent = cv.toFixed(3);
+      document.getElementById('mTf').textContent = `${Math.round(Tf).toLocaleString()} K`;
+      document.getElementById('mTact').textContent = `${Math.round(Tf * t).toLocaleString()} K`;
+
+      drawSphere(mu);
+      drawFD(mu);
+      drawDOS(mu);
+      drawMuCv(mu, cv);
+    }
+
+    document.querySelectorAll('#matBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#matBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const p = PRESETS[btn.dataset.mat];
+        state.tOverTf = p.tOverTf; state.ef = p.ef;
+        document.getElementById('tSlider').value = p.tOverTf;
+        document.getElementById('efSlider').value = p.ef;
+        renderAll();
+      });
+    });
+
+    document.getElementById('tSlider').addEventListener('input', e => {
+      state.tOverTf = Number(e.target.value);
+      document.querySelectorAll('#matBtns button').forEach(b => b.classList.remove('active'));
+      renderAll();
+    });
+    document.getElementById('efSlider').addEventListener('input', e => {
+      state.ef = Number(e.target.value);
+      renderAll();
+    });
+    window.addEventListener('resize', renderAll);
+    renderAll();
+  </script>
+</body>
+</html>
