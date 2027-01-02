@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dip Circle &amp; Terrestrial Magnetism (1576 / 1831) — Exhibit No. 72 · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2312151f' stroke='%23e8b959' stroke-width='2'/%3E%3Cpolygon points='16,16 25,24 14,18' fill='%23e85d52'/%3E%3Cpolygon points='16,16 7,8 18,14' fill='%2374d4f0'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0e15;
+      --panel: #131823;
+      --panel-2: #192130;
+      --border: rgba(236, 218, 178, 0.16);
+      --border-hi: rgba(240, 188, 86, 0.55);
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.64);
+      --gold: #f0bc56;
+      --cyan: #5ce6e6;
+      --green: #7ce69e;
+      --crimson: #ef6356;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: "Georgia", "Times New Roman", serif;
+    }
+    .app { display: flex; height: 100vh; width: 100vw; overflow: hidden; }
+    .stage-wrap {
+      flex: 1; position: relative; overflow: hidden;
+      background: radial-gradient(ellipse at 40% 42%, #172234 0%, #0a0d14 78%);
+    }
+    canvas#stage { display: block; width: 100%; height: 100%; cursor: pointer; }
+    .hud-top {
+      position: absolute; top: 12px; left: 14px;
+      display: flex; align-items: center; gap: 10px; pointer-events: none;
+    }
+    .hud-back {
+      pointer-events: auto; font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.74rem; color: var(--gold); text-decoration: none;
+      background: rgba(13, 17, 26, 0.82); border: 1px solid var(--border);
+      border-radius: 999px; padding: 5px 11px;
+    }
+    .hud-back:hover { border-color: var(--border-hi); }
+    .hud-pill {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--muted); background: rgba(13, 17, 26, 0.76);
+      border: 1px solid var(--border); border-radius: 999px; padding: 5px 11px;
+    }
+    .hud-pill b { color: var(--gold); font-weight: 600; }
+
+    .sidebar {
+      width: 318px; min-width: 318px; height: 100vh;
+      background: var(--panel); border-left: 1px solid var(--border);
+      padding: 11px 14px; display: flex; flex-direction: column; gap: 7px;
+      overflow-y: auto;
+    }
+    .sb-head { border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .sb-kicker {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.63rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--gold);
+    }
+    .sb-head h1 { font-size: 1.08rem; font-weight: 400; margin-top: 2px; color: #f7eedb; }
+    .sb-sub {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.69rem; color: var(--muted); margin-top: 2px;
+    }
+    .sec-label {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.63rem; letter-spacing: 0.11em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 3px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .sec-label span.val { color: var(--gold); font-family: "Consolas", monospace; font-size: 0.70rem; }
+    .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .btn-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    button {
+      font-family: system-ui, -apple-system, sans-serif; font-size: 0.71rem;
+      color: var(--text); background: var(--panel-2);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 5px 6px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    button:hover { border-color: var(--border-hi); color: #fff; }
+    button.active {
+      background: rgba(240, 188, 86, 0.16); border-color: var(--gold);
+      color: var(--gold); font-weight: 600;
+    }
+    button.primary {
+      background: rgba(240, 188, 86, 0.22); border-color: var(--gold);
+      color: #ffe3a3; font-weight: 600;
+    }
+    button.warn-on {
+      background: rgba(239, 99, 86, 0.22); border-color: var(--crimson);
+      color: #ffc2bc; font-weight: 600;
+    }
+    .slider-block {
+      background: rgba(10, 13, 20, 0.45); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 9px; display: flex; flex-direction: column; gap: 6px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--gold); height: 4px; cursor: pointer; }
+    .telemetry {
+      background: rgba(9, 12, 18, 0.65); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 9px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px;
+      font-family: "Consolas", monospace;
+    }
+    .t-cell { display: flex; flex-direction: column; }
+    .t-k {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.60rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+    }
+    .t-v { font-size: 0.79rem; color: var(--text); }
+    .t-v.gold { color: var(--gold); }
+    .t-v.cyan { color: var(--cyan); }
+    .t-v.green { color: var(--green); }
+    .t-v.crimson { color: var(--crimson); }
+    .note-box {
+      font-family: system-ui, -apple-system, sans-serif; font-size: 0.69rem;
+      line-height: 1.35; padding: 6px 9px; border-radius: 7px;
+      border: 1px solid var(--border); background: rgba(92, 230, 230, 0.07); color: #cde8ec;
+    }
+    .sb-footer { margin-top: auto; display: flex; gap: 6px; }
+    .sb-footer button { flex: 1; padding: 6px 8px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-wrap">
+      <canvas id="stage"></canvas>
+      <div class="hud-top">
+        <a class="hud-back" href="../index.html">&larr; Night Desk</a>
+        <div class="hud-pill">Exhibit No. 72 &middot; <b>Norman 1576 / Ross 1831</b></div>
+        <div class="hud-pill" id="hudMeridian">Azimuth: <b>0° (Magnetic Meridian)</b></div>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sb-head">
+        <div class="sb-kicker">Admiralty Geomagnetic Survey</div>
+        <h1>Dip Circle &amp; Terrestrial Magnetism</h1>
+        <div class="sb-sub">Measure magnetic inclination tan(I) = 2 tan(&lambda;<sub>m</sub>) and rotate off-meridian to test vertical nulling.</div>
+      </div>
+
+      <div>
+        <div class="sec-label">Historic Magnetic Stations</div>
+        <div class="btn-grid cols-2" id="stationBtns"></div>
+      </div>
+
+      <div class="slider-block">
+        <div>
+          <div class="sec-label"><span>Magnetic Latitude (&lambda;<sub>m</sub>)</span> <span class="val" id="valLat">+56.8°</span></div>
+          <input type="range" id="rngLat" min="-90" max="90" step="0.1" value="56.8" />
+        </div>
+        <div>
+          <div class="sec-label"><span>Circle Azimuth (&alpha;)</span> <span class="val" id="valAlpha">0.0°</span></div>
+          <input type="range" id="rngAlpha" min="0" max="180" step="0.5" value="0" />
+        </div>
+      </div>
+
+      <div class="btn-grid cols-2">
+        <button id="btnMeridian" class="primary">Align Meridian (0°)</button>
+        <button id="btnNull90">Vertical Null (90°)</button>
+        <button id="btnTap">Tap Needle (Space)</button>
+        <button id="btnIron">Iron Hull: Off</button>
+      </div>
+
+      <div class="telemetry">
+        <div class="t-cell"><span class="t-k">True Dip (I)</span><span class="t-v crimson" id="telTrueDip">+71.9°</span></div>
+        <div class="t-cell"><span class="t-k">Apparent Dip (I<sub>app</sub>)</span><span class="t-v gold" id="telAppDip">+71.9°</span></div>
+        <div class="t-cell"><span class="t-k">Total Field |B|</span><span class="t-v green" id="telB">55.0 µT</span></div>
+        <div class="t-cell"><span class="t-k">B<sub>H</sub> / B<sub>V</sub></span><span class="t-v cyan" id="telBHV">17.1 / 52.3 µT</span></div>
+      </div>
+
+      <div class="note-box" id="noteBox">
+        Robert Norman’s 1576 discovery that a balanced needle dips ~71.8° below the horizon.
+      </div>
+
+      <div>
+        <div class="sec-label">Instrument Finish</div>
+        <div class="btn-grid" id="finishBtns">
+          <button data-finish="admiralty" class="active">Admiralty</button>
+          <button data-finish="obsidian">Obsidian</button>
+          <button data-finish="blueprint">Blueprint</button>
+        </div>
+      </div>
+
+      <div class="sb-footer">
+        <button id="btnSound">Sound: Off</button>
+        <button id="btnExport" class="primary">Export Plate PNG</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      MAGNETIC_STATIONS,
+      computeDipField,
+      createDipState,
+      stepDipNeedle
+    } from './dipcircle.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const FINISHES = {
+      admiralty: {
+        bg0: '#162133', bg1: '#090c13',
+        ringA: '#7a571f', ringB: '#e6be63', ringC: '#fff0be',
+        dial: '#ece3cd', dialInk: '#251d14',
+        gold: '#f0bc56', cyan: '#5ce6e6', green: '#7ce69e', crimson: '#ef6356',
+        ink: '#efe5d1', muted: 'rgba(239,229,209,0.58)', grid: 'rgba(240,188,86,0.12)'
+      },
+      obsidian: {
+        bg0: '#161b22', bg1: '#080a0e',
+        ringA: '#4e5866', ringB: '#b9c6d6', ringC: '#f0f6ff',
+        dial: '#171d26', dialInk: '#dbe4f0',
+        gold: '#ecc068', cyan: '#6be5f2', green: '#80e6a4', crimson: '#f26a5e',
+        ink: '#e8eef6', muted: 'rgba(220,232,248,0.56)', grid: 'rgba(150,185,220,0.12)'
+      },
+      blueprint: {
+        bg0: '#112a4a', bg1: '#061426',
+        ringA: '#428cd0', ringB: '#9ed2ff', ringC: '#e8f5ff',
+        dial: '#0a1e38', dialInk: '#d8eeff',
+        gold: '#ffd978', cyan: '#7ef4ff', green: '#86f2b2', crimson: '#ff7d70',
+        ink: '#e6f4ff', muted: 'rgba(195,226,255,0.62)', grid: 'rgba(130,198,255,0.18)'
+      }
+    };
+
+    let state = createDipState('london1576');
+    let finish = 'admiralty';
+    let soundOn = false;
+    let audioCtx = null;
+
+    const stationBtnsEl = document.getElementById('stationBtns');
+    const rngLat = document.getElementById('rngLat');
+    const rngAlpha = document.getElementById('rngAlpha');
+    const valLat = document.getElementById('valLat');
+    const valAlpha = document.getElementById('valAlpha');
+    const telTrueDip = document.getElementById('telTrueDip');
+    const telAppDip = document.getElementById('telAppDip');
+    const telB = document.getElementById('telB');
+    const telBHV = document.getElementById('telBHV');
+    const noteBox = document.getElementById('noteBox');
+    const hudMeridian = document.getElementById('hudMeridian');
+    const btnIron = document.getElementById('btnIron');
+    const btnSound = document.getElementById('btnSound');
+
+    function playClick(freq = 720, gainVal = 0.04) {
+      if (!soundOn || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.5, now + 0.03);
+      g.gain.setValueAtTime(gainVal, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.04);
+    }
+
+    MAGNETIC_STATIONS.forEach(st => {
+      const b = document.createElement('button');
+      b.textContent = st.name;
+      b.dataset.id = st.id;
+      if (st.id === state.stationId) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state.stationId = st.id;
+        state.magLatDeg = st.magLatDeg;
+        state.alphaDeg = 0;
+        state.omega += 1.6;
+        syncControls();
+        noteBox.textContent = st.desc;
+        stationBtnsEl.querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.id === st.id));
+        playClick(620, 0.05);
+      });
+      stationBtnsEl.appendChild(b);
+    });
+
+    function syncControls() {
+      rngLat.value = state.magLatDeg.toFixed(1);
+      rngAlpha.value = state.alphaDeg.toFixed(1);
+      valLat.textContent = `${state.magLatDeg >= 0 ? '+' : ''}${state.magLatDeg.toFixed(1)}°`;
+      valAlpha.textContent = `${state.alphaDeg.toFixed(1)}°`;
+      if (Math.abs(state.alphaDeg) < 0.6) {
+        hudMeridian.innerHTML = 'Azimuth: <b>0° (Magnetic Meridian)</b>';
+      } else if (Math.abs(state.alphaDeg - 90) < 0.6) {
+        hudMeridian.innerHTML = 'Azimuth: <b>90° (E–W Vertical Null)</b>';
+      } else {
+        hudMeridian.innerHTML = `Azimuth: <b>${state.alphaDeg.toFixed(1)}° Off-Meridian</b>`;
+      }
+    }
+
+    rngLat.addEventListener('input', () => {
+      state.magLatDeg = parseFloat(rngLat.value);
+      state.stationId = '';
+      stationBtnsEl.querySelectorAll('button').forEach(x => x.classList.remove('active'));
+      noteBox.textContent = `Custom magnetic latitude ${state.magLatDeg >= 0 ? '+' : ''}${state.magLatDeg.toFixed(1)}° on Earth’s geocentric dipole.`;
+      syncControls();
+    });
+    rngAlpha.addEventListener('input', () => {
+      state.alphaDeg = parseFloat(rngAlpha.value);
+      syncControls();
+      playClick(980, 0.015);
+    });
+
+    document.getElementById('btnMeridian').addEventListener('click', () => {
+      state.alphaDeg = 0; syncControls(); playClick(840, 0.045);
+    });
+    document.getElementById('btnNull90').addEventListener('click', () => {
+      state.alphaDeg = 90; syncControls(); playClick(520, 0.045);
+    });
+    function tapNeedle() {
+      state.omega += (Math.random() > 0.5 ? 1 : -1) * 3.8;
+      playClick(1280, 0.05);
+    }
+    document.getElementById('btnTap').addEventListener('click', tapNeedle);
+    canvas.addEventListener('click', tapNeedle);
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') { e.preventDefault(); tapNeedle(); }
+    });
+
+    btnIron.addEventListener('click', () => {
+      state.ironHull = !state.ironHull;
+      btnIron.textContent = state.ironHull ? 'Iron Hull: On' : 'Iron Hull: Off';
+      btnIron.classList.toggle('warn-on', state.ironHull);
+      state.omega += 1.4;
+      playClick(340, 0.05);
+    });
+
+    document.getElementById('finishBtns').querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => {
+        finish = b.dataset.finish;
+        document.getElementById('finishBtns').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+      });
+    });
+
+    btnSound.addEventListener('click', () => {
+      soundOn = !soundOn;
+      btnSound.textContent = soundOn ? 'Sound: On' : 'Sound: Off';
+      btnSound.classList.toggle('active', soundOn);
+      if (soundOn && !audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (soundOn && audioCtx.state === 'suspended') audioCtx.resume();
+    });
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    syncControls();
+
+    function drawScene(c, W, H, isExport = false) {
+      const pal = FINISHES[finish];
+      const field = computeDipField(state.magLatDeg, state.alphaDeg, state.ironHull);
+
+      // Background
+      const bg = c.createRadialGradient(W * 0.36, H * 0.44, 30, W * 0.42, H * 0.5, Math.max(W, H) * 0.8);
+      bg.addColorStop(0, pal.bg0); bg.addColorStop(1, pal.bg1);
+      c.fillStyle = bg;
+      c.fillRect(0, 0, W, H);
+
+      if (finish === 'blueprint') {
+        c.strokeStyle = pal.grid; c.lineWidth = 1;
+        for (let x = 0; x < W; x += 36) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+        for (let y = 0; y < H; y += 36) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+      }
+
+      // Main Dip Circle coordinates (left-center)
+      const cx = W * 0.34;
+      const cy = H * 0.47;
+      const R = Math.min(W * 0.24, H * 0.33, 215);
+
+      // Rotating Azimuth Pedestal & Three Brass Leveling Screws below Dip Circle
+      const baseY = cy + R + 36;
+      const bG = c.createLinearGradient(cx - R * 0.72, baseY, cx + R * 0.72, baseY);
+      bG.addColorStop(0, pal.ringA); bG.addColorStop(0.5, pal.ringB); bG.addColorStop(1, pal.ringA);
+      // Central brass column
+      c.fillStyle = bG;
+      c.fillRect(cx - 14, cy + R - 4, 28, 42);
+      // Horizontal azimuth ring
+      c.fillStyle = bG;
+      c.strokeStyle = 'rgba(0,0,0,0.45)';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.ellipse(cx, baseY + 8, R * 0.68, 17, 0, 0, Math.PI * 2);
+      c.fill(); c.stroke();
+      // Spirit level bubble on base
+      c.fillStyle = '#4ad87a';
+      c.beginPath(); c.roundRect(cx - 22, baseY + 3, 44, 8, 4); c.fill();
+      c.fillStyle = '#eafff0';
+      c.beginPath(); c.arc(cx, baseY + 7, 3.2, 0, Math.PI * 2); c.fill();
+      // Azimuth pointer tick
+      const aRad = (state.alphaDeg * Math.PI) / 180;
+      const ax = cx + Math.sin(aRad) * R * 0.56;
+      const ay = baseY + 8 + Math.cos(aRad) * 12;
+      c.fillStyle = pal.cyan;
+      c.beginPath(); c.arc(ax, ay, 4.5, 0, Math.PI * 2); c.fill();
+
+      // Three leveling feet
+      [-0.58, 0, 0.58].forEach(f => {
+        c.fillStyle = pal.ringB;
+        c.fillRect(cx + f * R - 5, baseY + 20, 10, 16);
+        c.beginPath(); c.ellipse(cx + f * R, baseY + 37, 13, 4.5, 0, 0, Math.PI * 2); c.fill();
+      });
+
+      // Outer Machined Brass Bezel Ring
+      const ringG = c.createRadialGradient(cx - R * 0.28, cy - R * 0.28, R * 0.2, cx, cy, R + 18);
+      ringG.addColorStop(0, pal.ringC);
+      ringG.addColorStop(0.55, pal.ringB);
+      ringG.addColorStop(1, pal.ringA);
+      c.fillStyle = ringG;
+      c.strokeStyle = 'rgba(0,0,0,0.5)';
+      c.lineWidth = 2;
+      c.beginPath(); c.arc(cx, cy, R + 16, 0, Math.PI * 2); c.fill(); c.stroke();
+
+      // Silvered-Brass / Obsidian Dial Plate
+      c.fillStyle = pal.dial;
+      c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = pal.ringA;
+      c.lineWidth = 1.6;
+      c.stroke();
+
+      // Degree graduations: 0° at left & right horizon, 90° at zenith & nadir
+      for (let deg = 0; deg < 360; deg += 2) {
+        const rad = (deg * Math.PI) / 180;
+        const isMajor = deg % 10 === 0;
+        const isMid = deg % 5 === 0;
+        const rIn = R - (isMajor ? 16 : isMid ? 11 : 6);
+        c.strokeStyle = isMajor ? pal.dialInk : 'rgba(128,128,128,0.45)';
+        c.lineWidth = isMajor ? 1.5 : 0.8;
+        c.beginPath();
+        c.moveTo(cx + Math.cos(rad) * rIn, cy + Math.sin(rad) * rIn);
+        c.lineTo(cx + Math.cos(rad) * (R - 1), cy + Math.sin(rad) * (R - 1));
+        c.stroke();
+
+        if (deg % 30 === 0) {
+          // Dip reading label: 0 at horizontal (0,180), 90 at vertical (90,270)
+          let dipLabel = Math.abs(Math.round(Math.asin(Math.abs(Math.sin(rad))) * 180 / Math.PI));
+          const rTxt = R - 28;
+          c.fillStyle = pal.dialInk;
+          c.font = 'bold 11px Georgia, serif';
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillText(`${dipLabel}°`, cx + Math.cos(rad) * rTxt, cy + Math.sin(rad) * rTxt);
+        }
+      }
+      c.textBaseline = 'alphabetic';
+
+      // Horizon & Zenith reference hairlines
+      c.strokeStyle = 'rgba(128,128,128,0.28)';
+      c.setLineDash([4, 4]);
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(cx - R + 36, cy); c.lineTo(cx + R - 36, cy);
+      c.moveTo(cx, cy - R + 36); c.lineTo(cx, cy + R - 36);
+      c.stroke();
+      c.setLineDash([]);
+
+      // Twin horizontal brass agate-bearing crossbars
+      c.fillStyle = bG;
+      c.strokeStyle = 'rgba(0,0,0,0.4)';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.roundRect(cx - R + 2, cy - 6, R - 26, 12, 3);
+      c.roundRect(cx + 24, cy - 6, R - 26, 12, 3);
+      c.fill(); c.stroke();
+
+      // Field Vector Decomposition Arrows (B_H gold, B_V cyan)
+      const vScale = (R * 0.56) / 62.5;
+      const vx = field.BH_plane * vScale;
+      const vy = field.BV * vScale;
+      const drawArrow = (x0, y0, x1, y1, col, label) => {
+        if (Math.hypot(x1 - x0, y1 - y0) < 4) return;
+        c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 2.2;
+        c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+        const a = Math.atan2(y1 - y0, x1 - x0);
+        c.beginPath();
+        c.moveTo(x1, y1);
+        c.lineTo(x1 - Math.cos(a - 0.35) * 9, y1 - Math.sin(a - 0.35) * 9);
+        c.lineTo(x1 - Math.cos(a + 0.35) * 9, y1 - Math.sin(a + 0.35) * 9);
+        c.closePath(); c.fill();
+        if (label) {
+          c.font = 'bold 10px Consolas, monospace';
+          c.textAlign = 'center';
+          c.fillText(label, (x0 + x1) * 0.5 + 12, (y0 + y1) * 0.5 - 6);
+        }
+      };
+      drawArrow(cx, cy, cx + vx, cy, pal.gold, 'B_H');
+      drawArrow(cx + vx, cy, cx + vx, cy + vy, pal.cyan, 'B_V');
+
+      // Magnetized Dipping Needle (rotated by state.theta)
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(state.theta);
+      const nLen = R - 18;
+      // North-seeking half (Crimson-tipped steel)
+      c.fillStyle = pal.crimson;
+      c.strokeStyle = '#181412';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(0, -7); c.lineTo(nLen, 0); c.lineTo(0, 7); c.closePath();
+      c.fill(); c.stroke();
+      // South-seeking half (Blued steel / cyan)
+      c.fillStyle = '#3b6d96';
+      c.beginPath();
+      c.moveTo(0, -7); c.lineTo(-nLen, 0); c.lineTo(0, 7); c.closePath();
+      c.fill(); c.stroke();
+      // 'N' stamp on north tip
+      c.fillStyle = '#fff';
+      c.font = 'bold 10px system-ui, sans-serif';
+      c.textAlign = 'center';
+      c.fillText('N', nLen * 0.45, 3.5);
+      // Central jeweled brass pivot cap
+      c.fillStyle = pal.ringC;
+      c.strokeStyle = pal.ringA;
+      c.lineWidth = 2;
+      c.beginPath(); c.arc(0, 0, 10, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#c83e38';
+      c.beginPath(); c.arc(0, 0, 3.5, 0, Math.PI * 2); c.fill();
+      c.restore();
+
+      // =========================================================================
+      // TOP-RIGHT INSET: EARTH GEOCENTRIC DIPOLE FIELD CROSS-SECTION
+      // =========================================================================
+      const boxW = Math.min(W * 0.36, 355);
+      const boxH = Math.min(H * 0.42, 278);
+      const boxX = W - boxW - 24;
+      const boxY = isExport ? 105 : 60;
+
+      c.fillStyle = 'rgba(9, 12, 20, 0.78)';
+      c.strokeStyle = 'rgba(240, 188, 86, 0.30)';
+      c.lineWidth = 1.4;
+      c.beginPath(); c.roundRect(boxX, boxY, boxW, boxH, 10); c.fill(); c.stroke();
+
+      c.fillStyle = pal.gold;
+      c.font = '600 11px system-ui, sans-serif';
+      c.textAlign = 'left';
+      c.fillText('EARTH GEOCENTRIC DIPOLE  ·  tan(I) = 2 tan(λ_m)', boxX + 14, boxY + 22);
+
+      const ex = boxX + boxW * 0.5;
+      const ey = boxY + boxH * 0.55;
+      const eR = Math.min(boxW, boxH) * 0.25;
+
+      // Dipole field lines r = L_shell * cos^2(lat) clipped cleanly inside inset
+      c.save();
+      c.beginPath(); c.roundRect(boxX + 1, boxY + 28, boxW - 2, boxH - 30, 8); c.clip();
+      c.strokeStyle = 'rgba(92, 230, 230, 0.34)';
+      c.lineWidth = 1.2;
+      [1.75, 2.35, 3.00].forEach(Lshell => {
+        for (const side of [-1, 1]) {
+          c.beginPath();
+          for (let i = 0; i <= 60; i++) {
+            const lat = -Math.PI / 2 + (Math.PI * i) / 60;
+            const r = eR * Lshell * Math.cos(lat) * Math.cos(lat);
+            const px = ex + side * r * Math.cos(lat);
+            const py = ey - r * Math.sin(lat);
+            if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+          }
+          c.stroke();
+        }
+      });
+      c.restore();
+
+      // Earth globe
+      const eg = c.createRadialGradient(ex - eR * 0.3, ey - eR * 0.3, 6, ex, ey, eR);
+      eg.addColorStop(0, '#36658c'); eg.addColorStop(1, '#12243a');
+      c.fillStyle = eg;
+      c.strokeStyle = 'rgba(180,220,255,0.45)';
+      c.lineWidth = 1.4;
+      c.beginPath(); c.arc(ex, ey, eR, 0, Math.PI * 2); c.fill(); c.stroke();
+
+      // Magnetic equator line & pole labels
+      c.strokeStyle = 'rgba(240,188,86,0.45)';
+      c.setLineDash([3, 3]);
+      c.beginPath(); c.moveTo(ex - eR - 14, ey); c.lineTo(ex + eR + 14, ey); c.stroke();
+      c.setLineDash([]);
+      c.fillStyle = pal.muted;
+      c.font = '9.5px Consolas, monospace';
+      c.textAlign = 'center';
+      c.fillText('N. MAG POLE (+90°)', ex, ey - eR - 10);
+      c.fillText('S. MAG POLE (−90°)', ex, ey + eR + 16);
+
+      // Station marker on Earth limb & tangent dip arrow
+      const latR = (state.magLatDeg * Math.PI) / 180;
+      const sx = ex + eR * Math.cos(latR);
+      const sy = ey - eR * Math.sin(latR);
+      c.fillStyle = pal.gold;
+      c.beginPath(); c.arc(sx, sy, 5, 0, Math.PI * 2); c.fill();
+      // Local northward tangent vector tilted inward by trueDipRad
+      const tangAngle = (-Math.PI / 2 - latR); // tangent pointing north on right limb
+      const fieldAngle = tangAngle - field.trueDipRad; // positive dip points inward toward core
+      drawArrow(sx, sy, sx + Math.cos(fieldAngle) * 32, sy + Math.sin(fieldAngle) * 32, pal.crimson, '');
+
+      // =========================================================================
+      // BOTTOM-RIGHT INSET: APPARENT DIP vs AZIMUTH CURVE
+      // =========================================================================
+      const pY = boxY + boxH + 16;
+      const pH = Math.min(H - pY - 22, 200);
+      if (pH > 110) {
+        c.fillStyle = 'rgba(9, 12, 20, 0.78)';
+        c.strokeStyle = 'rgba(92, 230, 230, 0.30)';
+        c.lineWidth = 1.4;
+        c.beginPath(); c.roundRect(boxX, pY, boxW, pH, 10); c.fill(); c.stroke();
+
+        c.fillStyle = pal.cyan;
+        c.font = '600 11px system-ui, sans-serif';
+        c.textAlign = 'left';
+        c.fillText('AZIMUTHAL APPARENT DIP  ·  tan(I_app) = tan(I) / cos(α)', boxX + 14, pY + 22);
+
+        const padL = 42, padR = 16, padT = 34, padB = 28;
+        const pw = boxW - padL - padR;
+        const ph = pH - padT - padB;
+        const xA = (a) => boxX + padL + (a / 180) * pw;
+        const yD = (deg) => pY + padT + (1 - (deg + 90) / 180) * ph;
+
+        // 0°, +90°, -90° grid
+        c.strokeStyle = 'rgba(255,255,255,0.09)';
+        c.lineWidth = 1;
+        [-90, 0, 90].forEach(d => {
+          const gy = yD(d);
+          c.beginPath(); c.moveTo(boxX + padL, gy); c.lineTo(boxX + padL + pw, gy); c.stroke();
+          c.fillStyle = pal.muted; c.font = '9.5px Consolas, monospace'; c.textAlign = 'right';
+          c.fillText(`${d > 0 ? '+' : ''}${d}°`, boxX + padL - 5, gy + 3);
+        });
+
+        // Apparent dip curve across alpha = 0..180
+        c.strokeStyle = pal.gold; c.lineWidth = 2.1;
+        c.beginPath();
+        for (let a = 0; a <= 180; a += 2) {
+          const f = computeDipField(state.magLatDeg, a, state.ironHull);
+          const px = xA(a), py = yD(f.appDipDeg);
+          if (a === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        }
+        c.stroke();
+
+        // Vertical line at alpha = 90° (E-W null)
+        c.strokeStyle = 'rgba(92,230,230,0.45)'; c.setLineDash([3, 3]);
+        c.beginPath(); c.moveTo(xA(90), pY + padT); c.lineTo(xA(90), pY + padT + ph); c.stroke();
+        c.setLineDash([]);
+
+        // Live current alpha dot
+        const curX = xA(state.alphaDeg), curY = yD(field.appDipDeg);
+        c.fillStyle = pal.crimson;
+        c.beginPath(); c.arc(curX, curY, 5, 0, Math.PI * 2); c.fill();
+
+        c.fillStyle = pal.muted; c.font = '9.5px Consolas, monospace'; c.textAlign = 'center';
+        c.fillText('0° (Meridian)', xA(14), pY + pH - 9);
+        c.fillText('90° (Vertical Null)', xA(90), pY + pH - 9);
+        c.fillText('180°', xA(170), pY + pH - 9);
+      }
+
+      if (isExport) {
+        c.strokeStyle = 'rgba(240,188,86,0.45)'; c.lineWidth = 2;
+        c.strokeRect(20, 20, W - 40, H - 40);
+        c.fillStyle = pal.gold; c.font = '600 18px Georgia, serif'; c.textAlign = 'left';
+        c.fillText('EXHIBIT NO. 72  ·  DIP CIRCLE & TERRESTRIAL MAGNETISM (1576 / 1831)', 44, 58);
+        c.fillStyle = pal.muted; c.font = '13px Consolas, monospace'; c.textAlign = 'right';
+        c.fillText(`MOTH'S NIGHT DESK  ·  I = ${field.trueDipDeg.toFixed(1)}°  ·  |B| = ${field.B.toFixed(1)} µT`, W - 44, 58);
+      }
+    }
+
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const exp = document.createElement('canvas');
+      exp.width = 1600; exp.height = 1000;
+      drawScene(exp.getContext('2d'), 1600, 1000, true);
+      const a = document.createElement('a');
+      a.download = `dip-circle-exhibit-72.png`;
+      a.href = exp.toDataURL('image/png');
+      a.click();
+    });
+
+    let lastTs = performance.now();
+    function loop(ts) {
+      const dt = Math.min(0.04, (ts - lastTs) / 1000);
+      lastTs = ts;
+      let field = null;
+      for (let i = 0; i < 4; i++) field = stepDipNeedle(state, dt / 4);
+
+      telTrueDip.textContent = `${field.trueDipDeg >= 0 ? '+' : ''}${field.trueDipDeg.toFixed(1)}°`;
+      telAppDip.textContent = `${field.appDipDeg >= 0 ? '+' : ''}${field.appDipDeg.toFixed(1)}°`;
+      telB.textContent = `${field.B.toFixed(1)} µT`;
+      telBHV.textContent = `${field.BH.toFixed(1)} / ${field.BV.toFixed(1)} µT`;
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawScene(ctx, rect.width, rect.height, false);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
