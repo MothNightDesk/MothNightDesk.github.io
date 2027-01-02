@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kuramoto Coupled-Oscillator Synchronization Ring — Kyoto, 1975 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23090c16'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23f5c35c' stroke-width='2'/%3E%3Ccircle cx='25' cy='16' r='3' fill='%23f5c35c'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #080b15;
+      --panel: #101524;
+      --border: #24304d;
+      --text: #f0f3fa;
+      --muted: #8fa1bf;
+      --accent: #f5c35c;
+      --cyan: #5ce1e6;
+      --emerald: #4ef2a8;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #252534;
+      --accent: #ffc864; --cyan: #72e6ff;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #ffd479; --cyan: #8cf2ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(12, 17, 29, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 9px;
+      padding: 10px 12px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(8, 11, 21, 0.58); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 7px; font-size: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active { background: rgba(245, 195, 92, 0.20); border-color: var(--accent); color: #fff5df; font-weight: 600; }
+    .note { font-size: 10.5px; line-height: 1.38; color: var(--muted); margin-top: 6px; }
+    .ctrl { margin-bottom: 6px; }
+    .ctrl:last-child { margin-bottom: 0; }
+    .ctrl-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px; }
+    .ctrl-val { font-family: 'JetBrains Mono', Consolas, monospace; color: var(--accent); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); height: 4px; cursor: pointer; }
+    .btn-row { display: flex; gap: 6px; margin-top: 5px; }
+    .btn-row button { flex: 1; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .metric { background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 5px; padding: 5px 7px; }
+    .metric-label { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .metric-val { font-size: 12px; font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 700; color: var(--text); margin-top: 1px; }
+    .metric-val.gold { color: var(--accent); }
+    .metric-val.cyan { color: var(--cyan); }
+    .metric-val.emerald { color: var(--emerald); }
+    .theme-row { display: flex; gap: 5px; margin-top: 5px; }
+    .theme-row button { flex: 1; font-size: 10.5px; padding: 4px 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">EXHIBIT NO. 108</span>
+          <h1>Kuramoto Coupled-Oscillator Synchronization Ring</h1>
+          <span class="sub">Kyoto University &middot; Yoshiki Kuramoto &middot; 1975</span>
+        </div>
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      </header>
+      <div class="canvas-wrap"><canvas id="stage"></canvas></div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>SYNC REGIMES</span><span>N = 64 RING</span></div>
+        <div class="preset-grid" id="trial-btns"></div>
+        <p class="note" id="trial-note"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>COUPLING &amp; DIVERSITY</span><span>K_c = 2γ</span></div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Coupling Strength K</span><span class="ctrl-val" id="val-k">3.20</span></div>
+          <input type="range" id="sl-k" min="0.0" max="6.5" step="0.05" value="3.20" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Frequency Spread γ</span><span class="ctrl-val" id="val-g">0.60</span></div>
+          <input type="range" id="sl-g" min="0.2" max="1.5" step="0.05" value="0.60" />
+        </div>
+        <div class="btn-row">
+          <button id="btn-scatter">Scatter Phases</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>ORDER PARAMETER</span><span>R e^(iψ)</span></div>
+        <div class="readout-grid">
+          <div class="metric"><div class="metric-label">COHERENCE R</div><div class="metric-val gold" id="m-r">0.79</div></div>
+          <div class="metric"><div class="metric-label">THEORY R_ex</div><div class="metric-val cyan" id="m-rex">0.79</div></div>
+          <div class="metric"><div class="metric-label">CRITICAL K_c</div><div class="metric-val emerald" id="m-kc">1.20</div></div>
+          <div class="metric"><div class="metric-label">LOCKED</div><div class="metric-val" id="m-lock">48 / 64</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>RING &amp; PLATE</span><span>TOOLS</span></div>
+        <div class="btn-row">
+          <button id="btn-export">Export 1600&times;1000 PNG</button>
+        </div>
+        <div class="theme-row">
+          <button class="active" data-theme="">Kyoto</button>
+          <button data-theme="theme-darkroom">Darkroom</button>
+          <button data-theme="theme-blueprint">Blueprint</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      TRIALS, criticalCoupling, exactOrderParam, createEnsemble, stepKuramoto
+    } from './kuramoto.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      K: 3.20,
+      gamma: 0.60,
+      trialId: 'firefly',
+      ens: createEnsemble(64, 0.60),
+      history: []
+    };
+
+    // Warm up slightly so firefly sync is already visible on load
+    for (let i = 0; i < 180; i++) {
+      const ord = stepKuramoto(state.ens, state.K, 0.025);
+      if (i % 2 === 0) state.history.push(ord.R);
+    }
+
+    const slK = document.getElementById('sl-k');
+    const slG = document.getElementById('sl-g');
+    const trialBtns = document.getElementById('trial-btns');
+    const trialNote = document.getElementById('trial-note');
+
+    TRIALS.forEach((tr) => {
+      const b = document.createElement('button');
+      b.textContent = tr.name;
+      if (tr.id === state.trialId) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state.trialId = tr.id;
+        state.K = tr.K;
+        state.gamma = tr.gamma;
+        slK.value = tr.K;
+        slG.value = tr.gamma;
+        state.ens = createEnsemble(64, state.gamma);
+        trialBtns.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        trialNote.textContent = tr.note;
+      });
+      trialBtns.appendChild(b);
+    });
+    trialNote.textContent = TRIALS[0].note;
+
+    slK.addEventListener('input', () => { state.K = parseFloat(slK.value); });
+    slG.addEventListener('input', () => {
+      state.gamma = parseFloat(slG.value);
+      state.ens = createEnsemble(64, state.gamma);
+    });
+    document.getElementById('btn-scatter').addEventListener('click', () => {
+      for (let i = 0; i < state.ens.N; i++) state.ens.thetas[i] = Math.random() * Math.PI * 2;
+    });
+
+    document.querySelectorAll('.theme-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.body.className = btn.dataset.theme;
+        document.querySelectorAll('.theme-row button').forEach((x) => x.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = 1600; off.height = 1000;
+      drawScene(off.getContext('2d'), 1600, 1000, stepKuramoto(state.ens, state.K, 0.001));
+      const a = document.createElement('a');
+      a.download = 'exhibit-108-kuramoto-sync.png';
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    function drawScene(c, W, H, ord) {
+      const cs = getComputedStyle(document.body);
+      const bg = cs.getPropertyValue('--bg').trim() || '#080b15';
+      const accent = cs.getPropertyValue('--accent').trim() || '#f5c35c';
+      const cyan = cs.getPropertyValue('--cyan').trim() || '#5ce1e6';
+      const emerald = cs.getPropertyValue('--emerald').trim() || '#4ef2a8';
+
+      c.fillStyle = bg;
+      c.fillRect(0, 0, W, H);
+
+      c.strokeStyle = 'rgba(255,255,255,0.028)';
+      c.lineWidth = 1;
+      for (let x = 0; x < W; x += 44) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+      for (let y = 0; y < H; y += 44) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+
+      // === LEFT 56%: Glowing Firefly Phase Circle ===
+      const leftW = W * 0.56;
+      const cx = leftW * 0.50;
+      const cy = H * 0.50;
+      const rad = Math.min(leftW * 0.36, H * 0.36);
+
+      c.fillStyle = '#f0f3fa';
+      c.font = `600 ${Math.round(H * 0.021)}px Georgia, serif`;
+      c.fillText('Phase Circle S¹ — 64 Coupled Firefly Oscillators', W * 0.03, H * 0.06);
+
+      // Concentric reference rings
+      c.strokeStyle = 'rgba(255,255,255,0.12)';
+      c.lineWidth = 1.5;
+      c.beginPath(); c.arc(cx, cy, rad, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,0.05)';
+      c.beginPath(); c.arc(cx, cy, rad * 0.5, 0, Math.PI * 2); c.stroke();
+
+      // Complex order parameter vector R e^(i psi)
+      const vx = cx + ord.cx * rad;
+      const vy = cy - ord.cy * rad;
+      c.save();
+      c.strokeStyle = accent;
+      c.shadowColor = accent;
+      c.shadowBlur = 12;
+      c.lineWidth = 3.0;
+      c.beginPath(); c.moveTo(cx, cy); c.lineTo(vx, vy); c.stroke();
+      c.fillStyle = '#fff5df';
+      c.beginPath(); c.arc(vx, vy, 5.5, 0, Math.PI * 2); c.fill();
+      c.restore();
+
+      // Draw all 64 oscillators around the ring
+      let lockedCount = 0;
+      for (let i = 0; i < state.ens.N; i++) {
+        const th = state.ens.thetas[i];
+        const isLocked = Math.abs(state.ens.omegas[i]) <= state.K * ord.R;
+        if (isLocked) lockedCount++;
+        const ox = cx + Math.cos(th) * rad;
+        const oy = cy - Math.sin(th) * rad;
+        c.save();
+        c.fillStyle = isLocked ? accent : cyan;
+        c.shadowColor = isLocked ? accent : cyan;
+        c.shadowBlur = isLocked ? 10 : 4;
+        c.beginPath(); c.arc(ox, oy, isLocked ? 5.2 : 3.8, 0, Math.PI * 2); c.fill();
+        c.restore();
+      }
+      document.getElementById('m-lock').textContent = `${lockedCount} / 64`;
+
+      // === TOP RIGHT: Analytical Kuramoto Bifurcation R(K) ===
+      const rx = leftW + W * 0.025;
+      const rw = W - rx - W * 0.03;
+      const ry = H * 0.10;
+      const rh = H * 0.36;
+
+      c.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.beginPath(); c.roundRect(rx - 8, ry - 18, rw + 16, rh + 32, 8); c.fill(); c.stroke();
+      c.fillStyle = '#f0f3fa';
+      c.font = '700 10px monospace';
+      c.fillText('KURAMOTO BIFURCATION R(K) = √(1 − K_c / K)', rx, ry - 4);
+
+      const kMax = 6.5;
+      const xOfK = (k) => rx + (k / kMax) * rw;
+      const yOfR = (r) => ry + rh - r * (rh - 12);
+      const kc = criticalCoupling(state.gamma);
+
+      // K_c vertical dashed marker
+      if (kc <= kMax) {
+        c.strokeStyle = 'rgba(78, 242, 168, 0.55)';
+        c.setLineDash([4, 4]);
+        c.beginPath(); c.moveTo(xOfK(kc), ry); c.lineTo(xOfK(kc), ry + rh); c.stroke();
+        c.setLineDash([]);
+        c.fillStyle = emerald;
+        c.font = '600 9.5px monospace';
+        c.fillText(`K_c = ${kc.toFixed(2)}`, xOfK(kc) + 5, ry + 14);
+      }
+
+      // Exact curve
+      c.strokeStyle = cyan;
+      c.lineWidth = 2.2;
+      c.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const k = (i / 140) * kMax;
+        const px = xOfK(k);
+        const py = yOfR(exactOrderParam(k, state.gamma));
+        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      c.stroke();
+
+      // Current (K, R) dot
+      c.fillStyle = accent;
+      c.beginPath(); c.arc(xOfK(state.K), yOfR(ord.R), 6, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; c.stroke();
+
+      // === BOTTOM RIGHT: Live R(t) Coherence Strip ===
+      const sy = ry + rh + 42;
+      const sh = H * 0.36;
+      c.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      c.strokeStyle = 'rgba(255,255,255,0.08)';
+      c.beginPath(); c.roundRect(rx - 8, sy - 18, rw + 16, sh + 32, 8); c.fill(); c.stroke();
+      c.fillStyle = '#f0f3fa';
+      c.font = '700 10px monospace';
+      c.fillText('LIVE COLLECTIVE COHERENCE R(t) ∈ [0, 1]', rx, sy - 4);
+
+      if (state.history.length > 1) {
+        c.strokeStyle = accent;
+        c.lineWidth = 2.0;
+        c.beginPath();
+        state.history.forEach((r, i) => {
+          const px = rx + (i / Math.max(1, state.history.length - 1)) * rw;
+          const py = sy + sh - r * (sh - 12);
+          if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        });
+        c.stroke();
+      }
+
+      // Footer plaque
+      c.fillStyle = 'rgba(255,255,255,0.06)';
+      c.strokeStyle = 'rgba(255,255,255,0.12)';
+      c.beginPath(); c.roundRect(W * 0.03, H - 30, W * 0.62, 22, 5); c.fill(); c.stroke();
+      c.fillStyle = '#d4dcef';
+      c.font = '10.5px sans-serif';
+      c.fillText(
+        'θ̇_i = ω_i + K R sin(ψ − θ_i) · Gold = phase-locked cluster (|ω_i| ≤ K R) · Cyan = drifting oscillators',
+        W * 0.04, H - 15
+      );
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function loop() {
+      const ord = stepKuramoto(state.ens, state.K, 0.028);
+      state.history.push(ord.R);
+      if (state.history.length > 150) state.history.shift();
+      document.getElementById('val-k').textContent = state.K.toFixed(2);
+      document.getElementById('val-g').textContent = state.gamma.toFixed(2);
+      document.getElementById('m-r').textContent = ord.R.toFixed(3);
+      document.getElementById('m-rex').textContent = exactOrderParam(state.K, state.gamma).toFixed(3);
+      document.getElementById('m-kc').textContent = criticalCoupling(state.gamma).toFixed(2);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawScene(ctx, rect.width, rect.height, ord);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
