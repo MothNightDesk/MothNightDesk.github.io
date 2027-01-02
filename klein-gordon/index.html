@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Klein–Gordon Relativistic Wave Packet &amp; Dispersion Bench — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #08080a; --panel: #141210; --border: #2c241e;
+    --brass: #d4a359; --cream: #ece2d0; --muted: #9a8d7d;
+    --cyan: #58c4dc; --crimson: #e05a5a; --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%); border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #fff; background: linear-gradient(135deg, #b5843b, #7d5822);
+    border: 1px solid var(--brass); padding: 2px 9px; border-radius: 3px; font-weight: 700;
+  }
+  h1 { font-size: 16px; font-weight: 600; }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link { color: var(--brass); text-decoration: none; font-size: 12px; border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #06070a; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px; display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(14, 12, 10, 0.88); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  aside { background: var(--panel); border-left: 1px solid var(--border); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .section-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 6px; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { background: #1f1a17; color: var(--cream); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row button { flex: 1; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric { background: #110e0c; border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .formula-box { font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--muted); background: #100d0b; border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 169</span>
+      <h1>Klein–Gordon Relativistic Wave Packet &amp; Dispersion Bench</h1>
+      <span class="subtitle">1926 · Dispersion Hyperbola ω² = c²k² + ω_c², Superluminal Phase v_p &gt; c, Subluminal Group v_g &lt; c</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#58c4dc"></i>Real Field Re[ψ(x,t)]</span>
+        <span><i class="dot" style="background:#d4a359"></i>Envelope |ψ(x,t)| (moves at v_g &lt; c)</span>
+        <span><i class="dot" style="background:#e05a5a"></i>Phase Crest Marker (moves at v_p &gt; c)</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Relativistic Regimes</div>
+        <div class="presets" id="presets">
+          <button data-m="0.00" data-k="2.20">Massless Photon (m=0)</button>
+          <button data-m="1.60" data-k="2.00" class="active">Relativistic (m=1.6)</button>
+          <button data-m="3.20" data-k="1.40">Heavy Dispersive (3.2)</button>
+          <button data-m="2.20" data-k="0.40">Near-Rest Standing</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Wave Packet Controls (c = ħ = 1)</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Rest Mass Gap m = ω_c</span>
+            <span class="ctrl-val" id="valM">1.60</span>
+          </div>
+          <input type="range" id="sliderM" min="0.00" max="4.00" step="0.05" value="1.60">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Central Wavenumber k₀</span>
+            <span class="ctrl-val" id="valK">2.00</span>
+          </div>
+          <input type="range" id="sliderK" min="0.20" max="4.00" step="0.05" value="2.00">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Packet Width σ_x</span>
+            <span class="ctrl-val" id="valSig">1.80</span>
+          </div>
+          <input type="range" id="sliderSig" min="0.80" max="3.50" step="0.05" value="1.80">
+        </div>
+        <div class="btn-row">
+          <button id="btnToggle">Pause</button>
+          <button id="btnReset">Relaunch Packet</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Dispersion &amp; Causality Telemetry</div>
+        <div class="telemetry">
+          <div class="metric"><div class="metric-label">Group Speed v_g / c</div><div class="metric-val" id="mVg">0.781</div></div>
+          <div class="metric"><div class="metric-label">Phase Speed v_p / c</div><div class="metric-val" id="mVp">1.281</div></div>
+          <div class="metric"><div class="metric-label">Product v_p · v_g / c²</div><div class="metric-val" id="mProd">1.0000</div></div>
+          <div class="metric"><div class="metric-label">Frequency ω(k₀)</div><div class="metric-val" id="mOm">2.561</div></div>
+          <div class="metric"><div class="metric-label">Dispersion d²ω/dk²</div><div class="metric-val" id="mDisp">0.152</div></div>
+          <div class="metric"><div class="metric-label">Lorentz Factor γ</div><div class="metric-val" id="mGam">1.601</div></div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        (∂²/∂t² − c²∂²/∂x² + ω_c²)ψ = 0,  ω(k) = √(c²k² + ω_c²)<br>
+        v_g = dω/dk = c²k/ω &lt; c,  v_p = ω/k &gt; c,  v_p·v_g = c²<br>
+        Group dispersion: d²ω/dk² = c²ω_c² / ω³ (zero when m = 0)
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let mass = 1.60;
+let k0 = 2.00;
+let sigmaX = 1.80;
+let running = true;
+let simT = 0;
+let lastTime = performance.now();
+
+const N_MODES = 55;
+let modes = [];
+
+function omegaOf(k, m) { return Math.sqrt(k * k + m * m); }
+
+function buildModes() {
+  modes = [];
+  const sigmaK = 1 / sigmaX;
+  const dk = (6.4 * sigmaK) / (N_MODES - 1);
+  let wSum = 0;
+  for (let i = 0; i < N_MODES; i++) {
+    const k = k0 - 3.2 * sigmaK + i * dk;
+    const w = Math.exp(-0.5 * ((k - k0) / sigmaK) ** 2);
+    wSum += w;
+    modes.push({ k, om: omegaOf(k, mass), w });
+  }
+  for (const md of modes) md.w /= wSum;
+  updateTelemetry();
+}
+
+function evalPacket(x, t) {
+  let re = 0, im = 0;
+  for (let i = 0; i < modes.length; i++) {
+    const md = modes[i];
+    const ph = md.k * x - md.om * t;
+    re += md.w * Math.cos(ph);
+    im += md.w * Math.sin(ph);
+  }
+  return { re, amp: Math.hypot(re, im) };
+}
+
+function updateTelemetry() {
+  const om = omegaOf(k0, mass);
+  const vg = k0 / om;
+  const vp = om / k0;
+  const disp = (mass * mass) / (om * om * om);
+  const gam = mass > 1e-4 ? om / mass : Infinity;
+  document.getElementById('mVg').textContent = vg.toFixed(4);
+  document.getElementById('mVp').textContent = vp.toFixed(4);
+  document.getElementById('mProd').textContent = (vg * vp).toFixed(4);
+  document.getElementById('mOm').textContent = om.toFixed(3);
+  document.getElementById('mDisp').textContent = disp.toFixed(4);
+  document.getElementById('mGam').textContent = Number.isFinite(gam) ? gam.toFixed(3) : '∞ (c)';
+}
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const r = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.floor(r.width * dpr));
+  canvas.height = Math.max(1, Math.floor(r.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function draw() {
+  const W = canvas.parentElement.clientWidth;
+  const H = canvas.parentElement.clientHeight;
+  ctx.fillStyle = '#06070a';
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = 16, topY = 52;
+  const mainH = Math.floor((H - topY - pad * 2) * 0.56);
+  const mx = pad, mw = W - pad * 2;
+
+  // 1. Top Panel: Relativistic Wave Packet Propagation
+  ctx.fillStyle = '#0c0d13';
+  ctx.fillRect(mx, topY, mw, mainH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(mx, topY, mw, mainH);
+
+  const gx = mx + 26, gy = topY + 28, gw = mw - 52, gh = mainH - 46;
+  const xMin = -16, xMax = 16;
+  const xMap = x => gx + ((x - xMin) / (xMax - xMin)) * gw;
+  const yMid = gy + gh * 0.5;
+  const yScale = gh * 0.42;
+
+  ctx.strokeStyle = '#222028';
+  ctx.beginPath(); ctx.moveTo(gx, yMid); ctx.lineTo(gx + gw, yMid); ctx.stroke();
+
+  const pts = [];
+  for (let i = 0; i <= 260; i++) {
+    const x = xMin + (i / 260) * (xMax - xMin);
+    pts.push({ x, ...evalPacket(x, simT) });
+  }
+
+  // Envelope +-|psi|
+  ctx.strokeStyle = 'rgba(212, 163, 89, 0.85)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (let i = 0; i < pts.length; i++) {
+    const px = xMap(pts[i].x), py = yMid - pts[i].amp * yScale;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.beginPath();
+  for (let i = 0; i < pts.length; i++) {
+    const px = xMap(pts[i].x), py = yMid + pts[i].amp * yScale;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Real wave Re[psi]
+  ctx.strokeStyle = '#58c4dc';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  for (let i = 0; i < pts.length; i++) {
+    const px = xMap(pts[i].x), py = yMid - pts[i].re * yScale;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Group center marker & faster phase crest marker
+  const om = omegaOf(k0, mass);
+  const xGroup = -9 + (k0 / om) * simT;
+  const xPhase = -9 + (om / k0) * simT;
+  if (xGroup >= xMin && xGroup <= xMax) {
+    ctx.fillStyle = '#d4a359';
+    ctx.beginPath(); ctx.arc(xMap(xGroup), yMid - evalPacket(xGroup, simT).amp * yScale, 5, 0, Math.PI * 2); ctx.fill();
+  }
+  if (xPhase >= xMin && xPhase <= xMax) {
+    ctx.fillStyle = '#e05a5a';
+    ctx.beginPath(); ctx.arc(xMap(xPhase), yMid, 4.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText(`KLEIN–GORDON WAVE PACKET ψ(x, t) · t = ${simT.toFixed(2)} · PHASE CRESTS OVERTAKE ENVELOPE`, mx + 10, topY + 17);
+
+  // 2. Bottom Left Inset: Dispersion Hyperbola ω(k) = sqrt(k² + m²) vs Light Cone ω = |k|
+  const botY = topY + mainH + pad, botH = H - botY - pad;
+  const halfW = Math.floor((mw - pad) * 0.50);
+  ctx.fillStyle = '#0c0d13';
+  ctx.fillRect(mx, botY, halfW, botH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(mx, botY, halfW, botH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('DISPERSION HYPERBOLA ω(k) = √(c²k² + ω_c²) & LIGHT CONE', mx + 10, botY + 17);
+
+  const dx0 = mx + 34, dy0 = botY + 28, dw = halfW - 50, dh = botH - 44;
+  const kMap = k => dx0 + ((k + 4.5) / 9.0) * dw;
+  const oMap = o => dy0 + (1 - o / 6.0) * dh;
+
+  // Light cone dashed lines omega = |k|
+  ctx.strokeStyle = 'rgba(236, 226, 208, 0.28)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(kMap(-4.5), oMap(4.5)); ctx.lineTo(kMap(0), oMap(0)); ctx.lineTo(kMap(4.5), oMap(4.5));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Mass-shell hyperbola
+  ctx.strokeStyle = '#58c4dc';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (let i = 0; i <= 140; i++) {
+    const k = -4.5 + (i / 140) * 9.0;
+    const o = Math.min(6.0, omegaOf(k, mass));
+    const px = kMap(k), py = oMap(o);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = '#d4a359';
+  ctx.beginPath(); ctx.arc(kMap(k0), oMap(Math.min(6.0, om)), 5.2, 0, Math.PI * 2); ctx.fill();
+
+  // 3. Bottom Right Inset: Phase Velocity v_p(k) > c vs Group Velocity v_g(k) < c
+  const rx = mx + halfW + pad, rw = mw - halfW - pad;
+  ctx.fillStyle = '#0c0d13';
+  ctx.fillRect(rx, botY, rw, botH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, botY, rw, botH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('VELOCITIES v_p(k) > c [CRIMSON] & v_g(k) < c [EMERALD]', rx + 10, botY + 17);
+
+  const vx0 = rx + 34, vy0 = botY + 28, vw = rw - 50, vh = botH - 44;
+  const vkMap = k => vx0 + (k / 4.5) * vw;
+  const vvMap = v => vy0 + (1 - Math.min(2.6, v) / 2.6) * vh;
+
+  // Speed of light c = 1 dashed line
+  ctx.strokeStyle = 'rgba(212, 163, 89, 0.5)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(vx0, vvMap(1)); ctx.lineTo(vx0 + vw, vvMap(1)); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // v_g(k)
+  ctx.strokeStyle = '#52c48c';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  for (let i = 1; i <= 120; i++) {
+    const k = (i / 120) * 4.5;
+    const vg = k / omegaOf(k, mass);
+    const px = vkMap(k), py = vvMap(vg);
+    if (i === 1) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // v_p(k)
+  ctx.strokeStyle = '#e05a5a';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  for (let i = 3; i <= 120; i++) {
+    const k = (i / 120) * 4.5;
+    const vp = omegaOf(k, mass) / k;
+    const px = vkMap(k), py = vvMap(vp);
+    if (i === 3) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+}
+
+function tick(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
+  lastTime = now;
+  if (running) {
+    simT += dt * 2.4;
+    if (simT > 24) simT = 0;
+  }
+  draw();
+  requestAnimationFrame(tick);
+}
+
+const sM = document.getElementById('sliderM');
+const sK = document.getElementById('sliderK');
+const sSig = document.getElementById('sliderSig');
+sM.addEventListener('input', () => { mass = parseFloat(sM.value); document.getElementById('valM').textContent = mass.toFixed(2); buildModes(); });
+sK.addEventListener('input', () => { k0 = parseFloat(sK.value); document.getElementById('valK').textContent = k0.toFixed(2); buildModes(); });
+sSig.addEventListener('input', () => { sigmaX = parseFloat(sSig.value); document.getElementById('valSig').textContent = sigmaX.toFixed(2); buildModes(); });
+document.getElementById('btnToggle').addEventListener('click', (e) => { running = !running; e.target.textContent = running ? 'Pause' : 'Resume'; });
+document.getElementById('btnReset').addEventListener('click', () => { simT = 0; });
+document.getElementById('presets').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'BUTTON') return;
+  document.querySelectorAll('#presets button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  mass = parseFloat(e.target.dataset.m);
+  k0 = parseFloat(e.target.dataset.k);
+  sM.value = mass.toFixed(2); sK.value = k0.toFixed(2);
+  document.getElementById('valM').textContent = mass.toFixed(2);
+  document.getElementById('valK').textContent = k0.toFixed(2);
+  simT = 0;
+  buildModes();
+});
+
+// Shift initial packet to x = -9 by adjusting phase in evalPacket? Keep centered at x0 = -9:
+const _origEval = evalPacket;
+evalPacket = (x, t) => _origEval(x + 9, t);
+
+window.addEventListener('resize', resize);
+resize();
+buildModes();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

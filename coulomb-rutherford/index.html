@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rutherford Alpha Scattering &amp; Differential Cross-Section Bench — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #08080a; --panel: #141210; --border: #2c241e;
+    --brass: #d4a359; --cream: #ece2d0; --muted: #9a8d7d;
+    --cyan: #58c4dc; --crimson: #e05a5a; --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%); border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #fff; background: linear-gradient(135deg, #c79344, #82581d);
+    border: 1px solid var(--brass); padding: 2px 9px; border-radius: 3px; font-weight: 700;
+  }
+  h1 { font-size: 16px; font-weight: 600; }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link { color: var(--brass); text-decoration: none; font-size: 12px; border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #06070a; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px; display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(14, 12, 10, 0.88); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  aside { background: var(--panel); border-left: 1px solid var(--border); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .section-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 6px; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { background: #1f1a17; color: var(--cream); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row button { flex: 1; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric { background: #110e0c; border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .formula-box { font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--muted); background: #100d0b; border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 170 · Milestone</span>
+      <h1>Rutherford Alpha Scattering &amp; Differential Cross-Section Bench</h1>
+      <span class="subtitle">Manchester 1911 · Geiger–Marsden Gold Foil, Hyperbolic Coulomb Orbits &amp; csc⁴(θ/2) Law</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#58c4dc"></i>Forward-Scattered α (θ &lt; 90°)</span>
+        <span><i class="dot" style="background:#e05a5a"></i>Backscattered α (θ ≥ 90°)</span>
+        <span><i class="dot" style="background:#d4a359"></i>Target Nucleus (+Ze)</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Target Foil Presets (α Beam)</div>
+        <div class="presets" id="presets">
+          <button data-z="79" data-e="5.5" class="active">Gold Au-79 (5.5 MeV)</button>
+          <button data-z="47" data-e="5.5">Silver Ag-47 (5.5 MeV)</button>
+          <button data-z="29" data-e="5.5">Copper Cu-29 (5.5 MeV)</button>
+          <button data-z="79" data-e="8.5">High-E Au (8.5 MeV)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Beam &amp; Target Controls</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Target Charge Z₂</span>
+            <span class="ctrl-val" id="valZ">79 (Au)</span>
+          </div>
+          <input type="range" id="sliderZ" min="13" max="92" step="1" value="79">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Alpha Energy E</span>
+            <span class="ctrl-val" id="valE">5.5 MeV</span>
+          </div>
+          <input type="range" id="sliderE" min="2.5" max="12.0" step="0.5" value="5.5">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Probe Impact Parameter b</span>
+            <span class="ctrl-val" id="valB">25.0 fm</span>
+          </div>
+          <input type="range" id="sliderB" min="4.0" max="120.0" step="1.0" value="25.0">
+        </div>
+        <div class="btn-row">
+          <button id="btnToggle">Pause Beam</button>
+          <button id="btnPulse">Fire Burst</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Scattering Telemetry</div>
+        <div class="telemetry">
+          <div class="metric"><div class="metric-label">Head-On d₀</div><div class="metric-val" id="mD0">41.4 fm</div></div>
+          <div class="metric"><div class="metric-label">Probe Angle θ(b)</div><div class="metric-val" id="mTh">79.2°</div></div>
+          <div class="metric"><div class="metric-label">Closest r_min(b)</div><div class="metric-val" id="mRmin">53.1 fm</div></div>
+          <div class="metric"><div class="metric-label">90° Impact b_90</div><div class="metric-val" id="mB90">20.7 fm</div></div>
+          <div class="metric"><div class="metric-label">dσ/dΩ(θ)</div><div class="metric-val" id="mDsig">639 fm²/sr</div></div>
+          <div class="metric"><div class="metric-label">Backscatter σ(&gt;90°)</div><div class="metric-val" id="mSig90">1345 fm²</div></div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        d₀ = Z₁Z₂e² / (4πε₀E),  θ(b) = 2·arctan(d₀ / 2b)<br>
+        dσ/dΩ = (d₀ / 4)² / sin⁴(θ / 2) (Geiger–Marsden law)<br>
+        b &lt; d₀/2 produces rare dramatic backscattering (θ &gt; 90°)
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+const E2_4PIEPS0 = 1.4399645; // MeV * fm
+const Z1 = 2; // Alpha particle
+let Z2 = 79;
+let energyMeV = 5.5;
+let probeB = 25.0; // fm
+let running = true;
+let lastTime = performance.now();
+
+let alphas = [];
+
+function d0Fm() { return (Z1 * Z2 * E2_4PIEPS0) / energyMeV; }
+function scatterAngle(b, d0) { return 2 * Math.atan2(d0, 2 * Math.abs(b)); }
+function rMinFm(b, d0) { return 0.5 * d0 * (1 + Math.sqrt(1 + (2 * b / d0) ** 2)); }
+function dSigma(th, d0) {
+  const s = Math.sin(0.5 * th);
+  return ((d0 * 0.25) ** 2) / Math.max(1e-8, s * s * s * s);
+}
+
+// Integrate hyperbolic Coulomb trajectory in dimensionless units (1 unit = 1 fm, v0 = sqrt(2E/m) scaled)
+function spawnAlpha(bVal) {
+  const b = bVal !== undefined ? bVal : (Math.random() * 2 - 1) * 115;
+  const d0 = d0Fm();
+  const th = scatterAngle(b, d0);
+  alphas.push({
+    x: -175, y: b,
+    vx: 1.0, vy: 0.0,
+    b, back: th >= Math.PI * 0.5,
+    trail: [{ x: -175, y: b }]
+  });
+}
+
+function stepAlpha(p, dt, d0) {
+  // Exact scaled Coulomb acceleration: a = (d0 / 2) * r_vec / r^3 when v_inf = 1 => E = 1/2
+  const k = 0.5 * d0;
+  const acc = (x, y) => {
+    const r2 = Math.max(9, x * x + y * y);
+    const invR3 = k / (r2 * Math.sqrt(r2));
+    return { ax: x * invR3, ay: y * invR3 };
+  };
+  const a1 = acc(p.x, p.y);
+  const x2 = p.x + 0.5 * dt * p.vx, y2 = p.y + 0.5 * dt * p.vy;
+  const vx2 = p.vx + 0.5 * dt * a1.ax, vy2 = p.vy + 0.5 * dt * a1.ay;
+  const a2 = acc(x2, y2);
+  const x3 = p.x + 0.5 * dt * vx2, y3 = p.y + 0.5 * dt * vy2;
+  const vx3 = p.vx + 0.5 * dt * a2.ax, vy3 = p.vy + 0.5 * dt * a2.ay;
+  const a3 = acc(x3, y3);
+  const x4 = p.x + dt * vx3, y4 = p.y + dt * vy3;
+  const vx4 = p.vx + dt * a3.ax, vy4 = p.vy + dt * a3.ay;
+  const a4 = acc(x4, y4);
+
+  p.x += (dt / 6) * (p.vx + 2 * vx2 + 2 * vx3 + vx4);
+  p.y += (dt / 6) * (p.vy + 2 * vy2 + 2 * vy3 + vy4);
+  p.vx += (dt / 6) * (a1.ax + 2 * a2.ax + 2 * a3.ax + a4.ax);
+  p.vy += (dt / 6) * (a1.ay + 2 * a2.ay + 2 * a3.ay + a4.ay);
+}
+
+function seedBeam() {
+  alphas = [];
+  const d0 = d0Fm();
+  const bs = [-92, -62, -36, -18, -9, 9, 18, 36, 62, 92];
+  bs.forEach((b, idx) => {
+    spawnAlpha(b);
+    const pt = alphas[alphas.length - 1];
+    const steps = 110 + (idx % 4) * 35;
+    for (let s = 0; s < steps; s++) {
+      stepAlpha(pt, 1.6, d0);
+      if (s % 2 === 0) pt.trail.push({ x: pt.x, y: pt.y });
+    }
+  });
+  updateTelemetry();
+}
+
+function updateTelemetry() {
+  const d0 = d0Fm();
+  const th = scatterAngle(probeB, d0);
+  const rMin = rMinFm(probeB, d0);
+  const ds = dSigma(th, d0);
+  const sig90 = Math.PI * (0.5 * d0) ** 2;
+  document.getElementById('mD0').textContent = `${d0.toFixed(1)} fm`;
+  document.getElementById('mTh').textContent = `${(th * 180 / Math.PI).toFixed(1)}°`;
+  document.getElementById('mRmin').textContent = `${rMin.toFixed(1)} fm`;
+  document.getElementById('mB90').textContent = `${(0.5 * d0).toFixed(1)} fm`;
+  document.getElementById('mDsig').textContent = `${ds.toFixed(0)} fm²/sr`;
+  document.getElementById('mSig90').textContent = `${sig90.toFixed(0)} fm²`;
+}
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const r = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.floor(r.width * dpr));
+  canvas.height = Math.max(1, Math.floor(r.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function draw() {
+  const W = canvas.parentElement.clientWidth;
+  const H = canvas.parentElement.clientHeight;
+  ctx.fillStyle = '#06070a';
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = 16, topY = 52;
+  const splitX = Math.floor(W * 0.62);
+  const d0 = d0Fm();
+
+  // 1. Left Panel: Coulomb Scattering Chamber
+  const sx = pad, sy = topY, sw = splitX - pad * 1.5, sh = H - topY - pad;
+  ctx.fillStyle = '#0a0b11';
+  ctx.fillRect(sx, sy, sw, sh);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(sx, sy, sw, sh);
+
+  const cx = sx + sw * 0.56, cy = sy + sh * 0.52;
+  const scale = Math.min(sw, sh) / 340; // fm -> px
+  const xMap = x => cx + x * scale;
+  const yMap = y => cy - y * scale;
+
+  ctx.save();
+  ctx.beginPath(); ctx.rect(sx, sy, sw, sh); ctx.clip();
+
+  // Concentric equipotential circles & b_90 backscatter zone
+  ctx.strokeStyle = 'rgba(224, 90, 90, 0.24)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.arc(cx, cy, 0.5 * d0 * scale, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(212, 163, 89, 0.14)';
+  ctx.beginPath(); ctx.arc(cx, cy, d0 * scale, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Highlighted probe impact-parameter trajectory
+  const probe = { x: -185, y: probeB, vx: 1, vy: 0 };
+  ctx.strokeStyle = 'rgba(245, 195, 92, 0.92)';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(xMap(probe.x), yMap(probe.y));
+  for (let i = 0; i < 290; i++) {
+    stepAlpha(probe, 1.5, d0);
+    ctx.lineTo(xMap(probe.x), yMap(probe.y));
+    if (Math.hypot(probe.x, probe.y) > 250) break;
+  }
+  ctx.stroke();
+
+  // Live alpha beam particles & trails
+  for (const pt of alphas) {
+    if (pt.trail.length > 1) {
+      ctx.strokeStyle = pt.back ? 'rgba(224, 90, 90, 0.78)' : 'rgba(88, 196, 220, 0.62)';
+      ctx.lineWidth = pt.back ? 1.9 : 1.3;
+      ctx.beginPath();
+      for (let i = 0; i < pt.trail.length; i++) {
+        const px = xMap(pt.trail[i].x), py = yMap(pt.trail[i].y);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle = pt.back ? '#ff8b8b' : '#b2f0ff';
+    ctx.beginPath(); ctx.arc(xMap(pt.x), yMap(pt.y), 3.4, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Glowing target nucleus
+  const nucGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 20);
+  nucGrad.addColorStop(0, '#fff5d6');
+  nucGrad.addColorStop(0.4, '#d4a359');
+  nucGrad.addColorStop(1, 'rgba(212, 163, 89, 0)');
+  ctx.fillStyle = nucGrad;
+  ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fill();
+
+  ctx.restore();
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText(`COULOMB SCATTERING CHAMBER · Z₂ = ${Z2} · E = ${energyMeV.toFixed(1)} MeV · d₀ = ${d0.toFixed(1)} fm`, sx + 10, sy + 17);
+
+  // 2. Right Top Inset: Differential Cross-Section log10(dσ/dΩ) vs θ
+  const rx = splitX + 4, rw = W - rx - pad;
+  const rTopH = Math.floor((H - topY - pad * 2) * 0.52);
+  ctx.fillStyle = '#0a0b11';
+  ctx.fillRect(rx, topY, rw, rTopH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, topY, rw, rTopH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('LOG₁₀(dσ/dΩ) vs SCATTERING ANGLE θ (csc⁴ θ/2)', rx + 10, topY + 17);
+
+  const gx = rx + 36, gy = topY + 28, gw = rw - 50, gh = rTopH - 46;
+  const thMap = deg => gx + ((deg - 10) / 170) * gw;
+  const logMin = 1.0, logMax = 6.5;
+  const lgMap = lg => gy + (1 - (Math.max(logMin, Math.min(logMax, lg)) - logMin) / (logMax - logMin)) * gh;
+
+  ctx.strokeStyle = '#222028';
+  for (const lg of [2, 3, 4, 5, 6]) {
+    const yy = lgMap(lg);
+    ctx.beginPath(); ctx.moveTo(gx, yy); ctx.lineTo(gx + gw, yy); ctx.stroke();
+    ctx.fillStyle = '#7e7366'; ctx.font = '10px Consolas, monospace';
+    ctx.fillText(`10^${lg}`, rx + 6, yy + 3);
+  }
+
+  ctx.strokeStyle = '#58c4dc';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (let deg = 12; deg <= 180; deg += 2) {
+    const lg = Math.log10(dSigma((deg * Math.PI) / 180, d0));
+    const px = thMap(deg), py = lgMap(lg);
+    if (deg === 12) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  const curDeg = (scatterAngle(probeB, d0) * 180) / Math.PI;
+  const curLg = Math.log10(dSigma(scatterAngle(probeB, d0), d0));
+  ctx.fillStyle = '#d4a359';
+  ctx.beginPath(); ctx.arc(thMap(Math.max(12, curDeg)), lgMap(curLg), 5.2, 0, Math.PI * 2); ctx.fill();
+
+  // 3. Right Bottom Inset: Deflection Function θ(b)
+  const rBotY = topY + rTopH + pad, rBotH = H - rBotY - pad;
+  ctx.fillStyle = '#0a0b11';
+  ctx.fillRect(rx, rBotY, rw, rBotH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, rBotY, rw, rBotH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('DEFLECTION ANGLE θ(b) = 2·arctan(d₀ / 2b)', rx + 10, rBotY + 17);
+
+  const bx0 = rx + 36, by0 = rBotY + 28, bw = rw - 50, bh = rBotH - 44;
+  const bMap = b => bx0 + (b / 120) * bw;
+  const degMap = d => by0 + (1 - d / 180) * bh;
+
+  // 90 deg backscatter threshold
+  ctx.strokeStyle = 'rgba(224, 90, 90, 0.45)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(bx0, degMap(90)); ctx.lineTo(bx0 + bw, degMap(90)); ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = '#e05a5a';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  for (let b = 2; b <= 120; b += 1.5) {
+    const d = (scatterAngle(b, d0) * 180) / Math.PI;
+    const px = bMap(b), py = degMap(d);
+    if (b === 2) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = '#d4a359';
+  ctx.beginPath(); ctx.arc(bMap(probeB), degMap(curDeg), 5.2, 0, Math.PI * 2); ctx.fill();
+}
+
+function tick(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
+  lastTime = now;
+  if (running) {
+    const d0 = d0Fm();
+    const h = dt * 62;
+    for (const pt of alphas) {
+      stepAlpha(pt, h * 0.5, d0);
+      stepAlpha(pt, h * 0.5, d0);
+      pt.trail.push({ x: pt.x, y: pt.y });
+      if (pt.trail.length > 160) pt.trail.shift();
+    }
+    alphas = alphas.filter(p => Math.hypot(p.x, p.y) < 270);
+    while (alphas.length < 14) spawnAlpha();
+  }
+  draw();
+  requestAnimationFrame(tick);
+}
+
+const sZ = document.getElementById('sliderZ');
+const sE = document.getElementById('sliderE');
+const sB = document.getElementById('sliderB');
+sZ.addEventListener('input', () => { Z2 = parseInt(sZ.value, 10); document.getElementById('valZ').textContent = String(Z2); updateTelemetry(); });
+sE.addEventListener('input', () => { energyMeV = parseFloat(sE.value); document.getElementById('valE').textContent = `${energyMeV.toFixed(1)} MeV`; updateTelemetry(); });
+sB.addEventListener('input', () => { probeB = parseFloat(sB.value); document.getElementById('valB').textContent = `${probeB.toFixed(1)} fm`; updateTelemetry(); });
+document.getElementById('btnToggle').addEventListener('click', (e) => { running = !running; e.target.textContent = running ? 'Pause Beam' : 'Resume Beam'; });
+document.getElementById('btnPulse').addEventListener('click', () => { for (let i = -3; i <= 3; i++) spawnAlpha(i * 14 + 4); });
+document.getElementById('presets').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'BUTTON') return;
+  document.querySelectorAll('#presets button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  Z2 = parseInt(e.target.dataset.z, 10);
+  energyMeV = parseFloat(e.target.dataset.e);
+  sZ.value = String(Z2); sE.value = energyMeV.toFixed(1);
+  document.getElementById('valZ').textContent = String(Z2);
+  document.getElementById('valE').textContent = `${energyMeV.toFixed(1)} MeV`;
+  seedBeam();
+});
+
+window.addEventListener('resize', resize);
+resize();
+seedBeam();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Euler Clothoid Spiral &amp; Cornu Diffraction Integrals Bench — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #08080a; --panel: #141210; --border: #2c241e;
+    --brass: #d4a359; --cream: #ece2d0; --muted: #9a8d7d;
+    --cyan: #58c4dc; --crimson: #e05a5a; --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%); border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #fff; background: linear-gradient(135deg, #b5843b, #7d5822);
+    border: 1px solid var(--brass); padding: 2px 9px; border-radius: 3px; font-weight: 700;
+  }
+  h1 { font-size: 16px; font-weight: 600; }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link { color: var(--brass); text-decoration: none; font-size: 12px; border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #07070a; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px; display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(14, 12, 10, 0.88); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  aside { background: var(--panel); border-left: 1px solid var(--border); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .section-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 6px; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { background: #1f1a17; color: var(--cream); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row button { flex: 1; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric { background: #110e0c; border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .formula-box { font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--muted); background: #100d0b; border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 167</span>
+      <h1>Euler Clothoid Spiral &amp; Cornu Diffraction Integrals</h1>
+      <span class="subtitle">Euler 1744 / Cornu 1874 · Linear Curvature κ(s) = πs, Fresnel Integrals &amp; Knife-Edge Diffraction</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#58c4dc"></i>Cornu Clothoid (C(s), S(s))</span>
+        <span><i class="dot" style="background:#d4a359"></i>Diffraction Phasor Chord</span>
+        <span><i class="dot" style="background:#52c48c"></i>Knife-Edge Intensity I(u)</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Diffraction Landmark Presets</div>
+        <div class="presets" id="presets">
+          <button data-u="-1.20">Deep Shadow (u=−1.2)</button>
+          <button data-u="0.00">Shadow Edge (I = 0.25)</button>
+          <button data-u="1.22" class="active">1st Bright Fringe (1.37×)</button>
+          <button data-u="2.34">2nd Bright Fringe</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Spiral &amp; Edge Controls</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Knife-Edge Parameter u</span>
+            <span class="ctrl-val" id="valU">+1.22</span>
+          </div>
+          <input type="range" id="sliderU" min="-3.00" max="4.50" step="0.02" value="1.22">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Spiral Arc Span ±s_max</span>
+            <span class="ctrl-val" id="valSmax">4.80</span>
+          </div>
+          <input type="range" id="sliderSmax" min="1.50" max="6.00" step="0.10" value="4.80">
+        </div>
+        <div class="btn-row">
+          <button id="btnSweep">Auto-Sweep u: OFF</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Fresnel Integral Telemetry</div>
+        <div class="telemetry">
+          <div class="metric"><div class="metric-label">Fresnel C(u)</div><div class="metric-val" id="mC">0.715</div></div>
+          <div class="metric"><div class="metric-label">Fresnel S(u)</div><div class="metric-val" id="mS">0.623</div></div>
+          <div class="metric"><div class="metric-label">Intensity I(u) / I_0</div><div class="metric-val" id="mI">1.370×</div></div>
+          <div class="metric"><div class="metric-label">Curvature κ(u) = πu</div><div class="metric-val" id="mK">3.83</div></div>
+          <div class="metric"><div class="metric-label">Asymptotic Eye (+∞)</div><div class="metric-val">(+½, +½)</div></div>
+          <div class="metric"><div class="metric-label">Chord Length |Z|</div><div class="metric-val" id="mChord">1.655</div></div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        C(s) = ∫₀ˢ cos(½πt²) dt,  S(s) = ∫₀ˢ sin(½πt²) dt<br>
+        Curvature κ(s) = π·s,  unit speed |r′(s)| = 1<br>
+        Knife-edge: I(u)/I₀ = ½[(C(u)+½)² + (S(u)+½)²]
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let uPos = 1.22;
+let sMax = 4.80;
+let sweeping = false;
+let lastTime = performance.now();
+
+function fresnelCS(s) {
+  const sign = s < 0 ? -1 : 1;
+  const a = Math.abs(s);
+  const steps = Math.max(40, Math.ceil(a * 60)) * 2; // even for Simpson
+  const h = a / steps;
+  let cSum = 1, sSum = 0; // t=0: cos(0)=1, sin(0)=0
+  for (let i = 1; i <= steps; i++) {
+    const t = i * h;
+    const w = (i === steps) ? 1 : (i % 2 === 0 ? 2 : 4);
+    const arg = 0.5 * Math.PI * t * t;
+    cSum += w * Math.cos(arg);
+    sSum += w * Math.sin(arg);
+  }
+  return { C: sign * (h / 3) * cSum, S: sign * (h / 3) * sSum };
+}
+
+function knifeIntensity(u) {
+  const { C, S } = fresnelCS(u);
+  return 0.5 * ((C + 0.5) ** 2 + (S + 0.5) ** 2);
+}
+
+// Precompute dense lookup table for fast smooth drawing
+const LUT_N = 900;
+const LUT_MAX = 6.0;
+const lut = [];
+(function buildLUT() {
+  let c = 0, s = 0;
+  const dt = LUT_MAX / LUT_N;
+  lut.push({ t: 0, C: 0, S: 0 });
+  for (let i = 1; i <= LUT_N; i++) {
+    const t0 = (i - 1) * dt, tm = (i - 0.5) * dt, t1 = i * dt;
+    c += (dt / 6) * (Math.cos(0.5 * Math.PI * t0 * t0) + 4 * Math.cos(0.5 * Math.PI * tm * tm) + Math.cos(0.5 * Math.PI * t1 * t1));
+    s += (dt / 6) * (Math.sin(0.5 * Math.PI * t0 * t0) + 4 * Math.sin(0.5 * Math.PI * tm * tm) + Math.sin(0.5 * Math.PI * t1 * t1));
+    lut.push({ t: t1, C: c, S: s });
+  }
+})();
+
+function updateTelemetry() {
+  const { C, S } = fresnelCS(uPos);
+  const I = 0.5 * ((C + 0.5) ** 2 + (S + 0.5) ** 2);
+  const chord = Math.hypot(C + 0.5, S + 0.5);
+  document.getElementById('mC').textContent = C.toFixed(4);
+  document.getElementById('mS').textContent = S.toFixed(4);
+  document.getElementById('mI').textContent = `${I.toFixed(3)}×`;
+  document.getElementById('mK').textContent = (Math.PI * uPos).toFixed(2);
+  document.getElementById('mChord').textContent = chord.toFixed(3);
+}
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const r = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.floor(r.width * dpr));
+  canvas.height = Math.max(1, Math.floor(r.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function draw() {
+  const W = canvas.parentElement.clientWidth;
+  const H = canvas.parentElement.clientHeight;
+  ctx.fillStyle = '#07070a';
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = 16, topY = 52;
+  const splitX = Math.floor(W * 0.56);
+
+  // 1. Left Panel: Cornu Clothoid Spiral
+  const cx0 = pad, cy0 = topY, cw = splitX - pad * 1.5, ch = H - topY - pad;
+  ctx.fillStyle = '#0d0e13';
+  ctx.fillRect(cx0, cy0, cw, ch);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(cx0, cy0, cw, ch);
+
+  const midX = cx0 + cw * 0.5, midY = cy0 + ch * 0.52;
+  const scale = Math.min(cw, ch) * 0.44;
+  const xMap = c => midX + c * scale;
+  const yMap = s => midY - s * scale;
+
+  // Axes
+  ctx.strokeStyle = '#222026';
+  ctx.beginPath();
+  ctx.moveTo(cx0 + 16, midY); ctx.lineTo(cx0 + cw - 16, midY);
+  ctx.moveTo(midX, cy0 + 26); ctx.lineTo(midX, cy0 + ch - 16);
+  ctx.stroke();
+
+  // Asymptotic eye crosshairs (+0.5, +0.5) and (-0.5, -0.5)
+  for (const sgn of [-1, 1]) {
+    ctx.fillStyle = 'rgba(212, 163, 89, 0.75)';
+    ctx.beginPath(); ctx.arc(xMap(0.5 * sgn), yMap(0.5 * sgn), 3.8, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Full Cornu spiral from -sMax to +sMax
+  const idxMax = Math.min(LUT_N, Math.floor((sMax / LUT_MAX) * LUT_N));
+  ctx.strokeStyle = '#58c4dc';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  for (let i = idxMax; i >= 0; i--) {
+    const px = xMap(-lut[i].C), py = yMap(-lut[i].S);
+    if (i === idxMax) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  for (let i = 1; i <= idxMax; i++) {
+    ctx.lineTo(xMap(lut[i].C), yMap(lut[i].S));
+  }
+  ctx.stroke();
+
+  // Phasor chord from (-0.5, -0.5) to (C(u), S(u))
+  const cur = fresnelCS(uPos);
+  ctx.strokeStyle = '#d4a359';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(xMap(-0.5), yMap(-0.5));
+  ctx.lineTo(xMap(cur.C), yMap(cur.S));
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(xMap(cur.C), yMap(cur.S), 5.2, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText(`CORNU CLOTHOID SPIRAL (C(s), S(s)) · s ∈ [−${sMax.toFixed(1)}, +${sMax.toFixed(1)}]`, cx0 + 10, cy0 + 17);
+
+  // 2. Right Top Inset: Knife-Edge Diffraction Intensity I(u) / I_0
+  const rx = splitX + 4, rw = W - rx - pad;
+  const rTopH = Math.floor((H - topY - pad * 2) * 0.52);
+  ctx.fillStyle = '#0d0e13';
+  ctx.fillRect(rx, topY, rw, rTopH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, topY, rw, rTopH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('FRESNEL KNIFE-EDGE DIFFRACTION I(u) / I₀', rx + 10, topY + 17);
+
+  const gx = rx + 34, gy = topY + 28, gw = rw - 48, gh = rTopH - 46;
+  const uMin = -3.0, uMaxPlot = 4.5;
+  const uxMap = u => gx + ((u - uMin) / (uMaxPlot - uMin)) * gw;
+  const iyMap = v => gy + (1 - v / 1.50) * gh;
+
+  // Geometric shadow edge u = 0 & illuminated level I = 1
+  ctx.strokeStyle = 'rgba(236, 226, 208, 0.25)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(uxMap(0), gy); ctx.lineTo(uxMap(0), gy + gh);
+  ctx.moveTo(gx, iyMap(1)); ctx.lineTo(gx + gw, iyMap(1));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = '#52c48c';
+  ctx.lineWidth = 2.1;
+  ctx.beginPath();
+  for (let i = 0; i <= 180; i++) {
+    const u = uMin + (i / 180) * (uMaxPlot - uMin);
+    const sx = uxMap(u), sy = iyMap(knifeIntensity(u));
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = '#d4a359';
+  ctx.beginPath(); ctx.arc(uxMap(uPos), iyMap(knifeIntensity(uPos)), 5.2, 0, Math.PI * 2); ctx.fill();
+
+  // 3. Right Bottom Inset: Fresnel C(s) & S(s) Oscillations
+  const rBotY = topY + rTopH + pad, rBotH = H - rBotY - pad;
+  ctx.fillStyle = '#0d0e13';
+  ctx.fillRect(rx, rBotY, rw, rBotH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, rBotY, rw, rBotH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('FRESNEL INTEGRALS C(s) [CYAN] & S(s) [CRIMSON]', rx + 10, rBotY + 17);
+
+  const bx = rx + 34, by = rBotY + 28, bw = rw - 48, bh = rBotH - 44;
+  const bsMap = s => bx + ((s - uMin) / (uMaxPlot - uMin)) * bw;
+  const bvMap = v => by + (1 - (v + 0.85) / 1.70) * bh;
+
+  ctx.strokeStyle = '#242228';
+  ctx.beginPath(); ctx.moveTo(bx, bvMap(0)); ctx.lineTo(bx + bw, bvMap(0)); ctx.stroke();
+
+  for (const [key, col] of [['C', '#58c4dc'], ['S', '#e05a5a']]) {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (let i = 0; i <= 160; i++) {
+      const s = uMin + (i / 160) * (uMaxPlot - uMin);
+      const val = fresnelCS(s)[key];
+      const px = bsMap(s), py = bvMap(val);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(212, 163, 89, 0.7)';
+  ctx.beginPath(); ctx.moveTo(bsMap(uPos), by); ctx.lineTo(bsMap(uPos), by + bh); ctx.stroke();
+}
+
+function tick(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
+  lastTime = now;
+  if (sweeping) {
+    uPos += dt * 1.1;
+    if (uPos > 4.4) uPos = -2.8;
+    document.getElementById('sliderU').value = uPos.toFixed(2);
+    document.getElementById('valU').textContent = `${uPos >= 0 ? '+' : ''}${uPos.toFixed(2)}`;
+    updateTelemetry();
+  }
+  draw();
+  requestAnimationFrame(tick);
+}
+
+document.getElementById('sliderU').addEventListener('input', (e) => {
+  uPos = parseFloat(e.target.value);
+  document.getElementById('valU').textContent = `${uPos >= 0 ? '+' : ''}${uPos.toFixed(2)}`;
+  updateTelemetry();
+});
+document.getElementById('sliderSmax').addEventListener('input', (e) => {
+  sMax = parseFloat(e.target.value);
+  document.getElementById('valSmax').textContent = sMax.toFixed(2);
+});
+document.getElementById('btnSweep').addEventListener('click', (e) => {
+  sweeping = !sweeping;
+  e.target.textContent = `Auto-Sweep u: ${sweeping ? 'ON' : 'OFF'}`;
+  e.target.classList.toggle('active', sweeping);
+});
+document.getElementById('presets').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'BUTTON') return;
+  document.querySelectorAll('#presets button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  sweeping = false;
+  document.getElementById('btnSweep').textContent = 'Auto-Sweep u: OFF';
+  document.getElementById('btnSweep').classList.remove('active');
+  uPos = parseFloat(e.target.dataset.u);
+  document.getElementById('sliderU').value = uPos.toFixed(2);
+  document.getElementById('valU').textContent = `${uPos >= 0 ? '+' : ''}${uPos.toFixed(2)}`;
+  updateTelemetry();
+});
+
+window.addEventListener('resize', resize);
+resize();
+updateTelemetry();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

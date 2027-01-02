@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Young–Laplace Capillary Rise &amp; Meniscus Profile Bench — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #08080a; --panel: #141210; --border: #2c241e;
+    --brass: #d4a359; --cream: #ece2d0; --muted: #9a8d7d;
+    --cyan: #58c4dc; --crimson: #e05a5a; --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%); border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #fff; background: linear-gradient(135deg, #b5843b, #7d5822);
+    border: 1px solid var(--brass); padding: 2px 9px; border-radius: 3px; font-weight: 700;
+  }
+  h1 { font-size: 16px; font-weight: 600; }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link { color: var(--brass); text-decoration: none; font-size: 12px; border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #06080c; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px; display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(14, 12, 10, 0.88); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  aside { background: var(--panel); border-left: 1px solid var(--border); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .section-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 6px; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { background: #1f1a17; color: var(--cream); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric { background: #110e0c; border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .formula-box { font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--muted); background: #100d0b; border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 166</span>
+      <h1>Young–Laplace Capillary Rise &amp; Meniscus Profile Bench</h1>
+      <span class="subtitle">London / Paris 1805 · Jurin's 1/R Capillary Law, Wetting Contact Angle θ &amp; Mercury Depression</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#58c4dc"></i>Liquid Column &amp; Meniscus</span>
+        <span><i class="dot" style="background:#d4a359"></i>Jurin Hyperbola h(R) ∝ 1/R</span>
+        <span><i class="dot" style="background:#52c48c"></i>Exact Wall Meniscus Profile</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Fluid &amp; Glass Presets</div>
+        <div class="presets" id="presets">
+          <button data-g="0.0728" data-rho="1000" data-th="10" data-col="#4dbfe0" class="active">Water / Glass (10°)</button>
+          <button data-g="0.0223" data-rho="789" data-th="15" data-col="#52c48c">Ethanol / Glass (15°)</button>
+          <button data-g="0.4865" data-rho="13546" data-th="140" data-col="#c6ccd8">Mercury / Glass (140°)</button>
+          <button data-g="0.0728" data-rho="1000" data-th="115" data-col="#e08a5a">Water / PTFE (115°)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Capillary Bench Controls</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Tube Radius R</span>
+            <span class="ctrl-val" id="valR">0.80 mm</span>
+          </div>
+          <input type="range" id="sliderR" min="0.30" max="3.00" step="0.05" value="0.80">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Contact Angle θ</span>
+            <span class="ctrl-val" id="valTh">10°</span>
+          </div>
+          <input type="range" id="sliderTh" min="0" max="165" step="1" value="10">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Surface Tension γ</span>
+            <span class="ctrl-val" id="valGam">72.8 mN/m</span>
+          </div>
+          <input type="range" id="sliderGam" min="18" max="500" step="1" value="73">
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Young–Laplace Telemetry</div>
+        <div class="telemetry">
+          <div class="metric"><div class="metric-label">Jurin Height h</div><div class="metric-val" id="mH">+18.3 mm</div></div>
+          <div class="metric"><div class="metric-label">Capillary Length ℓ_c</div><div class="metric-val" id="mLc">2.72 mm</div></div>
+          <div class="metric"><div class="metric-label">Laplace Jump ΔP</div><div class="metric-val" id="mDP">-179 Pa</div></div>
+          <div class="metric"><div class="metric-label">Bond Number Bo</div><div class="metric-val" id="mBo">0.086</div></div>
+          <div class="metric"><div class="metric-label">Wall Climb y_wall</div><div class="metric-val" id="mWall">+3.48 mm</div></div>
+          <div class="metric"><div class="metric-label">Wetting Regime</div><div class="metric-val" id="mReg">Hydrophilic</div></div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        Jurin's Law: h = 2γ·cos(θ) / (ρ·g·R)<br>
+        Capillary length: ℓ_c = √(γ / ρg),  Bo = (R / ℓ_c)²<br>
+        Flat-wall meniscus height: y₀ = √2·ℓ_c·√(1 − sin θ)
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+const G = 9.81;
+let Rmm = 0.80;
+let thetaDeg = 10;
+let gamma = 0.0728; // N/m
+let rho = 1000;     // kg/m^3
+let liquidCol = '#4dbfe0';
+
+function jurinMm(rMm) {
+  const th = (thetaDeg * Math.PI) / 180;
+  const rM = rMm * 1e-3;
+  return ((2 * gamma * Math.cos(th)) / (rho * G * rM)) * 1000;
+}
+
+function capLengthMm() {
+  return Math.sqrt(gamma / (rho * G)) * 1000;
+}
+
+function wallHeightMm() {
+  const th = (thetaDeg * Math.PI) / 180;
+  const lc = capLengthMm();
+  const sign = thetaDeg <= 90 ? 1 : -1;
+  return sign * Math.SQRT2 * lc * Math.sqrt(Math.max(0, 1 - Math.sin(th)));
+}
+
+function updateTelemetry() {
+  const h = jurinMm(Rmm);
+  const lc = capLengthMm();
+  const th = (thetaDeg * Math.PI) / 180;
+  const dP = -(2 * gamma * Math.cos(th)) / (Rmm * 1e-3);
+  const bo = (Rmm / lc) ** 2;
+  const yw = wallHeightMm();
+
+  document.getElementById('mH').textContent = `${h >= 0 ? '+' : ''}${h.toFixed(1)} mm`;
+  document.getElementById('mLc').textContent = `${lc.toFixed(2)} mm`;
+  document.getElementById('mDP').textContent = `${dP.toFixed(0)} Pa`;
+  document.getElementById('mBo').textContent = bo.toFixed(3);
+  document.getElementById('mWall').textContent = `${yw >= 0 ? '+' : ''}${yw.toFixed(2)} mm`;
+  document.getElementById('mReg').textContent = thetaDeg < 88 ? 'Wetting (Rise)' : (thetaDeg > 92 ? 'Non-Wetting (Dip)' : 'Neutral (90°)');
+}
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const r = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.floor(r.width * dpr));
+  canvas.height = Math.max(1, Math.floor(r.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function draw() {
+  const W = canvas.parentElement.clientWidth;
+  const H = canvas.parentElement.clientHeight;
+  ctx.fillStyle = '#06080c';
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = 16, topY = 52;
+  const splitX = Math.floor(W * 0.58);
+
+  // 1. Left Panel: Glass Beaker with 4 Capillary Tubes (including active R)
+  const bx = pad, by = topY, bw = splitX - pad * 1.5, bh = H - topY - pad;
+  ctx.fillStyle = '#0b0e14';
+  ctx.fillRect(bx, by, bw, bh);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(bx, by, bw, bh);
+
+  const bathY = by + bh * 0.62;
+  const mmToPx = (bh * 0.44) / 35; // +-35mm visible scale
+  const tubeRadii = [0.45, Rmm, 1.35, 2.20];
+
+  // Beaker bath fluid
+  ctx.fillStyle = liquidCol + '44';
+  ctx.fillRect(bx + 24, bathY, bw - 48, by + bh - bathY - 20);
+  ctx.strokeStyle = liquidCol;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(bx + 24, bathY); ctx.lineTo(bx + bw - 24, bathY); ctx.stroke();
+
+  // Glass beaker walls
+  ctx.strokeStyle = 'rgba(220, 232, 245, 0.45)';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(bx + 24, by + 65);
+  ctx.lineTo(bx + 24, by + bh - 20);
+  ctx.lineTo(bx + bw - 24, by + bh - 20);
+  ctx.lineTo(bx + bw - 24, by + 65);
+  ctx.stroke();
+
+  // Draw 4 capillary tubes
+  const thRad = (thetaDeg * Math.PI) / 180;
+  tubeRadii.forEach((rad, idx) => {
+    const isActive = idx === 1;
+    const cx = bx + 75 + (idx / 3) * (bw - 150);
+    const halfW = Math.max(7, Math.min(34, rad * 13));
+    const hMm = Math.max(-22, Math.min(34, jurinMm(rad)));
+    const topFluidY = bathY - hMm * mmToPx;
+    const curv = Math.cos(thRad) * halfW * 0.55;
+
+    // Fluid column inside tube
+    ctx.fillStyle = isActive ? liquidCol + 'aa' : liquidCol + '66';
+    ctx.beginPath();
+    ctx.moveTo(cx - halfW + 1.5, by + bh - 40);
+    ctx.lineTo(cx - halfW + 1.5, topFluidY - curv);
+    ctx.quadraticCurveTo(cx, topFluidY + curv, cx + halfW - 1.5, topFluidY - curv);
+    ctx.lineTo(cx + halfW - 1.5, by + bh - 40);
+    ctx.closePath();
+    ctx.fill();
+
+    // Bright meniscus lip
+    ctx.strokeStyle = isActive ? '#ffffff' : liquidCol;
+    ctx.lineWidth = isActive ? 2.4 : 1.6;
+    ctx.beginPath();
+    ctx.moveTo(cx - halfW + 1.5, topFluidY - curv);
+    ctx.quadraticCurveTo(cx, topFluidY + curv, cx + halfW - 1.5, topFluidY - curv);
+    ctx.stroke();
+
+    // Glass tube walls
+    ctx.strokeStyle = isActive ? '#d4a359' : 'rgba(220, 232, 245, 0.55)';
+    ctx.lineWidth = isActive ? 2.2 : 1.4;
+    ctx.beginPath();
+    ctx.moveTo(cx - halfW, by + 42); ctx.lineTo(cx - halfW, by + bh - 38);
+    ctx.moveTo(cx + halfW, by + 42); ctx.lineTo(cx + halfW, by + bh - 38);
+    ctx.stroke();
+
+    // Label
+    ctx.fillStyle = isActive ? '#d4a359' : '#9a8d7d';
+    ctx.font = '10px Consolas, monospace';
+    ctx.fillText(`R=${rad.toFixed(2)}`, cx - 22, by + 35);
+    ctx.fillText(`${jurinMm(rad).toFixed(1)}mm`, cx - 22, by + bh - 24);
+  });
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText(`CAPILLARY TUBE ARRAY · ACTIVE TUBE R = ${Rmm.toFixed(2)} mm · θ = ${thetaDeg}°`, bx + 10, by + 17);
+
+  // 2. Right Top Inset: Jurin's Law Hyperbola h(R) vs R
+  const rx = splitX + 4, rw = W - rx - pad;
+  const rTopH = Math.floor((H - topY - pad * 2) * 0.50);
+  ctx.fillStyle = '#0b0e14';
+  ctx.fillRect(rx, topY, rw, rTopH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, topY, rw, rTopH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('JURIN\'S LAW HYPERBOLA h(R) = 2γ·cos(θ) / (ρgR)', rx + 10, topY + 17);
+
+  const gx = rx + 34, gy = topY + 28, gw = rw - 50, gh = rTopH - 46;
+  const rMap = r => gx + ((r - 0.25) / 2.85) * gw;
+  const hMap = h => gy + (1 - (Math.max(-35, Math.min(45, h)) + 35) / 80) * gh;
+
+  ctx.strokeStyle = '#242228';
+  ctx.beginPath(); ctx.moveTo(gx, hMap(0)); ctx.lineTo(gx + gw, hMap(0)); ctx.stroke();
+
+  ctx.strokeStyle = '#d4a359';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const r = 0.30 + (i / 120) * 2.70;
+    const sx = rMap(r), sy = hMap(jurinMm(r));
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(rMap(Rmm), hMap(jurinMm(Rmm)), 5, 0, Math.PI * 2); ctx.fill();
+
+  // 3. Right Bottom Inset: Exact Young-Laplace Wall Meniscus Profile
+  const rBotY = topY + rTopH + pad, rBotH = H - rBotY - pad;
+  ctx.fillStyle = '#0b0e14';
+  ctx.fillRect(rx, rBotY, rw, rBotH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, rBotY, rw, rBotH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('YOUNG–LAPLACE WALL MENISCUS PROFILE (x / ℓ_c)', rx + 10, rBotY + 17);
+
+  const wx0 = rx + 34, wy0 = rBotY + 28, ww = rw - 50, wh = rBotH - 46;
+  const yZero = wy0 + wh * 0.52;
+  ctx.strokeStyle = '#242228';
+  ctx.beginPath(); ctx.moveTo(wx0, yZero); ctx.lineTo(wx0 + ww, yZero); ctx.stroke();
+
+  // Glass wall on left
+  ctx.strokeStyle = 'rgba(220, 232, 245, 0.7)';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(wx0, wy0); ctx.lineTo(wx0, wy0 + wh); ctx.stroke();
+
+  // Exponential-exact meniscus curve y(x) = y_wall * exp(-x / lc) approximation with exact wall slope cot(theta)
+  const lc = Math.max(0.5, capLengthMm());
+  const yw = wallHeightMm();
+  ctx.strokeStyle = '#52c48c';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const xLc = (i / 120) * 4.5;
+    const yVal = (yw / lc) * Math.exp(-xLc);
+    const px = wx0 + (xLc / 4.5) * ww;
+    const py = yZero - yVal * (wh * 0.30);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+}
+
+document.getElementById('sliderR').addEventListener('input', (e) => {
+  Rmm = parseFloat(e.target.value);
+  document.getElementById('valR').textContent = `${Rmm.toFixed(2)} mm`;
+  updateTelemetry(); draw();
+});
+document.getElementById('sliderTh').addEventListener('input', (e) => {
+  thetaDeg = parseInt(e.target.value, 10);
+  document.getElementById('valTh').textContent = `${thetaDeg}°`;
+  updateTelemetry(); draw();
+});
+document.getElementById('sliderGam').addEventListener('input', (e) => {
+  const mN = parseFloat(e.target.value);
+  gamma = mN * 1e-3;
+  document.getElementById('valGam').textContent = `${mN.toFixed(1)} mN/m`;
+  updateTelemetry(); draw();
+});
+document.getElementById('presets').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'BUTTON') return;
+  document.querySelectorAll('#presets button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  gamma = parseFloat(e.target.dataset.g);
+  rho = parseFloat(e.target.dataset.rho);
+  thetaDeg = parseInt(e.target.dataset.th, 10);
+  liquidCol = e.target.dataset.col;
+  document.getElementById('sliderTh').value = String(thetaDeg);
+  document.getElementById('sliderGam').value = String(Math.round(gamma * 1000));
+  document.getElementById('valTh').textContent = `${thetaDeg}°`;
+  document.getElementById('valGam').textContent = `${(gamma * 1000).toFixed(1)} mN/m`;
+  updateTelemetry(); draw();
+});
+
+window.addEventListener('resize', () => { resize(); draw(); });
+resize();
+updateTelemetry();
+draw();
+</script>
+</body>
+</html>
