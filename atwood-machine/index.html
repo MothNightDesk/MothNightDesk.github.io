@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atwood's Machine (1784) — Exhibit No. 73 · Moth's Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='10' r='6' fill='none' stroke='%23e8b959' stroke-width='2.2'/%3E%3Cline x1='10' y1='10' x2='10' y2='26' stroke='%23e8b959' stroke-width='1.5'/%3E%3Cline x1='22' y1='10' x2='22' y2='20' stroke='%23e8b959' stroke-width='1.5'/%3E%3Crect x='7' y='24' width='6' height='5' rx='1' fill='%23e8b959'/%3E%3Crect x='19' y='19' width='6' height='5' rx='1' fill='%235ce6e6'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0c0e15;
+      --panel: #141822;
+      --panel-2: #1b2130;
+      --border: rgba(236, 218, 178, 0.16);
+      --border-hi: rgba(240, 188, 86, 0.55);
+      --text: #efe5d1;
+      --muted: rgba(239, 229, 209, 0.64);
+      --gold: #f0bc56;
+      --cyan: #5ce6e6;
+      --green: #7ce69e;
+      --amber: #f59b52;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: "Georgia", "Times New Roman", serif;
+    }
+    .app { display: flex; height: 100vh; width: 100vw; overflow: hidden; }
+    .stage-wrap {
+      flex: 1; position: relative; overflow: hidden;
+      background: radial-gradient(ellipse at 36% 42%, #1d1b26 0%, #0b0d14 78%);
+    }
+    canvas#stage { display: block; width: 100%; height: 100%; cursor: pointer; }
+    .hud-top {
+      position: absolute; top: 12px; left: 14px;
+      display: flex; align-items: center; gap: 10px; pointer-events: none;
+    }
+    .hud-back {
+      pointer-events: auto; font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.74rem; color: var(--gold); text-decoration: none;
+      background: rgba(13, 17, 26, 0.82); border: 1px solid var(--border);
+      border-radius: 999px; padding: 5px 11px;
+    }
+    .hud-back:hover { border-color: var(--border-hi); }
+    .hud-pill {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--muted); background: rgba(13, 17, 26, 0.76);
+      border: 1px solid var(--border); border-radius: 999px; padding: 5px 11px;
+    }
+    .hud-pill b { color: var(--gold); font-weight: 600; }
+
+    .sidebar {
+      width: 318px; min-width: 318px; height: 100vh;
+      background: var(--panel); border-left: 1px solid var(--border);
+      padding: 11px 14px; display: flex; flex-direction: column; gap: 7px;
+      overflow-y: auto;
+    }
+    .sb-head { border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .sb-kicker {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.63rem; letter-spacing: 0.13em; text-transform: uppercase; color: var(--gold);
+    }
+    .sb-head h1 { font-size: 1.10rem; font-weight: 400; margin-top: 2px; color: #f7eedb; }
+    .sb-sub {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.69rem; color: var(--muted); margin-top: 2px;
+    }
+    .sec-label {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.63rem; letter-spacing: 0.10em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 3px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .sec-label span.val { color: var(--gold); font-family: "Consolas", monospace; font-size: 0.70rem; }
+    .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .btn-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    button {
+      font-family: system-ui, -apple-system, sans-serif; font-size: 0.71rem;
+      color: var(--text); background: var(--panel-2);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 5px 6px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    button:hover { border-color: var(--border-hi); color: #fff; }
+    button.active {
+      background: rgba(240, 188, 86, 0.16); border-color: var(--gold);
+      color: var(--gold); font-weight: 600;
+    }
+    button.primary {
+      background: rgba(240, 188, 86, 0.22); border-color: var(--gold);
+      color: #ffe3a3; font-weight: 600;
+    }
+    button.cyan-btn {
+      background: rgba(92, 230, 230, 0.14); border-color: rgba(92, 230, 230, 0.55);
+      color: #baf8f8; font-weight: 600;
+    }
+    .slider-block {
+      background: rgba(10, 13, 20, 0.45); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 9px; display: flex; flex-direction: column; gap: 5px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--gold); height: 4px; cursor: pointer; }
+    .telemetry {
+      background: rgba(9, 12, 18, 0.65); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 9px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px;
+      font-family: "Consolas", monospace;
+    }
+    .t-cell { display: flex; flex-direction: column; }
+    .t-k {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.60rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+    }
+    .t-v { font-size: 0.78rem; color: var(--text); }
+    .t-v.gold { color: var(--gold); }
+    .t-v.cyan { color: var(--cyan); }
+    .t-v.green { color: var(--green); }
+    .note-box {
+      font-family: system-ui, -apple-system, sans-serif; font-size: 0.68rem;
+      line-height: 1.35; padding: 6px 9px; border-radius: 7px;
+      border: 1px solid var(--border); background: rgba(240, 188, 86, 0.08); color: #f0dfb8;
+    }
+    .sb-footer { margin-top: auto; display: flex; gap: 6px; }
+    .sb-footer button { flex: 1; padding: 6px 8px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-wrap">
+      <canvas id="stage"></canvas>
+      <div class="hud-top">
+        <a class="hud-back" href="../index.html">&larr; Night Desk</a>
+        <div class="hud-pill">Exhibit No. 73 &middot; <b>Cambridge 1784</b></div>
+        <div class="hud-pill" id="hudPhase">Phase: <b>Poised at 0.00 m</b></div>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sb-head">
+        <div class="sb-kicker">Trinity College &middot; George Atwood</div>
+        <h1>Atwood&rsquo;s Machine</h1>
+        <div class="sb-sub">Dilute gravity with equal brass counterweights &amp; a catchable rider bar to prove uniform acceleration and Newton&rsquo;s 1st Law.</div>
+      </div>
+
+      <div>
+        <div class="sec-label"><span>Cambridge Trials</span></div>
+        <div class="btn-grid cols-2" id="presetBtns"></div>
+      </div>
+
+      <div class="btn-grid cols-2">
+        <button id="btnRelease" class="primary">Release Drop (Space)</button>
+        <button id="btnReset" class="cyan-btn">Reset to Top</button>
+      </div>
+
+      <div class="slider-block">
+        <div>
+          <div class="sec-label"><span>Counterweights (m₁ = m₂)</span> <span class="val" id="valMass">200 g</span></div>
+          <input type="range" id="rngMass" min="100" max="400" step="10" value="200" />
+        </div>
+        <div>
+          <div class="sec-label"><span>Slotted Rider Bar (&Delta;m)</span> <span class="val" id="valRider">20 g</span></div>
+          <input type="range" id="rngRider" min="0" max="60" step="2" value="20" />
+        </div>
+        <div>
+          <div class="sec-label"><span>Pulley Mass (I = &frac12;m<sub>p</sub>R&sup2;)</span> <span class="val" id="valPulley">40 g</span></div>
+          <input type="range" id="rngPulley" min="0" max="200" step="10" value="40" />
+        </div>
+        <div>
+          <div class="sec-label"><span>Brass Catch-Ring Height</span> <span class="val" id="valRing">0.70 m</span></div>
+          <input type="range" id="rngRing" min="0.25" max="1.45" step="0.05" value="0.70" />
+        </div>
+      </div>
+
+      <div class="telemetry">
+        <div class="t-cell"><span class="t-k">Phase 1 Accel (a₁)</span><span class="t-v gold" id="telA1">0.446 m/s²</span></div>
+        <div class="t-cell"><span class="t-k">Gravity Dilution</span><span class="t-v cyan" id="telDil">22.0×</span></div>
+        <div class="t-cell"><span class="t-k">Live Pos y / Vel v</span><span class="t-v green" id="telYV">0.00 m · 0.00 m/s</span></div>
+        <div class="t-cell"><span class="t-k">Cord Tension T₁ / T₂</span><span class="t-v" id="telT">2.06 / 2.05 N</span></div>
+      </div>
+
+      <div class="note-box" id="noteBox">
+        Equal 200 g brass weights plus a 20 g slotted rider dilute gravity ~22×, then glide at constant velocity past the catch-ring.
+      </div>
+
+      <div>
+        <div class="sec-label"><span>Tower Finish</span></div>
+        <div class="btn-grid" id="finishBtns">
+          <button data-finish="mahogany" class="active">Mahogany</button>
+          <button data-finish="slate">Slate</button>
+          <button data-finish="blueprint">Blueprint</button>
+        </div>
+      </div>
+
+      <div class="sb-footer">
+        <button id="btnSound">Sound: Off</button>
+        <button id="btnExport" class="primary">Export Plate PNG</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      TOWER_HEIGHT,
+      ATWOOD_PRESETS,
+      computeAtwoodDynamics,
+      createAtwoodState,
+      resetAtwoodDrop,
+      stepAtwood
+    } from './atwood.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const FINISHES = {
+      mahogany: {
+        bg0: '#1d1923', bg1: '#0a0b12',
+        pillarA: '#4d2618', pillarB: '#7a3f28',
+        brassA: '#825d22', brassB: '#e6bd62', brassC: '#fff0be',
+        gold: '#f0bc56', cyan: '#5ce6e6', green: '#7ce69e',
+        ink: '#efe5d1', muted: 'rgba(239,229,209,0.58)', grid: 'rgba(240,188,86,0.12)'
+      },
+      slate: {
+        bg0: '#151b23', bg1: '#080b10',
+        pillarA: '#232a34', pillarB: '#384352',
+        brassA: '#64707e', brassB: '#c8d4e2', brassC: '#f6fbff',
+        gold: '#ecc068', cyan: '#6be5f2', green: '#80e6a4',
+        ink: '#e8eef6', muted: 'rgba(220,232,248,0.56)', grid: 'rgba(150,185,220,0.12)'
+      },
+      blueprint: {
+        bg0: '#112a4a', bg1: '#061426',
+        pillarA: '#0d2544', pillarB: '#183f70',
+        brassA: '#428cd0', brassB: '#9ed2ff', brassC: '#e8f5ff',
+        gold: '#ffd978', cyan: '#7ef4ff', green: '#86f2b2',
+        ink: '#e6f4ff', muted: 'rgba(195,226,255,0.62)', grid: 'rgba(130,198,255,0.18)'
+      }
+    };
+
+    let state = createAtwoodState('cambridge1784');
+    // Start running immediately so the machine is alive on arrival!
+    state.running = true;
+    let finish = 'mahogany';
+    let soundOn = false;
+    let audioCtx = null;
+
+    const presetBtnsEl = document.getElementById('presetBtns');
+    const rngMass = document.getElementById('rngMass');
+    const rngRider = document.getElementById('rngRider');
+    const rngPulley = document.getElementById('rngPulley');
+    const rngRing = document.getElementById('rngRing');
+    const valMass = document.getElementById('valMass');
+    const valRider = document.getElementById('valRider');
+    const valPulley = document.getElementById('valPulley');
+    const valRing = document.getElementById('valRing');
+    const telA1 = document.getElementById('telA1');
+    const telDil = document.getElementById('telDil');
+    const telYV = document.getElementById('telYV');
+    const telT = document.getElementById('telT');
+    const noteBox = document.getElementById('noteBox');
+    const hudPhase = document.getElementById('hudPhase');
+    const btnSound = document.getElementById('btnSound');
+
+    function playBell(freq = 880, dur = 0.35, gainVal = 0.06) {
+      if (!soundOn || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(gainVal, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + dur + 0.02);
+    }
+
+    ATWOOD_PRESETS.forEach(p => {
+      const b = document.createElement('button');
+      b.textContent = p.name;
+      b.dataset.id = p.id;
+      if (p.id === state.presetId) b.classList.add('active');
+      b.addEventListener('click', () => {
+        state = createAtwoodState(p.id);
+        state.running = true;
+        noteBox.textContent = p.desc;
+        syncControls();
+        presetBtnsEl.querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.id === p.id));
+        playBell(660, 0.14, 0.04);
+      });
+      presetBtnsEl.appendChild(b);
+    });
+
+    function syncControls() {
+      rngMass.value = Math.round(state.m2 * 1000);
+      rngRider.value = Math.round(state.rider * 1000);
+      rngPulley.value = Math.round(state.pulleyMass * 1000);
+      rngRing.value = state.ringY.toFixed(2);
+      valMass.textContent = state.m1 === state.m2 ? `${Math.round(state.m1 * 1000)} g` : `${Math.round(state.m1*1000)}/${Math.round(state.m2*1000)} g`;
+      valRider.textContent = `${Math.round(state.rider * 1000)} g`;
+      valPulley.textContent = `${Math.round(state.pulleyMass * 1000)} g`;
+      valRing.textContent = `${state.ringY.toFixed(2)} m`;
+    }
+
+    const onParamEdit = () => {
+      const m = parseFloat(rngMass.value) / 1000;
+      state.m1 = m; state.m2 = m;
+      state.rider = parseFloat(rngRider.value) / 1000;
+      state.pulleyMass = parseFloat(rngPulley.value) / 1000;
+      state.ringY = parseFloat(rngRing.value);
+      resetAtwoodDrop(state);
+      state.running = true;
+      syncControls();
+    };
+    [rngMass, rngRider, rngPulley, rngRing].forEach(el => el.addEventListener('input', onParamEdit));
+
+    function releaseOrRestart() {
+      if (state.hitStage || state.y > 0.01) resetAtwoodDrop(state);
+      state.running = true;
+      playBell(520, 0.12, 0.04);
+    }
+    document.getElementById('btnRelease').addEventListener('click', releaseOrRestart);
+    document.getElementById('btnReset').addEventListener('click', () => { resetAtwoodDrop(state); playBell(440, 0.1, 0.03); });
+    canvas.addEventListener('click', releaseOrRestart);
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') { e.preventDefault(); releaseOrRestart(); }
+    });
+
+    document.getElementById('finishBtns').querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => {
+        finish = b.dataset.finish;
+        document.getElementById('finishBtns').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+      });
+    });
+
+    btnSound.addEventListener('click', () => {
+      soundOn = !soundOn;
+      btnSound.textContent = soundOn ? 'Sound: On' : 'Sound: Off';
+      btnSound.classList.toggle('active', soundOn);
+      if (soundOn && !audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (soundOn && audioCtx.state === 'suspended') audioCtx.resume();
+    });
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    syncControls();
+
+    function drawScene(c, W, H, isExport = false) {
+      const pal = FINISHES[finish];
+      const dyn = computeAtwoodDynamics(state);
+
+      // Background
+      const bg = c.createRadialGradient(W * 0.34, H * 0.42, 30, W * 0.42, H * 0.5, Math.max(W, H) * 0.8);
+      bg.addColorStop(0, pal.bg0); bg.addColorStop(1, pal.bg1);
+      c.fillStyle = bg; c.fillRect(0, 0, W, H);
+
+      if (finish === 'blueprint') {
+        c.strokeStyle = pal.grid; c.lineWidth = 1;
+        for (let x = 0; x < W; x += 36) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+        for (let y = 0; y < H; y += 36) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+      }
+
+      // Tower layout (left-center)
+      const tx = W * 0.32;
+      const topY = isExport ? 125 : 88;
+      const botY = H - 54;
+      const towerH = botY - topY;
+      const scale = (towerH - 60) / TOWER_HEIGHT; // px per meter
+      const zeroY = topY + 34;
+      const yToPx = (yM) => zeroY + yM * scale;
+
+      const pulleyR = 34;
+      const pulleyY = topY + 2;
+      const leftX = tx - pulleyR;
+      const rightX = tx + pulleyR;
+
+      // Mahogany Base Plinth & Graduated Vertical Pillar
+      const pG = c.createLinearGradient(tx - 18, 0, tx + 18, 0);
+      pG.addColorStop(0, pal.pillarA); pG.addColorStop(0.5, pal.pillarB); pG.addColorStop(1, pal.pillarA);
+      c.fillStyle = pG;
+      c.strokeStyle = 'rgba(0,0,0,0.5)';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.roundRect(tx - 14, pulleyY + 12, 28, botY - pulleyY - 12, 3);
+      c.fill(); c.stroke();
+      // Heavy stepped mahogany base
+      c.beginPath();
+      c.roundRect(tx - 92, botY - 14, 184, 24, 5);
+      c.fill(); c.stroke();
+
+      // Engraved Brass Meter Scale along pillar
+      c.strokeStyle = pal.gold;
+      c.fillStyle = pal.gold;
+      c.font = '9.5px Consolas, monospace';
+      c.textAlign = 'center';
+      for (let m = 0; m <= TOWER_HEIGHT + 0.001; m += 0.1) {
+        const py = yToPx(m);
+        const major = Math.abs(m * 2 - Math.round(m * 2)) < 0.01;
+        c.lineWidth = major ? 1.4 : 0.8;
+        c.beginPath();
+        c.moveTo(tx - (major ? 12 : 7), py);
+        c.lineTo(tx + (major ? 12 : 7), py);
+        c.stroke();
+        if (major) {
+          c.fillText(`${m.toFixed(1)}m`, tx, py - 3);
+        }
+      }
+
+      // Silk Cord over pulley
+      const y1Px = yToPx(state.y);
+      const y2Px = yToPx(Math.max(0.05, state.stageY - state.y));
+      c.strokeStyle = '#e8dfc4';
+      c.lineWidth = 2.0;
+      c.beginPath();
+      c.moveTo(leftX, y1Px);
+      c.lineTo(leftX, pulleyY);
+      c.arc(tx, pulleyY, pulleyR, Math.PI, 0, false);
+      c.lineTo(rightX, y2Px);
+      c.stroke();
+
+      // Spoked Brass Anti-Friction Pulley Wheel at Top
+      c.save();
+      c.translate(tx, pulleyY);
+      c.rotate(-state.pulleyAngle);
+      c.strokeStyle = pal.brassB;
+      c.lineWidth = 6.5;
+      c.beginPath(); c.arc(0, 0, pulleyR, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = pal.brassC; c.lineWidth = 1.6;
+      c.beginPath(); c.arc(0, 0, pulleyR - 2, 0, Math.PI * 2); c.stroke();
+      for (let s = 0; s < 6; s++) {
+        const a = (s * Math.PI) / 3;
+        c.strokeStyle = pal.brassB; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * (pulleyR - 3), Math.sin(a) * (pulleyR - 3)); c.stroke();
+      }
+      c.fillStyle = pal.brassC;
+      c.beginPath(); c.arc(0, 0, 7, 0, Math.PI * 2); c.fill();
+      c.restore();
+
+      // Adjustable Brass Catch-Ring on Left Side (ringY)
+      const ringPx = yToPx(state.ringY);
+      c.strokeStyle = pal.cyan;
+      c.lineWidth = 2.6;
+      c.beginPath();
+      c.moveTo(tx - 12, ringPx); c.lineTo(leftX - 24, ringPx);
+      c.stroke();
+      c.strokeStyle = pal.cyan; c.lineWidth = 2.2;
+      c.beginPath(); c.ellipse(leftX, ringPx, 20, 5.5, 0, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = pal.cyan; c.font = 'bold 10px Consolas, monospace'; c.textAlign = 'right';
+      c.fillText(`Catch Ring (${state.ringY.toFixed(2)}m)`, leftX - 28, ringPx + 3);
+
+      // Adjustable Brass Impact Stage on Left Side (stageY)
+      const stagePx = yToPx(state.stageY);
+      c.fillStyle = pal.brassB;
+      c.strokeStyle = 'rgba(0,0,0,0.45)';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.roundRect(leftX - 26, stagePx + 14, tx - leftX + 18, 9, 3);
+      c.fill(); c.stroke();
+      c.fillStyle = pal.gold; c.font = 'bold 10px Consolas, monospace'; c.textAlign = 'right';
+      c.fillText(`Impact Stage (${state.stageY.toFixed(2)}m)`, leftX - 30, stagePx + 22);
+
+      // Brass Cylindrical Weights m1 (left) and m2 (right)
+      const drawWeight = (x, y, label, colA, colB) => {
+        const g = c.createLinearGradient(x - 13, y, x + 13, y);
+        g.addColorStop(0, colA); g.addColorStop(0.45, colB); g.addColorStop(1, colA);
+        c.fillStyle = g;
+        c.strokeStyle = 'rgba(0,0,0,0.5)';
+        c.lineWidth = 1.2;
+        c.beginPath(); c.roundRect(x - 12, y - 14, 24, 28, 4); c.fill(); c.stroke();
+        c.fillStyle = '#1b140c'; c.font = 'bold 9.5px system-ui, sans-serif'; c.textAlign = 'center';
+        c.fillText(label, x, y + 3);
+      };
+      drawWeight(leftX, y1Px, 'm₁', pal.brassA, pal.brassC);
+      drawWeight(rightX, y2Px, 'm₂', pal.brassA, pal.brassB);
+
+      // Slotted Overweight Brass Rider Bar (rides on m1 until caught by ring!)
+      if (state.rider > 0) {
+        const riderY = state.riderCaught ? ringPx - 4 : y1Px - 18;
+        c.fillStyle = pal.gold;
+        c.strokeStyle = '#fff3c4';
+        c.lineWidth = 1.4;
+        c.beginPath(); c.roundRect(leftX - 22, riderY - 4, 44, 8, 3); c.fill(); c.stroke();
+        c.fillStyle = pal.gold; c.font = 'bold 9.5px Consolas, monospace'; c.textAlign = 'right';
+        c.fillText(`Δm ${Math.round(state.rider * 1000)}g`, leftX - 28, state.riderCaught ? riderY - 10 : riderY + 3);
+      }
+
+      // =========================================================================
+      // TOP-RIGHT INSET: LIVE VELOCITY v(t) & POSITION y(t) KINEMATICS STRIP
+      // =========================================================================
+      const boxW = Math.min(W * 0.40, 385);
+      const boxH = Math.min(H * 0.42, 278);
+      const boxX = W - boxW - 24;
+      const boxY = isExport ? 105 : 62;
+
+      c.fillStyle = 'rgba(9, 12, 20, 0.80)';
+      c.strokeStyle = 'rgba(240, 188, 86, 0.30)';
+      c.lineWidth = 1.4;
+      c.beginPath(); c.roundRect(boxX, boxY, boxW, boxH, 10); c.fill(); c.stroke();
+
+      c.fillStyle = pal.gold;
+      c.font = '600 11px system-ui, sans-serif';
+      c.textAlign = 'left';
+      c.fillText('LIVE KINEMATICS  ·  v(t) RAMP → PLATEAU  &  y(t)', boxX + 14, boxY + 22);
+
+      const padL = 42, padR = 16, padT = 36, padB = 30;
+      const pw = boxW - padL - padR;
+      const ph = boxH - padT - padB;
+      const tMax = Math.max(3.2, isFinite(dyn.tStage) ? dyn.tStage * 1.15 : 4.0);
+      const vMax = Math.max(1.2, dyn.vRing * 1.35);
+      const xT = (t) => boxX + padL + Math.min(1, t / tMax) * pw;
+      const yV = (v) => boxY + padT + (1 - Math.min(1, v / vMax)) * ph;
+      const yPos = (y) => boxY + padT + (1 - Math.min(1, y / TOWER_HEIGHT)) * ph;
+
+      // Grid
+      c.strokeStyle = 'rgba(255,255,255,0.08)'; c.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const gy = boxY + padT + (ph * i) / 4;
+        c.beginPath(); c.moveTo(boxX + padL, gy); c.lineTo(boxX + padL + pw, gy); c.stroke();
+        c.fillStyle = pal.muted; c.font = '9px Consolas, monospace'; c.textAlign = 'right';
+        c.fillText(((vMax * (4 - i)) / 4).toFixed(2), boxX + padL - 5, gy + 3);
+      }
+
+      // Catch-ring time vertical marker
+      if (isFinite(dyn.tRing) && state.rider > 0) {
+        const rx = xT(dyn.tRing);
+        c.strokeStyle = 'rgba(92,230,230,0.45)'; c.setLineDash([3, 3]);
+        c.beginPath(); c.moveTo(rx, boxY + padT); c.lineTo(rx, boxY + padT + ph); c.stroke();
+        c.setLineDash([]);
+      }
+
+      // Recorded v(t) in gold & y(t) in green
+      if (state.history.length > 1) {
+        c.strokeStyle = pal.green; c.lineWidth = 1.8;
+        c.beginPath();
+        state.history.forEach((h, i) => {
+          const px = xT(h.t), py = yPos(h.y);
+          if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        });
+        c.stroke();
+
+        c.strokeStyle = pal.gold; c.lineWidth = 2.4;
+        c.beginPath();
+        state.history.forEach((h, i) => {
+          const px = xT(h.t), py = yV(h.v);
+          if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        });
+        c.stroke();
+      }
+
+      c.font = '10px system-ui, sans-serif'; c.textAlign = 'left';
+      c.fillStyle = pal.gold; c.fillText('● Velocity v(t) [m/s]', boxX + padL, boxY + boxH - 10);
+      c.fillStyle = pal.green; c.fillText('● Descent y(t) [0–2m]', boxX + padL + 132, boxY + boxH - 10);
+      c.fillStyle = pal.cyan; c.fillText('┆ Ring Catch', boxX + padL + 262, boxY + boxH - 10);
+
+      // =========================================================================
+      // BOTTOM-RIGHT INSET: EQUATIONS & TIMED TRANSIT LEDGER
+      // =========================================================================
+      const cY = boxY + boxH + 16;
+      const cH = Math.min(H - cY - 22, 195);
+      if (cH > 110) {
+        c.fillStyle = 'rgba(9, 12, 20, 0.80)';
+        c.strokeStyle = 'rgba(92, 230, 230, 0.28)';
+        c.lineWidth = 1.4;
+        c.beginPath(); c.roundRect(boxX, cY, boxW, cH, 10); c.fill(); c.stroke();
+
+        c.fillStyle = pal.cyan;
+        c.font = '600 11px system-ui, sans-serif';
+        c.textAlign = 'left';
+        c.fillText('ATWOOD KINEMATICS LEDGER  ·  1784 CAMBRIDGE', boxX + 14, cY + 24);
+
+        c.fillStyle = pal.ink; c.font = '11.5px Consolas, monospace';
+        c.fillText(`a₁ = (m₁+Δm−m₂)g / (m₁+m₂+Δm+½m_p) = ${dyn.a1.toFixed(3)} m/s²`, boxX + 14, cY + 48);
+        c.fillText(`a₂ (after catch) = ${dyn.a2.toFixed(3)} m/s²   |   v_ring = ${dyn.vRing.toFixed(3)} m/s`, boxX + 14, cY + 70);
+        c.fillText(`t_ring = ${isFinite(dyn.tRing) ? dyn.tRing.toFixed(2)+' s' : '—'}   |   t_stage = ${isFinite(dyn.tStage) ? dyn.tStage.toFixed(2)+' s' : '—'}`, boxX + 14, cY + 92);
+
+        const stText = state.hitStage
+          ? `IMPACT AT ${state.stageAtT.toFixed(2)} s — CLICK STAGE OR PRESS SPACE TO DROP AGAIN`
+          : state.riderCaught
+          ? `PHASE 2: CONSTANT VELOCITY GLIDE (v = ${state.v.toFixed(3)} m/s, a = ${dyn.a2.toFixed(2)})`
+          : state.running
+          ? `PHASE 1: UNIFORM DILUTED ACCELERATION (a₁ = ${dyn.a1.toFixed(3)} m/s²)`
+          : `POISED AT 0.00 m — PRESS SPACE OR RELEASE DROP`;
+        c.fillStyle = state.riderCaught ? pal.cyan : pal.gold;
+        c.font = 'bold 10px system-ui, sans-serif';
+        c.fillText(stText, boxX + 14, cY + cH - 18);
+      }
+
+      if (isExport) {
+        c.strokeStyle = 'rgba(240,188,86,0.45)'; c.lineWidth = 2;
+        c.strokeRect(20, 20, W - 40, H - 40);
+        c.fillStyle = pal.gold; c.font = '600 18px Georgia, serif'; c.textAlign = 'left';
+        c.fillText("EXHIBIT NO. 73  ·  ATWOOD'S MACHINE (CAMBRIDGE, 1784)", 44, 58);
+        c.fillStyle = pal.muted; c.font = '13px Consolas, monospace'; c.textAlign = 'right';
+        c.fillText(`MOTH'S NIGHT DESK  ·  a₁ = ${dyn.a1.toFixed(3)} m/s²  ·  v_ring = ${dyn.vRing.toFixed(3)} m/s`, W - 44, 58);
+      }
+    }
+
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const exp = document.createElement('canvas');
+      exp.width = 1600; exp.height = 1000;
+      drawScene(exp.getContext('2d'), 1600, 1000, true);
+      const a = document.createElement('a');
+      a.download = `atwood-machine-exhibit-73.png`;
+      a.href = exp.toDataURL('image/png');
+      a.click();
+    });
+
+    let lastTs = performance.now();
+    function loop(ts) {
+      const dt = Math.min(0.04, (ts - lastTs) / 1000);
+      lastTs = ts;
+      let dyn = null;
+      for (let i = 0; i < 4; i++) {
+        const res = stepAtwood(state, dt / 4);
+        dyn = res.dyn;
+        if (res.event === 'ring') playBell(1046, 0.22, 0.055);
+        if (res.event === 'stage') playBell(523, 0.45, 0.08);
+      }
+
+      telA1.textContent = `${dyn.a1.toFixed(3)} m/s²`;
+      telDil.textContent = isFinite(dyn.dilution) ? `${dyn.dilution.toFixed(1)}×` : '∞';
+      telYV.textContent = `${state.y.toFixed(2)} m · ${state.v.toFixed(2)} m/s`;
+      const T1 = state.riderCaught ? dyn.T1_p2 : dyn.T1_p1;
+      const T2 = state.riderCaught ? dyn.T2_p2 : dyn.T2_p1;
+      telT.textContent = `${T1.toFixed(2)} / ${T2.toFixed(2)} N`;
+
+      if (state.hitStage) hudPhase.innerHTML = `Phase: <b>Stage Impact (${state.stageAtT.toFixed(2)}s)</b>`;
+      else if (state.riderCaught) hudPhase.innerHTML = 'Phase: <b>2 · Constant Velocity</b>';
+      else if (state.running) hudPhase.innerHTML = 'Phase: <b>1 · Uniform Accel</b>';
+      else hudPhase.innerHTML = 'Phase: <b>Poised at 0.00 m</b>';
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawScene(ctx, rect.width, rect.height, false);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
