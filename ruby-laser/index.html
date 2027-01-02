@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Maiman Ruby Optical Laser Cavity — Malibu, 1960 | Moth Night Desk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23140b0e'/%3E%3Cline x1='4' y1='16' x2='28' y2='16' stroke='%23ff3b5c' stroke-width='3'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #110b0e;
+    --panel: #191116;
+    --panel2: #22171e;
+    --border: #422a36;
+    --text: #f5edf0;
+    --muted: #b095a2;
+    --accent: #ff4769;
+    --accent2: #f2c15a;
+    --font-serif: Georgia, 'Times New Roman', serif;
+    --font-mono: 'Cascadia Mono', 'Consolas', monospace;
+  }
+  [data-theme="darkroom"] { --bg: #090608; --panel: #110b0e; --panel2: #181015; --border: #36222c; --text: #f7eef2; --muted: #99808c; --accent: #ff5274; --accent2: #ffad66; }
+  [data-theme="blueprint"] { --bg: #0a192e; --panel: #102542; --panel2: #153156; --border: #275187; --text: #e8f3ff; --muted: #8db5e0; --accent: #82e9ff; --accent2: #ffd97d; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 12px; }
+  .app { display: grid; grid-template-columns: 1fr 318px; width: 100vw; height: 100vh; overflow: hidden; }
+  .stage-wrap { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); border-right: 1px solid var(--border); }
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 7px 14px; background: var(--panel); border-bottom: 1px solid var(--border); gap: 10px; flex-shrink: 0; }
+  .title-block { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .exhibit-no { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em; color: var(--accent2); text-transform: uppercase; }
+  h1 { font-family: var(--font-serif); font-size: 15.5px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .subtitle { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .back-link { font-size: 11px; color: var(--muted); text-decoration: none; border: 1px solid var(--border); padding: 3px 8px; border-radius: 4px; transition: color 0.15s, border-color 0.15s; white-space: nowrap; }
+  .back-link:hover { color: var(--accent); border-color: var(--accent); }
+  .canvas-box { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .stage-note { position: absolute; left: 12px; bottom: 8px; font-size: 10.5px; color: var(--muted); background: rgba(17, 11, 14, 0.85); border: 1px solid var(--border); padding: 3px 8px; border-radius: 4px; pointer-events: none; }
+  .sidebar { background: var(--panel); padding: 8px 11px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; overflow-x: hidden; min-height: 0; }
+  .sec { background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: 6.5px 9px; display: flex; flex-direction: column; gap: 4.5px; }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent2); }
+  .sec-note { font-size: 10.5px; color: var(--muted); line-height: 1.28; }
+  .trial-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+  button { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 4px 5px; font-size: 11px; cursor: pointer; transition: background 0.12s, border-color 0.12s, color 0.12s; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.active { background: rgba(255, 71, 105, 0.20); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .ctrl { display: flex; flex-direction: column; gap: 1.5px; }
+  .ctrl-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; }
+  .ctrl-val { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+  input[type="range"] { width: 100%; height: 4px; accent-color: var(--accent); cursor: pointer; }
+  .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 4px 6px; }
+  .card-lbl { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .card-val { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--text); margin-top: 1px; }
+  .card-val.hi { color: var(--accent); }
+  .card-val.gold { color: var(--accent2); }
+</style>
+</head>
+<body data-theme="malibu">
+<div class="app">
+  <div class="stage-wrap">
+    <header class="topbar">
+      <div class="title-block">
+        <span class="exhibit-no">Exhibit No. 98</span>
+        <h1>Maiman Ruby Optical Laser Cavity</h1>
+        <span class="subtitle">Hughes Research, Malibu · Theodore H. Maiman · May 16, 1960</span>
+      </div>
+      <a class="back-link" href="../index.html">← Night Desk</a>
+    </header>
+    <div class="canvas-box">
+      <canvas id="stage"></canvas>
+      <div class="stage-note">Cr³⁺:Al₂O₃ Three-Level Optical Cavity · λ = 694.3 nm (1.786 eV) · Population inversion N₂ &gt; N₁ ignites stimulated emission</div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sec">
+      <div class="sec-head"><span>Malibu Trials</span><span>1960 Ruby</span></div>
+      <div class="trial-grid" id="trialBtns"></div>
+      <div class="sec-note" id="trialNote"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>Flashlamp &amp; Mirrors</span><span id="laseTag">LASING</span></div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Xenon Pump Rate W_p</span><span class="ctrl-val" id="pVal">2.60 /τ</span></div>
+        <input type="range" id="pSlider" min="0.2" max="5.0" step="0.05" value="2.6" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-row"><span>Output Mirror R₂</span><span class="ctrl-val" id="rVal">92%</span></div>
+        <input type="range" id="rSlider" min="0.60" max="0.98" step="0.01" value="0.92" />
+      </div>
+      <button id="qBtn">Q-Switch Shutter: Off</button>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>Cavity Telemetry</span><span>694.3 nm</span></div>
+      <div class="readout-grid">
+        <div class="card"><div class="card-lbl">Threshold W_p,th</div><div class="card-val gold" id="rTh">1.11 /τ</div></div>
+        <div class="card"><div class="card-lbl">Peak Pulse</div><div class="card-val hi" id="rPeak">0.24 arb</div></div>
+        <div class="card"><div class="card-lbl">Max Inversion n</div><div class="card-val" id="rInv">+0.14</div></div>
+        <div class="card"><div class="card-lbl">Photon Energy</div><div class="card-val">1.786 eV</div></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head"><span>Bench &amp; Plate</span><span>Tools</span></div>
+      <div class="btn-row">
+        <button id="audioBtn">Audio: Off</button>
+        <button id="exportBtn">Export PNG</button>
+      </div>
+      <div class="btn-row-3">
+        <button data-finish="malibu" class="active">Malibu</button>
+        <button data-finish="darkroom">Darkroom</button>
+        <button data-finish="blueprint">Blueprint</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import { TRIALS, simulateLaser } from './ruby_laser.js';
+
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+
+const state = {
+  pumpRate: 2.6,
+  reflectivity: 0.92,
+  qSwitch: false,
+  activeTrial: 'maiman-1960',
+  audioOn: false,
+  finish: 'malibu',
+  time: 0
+};
+
+let audioCtx = null, osc = null, gain = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    osc = audioCtx.createOscillator();
+    gain = audioCtx.createGain();
+    osc.type = 'sine'; osc.frequency.value = 420; gain.gain.value = 0;
+    osc.connect(gain); gain.connect(audioCtx.destination); osc.start();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function updateAudio(sim) {
+  if (!audioCtx || !gain || !osc) return;
+  const now = audioCtx.currentTime;
+  if (!state.audioOn) { gain.gain.setTargetAtTime(0, now, 0.05); return; }
+  osc.frequency.setTargetAtTime(sim.lasing ? 520 + Math.min(300, sim.peakPower * 80) : 220, now, 0.05);
+  gain.gain.setTargetAtTime(sim.lasing ? 0.025 : 0.008, now, 0.05);
+}
+
+const trialBtns = document.getElementById('trialBtns');
+const trialNote = document.getElementById('trialNote');
+const pSlider = document.getElementById('pSlider');
+const rSlider = document.getElementById('rSlider');
+const pVal = document.getElementById('pVal');
+const rVal = document.getElementById('rVal');
+const qBtn = document.getElementById('qBtn');
+const laseTag = document.getElementById('laseTag');
+const rTh = document.getElementById('rTh');
+const rPeak = document.getElementById('rPeak');
+const rInv = document.getElementById('rInv');
+
+TRIALS.forEach((t) => {
+  const b = document.createElement('button');
+  b.textContent = t.name;
+  b.dataset.trial = t.id;
+  b.addEventListener('click', () => loadTrial(t.id));
+  trialBtns.appendChild(b);
+});
+
+let cachedSim = null;
+function loadTrial(id) {
+  const t = TRIALS.find((x) => x.id === id) || TRIALS[0];
+  state.activeTrial = t.id;
+  state.pumpRate = t.pumpRate;
+  state.reflectivity = t.reflectivity;
+  state.qSwitch = t.qSwitch;
+  syncUI();
+}
+
+function syncUI() {
+  pSlider.value = state.pumpRate;
+  rSlider.value = state.reflectivity;
+  pVal.textContent = `${state.pumpRate.toFixed(2)} /τ`;
+  rVal.textContent = `${Math.round(state.reflectivity * 100)}%`;
+  qBtn.textContent = state.qSwitch ? 'Q-Switch Shutter: On' : 'Q-Switch Shutter: Off';
+  qBtn.classList.toggle('active', state.qSwitch);
+
+  cachedSim = simulateLaser(state.pumpRate, state.reflectivity, state.qSwitch);
+  laseTag.textContent = cachedSim.lasing ? 'COHERENT LASING' : 'SPONTANEOUS ONLY';
+  rTh.textContent = `${cachedSim.thresholdPumpRate.toFixed(2)} /τ`;
+  rPeak.textContent = `${cachedSim.peakPower.toFixed(2)} arb`;
+  rInv.textContent = `${cachedSim.maxInversion >= 0 ? '+' : ''}${cachedSim.maxInversion.toFixed(2)}`;
+
+  [...trialBtns.children].forEach((b) => b.classList.toggle('active', b.dataset.trial === state.activeTrial));
+  const activeT = TRIALS.find((x) => x.id === state.activeTrial);
+  trialNote.textContent = activeT ? activeT.note : 'Custom ruby cavity parameters.';
+  updateAudio(cachedSim);
+}
+
+pSlider.addEventListener('input', () => { state.pumpRate = parseFloat(pSlider.value); state.activeTrial = ''; syncUI(); });
+rSlider.addEventListener('input', () => { state.reflectivity = parseFloat(rSlider.value); state.activeTrial = ''; syncUI(); });
+qBtn.addEventListener('click', () => { state.qSwitch = !state.qSwitch; state.activeTrial = ''; syncUI(); });
+document.getElementById('audioBtn').addEventListener('click', (e) => {
+  state.audioOn = !state.audioOn;
+  if (state.audioOn) ensureAudio();
+  e.target.textContent = state.audioOn ? 'Audio: On' : 'Audio: Off';
+  e.target.classList.toggle('active', state.audioOn);
+  syncUI();
+});
+document.querySelectorAll('[data-finish]').forEach((b) => {
+  b.addEventListener('click', () => {
+    state.finish = b.dataset.finish;
+    document.body.dataset.theme = state.finish;
+    document.querySelectorAll('[data-finish]').forEach((x) => x.classList.toggle('active', x === b));
+  });
+});
+
+function getPalette() {
+  if (state.finish === 'darkroom') return { bg: '#090608', card: '#120c10', border: '#36222c', accent: '#ff5274', gold: '#ffad66', text: '#f7eef2', muted: '#99808c' };
+  if (state.finish === 'blueprint') return { bg: '#0a192e', card: '#102645', border: '#2a5691', accent: '#82e9ff', gold: '#ffd97d', text: '#e8f3ff', muted: '#8db5e0' };
+  return { bg: '#110b0e', card: '#1a1117', border: '#422a36', accent: '#ff4769', gold: '#f2c15a', text: '#f5edf0', muted: '#b095a2' };
+}
+
+function drawScene(c, W, H, isExport = false) {
+  const pal = getPalette();
+  const sim = cachedSim || simulateLaser(state.pumpRate, state.reflectivity, state.qSwitch);
+
+  c.save();
+  c.fillStyle = pal.bg;
+  c.fillRect(0, 0, W, H);
+
+  c.strokeStyle = 'rgba(255,255,255,0.03)';
+  c.lineWidth = 1;
+  const gStep = Math.round(W / 24);
+  for (let x = gStep; x < W; x += gStep) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+  for (let y = gStep; y < H; y += gStep) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+
+  const pad = Math.round(W * 0.022);
+  const topH = Math.round(H * 0.44);
+
+  // --- TOP: HELICAL XENON FLASHLAMP + RUBY ROD + RESONATOR MIRRORS ---
+  c.fillStyle = pal.text;
+  c.font = `600 ${Math.max(11, Math.round(W * 0.012))}px Georgia, serif`;
+  c.textAlign = 'left';
+  c.fillText('Synthetic Ruby Rod (Cr³⁺:Al₂O₃) & Optical Resonator', pad, pad + 14);
+
+  const midY = Math.round(topH * 0.56);
+  const rodX = Math.round(W * 0.16);
+  const rodW = Math.round(W * 0.42);
+  const rodH = 52;
+
+  // Helical xenon flashlamp glow behind rod
+  const pumpGlow = c.createRadialGradient(rodX + rodW * 0.5, midY, 12, rodX + rodW * 0.5, midY, rodW * 0.55);
+  pumpGlow.addColorStop(0, `rgba(195, 225, 255, ${(0.12 + 0.08 * state.pumpRate).toFixed(2)})`);
+  pumpGlow.addColorStop(1, 'rgba(120, 180, 255, 0)');
+  c.fillStyle = pumpGlow;
+  c.fillRect(rodX - 40, midY - 80, rodW + 80, 160);
+
+  // Ruby crystal rod
+  const rGrad = c.createLinearGradient(0, midY - rodH / 2, 0, midY + rodH / 2);
+  rGrad.addColorStop(0, '#7a1932');
+  rGrad.addColorStop(0.5, '#d9365b');
+  rGrad.addColorStop(1, '#611226');
+  c.fillStyle = rGrad;
+  c.strokeStyle = '#ff859e';
+  c.lineWidth = 1.6;
+  c.beginPath(); c.roundRect(rodX, midY - rodH / 2, rodW, rodH, 6); c.fill(); c.stroke();
+
+  // Helical quartz flashlamp coils wrapped over rod
+  c.strokeStyle = `rgba(210, 238, 255, ${(0.35 + 0.12 * state.pumpRate).toFixed(2)})`;
+  c.lineWidth = 5;
+  for (let i = 0; i < 6; i++) {
+    const cx = rodX + 28 + i * ((rodW - 56) / 5);
+    c.beginPath(); c.moveTo(cx - 10, midY - rodH * 0.65); c.lineTo(cx + 10, midY + rodH * 0.65); c.stroke();
+  }
+
+  // Mirrors: R1 = 100% left, R2 = partial output coupler right
+  c.fillStyle = '#d6e2f0';
+  c.fillRect(rodX - 18, midY - 46, 8, 92);
+  c.fillStyle = 'rgba(214, 226, 240, 0.72)';
+  c.fillRect(rodX + rodW + 10, midY - 46, 8, 92);
+  c.fillStyle = pal.muted; c.font = '9.5px Consolas, monospace'; c.textAlign = 'center';
+  c.fillText('R₁=100%', rodX - 14, midY + 60);
+  c.fillText(`R₂=${Math.round(state.reflectivity * 100)}%`, rodX + rodW + 14, midY + 60);
+
+  // Coherent 694.3 nm laser beam shooting right if above threshold!
+  if (sim.lasing) {
+    const pulse = 0.8 + 0.2 * Math.sin(state.time * 18);
+    const beamX0 = rodX - 10;
+    const beamX1 = W - pad - 16;
+    c.save();
+    c.strokeStyle = 'rgba(255, 50, 90, 0.35)';
+    c.lineWidth = 14 * pulse;
+    c.beginPath(); c.moveTo(beamX0, midY); c.lineTo(beamX1, midY); c.stroke();
+    c.strokeStyle = '#ff3b5c';
+    c.lineWidth = 4.5;
+    c.beginPath(); c.moveTo(beamX0, midY); c.lineTo(beamX1, midY); c.stroke();
+    c.strokeStyle = '#ffd6de';
+    c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(beamX0, midY); c.lineTo(beamX1, midY); c.stroke();
+    c.fillStyle = '#ff859e'; c.font = '700 10.5px Consolas, monospace'; c.textAlign = 'right';
+    c.fillText('694.3 nm COHERENT BEAM →', beamX1, midY - 14);
+    c.restore();
+  } else {
+    c.fillStyle = pal.muted; c.font = '10.5px Consolas, monospace'; c.textAlign = 'left';
+    c.fillText('Below threshold (N₂ < N₁) — spontaneous fluorescence only', rodX + rodW + 30, midY + 4);
+  }
+
+  // --- BOTTOM: RELAXATION OSCILLATION & POPULATION INVERSION OSCILLOSCOPE ---
+  const botY = topH + 6;
+  const botH = H - botY - pad - 20;
+  c.fillStyle = pal.card; c.strokeStyle = pal.border; c.lineWidth = 1.2;
+  c.beginPath(); c.roundRect(pad, botY, W - pad * 2, botH, 6); c.fill(); c.stroke();
+  c.fillStyle = pal.gold; c.font = `700 ${Math.max(10, Math.round(W * 0.0098))}px sans-serif`; c.textAlign = 'left';
+  c.fillText('LASER OUTPUT SPIKES q(t) [CRIMSON] & POPULATION INVERSION n(t) [GOLD]', pad + 14, botY + 20);
+
+  const gx = pad + 44, gy = botY + 34, gw = W - pad * 2 - 64, gh = botH - 58;
+  const tMax = sim.trace[sim.trace.length - 1].t;
+  const pMax = Math.max(0.25, sim.peakPower * 1.12);
+  const mapT = (t) => gx + (t / tMax) * gw;
+  const mapP = (p) => gy + gh - (p / pMax) * gh;
+  const mapN = (n) => gy + gh * 0.5 - n * (gh * 0.44);
+
+  // Zero inversion dashed line
+  c.strokeStyle = 'rgba(255,255,255,0.14)';
+  c.setLineDash([4, 4]);
+  c.beginPath(); c.moveTo(gx, mapN(0)); c.lineTo(gx + gw, mapN(0)); c.stroke();
+  c.setLineDash([]);
+
+  // Population inversion curve n(t)
+  c.beginPath();
+  sim.trace.forEach((pt, idx) => {
+    const x = mapT(pt.t), y = mapN(pt.n);
+    if (idx === 0) c.moveTo(x, y); else c.lineTo(x, y);
+  });
+  c.strokeStyle = pal.gold; c.lineWidth = 2.0; c.stroke();
+
+  // Laser photon output pulse train
+  c.beginPath();
+  sim.trace.forEach((pt, idx) => {
+    const x = mapT(pt.t), y = mapP(pt.power);
+    if (idx === 0) c.moveTo(x, y); else c.lineTo(x, y);
+  });
+  c.strokeStyle = pal.accent; c.lineWidth = 2.4; c.stroke();
+
+  c.fillStyle = pal.muted; c.font = '9.5px Consolas, monospace'; c.textAlign = 'center';
+  for (let i = 0; i <= 4; i++) c.fillText(`${(i * tMax / 4).toFixed(1)}τ`, mapT(i * tMax / 4), gy + gh + 15);
+  c.textAlign = 'right';
+  c.fillText('n=+1', gx - 5, mapN(1) + 4);
+  c.fillText('n=0', gx - 5, mapN(0) + 3);
+  c.fillText('n=-1', gx - 5, mapN(-1) + 4);
+
+  if (isExport) {
+    c.fillStyle = 'rgba(17, 11, 14, 0.88)';
+    c.fillRect(0, H - 34, W, 34);
+    c.fillStyle = pal.gold; c.font = '600 13px Georgia, serif'; c.textAlign = 'left';
+    c.fillText('Moth Night Desk · Exhibit No. 98 — Maiman Ruby Optical Laser Cavity (Malibu, 1960)', 18, H - 12);
+    c.fillStyle = pal.muted; c.textAlign = 'right'; c.font = '12px Consolas, monospace';
+    c.fillText(`W_p=${state.pumpRate.toFixed(2)}/τ · R₂=${Math.round(state.reflectivity * 100)}% · Peak=${sim.peakPower.toFixed(2)}`, W - 18, H - 12);
+  }
+  c.restore();
+}
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const off = document.createElement('canvas');
+  off.width = 1600; off.height = 1000;
+  drawScene(off.getContext('2d'), 1600, 1000, true);
+  const a = document.createElement('a');
+  a.download = 'exhibit-98-ruby-laser.png';
+  a.href = off.toDataURL('image/png');
+  a.click();
+});
+
+let lastT = performance.now();
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(300, Math.round(rect.width * dpr));
+  canvas.height = Math.max(200, Math.round(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+loadTrial('maiman-1960');
+
+function frame(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastT) / 1000));
+  lastT = now;
+  state.time += dt;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  drawScene(ctx, rect.width, rect.height, false);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
