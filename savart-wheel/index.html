@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Savart's Acoustic Toothed Wheel (1830) — Moth's Night Desk</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312141a'/%3E%3Cpath d='M16 9c-4-4-11-3-11 3 0 4 4 6 8 7-3 1-5 3-4 6 1 2 4 1 7-3 3 4 6 5 7 3 1-3-1-5-4-6 4-1 8-3 8-7 0-6-7-7-11-3z' fill='%23d8b26e'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0e1015;
+    --panel: #151821;
+    --panel2: #1c202c;
+    --border: rgba(216, 178, 110, 0.22);
+    --gold: #d8b26e;
+    --gold-dim: #9e7f48;
+    --ink: #ece4d4;
+    --muted: #9a9488;
+    --mono: 'Consolas', 'Courier New', monospace;
+    --serif: 'Georgia', 'Times New Roman', serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    user-select: none;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 296px;
+    width: 100vw; height: 100vh;
+  }
+  .stage-wrap {
+    position: relative;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #0c0e13;
+  }
+  canvas#savartCanvas {
+    display: block;
+    width: 100%; height: 100%;
+    cursor: pointer;
+  }
+  .hud-top {
+    position: absolute; top: 12px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none;
+  }
+  .title-badge {
+    background: rgba(14, 16, 22, 0.84);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 12px;
+  }
+  .title-badge .kicker {
+    font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--gold); font-family: var(--mono);
+  }
+  .title-badge h1 {
+    font-family: var(--serif); font-size: 16px; font-weight: 600;
+    color: var(--ink); margin-top: 2px;
+  }
+  .formula-pill {
+    background: rgba(14, 16, 22, 0.84);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-family: var(--mono); font-size: 11.5px; color: var(--gold);
+    text-align: right;
+  }
+  .formula-pill small {
+    display: block; font-size: 10px; color: var(--muted); margin-top: 2px;
+  }
+  .hud-hint {
+    position: absolute; bottom: 10px; left: 16px;
+    background: rgba(14, 16, 22, 0.78);
+    border: 1px solid rgba(216,178,110,0.16);
+    border-radius: 5px;
+    padding: 4px 10px;
+    font-size: 11px; color: var(--muted);
+    font-family: var(--mono);
+    pointer-events: none;
+  }
+  .sidebar {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 9px 11px;
+    display: flex; flex-direction: column; gap: 6px;
+    overflow-y: auto; overflow-x: hidden;
+  }
+  .sec-title {
+    font-size: 9.5px; letter-spacing: 0.13em; text-transform: uppercase;
+    color: var(--gold-dim); font-family: var(--mono);
+    margin-bottom: 3px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .card {
+    background: var(--panel2);
+    border: 1px solid rgba(216, 178, 110, 0.16);
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+  .telemetry-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+  }
+  .tel-box {
+    background: rgba(10, 12, 16, 0.55);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 4px;
+    padding: 4px 7px;
+  }
+  .tel-box .lbl { font-size: 8.5px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; }
+  .tel-box .val { font-size: 13px; font-weight: 700; color: var(--gold); font-family: var(--mono); margin-top: 1px; }
+  .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .btn {
+    background: #232836; color: var(--ink);
+    border: 1px solid rgba(216,178,110,0.25);
+    border-radius: 4px; padding: 5px 6px;
+    font-size: 10.5px; cursor: pointer;
+    transition: background 0.14s, border-color 0.14s;
+    font-family: inherit; text-align: center;
+  }
+  .btn:hover { background: #2c3345; border-color: var(--gold); }
+  .btn.active {
+    background: rgba(216, 178, 110, 0.22);
+    border-color: var(--gold); color: #fff4dd; font-weight: 600;
+  }
+  .btn-primary {
+    background: linear-gradient(180deg, #c99c52, #9b7332);
+    color: #14110b; font-weight: 700; border-color: #e4bf7c;
+  }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+  .btn-row-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+  .slider-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 7px;
+    font-size: 10.5px; color: var(--muted); font-family: var(--mono);
+    margin-top: 4px;
+  }
+  input[type=range] { flex: 1; accent-color: var(--gold); cursor: pointer; }
+  .footer-links {
+    margin-top: auto;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 10.5px; font-family: var(--mono); color: var(--muted);
+    padding-top: 4px; border-top: 1px solid rgba(216,178,110,0.12);
+  }
+  .footer-links a { color: var(--gold); text-decoration: none; }
+  .footer-links a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <canvas id="savartCanvas"></canvas>
+    <div class="hud-top">
+      <div class="title-badge">
+        <div class="kicker">Exhibit No. 68 · Paris Conservatoire (1830)</div>
+        <h1>Savart's Acoustic Toothed Wheel</h1>
+      </div>
+      <div class="formula-pill" id="formulaPill">
+        f = N &middot; RPM / 60 &nbsp;|&nbsp; 4 : 5 : 6 : 8 Just Triad
+        <small id="presetNote">Dual cards on 48T (264 Hz) + 72T (396 Hz) — beatless 3:2 fifth.</small>
+      </div>
+    </div>
+    <div class="hud-hint">Click any brass wheel to touch Card A · Hold [Space] to crank flywheel · [M] Toggle Audio</div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="card">
+      <div class="sec-title"><span>Acoustic Telemetry</span><span id="intervalBadge">3:2 FIFTH</span></div>
+      <div class="telemetry-grid">
+        <div class="tel-box"><div class="lbl">Arbor RPM</div><div class="val" id="telRpm">330.0</div></div>
+        <div class="tel-box"><div class="lbl">Card A Pitch</div><div class="val" id="telFA">264.0 Hz</div></div>
+        <div class="tel-box"><div class="lbl">Card B Pitch</div><div class="val" id="telFB">396.0 Hz</div></div>
+        <div class="tel-box"><div class="lbl">Nearest Note</div><div class="val" id="telNote">C4 / G4</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Acoustic Demonstrations</span></div>
+      <div class="preset-grid" id="presetGrid">
+        <button class="btn active" data-preset="pure_fifth">Pure Fifth (3:2)</button>
+        <button class="btn" data-preset="major_third">Maj 3rd (5:4)</button>
+        <button class="btn" data-preset="just_c">Just C4 (264Hz)</button>
+        <button class="btn" data-preset="concert_a">Concert A4+A5</button>
+        <button class="btn" data-preset="threshold" style="grid-column: span 2;">Pitch Fusion Threshold (20 Hz)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Card A (Amber) &amp; Card B (Cyan)</span></div>
+      <div class="btn-row-5" id="cardARow" style="margin-bottom:4px;">
+        <button class="btn" data-carda="-1">Off</button>
+        <button class="btn active" data-carda="0">48T</button>
+        <button class="btn" data-carda="1">60T</button>
+        <button class="btn" data-carda="2">72T</button>
+        <button class="btn" data-carda="3">96T</button>
+      </div>
+      <div class="btn-row-5" id="cardBRow">
+        <button class="btn" data-cardb="-1">Off</button>
+        <button class="btn" data-cardb="0">48T</button>
+        <button class="btn" data-cardb="1">60T</button>
+        <button class="btn active" data-cardb="2">72T</button>
+        <button class="btn" data-cardb="3">96T</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Flywheel Belt Drive</span></div>
+      <div class="slider-row">
+        <span>RPM</span>
+        <input type="range" id="rpmSlider" min="15" max="800" step="5" value="330">
+        <span id="rpmVal">330</span>
+      </div>
+      <div class="btn-row" style="margin-top:6px;">
+        <button class="btn btn-primary" id="btnAudio">Sound: Off (Click)</button>
+        <button class="btn active" id="btnGov">Governor: On</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>Cabinet Finish &amp; Plate</span></div>
+      <div class="btn-row-3" style="margin-bottom:5px;">
+        <button class="btn active" data-finish="brass">Savart</button>
+        <button class="btn" data-finish="ebonite">Ebonite</button>
+        <button class="btn" data-finish="blueprint">Blueprint</button>
+      </div>
+      <button class="btn" id="btnExport" style="width:100%;">Export Archival Plate (1600&times;1000 PNG)</button>
+    </div>
+
+    <div class="footer-links">
+      <span>Moth's Night Desk</span>
+      <a href="../index.html">&larr; Cabinet Index</a>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import { SavartBench, WHEELS, PRESETS, sampleCardWave } from './savart.js';
+
+const canvas = document.getElementById('savartCanvas');
+const ctx = canvas.getContext('2d');
+
+const bench = new SavartBench('pure_fifth');
+let finish = 'brass';
+let audioOn = false;
+let spaceHeld = false;
+let waveTime = 0;
+
+// Continuous WebAudio dual-card reed synthesizer
+let audioCtx = null;
+let oscA = null, gainA = null, filtA = null;
+let oscB = null, gainB = null, filtB = null;
+
+function initAudio() {
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+
+  const makeVoice = () => {
+    const osc = audioCtx.createOscillator();
+    const filt = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    filt.type = 'bandpass';
+    filt.Q.value = 2.4;
+    gain.gain.value = 0;
+    osc.connect(filt).connect(gain).connect(audioCtx.destination);
+    osc.start();
+    return { osc, filt, gain };
+  };
+  const vA = makeVoice();
+  const vB = makeVoice();
+  oscA = vA.osc; filtA = vA.filt; gainA = vA.gain;
+  oscB = vB.osc; filtB = vB.filt; gainB = vB.gain;
+}
+
+function updateAudio(tel) {
+  if (!audioCtx || !oscA) return;
+  const t = audioCtx.currentTime;
+  const activeA = audioOn && tel.fA >= 14;
+  const activeB = audioOn && tel.fB >= 14;
+
+  if (activeA) {
+    oscA.frequency.setTargetAtTime(Math.min(3000, tel.fA), t, 0.03);
+    filtA.frequency.setTargetAtTime(Math.min(4800, tel.fA * 2.2), t, 0.03);
+    gainA.gain.setTargetAtTime(0.085, t, 0.04);
+  } else {
+    gainA.gain.setTargetAtTime(0.0001, t, 0.04);
+  }
+
+  if (activeB) {
+    oscB.frequency.setTargetAtTime(Math.min(3000, tel.fB), t, 0.03);
+    filtB.frequency.setTargetAtTime(Math.min(4800, tel.fB * 2.2), t, 0.03);
+    gainB.gain.setTargetAtTime(0.075, t, 0.04);
+  } else {
+    gainB.gain.setTargetAtTime(0.0001, t, 0.04);
+  }
+}
+
+const PALETTES = {
+  brass: {
+    bgTop: '#161310', bgBot: '#0b0a09',
+    bench: '#2c2017', benchStroke: '#6b4e33',
+    iron: '#262b33', ironHi: '#4a5361',
+    brassDark: '#6e4e1e', brassMid: '#c99b49', brassHi: '#f7db94',
+    belt: '#523421', beltStitch: '#8a5d3b',
+    cardA: '#f2b84b', cardB: '#66d9e8',
+    scopeBg: '#0c1116', scopeGrid: 'rgba(216, 178, 110, 0.14)',
+    text: '#ece4d4', muted: '#9c8f7a', accent: '#e0b768'
+  },
+  ebonite: {
+    bgTop: '#12151c', bgBot: '#080a0e',
+    bench: '#1c212b', benchStroke: '#465266',
+    iron: '#1f2530', ironHi: '#455166',
+    brassDark: '#5c4d2e', brassMid: '#b59d65', brassHi: '#e8d7a5',
+    belt: '#2d333d', beltStitch: '#596578',
+    cardA: '#e8a84a', cardB: '#7ad7f0',
+    scopeBg: '#0a0e14', scopeGrid: 'rgba(180, 200, 224, 0.14)',
+    text: '#e6edf5', muted: '#8593a6', accent: '#d4c298'
+  },
+  blueprint: {
+    bgTop: '#0d2238', bgBot: '#071423',
+    bench: '#112c4a', benchStroke: '#5da6e0',
+    iron: '#15385c', ironHi: '#3d7bb3',
+    brassDark: '#163d66', brassMid: '#377eb8', brassHi: '#a8dcff',
+    belt: '#24588a', beltStitch: '#7ac4fa',
+    cardA: '#ffd166', cardB: '#7bf1a8',
+    scopeBg: '#081829', scopeGrid: 'rgba(120, 190, 255, 0.18)',
+    text: '#e6f5ff', muted: '#7bb2de', accent: '#8cd0ff'
+  }
+};
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// UI references
+const telRpm = document.getElementById('telRpm');
+const telFA = document.getElementById('telFA');
+const telFB = document.getElementById('telFB');
+const telNote = document.getElementById('telNote');
+const intervalBadge = document.getElementById('intervalBadge');
+const formulaPill = document.getElementById('formulaPill');
+const rpmSlider = document.getElementById('rpmSlider');
+const rpmVal = document.getElementById('rpmVal');
+const btnAudio = document.getElementById('btnAudio');
+const btnGov = document.getElementById('btnGov');
+
+function syncUI() {
+  const tel = bench.getTelemetry();
+  telRpm.textContent = tel.rpm.toFixed(1);
+  telFA.textContent = tel.fA > 0 ? `${tel.fA.toFixed(1)} Hz` : 'Lifted';
+  telFB.textContent = tel.fB > 0 ? `${tel.fB.toFixed(1)} Hz` : 'Lifted';
+  const nA = tel.fA >= 12 ? tel.noteA.label : '—';
+  const nB = tel.fB >= 12 ? tel.noteB.label : '—';
+  telNote.textContent = tel.fB > 0 ? `${nA} / ${nB}` : nA;
+  intervalBadge.textContent = tel.interval.ratio !== '—' ? `${tel.interval.ratio} ${tel.interval.name.toUpperCase()}` : tel.interval.name.toUpperCase();
+
+  rpmSlider.value = Math.round(bench.targetRpm);
+  rpmVal.textContent = Math.round(bench.targetRpm);
+
+  document.querySelectorAll('#cardARow .btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.carda, 10) === bench.cardA));
+  document.querySelectorAll('#cardBRow .btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.cardb, 10) === bench.cardB));
+  formulaPill.innerHTML = `f = N &middot; RPM / 60 &nbsp;|&nbsp; ${tel.interval.ratio !== '—' ? tel.interval.ratio + ' ' + tel.interval.name : '4 : 5 : 6 : 8 Just Triad'}<small>${bench.preset.note}</small>`;
+}
+
+function selectPreset(id) {
+  bench.loadPreset(id);
+  document.querySelectorAll('#presetGrid .btn').forEach(b => b.classList.toggle('active', b.dataset.preset === id));
+  btnGov.textContent = 'Governor: On';
+  btnGov.classList.add('active');
+  syncUI();
+}
+
+document.querySelectorAll('#presetGrid .btn').forEach(btn => {
+  btn.addEventListener('click', () => selectPreset(btn.dataset.preset));
+});
+
+document.querySelectorAll('#cardARow .btn').forEach(btn => {
+  btn.addEventListener('click', () => { bench.cardA = parseInt(btn.dataset.carda, 10); syncUI(); });
+});
+document.querySelectorAll('#cardBRow .btn').forEach(btn => {
+  btn.addEventListener('click', () => { bench.cardB = parseInt(btn.dataset.cardb, 10); syncUI(); });
+});
+
+rpmSlider.addEventListener('input', () => {
+  bench.setTargetRpm(parseInt(rpmSlider.value, 10));
+  bench.governorOn = true;
+  btnGov.textContent = 'Governor: On';
+  btnGov.classList.add('active');
+  syncUI();
+});
+
+btnAudio.addEventListener('click', () => {
+  initAudio();
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  audioOn = !audioOn;
+  btnAudio.textContent = audioOn ? 'Sound: On' : 'Sound: Off (Click)';
+  btnAudio.classList.toggle('active', audioOn);
+});
+
+btnGov.addEventListener('click', () => {
+  bench.governorOn = !bench.governorOn;
+  btnGov.textContent = `Governor: ${bench.governorOn ? 'On' : 'Coast'}`;
+  btnGov.classList.toggle('active', bench.governorOn);
+});
+
+document.querySelectorAll('[data-finish]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    finish = btn.dataset.finish;
+    document.querySelectorAll('[data-finish]').forEach(b => b.classList.toggle('active', b.dataset.finish === finish));
+  });
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') { e.preventDefault(); spaceHeld = true; }
+  if (e.key === 'm' || e.key === 'M') btnAudio.click();
+});
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'Space') spaceHeld = false;
+});
+
+// Wheel hit targets for canvas clicking
+let wheelCenters = [];
+canvas.addEventListener('pointerdown', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  for (const wc of wheelCenters) {
+    if (Math.hypot(mx - wc.x, my - wc.y) <= wc.r + 12) {
+      if (e.shiftKey) bench.cardB = bench.cardB === wc.id ? -1 : wc.id;
+      else bench.cardA = wc.id;
+      syncUI();
+      return;
+    }
+  }
+});
+
+function drawToothedWheel(g, cx, cy, r, teeth, angle, pal, highlightColor, isTouched) {
+  g.save();
+  g.translate(cx, cy);
+  g.rotate(angle);
+
+  // Outer brass teeth
+  const outer = r + 5.5;
+  const inner = r - 1.5;
+  g.beginPath();
+  for (let i = 0; i < teeth; i++) {
+    const a0 = (i / teeth) * Math.PI * 2;
+    const a1 = ((i + 0.42) / teeth) * Math.PI * 2;
+    const a2 = ((i + 0.58) / teeth) * Math.PI * 2;
+    if (i === 0) g.moveTo(Math.cos(a0) * inner, Math.sin(a0) * inner);
+    else g.lineTo(Math.cos(a0) * inner, Math.sin(a0) * inner);
+    g.lineTo(Math.cos(a1) * outer, Math.sin(a1) * outer);
+    g.lineTo(Math.cos(a2) * inner, Math.sin(a2) * inner);
+  }
+  g.closePath();
+
+  const grad = g.createRadialGradient(-r * 0.25, -r * 0.25, 4, 0, 0, outer);
+  grad.addColorStop(0, pal.brassHi);
+  grad.addColorStop(0.55, pal.brassMid);
+  grad.addColorStop(1, pal.brassDark);
+  g.fillStyle = grad;
+  g.fill();
+  g.strokeStyle = isTouched ? highlightColor : pal.brassDark;
+  g.lineWidth = isTouched ? 1.8 : 0.9;
+  g.stroke();
+
+  // Inner pierced 6-spoke wheel cutouts
+  g.beginPath();
+  g.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+  g.strokeStyle = pal.brassDark;
+  g.lineWidth = 1.5;
+  g.stroke();
+
+  for (let s = 0; s < 6; s++) {
+    const a = (s / 6) * Math.PI * 2;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(Math.cos(a) * r * 0.72, Math.sin(a) * r * 0.72);
+    g.strokeStyle = pal.brassHi;
+    g.lineWidth = 3;
+    g.stroke();
+  }
+
+  // Steel arbor hub
+  g.beginPath();
+  g.arc(0, 0, r * 0.19, 0, Math.PI * 2);
+  g.fillStyle = pal.ironHi;
+  g.fill();
+  g.strokeStyle = pal.brassHi;
+  g.lineWidth = 1.5;
+  g.stroke();
+
+  g.restore();
+}
+
+function renderScene(g, W, H, isExport = false) {
+  const pal = PALETTES[finish];
+  const tel = bench.getTelemetry();
+
+  // Background
+  const bg = g.createRadialGradient(W * 0.5, H * 0.42, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+  bg.addColorStop(0, pal.bgTop);
+  bg.addColorStop(1, pal.bgBot);
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
+
+  if (finish === 'blueprint') {
+    g.strokeStyle = 'rgba(120, 190, 255, 0.08)';
+    g.lineWidth = 1;
+    for (let x = 0; x < W; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for (let y = 0; y < H; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  }
+
+  const topY = isExport ? 120 : 80;
+  const benchY = H * 0.63;
+
+  // Mahogany / Ebonite Acoustic Bench Plinth
+  g.fillStyle = pal.bench;
+  g.strokeStyle = pal.benchStroke;
+  g.lineWidth = 2;
+  g.fillRect(28, benchY, W - 56, 22);
+  g.strokeRect(28, benchY, W - 56, 22);
+
+  // Left: Hand-Cranked Cast-Iron Flywheel + Belt Drive
+  const fwX = Math.max(125, W * 0.145);
+  const fwY = topY + (benchY - topY) * 0.52;
+  const fwR = Math.min(82, (benchY - topY) * 0.34);
+
+  // Cast-iron A-frame pedestal under flywheel
+  g.fillStyle = pal.iron;
+  g.strokeStyle = pal.ironHi;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(fwX - 42, benchY);
+  g.lineTo(fwX - 10, fwY - 12);
+  g.lineTo(fwX + 10, fwY - 12);
+  g.lineTo(fwX + 42, benchY);
+  g.closePath();
+  g.fill();
+  g.stroke();
+
+  // Four Coaxial Brass Toothed Wheels displayed across the acoustic arbor
+  const wheelsLeft = fwX + fwR + 62;
+  const wheelsRight = W - 52;
+  const spanW = Math.max(320, wheelsRight - wheelsLeft);
+  const wStep = spanW / 4;
+  const arborY = fwY;
+
+  // Leather drive belt from flywheel to first pulley
+  const pulleyX = wheelsLeft - 24;
+  const pulleyR = 16;
+  g.strokeStyle = pal.belt;
+  g.lineWidth = 6;
+  g.beginPath();
+  g.moveTo(fwX, fwY - fwR + 3);
+  g.lineTo(pulleyX, arborY - pulleyR);
+  g.moveTo(fwX, fwY + fwR - 3);
+  g.lineTo(pulleyX, arborY + pulleyR);
+  g.stroke();
+
+  // Flywheel rim & spokes
+  g.save();
+  g.translate(fwX, fwY);
+  g.rotate(bench.flywheelAngle);
+  g.beginPath();
+  g.arc(0, 0, fwR, 0, Math.PI * 2);
+  g.strokeStyle = pal.ironHi;
+  g.lineWidth = 10;
+  g.stroke();
+  for (let s = 0; s < 6; s++) {
+    const a = (s / 6) * Math.PI * 2;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(Math.cos(a) * (fwR - 4), Math.sin(a) * (fwR - 4));
+    g.strokeStyle = pal.ironHi;
+    g.lineWidth = 5;
+    g.stroke();
+  }
+  // Brass crank handle on flywheel
+  g.beginPath();
+  g.arc(fwR * 0.65, 0, 8, 0, Math.PI * 2);
+  g.fillStyle = pal.brassHi;
+  g.fill();
+  g.restore();
+
+  // Horizontal steel arbor shaft across all 4 wheels
+  g.fillStyle = pal.ironHi;
+  g.fillRect(pulleyX - 6, arborY - 5, wheelsRight - pulleyX + 12, 10);
+
+  // Brass drive pulley
+  g.beginPath();
+  g.arc(pulleyX, arborY, pulleyR, 0, Math.PI * 2);
+  g.fillStyle = pal.brassMid;
+  g.fill();
+  g.strokeStyle = pal.brassHi;
+  g.lineWidth = 2;
+  g.stroke();
+
+  // Draw the 4 Toothed Wheels (48T, 60T, 72T, 96T)
+  wheelCenters = [];
+  for (let i = 0; i < WHEELS.length; i++) {
+    const w = WHEELS[i];
+    const wx = wheelsLeft + (i + 0.5) * wStep;
+    const wr = Math.min(wStep * 0.38, 66) * (0.86 + i * 0.055);
+    wheelCenters.push({ id: i, x: wx, y: arborY, r: wr });
+
+    // Brass bearing stanchion under each wheel
+    g.fillStyle = pal.iron;
+    g.fillRect(wx - 5, arborY + wr * 0.4, 10, benchY - (arborY + wr * 0.4));
+
+    const isA = bench.cardA === i;
+    const isB = bench.cardB === i;
+    const hiCol = isA ? pal.cardA : (isB ? pal.cardB : pal.brassHi);
+
+    // Visual angular rate scaled gently so high RPM stays crisp and readable
+    const visualAngle = bench.arborAngle * 0.14;
+    drawToothedWheel(g, wx, arborY, wr, w.teeth, visualAngle, pal, hiCol, isA || isB);
+
+    // Wheel label plaque below bench top
+    g.fillStyle = (isA || isB) ? hiCol : pal.text;
+    g.font = '700 12px Consolas, monospace';
+    g.textAlign = 'center';
+    g.fillText(`${w.label} · ${w.ratioLabel}`, wx, benchY + 15);
+
+    // Card A reed touching top of wheel
+    if (isA) {
+      const vib = (bench.cardDeflectA - 0.5) * 4.5;
+      const tipY = arborY - wr - 5;
+      g.strokeStyle = pal.cardA;
+      g.lineWidth = 3.2;
+      g.beginPath();
+      g.moveTo(wx - 18, tipY - 30);
+      g.lineTo(wx + vib, tipY);
+      g.stroke();
+      // Acoustic vibration ripple arcs
+      if (bench.rpm > 5) {
+        g.strokeStyle = pal.cardA;
+        g.globalAlpha = 0.42;
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.arc(wx, tipY, 12 + bench.cardDeflectA * 8, Math.PI * 1.15, Math.PI * 1.85);
+        g.stroke();
+        g.globalAlpha = 1;
+      }
+      g.fillStyle = pal.cardA;
+      g.font = '700 10px Consolas, monospace';
+      g.fillText(`CARD A · ${tel.fA.toFixed(0)} Hz`, wx, tipY - 36);
+    }
+
+    // Card B reed touching bottom-right of wheel
+    if (isB) {
+      const vib = (bench.cardDeflectB - 0.5) * 4.5;
+      const tipY = arborY + wr + 5;
+      g.strokeStyle = pal.cardB;
+      g.lineWidth = 3.2;
+      g.beginPath();
+      g.moveTo(wx + 20, tipY + 26);
+      g.lineTo(wx + vib, tipY);
+      g.stroke();
+      if (bench.rpm > 5) {
+        g.strokeStyle = pal.cardB;
+        g.globalAlpha = 0.42;
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.arc(wx, tipY, 12 + bench.cardDeflectB * 8, Math.PI * 0.15, Math.PI * 0.85);
+        g.stroke();
+        g.globalAlpha = 1;
+      }
+      g.fillStyle = pal.cardB;
+      g.font = '700 10px Consolas, monospace';
+      g.fillText(`CARD B · ${tel.fB.toFixed(0)} Hz`, wx + 10, tipY + 38);
+    }
+  }
+
+  // Bottom Instrument Strip: Acoustic Oscilloscope (Left) + Brass Tachometer (Right)
+  const stripTop = benchY + 36;
+  const stripH = Math.max(115, H - stripTop - (isExport ? 44 : 38));
+  const tachW = Math.min(200, W * 0.24);
+  const scopeX = 32;
+  const scopeW = W - tachW - 82;
+
+  // Oscilloscope housing
+  g.fillStyle = pal.scopeBg;
+  g.strokeStyle = pal.benchStroke;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.roundRect(scopeX, stripTop, scopeW, stripH, 6);
+  g.fill();
+  g.stroke();
+
+  // Oscilloscope graticule
+  g.strokeStyle = pal.scopeGrid;
+  g.lineWidth = 1;
+  for (let gx = scopeX + 40; gx < scopeX + scopeW; gx += 40) {
+    g.beginPath(); g.moveTo(gx, stripTop); g.lineTo(gx, stripTop + stripH); g.stroke();
+  }
+  const midY = stripTop + stripH * 0.52;
+  g.beginPath(); g.moveTo(scopeX, midY); g.lineTo(scopeX + scopeW, midY); g.stroke();
+
+  // Draw Card A, Card B, and Combined Superposition Waveforms
+  const spanSec = 0.014; // 14 ms window
+  const amp = stripH * 0.34;
+  const samples = 220;
+
+  if (tel.fA > 1 || tel.fB > 1) {
+    if (tel.fA > 1) {
+      g.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const u = i / samples;
+        const t = waveTime + u * spanSec;
+        const y = midY - sampleCardWave(2 * Math.PI * tel.fA * t, 0.72) * amp * (tel.fB > 1 ? 0.55 : 0.9);
+        const x = scopeX + 8 + u * (scopeW - 16);
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.strokeStyle = pal.cardA;
+      g.lineWidth = tel.fB > 1 ? 1.5 : 2.2;
+      g.globalAlpha = tel.fB > 1 ? 0.65 : 0.95;
+      g.stroke();
+    }
+    if (tel.fB > 1) {
+      g.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const u = i / samples;
+        const t = waveTime + u * spanSec;
+        const y = midY - sampleCardWave(2 * Math.PI * tel.fB * t, 0.72) * amp * (tel.fA > 1 ? 0.55 : 0.9);
+        const x = scopeX + 8 + u * (scopeW - 16);
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.strokeStyle = pal.cardB;
+      g.lineWidth = tel.fA > 1 ? 1.5 : 2.2;
+      g.globalAlpha = tel.fA > 1 ? 0.65 : 0.95;
+      g.stroke();
+    }
+    if (tel.fA > 1 && tel.fB > 1) {
+      g.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const u = i / samples;
+        const t = waveTime + u * spanSec;
+        const sA = sampleCardWave(2 * Math.PI * tel.fA * t, 0.72);
+        const sB = sampleCardWave(2 * Math.PI * tel.fB * t, 0.72);
+        const y = midY - ((sA + sB) * 0.5) * amp * 0.95;
+        const x = scopeX + 8 + u * (scopeW - 16);
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = 2.0;
+      g.globalAlpha = 0.92;
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+
+  g.fillStyle = pal.muted;
+  g.font = '700 10px Consolas, monospace';
+  g.textAlign = 'left';
+  g.fillText('ACOUSTIC CARD WAVEFORM (14 ms WINDOW)', scopeX + 10, stripTop + 15);
+  g.textAlign = 'right';
+  g.fillStyle = pal.accent;
+  g.fillText(tel.interval.ratio !== '—' ? `JUST RATIO ${tel.interval.ratio} · ${tel.interval.name}` : `SOLO · ${tel.fA.toFixed(1)} Hz`, scopeX + scopeW - 10, stripTop + 15);
+
+  // Brass Revolution Tachometer Dial on right
+  const tCx = scopeX + scopeW + 22 + tachW * 0.5;
+  const tCy = stripTop + stripH * 0.54;
+  const tR = Math.min(tachW * 0.44, stripH * 0.46);
+
+  g.beginPath();
+  g.arc(tCx, tCy, tR, 0, Math.PI * 2);
+  g.fillStyle = pal.scopeBg;
+  g.fill();
+  g.strokeStyle = pal.brassMid;
+  g.lineWidth = 3;
+  g.stroke();
+
+  // Dial ticks 0..900 RPM
+  const startA = Math.PI * 0.75;
+  const sweepA = Math.PI * 1.5;
+  for (let rpmTick = 0; rpmTick <= 900; rpmTick += 100) {
+    const a = startA + (rpmTick / 900) * sweepA;
+    g.strokeStyle = rpmTick % 300 === 0 ? pal.brassHi : pal.muted;
+    g.lineWidth = rpmTick % 300 === 0 ? 2 : 1;
+    g.beginPath();
+    g.moveTo(tCx + Math.cos(a) * (tR - 10), tCy + Math.sin(a) * (tR - 10));
+    g.lineTo(tCx + Math.cos(a) * (tR - 3), tCy + Math.sin(a) * (tR - 3));
+    g.stroke();
+  }
+
+  // Tachometer needle
+  const nA = startA + Math.min(1, bench.rpm / 900) * sweepA;
+  g.strokeStyle = pal.cardA;
+  g.lineWidth = 2.5;
+  g.beginPath();
+  g.moveTo(tCx, tCy);
+  g.lineTo(tCx + Math.cos(nA) * (tR - 12), tCy + Math.sin(nA) * (tR - 12));
+  g.stroke();
+  g.beginPath(); g.arc(tCx, tCy, 4.5, 0, Math.PI * 2);
+  g.fillStyle = pal.brassHi; g.fill();
+
+  g.fillStyle = pal.text;
+  g.font = '700 11px Consolas, monospace';
+  g.textAlign = 'center';
+  g.fillText(`${Math.round(bench.rpm)} RPM`, tCx, tCy + tR * 0.56);
+
+  if (isExport) {
+    g.strokeStyle = pal.accent;
+    g.lineWidth = 2;
+    g.strokeRect(18, 18, W - 36, H - 36);
+    g.fillStyle = pal.accent;
+    g.font = '700 14px Consolas, monospace';
+    g.textAlign = 'left';
+    g.fillText('EXHIBIT NO. 68 · MOTH’S NIGHT DESK · ARCHIVAL PLATE', 40, 50);
+    g.fillStyle = pal.text;
+    g.font = '700 28px Georgia, serif';
+    g.fillText('Savart’s Acoustic Toothed Wheel (1830)', 40, 84);
+    g.fillStyle = pal.accent;
+    g.font = '700 16px Consolas, monospace';
+    g.textAlign = 'right';
+    g.fillText(`${tel.rpm.toFixed(0)} RPM  |  Card A: ${tel.fA.toFixed(1)} Hz  |  Card B: ${tel.fB.toFixed(1)} Hz  |  ${tel.interval.ratio}`, W - 40, 80);
+  }
+}
+
+document.getElementById('btnExport').addEventListener('click', () => {
+  const exp = document.createElement('canvas');
+  exp.width = 1600;
+  exp.height = 1000;
+  const ectx = exp.getContext('2d');
+  renderScene(ectx, 1600, 1000, true);
+  const a = document.createElement('a');
+  a.download = `savart-wheel-${Math.round(bench.rpm)}rpm.png`;
+  a.href = exp.toDataURL('image/png');
+  a.click();
+});
+
+let lastTs = performance.now();
+let uiTimer = 0;
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  waveTime += dt * 0.08;
+
+  if (spaceHeld) {
+    bench.governorOn = false;
+    bench.crankImpulse(dt * 320);
+  }
+  bench.step(dt);
+  const tel = bench.getTelemetry();
+  updateAudio(tel);
+
+  uiTimer += dt;
+  if (uiTimer >= 0.1) {
+    uiTimer = 0;
+    syncUI();
+  }
+
+  const rect = canvas.parentElement.getBoundingClientRect();
+  renderScene(ctx, rect.width, rect.height, false);
+  requestAnimationFrame(loop);
+}
+
+syncUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
