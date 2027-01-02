@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Stirling Hot-Air Engine &amp; Regenerative P-V Cycle — Exhibit No. 79 · Moth Night Desk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23100d0b' stroke='%23e69b4c' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23e69b4c'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #100d0b;
+    --panel: #191411;
+    --panel-alt: #211a15;
+    --border: #3d2e23;
+    --ink: #f1e6d6;
+    --muted: #a99680;
+    --accent: #e69b4c;
+    --accent-dim: #7b4c1d;
+    --hot: #f26846;
+    --cold: #69c5d8;
+    --font-serif: "Georgia", "Times New Roman", serif;
+    --font-mono: "Consolas", "SFMono-Regular", monospace;
+  }
+  body.theme-darkroom {
+    --bg: #08090c;
+    --panel: #101218;
+    --panel-alt: #161922;
+    --border: #2a2f3e;
+    --ink: #e5e9f2;
+    --muted: #8c95aa;
+    --accent: #f0ae5b;
+    --accent-dim: #61411a;
+  }
+  body.theme-blueprint {
+    --bg: #0a1826;
+    --panel: #0f2236;
+    --panel-alt: #142c44;
+    --border: #2a5074;
+    --ink: #e4f0fb;
+    --muted: #8ab0d2;
+    --accent: #74d2ff;
+    --accent-dim: #2b6485;
+    --hot: #ff8c6b;
+    --cold: #88f0e2;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-serif);
+    overflow: hidden;
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  .stage-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: radial-gradient(circle at 32% 52%, rgba(242,104,70,0.06), transparent 58%), var(--bg);
+    border-right: 1px solid var(--border);
+  }
+
+  .stage-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .title-block { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .exhibit-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    border: 1px solid var(--accent-dim);
+    padding: 2px 6px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .title-block h1 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .subtitle {
+    font-size: 11px;
+    color: var(--muted);
+    font-style: italic;
+    white-space: nowrap;
+  }
+
+  .head-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .btn {
+    background: var(--panel-alt);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    padding: 4px 9px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.active { background: var(--accent-dim); border-color: var(--accent); color: #fff; }
+  .btn-back {
+    text-decoration: none;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 7px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+  }
+  .btn-back:hover { color: var(--ink); border-color: var(--border); }
+
+  .canvas-area {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+  }
+  canvas#stage {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .stage-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .readout-pill { color: var(--ink); }
+  .readout-pill strong { color: var(--accent); font-weight: 600; }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    padding: 8px 11px;
+    gap: 7px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-height: 0;
+  }
+
+  .sec {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .sec-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .sec-val { color: var(--accent); font-weight: 600; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+
+  .pill-btn {
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4.5px 5px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .pill-btn:hover { border-color: var(--accent); }
+  .pill-btn.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .ctrl-row { display: flex; flex-direction: column; gap: 2px; }
+  .ctrl-head {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink);
+  }
+  .ctrl-head .val { color: var(--accent); }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    height: 13px;
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .metric-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 7px;
+  }
+  .metric-k {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .metric-v {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink);
+    margin-top: 1px;
+  }
+  .metric-v.accent { color: var(--accent); }
+  .metric-v.hot { color: var(--hot); }
+  .metric-v.cold { color: var(--cold); }
+
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 58vh 1fr; }
+    .stage-wrap { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <div class="stage-head">
+      <div class="title-block">
+        <a class="btn-back" href="../index.html" title="Back to Moth Night Desk">&larr; Desk</a>
+        <span class="exhibit-tag">EXHIBIT 79</span>
+        <h1>Stirling Hot-Air Engine &amp; Regenerative P&ndash;V Cycle</h1>
+        <span class="subtitle">Edinburgh, 1816 &middot; Rev. Robert Stirling</span>
+      </div>
+      <div class="head-actions">
+        <button class="btn" id="btnNudge" title="Flick flywheel (Space)">Flick Wheel</button>
+        <button class="btn" id="btnPause">Pause</button>
+        <button class="btn" id="btnSound">Audio: Off</button>
+        <button class="btn" id="btnExport">PNG</button>
+      </div>
+    </div>
+
+    <div class="canvas-area">
+      <canvas id="stage"></canvas>
+    </div>
+
+    <div class="stage-foot">
+      <div class="readout-pill">Crank &theta; = <strong id="footTheta">0&deg;</strong> &middot; Speed = <strong id="footRpm">0 RPM</strong></div>
+      <div class="readout-pill">Work W = <strong id="footWork">0.00 J/cyc</strong> &middot; Power = <strong id="footPower">0.0 W</strong></div>
+      <div class="readout-pill">Space: flick flywheel &middot; P: pause</div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sec">
+      <div class="sec-label"><span>Edinburgh Trials</span><span class="sec-val" id="trialBadge">Spirit Lamp</span></div>
+      <div class="grid-2">
+        <button class="pill-btn active" data-trial="spirit">Spirit Lamp</button>
+        <button class="pill-btn" data-trial="helium">2.5 atm Helium</button>
+        <button class="pill-btn" data-trial="noregen">No Regenerator</button>
+        <button class="pill-btn" data-trial="ice">Ice-Chilled Rev</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label"><span>Thermal Reservoirs</span><span class="sec-val" id="deltaTBadge">&Delta;T = 260 K</span></div>
+      <div class="ctrl-row">
+        <div class="ctrl-head"><span>Hot Cap T<sub>H</sub></span><span class="val" id="valTh">560 K (287&deg;C)</span></div>
+        <input type="range" id="slTh" min="250" max="720" step="5" value="560" />
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl-head"><span>Cooling Fins T<sub>C</sub></span><span class="val" id="valTc">300 K (27&deg;C)</span></div>
+        <input type="range" id="slTc" min="250" max="360" step="5" value="300" />
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label"><span>Regenerator, Phase &amp; Charge</span></div>
+      <div class="ctrl-row">
+        <div class="ctrl-head"><span>Copper-Mesh Regen &epsilon;<sub>r</sub></span><span class="val" id="valRegen">85%</span></div>
+        <input type="range" id="slRegen" min="0" max="100" step="1" value="85" />
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl-head"><span>Displacer Lead &alpha;</span><span class="val" id="valPhase">90&deg;</span></div>
+        <input type="range" id="slPhase" min="-120" max="120" step="5" value="90" />
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl-head"><span>Charge Pressure P<sub>0</sub></span><span class="val" id="valCharge">1.0 atm</span></div>
+        <input type="range" id="slCharge" min="0.5" max="3.0" step="0.1" value="1.0" />
+      </div>
+      <div class="grid-3" style="margin-top:2px;">
+        <button class="pill-btn active" data-gas="air">Air</button>
+        <button class="pill-btn" data-gas="helium">Helium</button>
+        <button class="pill-btn" data-gas="co2">CO<sub>2</sub></button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label"><span>Schmidt Cycle Telemetry</span><span class="sec-val" id="dirBadge">CW Engine</span></div>
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-k">Carnot &eta;<sub>C</sub></div>
+          <div class="metric-v cold" id="metCarnot">46.4%</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-k">Stirling &eta;</div>
+          <div class="metric-v accent" id="metActual">40.1%</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-k">P<sub>min</sub> / P<sub>max</sub></div>
+          <div class="metric-v" id="metPress">78 / 138 kPa</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-k">Comp. Ratio r<sub>v</sub></div>
+          <div class="metric-v" id="metRv">1.59&times;</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label"><span>Studio Finish</span></div>
+      <div class="grid-3">
+        <button class="pill-btn active" data-theme="brass">Edinburgh</button>
+        <button class="pill-btn" data-theme="darkroom">Darkroom</button>
+        <button class="pill-btn" data-theme="blueprint">Blueprint</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import { DEFAULTS, GASES, stateAtAngle, analyzeCycle, stepFlywheel } from './stirling.js';
+
+const params = {
+  ...DEFAULTS,
+  Th: 560,
+  Tc: 300,
+  regenEff: 0.85,
+  phaseDeg: 90,
+  chargeAtm: 1.0,
+  gasId: 'air'
+};
+
+let sim = { theta: 0.5, omega: 18.0 };
+let cycle = analyzeCycle(params, 180);
+let paused = false;
+let theme = 'brass';
+let soundOn = false;
+let animTime = 0;
+let lastThetaWrap = 0;
+
+// Subtle gas particles inside cylinder for visual convection feel
+const gasDots = Array.from({ length: 34 }, (_, i) => ({
+  u: (i * 0.6180339) % 1,
+  v: ((i * 0.381966) % 1) * 0.82 + 0.09,
+  phase: i * 1.17
+}));
+
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+
+let audioCtx = null;
+function playPuff(speedNorm) {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    const baseF = 95 + Math.min(140, speedNorm * 110);
+    osc.frequency.setValueAtTime(baseF, t);
+    osc.frequency.exponentialRampToValueAtTime(baseF * 0.55, t + 0.055);
+    gain.gain.setValueAtTime(0.045, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + 0.065);
+  } catch (_) {}
+}
+
+function getPalette() {
+  if (theme === 'darkroom') {
+    return {
+      bg: '#08090c', panel: '#11131a', border: '#2a2f3e', ink: '#e5e9f2', muted: '#8c95aa',
+      brass: '#c99749', brassLight: '#f3d189', brassDark: '#573d17',
+      copper: '#c86f49', copperLight: '#eb9d75', hot: '#f26846', cold: '#69c5d8', accent: '#f0ae5b'
+    };
+  }
+  if (theme === 'blueprint') {
+    return {
+      bg: '#0a1826', panel: '#10243a', border: '#2a5074', ink: '#e4f0fb', muted: '#8ab0d2',
+      brass: '#5bb4e5', brassLight: '#a6e1ff', brassDark: '#1f4e70',
+      copper: '#79c2e8', copperLight: '#b8e8ff', hot: '#ff8c6b', cold: '#88f0e2', accent: '#74d2ff'
+    };
+  }
+  return {
+    bg: '#100d0b', panel: '#18130f', border: '#3d2e23', ink: '#f1e6d6', muted: '#a99680',
+    brass: '#c99442', brassLight: '#f0ce84', brassDark: '#5b3d15',
+    copper: '#c66c42', copperLight: '#e89970', hot: '#f26846', cold: '#69c5d8', accent: '#e69b4c'
+  };
+}
+
+function drawEngineAndDiagram(targetCtx, W, H, isExport = false) {
+  const pal = getPalette();
+  const inst = stateAtAngle(sim.theta, params);
+  const alphaRad = (params.phaseDeg * Math.PI) / 180;
+
+  targetCtx.save();
+  targetCtx.fillStyle = pal.bg;
+  targetCtx.fillRect(0, 0, W, H);
+
+  // Drafting grid
+  targetCtx.strokeStyle = theme === 'blueprint' ? 'rgba(116,210,255,0.06)' : 'rgba(230,155,76,0.04)';
+  targetCtx.lineWidth = 1;
+  for (let x = 36; x < W; x += 36) {
+    targetCtx.beginPath(); targetCtx.moveTo(x, 0); targetCtx.lineTo(x, H); targetCtx.stroke();
+  }
+  for (let y = 36; y < H; y += 36) {
+    targetCtx.beginPath(); targetCtx.moveTo(0, y); targetCtx.lineTo(W, y); targetCtx.stroke();
+  }
+
+  const pad = Math.round(Math.min(W, H) * 0.036);
+  const leftW = Math.round(W * 0.58);
+  const rightX = leftW + pad * 0.5;
+  const rightW = W - rightX - pad;
+
+  // --- 1. LEFT: CUTAWAY BRASS-AND-GLASS STIRLING ENGINE ---
+  const baseY = Math.round(H * 0.80);
+  const cylY = Math.round(H * 0.44);
+  const cylH = Math.round(Math.min(118, H * 0.19));
+  const cylLeft = pad + 44;
+  const cylLen = Math.round(leftW * 0.52);
+  const cylRight = cylLeft + cylLen;
+  const flyCx = Math.round(cylRight + (leftW - cylRight) * 0.54);
+  const flyCy = cylY;
+  const flyR = Math.round(Math.min(H * 0.22, (leftW - cylRight) * 0.44));
+
+  // Mahogany/iron plinth base
+  const plinthGrad = targetCtx.createLinearGradient(0, baseY, 0, baseY + 34);
+  plinthGrad.addColorStop(0, pal.brassDark);
+  plinthGrad.addColorStop(1, '#1a120c');
+  targetCtx.fillStyle = plinthGrad;
+  targetCtx.strokeStyle = pal.brass;
+  targetCtx.lineWidth = 1.5;
+  targetCtx.beginPath();
+  targetCtx.roundRect(pad + 12, baseY, leftW - pad * 1.4, 32, 5);
+  targetCtx.fill();
+  targetCtx.stroke();
+
+  // Pedestal pillars supporting cylinder & flywheel bearing
+  targetCtx.fillStyle = pal.brass;
+  targetCtx.fillRect(cylLeft + cylLen * 0.58, cylY + cylH * 0.5, 16, baseY - (cylY + cylH * 0.5));
+  targetCtx.fillRect(flyCx - 11, flyCy, 22, baseY - flyCy);
+  targetCtx.strokeStyle = pal.brassDark;
+  targetCtx.strokeRect(cylLeft + cylLen * 0.58, cylY + cylH * 0.5, 16, baseY - (cylY + cylH * 0.5));
+  targetCtx.strokeRect(flyCx - 11, flyCy, 22, baseY - flyCy);
+
+  // Spirit lamp OR ice cup beneath hot cap
+  const lampX = cylLeft + 30;
+  const isHot = params.Th > params.Tc + 10;
+  const isColdCap = params.Th < params.Tc - 10;
+
+  if (isHot) {
+    // Brass spirit lamp body
+    targetCtx.fillStyle = pal.brass;
+    targetCtx.beginPath();
+    targetCtx.roundRect(lampX - 24, baseY - 46, 48, 46, 6);
+    targetCtx.fill();
+    targetCtx.strokeStyle = pal.brassLight;
+    targetCtx.stroke();
+    // Wick nozzle
+    targetCtx.fillStyle = pal.brassDark;
+    targetCtx.fillRect(lampX - 7, baseY - 56, 14, 10);
+    // Flickering spirit flame
+    const heatNorm = Math.max(0.15, Math.min(1, (params.Th - 310) / 410));
+    const flH = (26 + heatNorm * 46) * (0.94 + 0.08 * Math.sin(animTime * 19));
+    const flW = 10 + heatNorm * 9;
+    const flTop = baseY - 56 - flH;
+
+    // Glow halo
+    const glow = targetCtx.createRadialGradient(lampX, baseY - 56 - flH * 0.5, 2, lampX, baseY - 56 - flH * 0.5, flH * 1.15);
+    glow.addColorStop(0, 'rgba(255, 150, 60, 0.36)');
+    glow.addColorStop(1, 'rgba(255, 110, 40, 0)');
+    targetCtx.fillStyle = glow;
+    targetCtx.beginPath();
+    targetCtx.arc(lampX, baseY - 56 - flH * 0.5, flH * 1.15, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    // Outer amber flame
+    targetCtx.fillStyle = 'rgba(255, 154, 58, 0.88)';
+    targetCtx.beginPath();
+    targetCtx.moveTo(lampX - flW, baseY - 56);
+    targetCtx.quadraticCurveTo(lampX - flW * 0.7, flTop + flH * 0.4, lampX + Math.sin(animTime * 13) * 2.5, flTop);
+    targetCtx.quadraticCurveTo(lampX + flW * 0.7, flTop + flH * 0.4, lampX + flW, baseY - 56);
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    // Inner blue flame core
+    targetCtx.fillStyle = 'rgba(105, 197, 255, 0.85)';
+    targetCtx.beginPath();
+    targetCtx.moveTo(lampX - flW * 0.48, baseY - 56);
+    targetCtx.quadraticCurveTo(lampX, flTop + flH * 0.45, lampX + flW * 0.48, baseY - 56);
+    targetCtx.closePath();
+    targetCtx.fill();
+  } else if (isColdCap) {
+    // Ice-water chill bath beneath hot cap
+    targetCtx.fillStyle = 'rgba(105, 197, 216, 0.30)';
+    targetCtx.strokeStyle = pal.cold;
+    targetCtx.lineWidth = 1.5;
+    targetCtx.beginPath();
+    targetCtx.roundRect(lampX - 28, baseY - 52, 56, 52, 5);
+    targetCtx.fill();
+    targetCtx.stroke();
+    // Ice cubes
+    targetCtx.fillStyle = 'rgba(210, 245, 255, 0.7)';
+    targetCtx.fillRect(lampX - 18, baseY - 42, 14, 12);
+    targetCtx.fillRect(lampX + 2, baseY - 38, 15, 13);
+    targetCtx.fillStyle = pal.cold;
+    targetCtx.font = '9.5px Consolas, monospace';
+    targetCtx.textAlign = 'center';
+    targetCtx.fillText('ICE BATH', lampX, baseY - 10);
+  }
+
+  // Main horizontal quartz-glass & brass cylinder interior thermal gradient
+  const hotCol = params.Th > 360
+    ? `rgba(242, 104, 70, ${Math.min(0.45, (params.Th - 320) / 850)})`
+    : `rgba(105, 197, 216, 0.25)`;
+  const coldCol = 'rgba(105, 197, 216, 0.22)';
+  const gasGrad = targetCtx.createLinearGradient(cylLeft, 0, cylRight, 0);
+  gasGrad.addColorStop(0, hotCol);
+  gasGrad.addColorStop(0.55, 'rgba(220, 175, 110, 0.12)');
+  gasGrad.addColorStop(1, coldCol);
+
+  targetCtx.fillStyle = gasGrad;
+  targetCtx.beginPath();
+  targetCtx.roundRect(cylLeft, cylY - cylH * 0.5, cylLen, cylH, [cylH * 0.32, 4, 4, cylH * 0.32]);
+  targetCtx.fill();
+
+  // Copper-mesh regenerator annular sleeve (mid-section)
+  const regX = cylLeft + cylLen * 0.38;
+  const regW = cylLen * 0.22;
+  if (params.regenEff > 0.02) {
+    const alphaMesh = 0.18 + 0.62 * params.regenEff;
+    targetCtx.save();
+    targetCtx.strokeStyle = `rgba(226, 138, 86, ${alphaMesh.toFixed(2)})`;
+    targetCtx.lineWidth = 1.2;
+    const bandH = 12;
+    // Top & bottom regenerator mesh bands
+    for (const by of [cylY - cylH * 0.5 + 2, cylY + cylH * 0.5 - bandH - 2]) {
+      targetCtx.fillStyle = `rgba(198, 108, 66, ${(alphaMesh * 0.35).toFixed(2)})`;
+      targetCtx.fillRect(regX, by, regW, bandH);
+      for (let gx = regX; gx < regX + regW; gx += 6) {
+        targetCtx.beginPath();
+        targetCtx.moveTo(gx, by);
+        targetCtx.lineTo(gx + 5, by + bandH);
+        targetCtx.moveTo(gx + 5, by);
+        targetCtx.lineTo(gx, by + bandH);
+        targetCtx.stroke();
+      }
+    }
+    targetCtx.restore();
+  }
+
+  // Finned copper cooling jacket on cold section
+  const finStart = cylLeft + cylLen * 0.62;
+  const finEnd = cylLeft + cylLen * 0.90;
+  targetCtx.fillStyle = pal.copper;
+  for (let fx = finStart; fx <= finEnd; fx += 9) {
+    targetCtx.fillRect(fx, cylY - cylH * 0.5 - 15, 4, 15);
+    targetCtx.fillRect(fx, cylY + cylH * 0.5, 4, 15);
+  }
+
+  // Piston kinematics (Beta-configuration coaxial displacer + power piston)
+  const dispStroke = cylLen * 0.18;
+  const dispCenter = cylLeft + cylLen * 0.31;
+  const dispX = dispCenter - Math.cos(sim.theta) * dispStroke;
+  const dispW = cylLen * 0.24;
+
+  const powStroke = cylLen * 0.12;
+  const powCenter = cylLeft + cylLen * 0.78;
+  const powX = powCenter - Math.cos(sim.theta - alphaRad) * powStroke;
+  const powW = 24;
+
+  // Working gas particles shuttling between hot and cold spaces
+  for (const gd of gasDots) {
+    const px = cylLeft + 14 + gd.u * (powX - powW * 0.5 - cylLeft - 20);
+    const py = cylY - cylH * 0.40 + gd.v * cylH * 0.80 + Math.sin(animTime * 4 + gd.phase) * 2.5;
+    const isHotSide = px < dispX;
+    targetCtx.fillStyle = isHotSide ? 'rgba(255, 165, 110, 0.55)' : 'rgba(130, 220, 240, 0.55)';
+    targetCtx.beginPath();
+    targetCtx.arc(px, py, 2.0, 0, Math.PI * 2);
+    targetCtx.fill();
+  }
+
+  // Displacer piston (loose-fit insulated foam/graphite body with clearance gap)
+  targetCtx.fillStyle = '#3b332c';
+  targetCtx.strokeStyle = pal.brassLight;
+  targetCtx.lineWidth = 1.4;
+  targetCtx.beginPath();
+  targetCtx.roundRect(dispX - dispW * 0.5, cylY - cylH * 0.36, dispW, cylH * 0.72, 4);
+  targetCtx.fill();
+  targetCtx.stroke();
+
+  // Power piston (tight-fit machined brass piston with compression rings)
+  const pGrad = targetCtx.createLinearGradient(0, cylY - cylH * 0.5, 0, cylY + cylH * 0.5);
+  pGrad.addColorStop(0, pal.brassLight);
+  pGrad.addColorStop(0.5, pal.brass);
+  pGrad.addColorStop(1, pal.brassDark);
+  targetCtx.fillStyle = pGrad;
+  targetCtx.fillRect(powX - powW * 0.5, cylY - cylH * 0.48, powW, cylH * 0.96);
+  targetCtx.strokeStyle = '#1b140d';
+  targetCtx.lineWidth = 1.2;
+  targetCtx.strokeRect(powX - powW * 0.5, cylY - cylH * 0.48, powW, cylH * 0.96);
+  // Piston seal rings
+  targetCtx.fillStyle = '#261e16';
+  targetCtx.fillRect(powX - powW * 0.5 + 4, cylY - cylH * 0.48, 3, cylH * 0.96);
+  targetCtx.fillRect(powX - powW * 0.5 + 11, cylY - cylH * 0.48, 3, cylH * 0.96);
+
+  // Cylinder glass/brass wall outline
+  targetCtx.strokeStyle = 'rgba(220, 238, 245, 0.65)';
+  targetCtx.lineWidth = 2.4;
+  targetCtx.beginPath();
+  targetCtx.roundRect(cylLeft, cylY - cylH * 0.5, cylLen, cylH, [cylH * 0.32, 4, 4, cylH * 0.32]);
+  targetCtx.stroke();
+
+  // Connecting rods to flywheel crank pins (displacer pin at theta, power pin at theta - alpha)
+  const crankR = flyR * 0.38;
+  const dispPinX = flyCx - Math.cos(sim.theta) * crankR;
+  const dispPinY = flyCy - Math.sin(sim.theta) * crankR;
+  const powPinX = flyCx - Math.cos(sim.theta - alphaRad) * crankR;
+  const powPinY = flyCy - Math.sin(sim.theta - alphaRad) * crankR;
+
+  // Thin stainless displacer pushrod passing through power piston center
+  targetCtx.strokeStyle = '#cfd7de';
+  targetCtx.lineWidth = 2.5;
+  targetCtx.beginPath();
+  targetCtx.moveTo(dispX + dispW * 0.5, cylY);
+  targetCtx.lineTo(dispPinX, dispPinY);
+  targetCtx.stroke();
+
+  // Brass power connecting rod
+  targetCtx.strokeStyle = pal.brassLight;
+  targetCtx.lineWidth = 4.2;
+  targetCtx.beginPath();
+  targetCtx.moveTo(powX + powW * 0.5, cylY);
+  targetCtx.lineTo(powPinX, powPinY);
+  targetCtx.stroke();
+
+  // Spoked brass flywheel
+  targetCtx.save();
+  targetCtx.translate(flyCx, flyCy);
+  targetCtx.rotate(sim.theta);
+  // Spokes
+  targetCtx.strokeStyle = pal.brass;
+  targetCtx.lineWidth = 6;
+  for (let s = 0; s < 6; s++) {
+    const ang = (s / 6) * Math.PI * 2;
+    targetCtx.beginPath();
+    targetCtx.moveTo(0, 0);
+    targetCtx.lineTo(Math.cos(ang) * (flyR - 8), Math.sin(ang) * (flyR - 8));
+    targetCtx.stroke();
+  }
+  // Outer heavy brass rim
+  targetCtx.beginPath();
+  targetCtx.arc(0, 0, flyR, 0, Math.PI * 2);
+  targetCtx.strokeStyle = pal.brassLight;
+  targetCtx.lineWidth = 12;
+  targetCtx.stroke();
+  targetCtx.beginPath();
+  targetCtx.arc(0, 0, flyR + 5, 0, Math.PI * 2);
+  targetCtx.strokeStyle = pal.brassDark;
+  targetCtx.lineWidth = 2;
+  targetCtx.stroke();
+  // Hub
+  targetCtx.beginPath();
+  targetCtx.arc(0, 0, 12, 0, Math.PI * 2);
+  targetCtx.fillStyle = pal.brassLight;
+  targetCtx.fill();
+  targetCtx.restore();
+
+  // Crank pin jewels
+  for (const [px, py, col] of [[dispPinX, dispPinY, pal.cold], [powPinX, powPinY, pal.hot]]) {
+    targetCtx.beginPath();
+    targetCtx.arc(px, py, 4.5, 0, Math.PI * 2);
+    targetCtx.fillStyle = col;
+    targetCtx.fill();
+    targetCtx.strokeStyle = '#14100c';
+    targetCtx.lineWidth = 1.2;
+    targetCtx.stroke();
+  }
+
+  // Engine callout labels
+  targetCtx.fillStyle = pal.muted;
+  targetCtx.font = '10px Consolas, monospace';
+  targetCtx.textAlign = 'center';
+  targetCtx.fillText(`HOT CAP (${params.Th} K)`, cylLeft + 34, cylY - cylH * 0.5 - 22);
+  targetCtx.fillStyle = pal.copperLight;
+  targetCtx.fillText(`REGEN (${Math.round(params.regenEff * 100)}%)`, regX + regW * 0.5, cylY - cylH * 0.5 - 22);
+  targetCtx.fillStyle = pal.cold;
+  targetCtx.fillText(`COOLER (${params.Tc} K)`, (finStart + finEnd) * 0.5, cylY - cylH * 0.5 - 22);
+  targetCtx.fillStyle = pal.brassLight;
+  targetCtx.fillText(`FLYWHEEL (${Math.round((sim.omega * 60) / (2 * Math.PI))} RPM)`, flyCx, flyCy - flyR - 14);
+
+  // --- 2. RIGHT-TOP: LIVE ANIMATED P-V INDICATOR DIAGRAM ---
+  const pvX = rightX;
+  const pvY = pad + 4;
+  const pvW = rightW;
+  const pvH = Math.round((H - pad * 2 - 18) * 0.66);
+
+  targetCtx.fillStyle = pal.panel;
+  targetCtx.strokeStyle = pal.border;
+  targetCtx.lineWidth = 1;
+  targetCtx.beginPath();
+  targetCtx.roundRect(pvX, pvY, pvW, pvH, 6);
+  targetCtx.fill();
+  targetCtx.stroke();
+
+  targetCtx.fillStyle = pal.muted;
+  targetCtx.font = '10px Consolas, monospace';
+  targetCtx.textAlign = 'left';
+  targetCtx.fillText('SCHMIDT P–V INDICATOR DIAGRAM · W = ∮ P dV', pvX + 12, pvY + 18);
+
+  const gx = pvX + 46;
+  const gy = pvY + 32;
+  const gw = pvW - 62;
+  const gh = pvH - 64;
+
+  // Axes
+  targetCtx.strokeStyle = pal.border;
+  targetCtx.lineWidth = 1.2;
+  targetCtx.beginPath();
+  targetCtx.moveTo(gx, gy);
+  targetCtx.lineTo(gx, gy + gh);
+  targetCtx.lineTo(gx + gw, gy + gh);
+  targetCtx.stroke();
+
+  const vLo = Math.max(40, cycle.vMinCc - 6);
+  const vHi = cycle.vMaxCc + 6;
+  const pSpan = Math.max(25, cycle.pMaxKPa - cycle.pMinKPa);
+  const pLo = Math.max(0, cycle.pMinKPa - pSpan * 0.18);
+  const pHi = cycle.pMaxKPa + pSpan * 0.18;
+
+  const mapV = vCc => gx + ((vCc - vLo) / Math.max(1, vHi - vLo)) * gw;
+  const mapP = pKPa => gy + gh - ((pKPa - pLo) / Math.max(1, pHi - pLo)) * gh;
+
+  // Gridlines & axis ticks
+  targetCtx.font = '9.5px Consolas, monospace';
+  targetCtx.fillStyle = pal.muted;
+  targetCtx.textAlign = 'right';
+  for (let i = 0; i <= 3; i++) {
+    const pVal = pLo + (i / 3) * (pHi - pLo);
+    const py = mapP(pVal);
+    targetCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+    targetCtx.beginPath(); targetCtx.moveTo(gx, py); targetCtx.lineTo(gx + gw, py); targetCtx.stroke();
+    targetCtx.fillText(`${Math.round(pVal)}`, gx - 6, py + 3);
+  }
+  targetCtx.textAlign = 'center';
+  targetCtx.fillText(`${Math.round(vLo)} cm³`, gx + 10, gy + gh + 14);
+  targetCtx.fillText(`Volume V (cm³)`, gx + gw * 0.5, gy + gh + 24);
+  targetCtx.fillText(`${Math.round(vHi)} cm³`, gx + gw - 10, gy + gh + 14);
+
+  targetCtx.save();
+  targetCtx.translate(pvX + 13, gy + gh * 0.5);
+  targetCtx.rotate(-Math.PI / 2);
+  targetCtx.fillText('Pressure P (kPa)', 0, 0);
+  targetCtx.restore();
+
+  // Shaded P-V work loop
+  const isPosWork = cycle.workJ >= 0;
+  targetCtx.beginPath();
+  cycle.points.forEach((pt, idx) => {
+    const px = mapV(pt.Vcc);
+    const py = mapP(pt.pKPa);
+    if (idx === 0) targetCtx.moveTo(px, py);
+    else targetCtx.lineTo(px, py);
+  });
+  targetCtx.closePath();
+  targetCtx.fillStyle = isPosWork ? 'rgba(230, 155, 76, 0.22)' : 'rgba(105, 197, 216, 0.22)';
+  targetCtx.fill();
+  targetCtx.strokeStyle = isPosWork ? pal.accent : pal.cold;
+  targetCtx.lineWidth = 2.2;
+  targetCtx.stroke();
+
+  // Live operating point bead on P-V loop
+  const curX = mapV(inst.Vtot * 1e6);
+  const curY = mapP(inst.pKPa);
+  targetCtx.beginPath();
+  targetCtx.arc(curX, curY, 6, 0, Math.PI * 2);
+  targetCtx.fillStyle = '#fff';
+  targetCtx.fill();
+  targetCtx.strokeStyle = isPosWork ? pal.hot : pal.cold;
+  targetCtx.lineWidth = 2.2;
+  targetCtx.stroke();
+
+  // Work annotation in center of loop
+  targetCtx.fillStyle = pal.ink;
+  targetCtx.font = 'bold 11px Consolas, monospace';
+  targetCtx.textAlign = 'center';
+  const signStr = cycle.workJ >= 0 ? '+' : '';
+  targetCtx.fillText(`W = ${signStr}${cycle.workJ.toFixed(2)} J/cyc`, gx + gw * 0.5, gy + gh * 0.5 + 4);
+
+  // --- 3. RIGHT-BOTTOM: REGENERATOR VS CARNOT EFFICIENCY BAR ---
+  const effX = rightX;
+  const effY = pvY + pvH + 14;
+  const effW = rightW;
+  const effH = H - effY - pad;
+
+  targetCtx.fillStyle = pal.panel;
+  targetCtx.strokeStyle = pal.border;
+  targetCtx.lineWidth = 1;
+  targetCtx.beginPath();
+  targetCtx.roundRect(effX, effY, effW, effH, 6);
+  targetCtx.fill();
+  targetCtx.stroke();
+
+  targetCtx.fillStyle = pal.muted;
+  targetCtx.font = '10px Consolas, monospace';
+  targetCtx.textAlign = 'left';
+  targetCtx.fillText('THERMAL EFFICIENCY · REGENERATOR VS CARNOT', effX + 12, effY + 18);
+
+  const bx = effX + 14;
+  const bw = effW - 28;
+  const barH = 16;
+
+  // Carnot bar
+  const y1 = effY + 34;
+  targetCtx.fillStyle = 'rgba(255,255,255,0.06)';
+  targetCtx.fillRect(bx, y1, bw, barH);
+  targetCtx.fillStyle = pal.cold;
+  targetCtx.fillRect(bx, y1, bw * Math.min(1, cycle.carnotEff), barH);
+  targetCtx.fillStyle = pal.ink;
+  targetCtx.font = '10px Consolas, monospace';
+  targetCtx.fillText(`Carnot Limit (1 - Tc/Th): ${(cycle.carnotEff * 100).toFixed(1)}%`, bx + 6, y1 + 11.5);
+
+  // Actual Stirling bar
+  const y2 = y1 + 26;
+  targetCtx.fillStyle = 'rgba(255,255,255,0.06)';
+  targetCtx.fillRect(bx, y2, bw, barH);
+  targetCtx.fillStyle = pal.accent;
+  targetCtx.fillRect(bx, y2, bw * Math.min(1, cycle.stirlingEff), barH);
+  targetCtx.fillStyle = pal.ink;
+  targetCtx.fillText(`Stirling Cycle (ε=${Math.round(params.regenEff * 100)}%): ${(cycle.stirlingEff * 100).toFixed(1)}%`, bx + 6, y2 + 11.5);
+
+  if (isExport) {
+    targetCtx.fillStyle = pal.muted;
+    targetCtx.font = '12px Georgia, serif';
+    targetCtx.textAlign = 'right';
+    targetCtx.fillText('Exhibit No. 79 · Stirling Hot-Air Engine & Regenerative P-V Cycle · Moth Night Desk', W - 24, H - 14);
+  }
+  targetCtx.restore();
+}
+
+function updateUI() {
+  const rpm = (sim.omega * 60) / (2 * Math.PI);
+  const deg = Math.round((sim.theta * 180) / Math.PI) % 360;
+  const dT = params.Th - params.Tc;
+
+  document.getElementById('footTheta').textContent = `${deg}°`;
+  document.getElementById('footRpm').textContent = `${Math.round(rpm)} RPM`;
+  document.getElementById('footWork').textContent = `${cycle.workJ >= 0 ? '+' : ''}${cycle.workJ.toFixed(2)} J/cyc`;
+  document.getElementById('footPower').textContent = `${cycle.powerW.toFixed(1)} W`;
+
+  document.getElementById('deltaTBadge').textContent = `ΔT = ${dT >= 0 ? '+' : ''}${dT} K`;
+  document.getElementById('valTh').textContent = `${params.Th} K (${params.Th - 273}°C)`;
+  document.getElementById('valTc').textContent = `${params.Tc} K (${params.Tc - 273}°C)`;
+  document.getElementById('valRegen').textContent = `${Math.round(params.regenEff * 100)}%`;
+  document.getElementById('valPhase').textContent = `${params.phaseDeg}°`;
+  document.getElementById('valCharge').textContent = `${params.chargeAtm.toFixed(1)} atm`;
+
+  document.getElementById('metCarnot').textContent = `${(cycle.carnotEff * 100).toFixed(1)}%`;
+  document.getElementById('metActual').textContent = `${(cycle.stirlingEff * 100).toFixed(1)}%`;
+  document.getElementById('metPress').textContent = `${Math.round(cycle.pMinKPa)} / ${Math.round(cycle.pMaxKPa)} kPa`;
+  document.getElementById('metRv').textContent = `${cycle.compressionRatio.toFixed(2)}×`;
+  document.getElementById('dirBadge').textContent =
+    Math.abs(cycle.workJ) < 0.02 ? 'Stalled' : (cycle.workJ > 0 ? 'CW Engine' : 'CCW Reverse');
+}
+
+function recomputeCycle() {
+  cycle = analyzeCycle(params, 180);
+  updateUI();
+}
+
+function syncControls() {
+  document.getElementById('slTh').value = params.Th;
+  document.getElementById('slTc').value = params.Tc;
+  document.getElementById('slRegen').value = Math.round(params.regenEff * 100);
+  document.getElementById('slPhase').value = params.phaseDeg;
+  document.getElementById('slCharge').value = params.chargeAtm;
+  document.querySelectorAll('[data-gas]').forEach(b => b.classList.toggle('active', b.dataset.gas === params.gasId));
+  document.querySelectorAll('[data-theme]').forEach(b => b.classList.toggle('active', b.dataset.theme === theme));
+}
+
+function applyTrial(id) {
+  document.querySelectorAll('[data-trial]').forEach(b => b.classList.toggle('active', b.dataset.trial === id));
+  if (id === 'spirit') {
+    params.Th = 560; params.Tc = 300; params.regenEff = 0.85; params.phaseDeg = 90; params.chargeAtm = 1.0; params.gasId = 'air';
+    document.getElementById('trialBadge').textContent = 'Spirit Lamp';
+    sim.omega = 18;
+  } else if (id === 'helium') {
+    params.Th = 640; params.Tc = 295; params.regenEff = 0.92; params.phaseDeg = 90; params.chargeAtm = 2.5; params.gasId = 'helium';
+    document.getElementById('trialBadge').textContent = '2.5 atm He';
+    sim.omega = 35;
+  } else if (id === 'noregen') {
+    params.Th = 560; params.Tc = 300; params.regenEff = 0.0; params.phaseDeg = 90; params.chargeAtm = 1.0; params.gasId = 'air';
+    document.getElementById('trialBadge').textContent = 'No Regen';
+    sim.omega = 18;
+  } else if (id === 'ice') {
+    params.Th = 265; params.Tc = 320; params.regenEff = 0.85; params.phaseDeg = 90; params.chargeAtm = 1.2; params.gasId = 'air';
+    document.getElementById('trialBadge').textContent = 'Ice Reverse';
+    sim.omega = -10;
+  }
+  syncControls();
+  recomputeCycle();
+}
+
+document.querySelectorAll('[data-trial]').forEach(b => b.addEventListener('click', () => applyTrial(b.dataset.trial)));
+document.querySelectorAll('[data-gas]').forEach(b => b.addEventListener('click', () => {
+  params.gasId = b.dataset.gas; syncControls(); recomputeCycle();
+}));
+document.querySelectorAll('[data-theme]').forEach(b => b.addEventListener('click', () => {
+  theme = b.dataset.theme;
+  document.body.className = theme === 'brass' ? '' : `theme-${theme}`;
+  syncControls();
+}));
+
+document.getElementById('slTh').addEventListener('input', e => { params.Th = parseInt(e.target.value, 10); recomputeCycle(); });
+document.getElementById('slTc').addEventListener('input', e => { params.Tc = parseInt(e.target.value, 10); recomputeCycle(); });
+document.getElementById('slRegen').addEventListener('input', e => { params.regenEff = parseInt(e.target.value, 10) / 100; recomputeCycle(); });
+document.getElementById('slPhase').addEventListener('input', e => { params.phaseDeg = parseInt(e.target.value, 10); recomputeCycle(); });
+document.getElementById('slCharge').addEventListener('input', e => { params.chargeAtm = parseFloat(e.target.value); recomputeCycle(); });
+
+document.getElementById('btnNudge').addEventListener('click', () => {
+  sim.omega += (cycle.workJ >= 0 ? 12 : -12);
+});
+document.getElementById('btnPause').addEventListener('click', e => {
+  paused = !paused;
+  e.target.textContent = paused ? 'Resume' : 'Pause';
+  e.target.classList.toggle('active', paused);
+});
+document.getElementById('btnSound').addEventListener('click', e => {
+  soundOn = !soundOn;
+  e.target.textContent = soundOn ? 'Audio: On' : 'Audio: Off';
+  e.target.classList.toggle('active', soundOn);
+});
+document.getElementById('btnExport').addEventListener('click', () => {
+  const exp = document.createElement('canvas');
+  exp.width = 1600; exp.height = 1000;
+  drawEngineAndDiagram(exp.getContext('2d'), 1600, 1000, true);
+  const a = document.createElement('a');
+  a.download = 'exhibit-79-stirling-engine.png';
+  a.href = exp.toDataURL('image/png');
+  a.click();
+});
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); sim.omega += (cycle.workJ >= 0 ? 12 : -12); }
+  else if (e.key === 'p' || e.key === 'P') { document.getElementById('btnPause').click(); }
+});
+
+let lastTs = performance.now();
+function loop(ts) {
+  const dtRaw = Math.min(0.04, (ts - lastTs) / 1000);
+  lastTs = ts;
+  animTime += dtRaw;
+
+  if (!paused) {
+    // Substep RK4 for stability; scale visual crank speed gently so 600 RPM is readable
+    const subSteps = 6;
+    const h = dtRaw / subSteps;
+    for (let i = 0; i < subSteps; i++) {
+      // Visual time scale 0.28 keeps mechanical strokes smooth and legible while tracking exact steady RPM
+      const next = stepFlywheel(sim, h * 0.28, params);
+      sim = next;
+    }
+    const wrap = Math.floor(sim.theta / Math.PI);
+    if (wrap !== lastThetaWrap && Math.abs(sim.omega) > 2) {
+      lastThetaWrap = wrap;
+      playPuff(Math.abs(sim.omega) / 40);
+    }
+  }
+
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(320, Math.floor(rect.width));
+  const h = Math.max(260, Math.floor(rect.height));
+  if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawEngineAndDiagram(ctx, w, h, false);
+  updateUI();
+  requestAnimationFrame(loop);
+}
+
+applyTrial('spirit');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
