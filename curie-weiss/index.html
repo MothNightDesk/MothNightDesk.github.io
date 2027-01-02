@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Curie–Weiss Mean-Field Ferromagnet — Phase Transition &amp; Hysteresis Bench — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #08080a; --panel: #141210; --border: #2c241e;
+    --brass: #d4a359; --cream: #ece2d0; --muted: #9a8d7d;
+    --cyan: #58c4dc; --crimson: #e05a5a; --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%); border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #fff; background: linear-gradient(135deg, #b5843b, #7d5822);
+    border: 1px solid var(--brass); padding: 2px 9px; border-radius: 3px; font-weight: 700;
+  }
+  h1 { font-size: 16px; font-weight: 600; }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link { color: var(--brass); text-decoration: none; font-size: 12px; border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #07070a; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px; display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(14, 12, 10, 0.88); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  aside { background: var(--panel); border-left: 1px solid var(--border); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .section-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 6px; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { background: #1f1a17; color: var(--cream); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row button { flex: 1; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric { background: #110e0c; border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .formula-box { font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--muted); background: #100d0b; border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 163</span>
+      <h1>Curie–Weiss Mean-Field Ferromagnet &amp; Hysteresis Bench</h1>
+      <span class="subtitle">Paris 1907 · Self-Consistent m = tanh((m+h)/T), Critical Point T_c &amp; Ferromagnetic Hysteresis</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#58c4dc"></i>tanh((m + h)/T) / Upper Branch</span>
+        <span><i class="dot" style="background:#e05a5a"></i>Lower Hysteresis / Free Energy</span>
+        <span><i class="dot" style="background:#d4a359"></i>Active Equilibrium State</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Thermal Phase Presets</div>
+        <div class="presets" id="presets">
+          <button data-t="0.55" data-h="0.00">Deep Ferro (T=0.55)</button>
+          <button data-t="0.72" data-h="0.04" class="active">Hysteresis (T=0.72)</button>
+          <button data-t="1.00" data-h="0.00">Critical Point (T=T_c)</button>
+          <button data-t="1.45" data-h="0.15">Paramagnet (T=1.45)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Thermodynamic Controls</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Reduced Temp T / T_c</span>
+            <span class="ctrl-val" id="valT">0.72</span>
+          </div>
+          <input type="range" id="sliderT" min="0.25" max="2.00" step="0.01" value="0.72">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Applied Field h / (k_B T_c)</span>
+            <span class="ctrl-val" id="valH">+0.04</span>
+          </div>
+          <input type="range" id="sliderH" min="-0.60" max="0.60" step="0.01" value="0.04">
+        </div>
+        <div class="btn-row">
+          <button id="btnSweep">Auto-Sweep h: ON</button>
+          <button id="btnFlip">Flip Branch</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Mean-Field Telemetry</div>
+        <div class="telemetry">
+          <div class="metric"><div class="metric-label">Magnetization m</div><div class="metric-val" id="mMag">+0.812</div></div>
+          <div class="metric"><div class="metric-label">Spontaneous m_0(T)</div><div class="metric-val" id="mSpont">0.808</div></div>
+          <div class="metric"><div class="metric-label">Coercive Field h_c</div><div class="metric-val" id="mHc">0.087</div></div>
+          <div class="metric"><div class="metric-label">Susceptibility χ</div><div class="metric-val" id="mChi">1.24</div></div>
+          <div class="metric"><div class="metric-label">Phase Regime</div><div class="metric-val" id="mPhase">Ferromagnetic</div></div>
+          <div class="metric"><div class="metric-label">Free Energy f(m)</div><div class="metric-val" id="mFree">-0.562</div></div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        m = tanh((m + h) / T),  T_c = 1<br>
+        T &lt; T_c: m_0 ≈ √(3(1−T)),  h_c = √(1−T) − T·atanh(√(1−T))<br>
+        T &gt; T_c: χ = 1 / (T − T_c) (Curie–Weiss Law)
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let T = 0.72;
+let hField = 0.04;
+let branch = 1; // +1 upper, -1 lower
+let sweeping = true;
+let sweepAngle = 0.2;
+let lastTime = performance.now();
+
+function solveM(temp, h, initM) {
+  let m = initM;
+  for (let i = 0; i < 80; i++) {
+    const mNext = Math.tanh((m + h) / temp);
+    if (Math.abs(mNext - m) < 1e-10) return mNext;
+    m = 0.65 * mNext + 0.35 * m;
+  }
+  return m;
+}
+
+function spontaneousM(temp) {
+  if (temp >= 1) return 0;
+  return solveM(temp, 0, 0.99);
+}
+
+function coerciveField(temp) {
+  if (temp >= 1) return 0;
+  const mc = Math.sqrt(1 - temp);
+  return Math.max(0, mc - temp * Math.atanh(mc));
+}
+
+function freeEnergy(m, temp, h) {
+  const arg = (m + h) / temp;
+  const absArg = Math.abs(arg);
+  const log2cosh = absArg + Math.log(1 + Math.exp(-2 * absArg));
+  return 0.5 * m * m - temp * log2cosh;
+}
+
+function activeM() {
+  const hc = coerciveField(T);
+  if (T >= 1) return solveM(T, hField, Math.sign(hField) * 0.5);
+  if (branch > 0 && hField < -hc) branch = -1;
+  if (branch < 0 && hField > hc) branch = 1;
+  return solveM(T, hField, branch * 0.98);
+}
+
+function updateTelemetry() {
+  const m = activeM();
+  const m0 = spontaneousM(T);
+  const hc = coerciveField(T);
+  const sech2 = 1 / (Math.cosh((m + hField) / T) ** 2);
+  const chi = Math.min(999, sech2 / Math.max(1e-4, T - sech2));
+  const fe = freeEnergy(m, T, hField);
+
+  document.getElementById('mMag').textContent = `${m >= 0 ? '+' : ''}${m.toFixed(3)}`;
+  document.getElementById('mSpont').textContent = m0.toFixed(3);
+  document.getElementById('mHc').textContent = hc.toFixed(4);
+  document.getElementById('mChi').textContent = chi > 99 ? '∞ (div.)' : chi.toFixed(2);
+  document.getElementById('mPhase').textContent = T < 0.995 ? 'Ferromagnetic' : (T <= 1.005 ? 'Critical T_c' : 'Paramagnetic');
+  document.getElementById('mFree').textContent = fe.toFixed(3);
+}
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const r = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.floor(r.width * dpr));
+  canvas.height = Math.max(1, Math.floor(r.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function draw() {
+  const W = canvas.parentElement.clientWidth;
+  const H = canvas.parentElement.clientHeight;
+  ctx.fillStyle = '#07070a';
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = 16, topY = 52;
+  const splitX = Math.floor(W * 0.52);
+  const mNow = activeM();
+
+  // 1. Left Top: Self-Consistency y = m vs y = tanh((m+h)/T)
+  const lx = pad, lw = splitX - pad * 1.5;
+  const lTopH = Math.floor((H - topY - pad * 2) * 0.52);
+  ctx.fillStyle = '#0e0e13';
+  ctx.fillRect(lx, topY, lw, lTopH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(lx, topY, lw, lTopH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('SELF-CONSISTENCY: y = m vs y = tanh((m + h) / T)', lx + 10, topY + 17);
+
+  const gx = lx + 30, gy = topY + 28, gw = lw - 46, gh = lTopH - 44;
+  const xM = v => gx + ((v + 1.15) / 2.3) * gw;
+  const yM = v => gy + (1 - (v + 1.15) / 2.3) * gh;
+
+  ctx.strokeStyle = '#232028';
+  ctx.beginPath();
+  ctx.moveTo(gx, yM(0)); ctx.lineTo(gx + gw, yM(0));
+  ctx.moveTo(xM(0), gy); ctx.lineTo(xM(0), gy + gh);
+  ctx.stroke();
+
+  // y = m diagonal
+  ctx.strokeStyle = 'rgba(236, 226, 208, 0.45)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(xM(-1.1), yM(-1.1)); ctx.lineTo(xM(1.1), yM(1.1)); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // y = tanh((m+h)/T)
+  ctx.strokeStyle = '#58c4dc';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (let i = 0; i <= 140; i++) {
+    const mv = -1.1 + (i / 140) * 2.2;
+    const tv = Math.tanh((mv + hField) / T);
+    const px = xM(mv), py = yM(tv);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = '#d4a359';
+  ctx.beginPath(); ctx.arc(xM(mNow), yM(mNow), 5.5, 0, Math.PI * 2); ctx.fill();
+
+  // 2. Left Bottom: Landau Free Energy f(m)
+  const lBotY = topY + lTopH + pad, lBotH = H - lBotY - pad;
+  ctx.fillStyle = '#0e0e13';
+  ctx.fillRect(lx, lBotY, lw, lBotH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(lx, lBotY, lw, lBotH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('LANDAU FREE ENERGY WELL f(m)', lx + 10, lBotY + 17);
+
+  const fx0 = lx + 30, fy0 = lBotY + 28, fw = lw - 46, fh = lBotH - 44;
+  let fMin = Infinity, fMax = -Infinity;
+  const fPts = [];
+  for (let i = 0; i <= 120; i++) {
+    const mv = -1.1 + (i / 120) * 2.2;
+    const fv = freeEnergy(mv, T, hField);
+    fPts.push({ mv, fv });
+    if (fv < fMin) fMin = fv;
+    if (fv > fMax) fMax = fv;
+  }
+  const fSpan = Math.max(0.08, fMax - fMin);
+  ctx.strokeStyle = '#e05a5a';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  for (let i = 0; i < fPts.length; i++) {
+    const px = fx0 + ((fPts[i].mv + 1.1) / 2.2) * fw;
+    const py = fy0 + (1 - (fPts[i].fv - fMin) / (fSpan * 1.15)) * fh;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  const curF = freeEnergy(mNow, T, hField);
+  ctx.fillStyle = '#d4a359';
+  ctx.beginPath();
+  ctx.arc(fx0 + ((mNow + 1.1) / 2.2) * fw, fy0 + (1 - (curF - fMin) / (fSpan * 1.15)) * fh, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 3. Right Top: Ferromagnetic Hysteresis Loop m(h)
+  const rx = splitX + 4, rw = W - rx - pad;
+  const rTopH = lTopH;
+  ctx.fillStyle = '#0e0e13';
+  ctx.fillRect(rx, topY, rw, rTopH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, topY, rw, rTopH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText(`HYSTERESIS LOOP m(h) AT T/T_c = ${T.toFixed(2)}`, rx + 10, topY + 17);
+
+  const hx0 = rx + 30, hy0 = topY + 28, hw = rw - 46, hh = rTopH - 44;
+  const hMap = hv => hx0 + ((hv + 0.62) / 1.24) * hw;
+  const mMap = mv => hy0 + (1 - (mv + 1.15) / 2.3) * hh;
+
+  ctx.strokeStyle = '#232028';
+  ctx.beginPath();
+  ctx.moveTo(hx0, mMap(0)); ctx.lineTo(hx0 + hw, mMap(0));
+  ctx.moveTo(hMap(0), hy0); ctx.lineTo(hMap(0), hy0 + hh);
+  ctx.stroke();
+
+  // Upper branch (decreasing h from +0.6 to -0.6)
+  ctx.strokeStyle = '#58c4dc';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  let mPrev = 0.99;
+  for (let i = 0; i <= 160; i++) {
+    const hv = 0.60 - (i / 160) * 1.20;
+    mPrev = solveM(T, hv, mPrev);
+    const px = hMap(hv), py = mMap(mPrev);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Lower branch (increasing h from -0.6 to +0.6)
+  ctx.strokeStyle = '#e05a5a';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  mPrev = -0.99;
+  for (let i = 0; i <= 160; i++) {
+    const hv = -0.60 + (i / 160) * 1.20;
+    mPrev = solveM(T, hv, mPrev);
+    const px = hMap(hv), py = mMap(mPrev);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Current (h, m) dot
+  ctx.fillStyle = '#d4a359';
+  ctx.beginPath(); ctx.arc(hMap(hField), mMap(mNow), 5.8, 0, Math.PI * 2); ctx.fill();
+
+  // 4. Right Bottom: Phase Diagram m_0(T) & Inverse Susceptibility χ⁻¹(T)
+  ctx.fillStyle = '#0e0e13';
+  ctx.fillRect(rx, lBotY, rw, lBotH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, lBotY, rw, lBotH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('SPONTANEOUS m_0(T) & CURIE–WEISS χ⁻¹ = T − T_c', rx + 10, lBotY + 17);
+
+  const tx0 = rx + 30, ty0 = lBotY + 28, tw = rw - 46, th = lBotH - 44;
+  const tMap = tv => tx0 + (tv / 2.0) * tw;
+  const vMap = vv => ty0 + (1 - vv / 1.15) * th;
+
+  // T = T_c vertical dashed line
+  ctx.strokeStyle = 'rgba(212, 163, 89, 0.5)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(tMap(1.0), ty0); ctx.lineTo(tMap(1.0), ty0 + th); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // m_0(T) curve
+  ctx.strokeStyle = '#52c48c';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (let i = 1; i <= 100; i++) {
+    const tv = (i / 100) * 1.0;
+    const mv = spontaneousM(tv);
+    const px = tMap(tv), py = vMap(mv);
+    if (i === 1) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Inverse susceptibility chi^-1 = T - 1 for T >= 1
+  ctx.strokeStyle = '#58c4dc';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  ctx.moveTo(tMap(1.0), vMap(0));
+  ctx.lineTo(tMap(2.0), vMap(1.0));
+  ctx.stroke();
+
+  // Current T vertical marker
+  ctx.strokeStyle = '#d4a359';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(tMap(T), ty0); ctx.lineTo(tMap(T), ty0 + th); ctx.stroke();
+}
+
+function tick(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
+  lastTime = now;
+  if (sweeping) {
+    sweepAngle += dt * 0.85;
+    hField = 0.42 * Math.sin(sweepAngle);
+    document.getElementById('sliderH').value = hField.toFixed(2);
+    document.getElementById('valH').textContent = `${hField >= 0 ? '+' : ''}${hField.toFixed(2)}`;
+    updateTelemetry();
+  }
+  draw();
+  requestAnimationFrame(tick);
+}
+
+const sT = document.getElementById('sliderT');
+const sH = document.getElementById('sliderH');
+sT.addEventListener('input', () => {
+  T = parseFloat(sT.value);
+  document.getElementById('valT').textContent = T.toFixed(2);
+  updateTelemetry();
+});
+sH.addEventListener('input', () => {
+  sweeping = false;
+  document.getElementById('btnSweep').textContent = 'Auto-Sweep h: OFF';
+  hField = parseFloat(sH.value);
+  document.getElementById('valH').textContent = `${hField >= 0 ? '+' : ''}${hField.toFixed(2)}`;
+  updateTelemetry();
+});
+document.getElementById('btnSweep').addEventListener('click', (e) => {
+  sweeping = !sweeping;
+  e.target.textContent = `Auto-Sweep h: ${sweeping ? 'ON' : 'OFF'}`;
+});
+document.getElementById('btnFlip').addEventListener('click', () => {
+  branch = -branch;
+  updateTelemetry();
+});
+document.getElementById('presets').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'BUTTON') return;
+  document.querySelectorAll('#presets button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  T = parseFloat(e.target.dataset.t);
+  hField = parseFloat(e.target.dataset.h);
+  sT.value = T.toFixed(2);
+  sH.value = hField.toFixed(2);
+  document.getElementById('valT').textContent = T.toFixed(2);
+  document.getElementById('valH').textContent = `${hField >= 0 ? '+' : ''}${hField.toFixed(2)}`;
+  updateTelemetry();
+});
+
+window.addEventListener('resize', resize);
+resize();
+updateTelemetry();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

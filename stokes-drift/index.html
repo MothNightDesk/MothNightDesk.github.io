@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deep-Water Wave &amp; Stokes Drift — Lagrangian Orbital Transport Bench — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #08080a; --panel: #141210; --border: #2c241e;
+    --brass: #d4a359; --cream: #ece2d0; --muted: #9a8d7d;
+    --cyan: #58c4dc; --crimson: #e05a5a; --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%); border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #fff; background: linear-gradient(135deg, #b5843b, #7d5822);
+    border: 1px solid var(--brass); padding: 2px 9px; border-radius: 3px; font-weight: 700;
+  }
+  h1 { font-size: 16px; font-weight: 600; }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link { color: var(--brass); text-decoration: none; font-size: 12px; border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #06090e; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px; display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(14, 12, 10, 0.88); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  aside { background: var(--panel); border-left: 1px solid var(--border); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .section-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 6px; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { background: #1f1a17; color: var(--cream); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row button { flex: 1; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric { background: #110e0c; border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .formula-box { font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--muted); background: #100d0b; border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 162</span>
+      <h1>Deep-Water Surface Wave &amp; Stokes Drift Bench</h1>
+      <span class="subtitle">Cambridge 1847 · Deep-Water Dispersion ω² = gk, Unclosed Lagrangian Orbits &amp; Exponential Drift Decay</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#58c4dc"></i>Free Surface η(x,t)</span>
+        <span><i class="dot" style="background:#d4a359"></i>Lagrangian Parcel Trails</span>
+        <span><i class="dot" style="background:#52c48c"></i>Stokes Drift Profile ū_S(z)</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Sea-State Presets</div>
+        <div class="presets" id="presets">
+          <button data-ak="0.12" data-lam="12.0">Gentle Swell (ak=0.12)</button>
+          <button data-ak="0.24" data-lam="10.0" class="active">Open Ocean (ak=0.24)</button>
+          <button data-ak="0.34" data-lam="8.0">Steep Chop (ak=0.34)</button>
+          <button data-ak="0.40" data-lam="6.5">Near Breaking (0.40)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Wave &amp; Flume Controls</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Wave Steepness a·k</span>
+            <span class="ctrl-val" id="valAK">0.24</span>
+          </div>
+          <input type="range" id="sliderAK" min="0.04" max="0.42" step="0.01" value="0.24">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Wavelength λ</span>
+            <span class="ctrl-val" id="valLam">10.0 m</span>
+          </div>
+          <input type="range" id="sliderLam" min="4.0" max="20.0" step="0.5" value="10.0">
+        </div>
+        <div class="btn-row">
+          <button id="btnToggle">Pause</button>
+          <button id="btnReset">Release Parcels</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Hydrodynamic Telemetry</div>
+        <div class="telemetry">
+          <div class="metric"><div class="metric-label">Phase Speed c = √(g/k)</div><div class="metric-val" id="mC">3.95 m/s</div></div>
+          <div class="metric"><div class="metric-label">Group Speed c_g = c/2</div><div class="metric-val" id="mCg">1.98 m/s</div></div>
+          <div class="metric"><div class="metric-label">Surface Drift ū_S(0)</div><div class="metric-val" id="mUs">0.228 m/s</div></div>
+          <div class="metric"><div class="metric-label">Wave Period T</div><div class="metric-val" id="mT">2.53 s</div></div>
+          <div class="metric"><div class="metric-label">Drift / Wave Cycle</div><div class="metric-val" id="mDx">0.58 m</div></div>
+          <div class="metric"><div class="metric-label">e-Folding Depth 1/(2k)</div><div class="metric-val" id="mZ">0.80 m</div></div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        ω² = g·k,  c = ω/k = √(g/k),  c_g = ½c<br>
+        Eulerian: (u, w) = aω·e^{kz}·(cos θ, sin θ)<br>
+        Stokes drift: ū_S(z) = (a·k)²·c·e^{2kz} (forward net creep)
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+const G = 9.81;
+let ak = 0.24;
+let lambda = 10.0;
+let running = true;
+let simT = 0;
+let lastTime = performance.now();
+
+let parcels = [];
+
+function waveParams() {
+  const k = (2 * Math.PI) / lambda;
+  const a = ak / k;
+  const omega = Math.sqrt(G * k);
+  const c = omega / k;
+  const T = (2 * Math.PI) / omega;
+  const uS0 = ak * ak * c;
+  return { k, a, omega, c, T, uS0 };
+}
+
+function vel(x, z, t, p) {
+  const fac = p.a * p.omega * Math.exp(p.k * Math.min(0, z));
+  const ph = p.k * x - p.omega * t;
+  return { u: fac * Math.cos(ph), w: fac * Math.sin(ph) };
+}
+
+function rk4Parcel(pt, dt, p) {
+  const v1 = vel(pt.x, pt.z, simT, p);
+  const v2 = vel(pt.x + 0.5 * dt * v1.u, pt.z + 0.5 * dt * v1.w, simT + 0.5 * dt, p);
+  const v3 = vel(pt.x + 0.5 * dt * v2.u, pt.z + 0.5 * dt * v2.w, simT + 0.5 * dt, p);
+  const v4 = vel(pt.x + dt * v3.u, pt.z + dt * v3.w, simT + dt, p);
+  pt.x += (dt / 6) * (v1.u + 2 * v2.u + 2 * v3.u + v4.u);
+  pt.z += (dt / 6) * (v1.w + 2 * v2.w + 2 * v3.w + v4.w);
+}
+
+function resetParcels() {
+  simT = 0;
+  const p = waveParams();
+  parcels = [];
+  const depths = [-0.02 * lambda, -0.10 * lambda, -0.20 * lambda, -0.34 * lambda, -0.50 * lambda];
+  const xStarts = [0.25 * lambda, 0.75 * lambda, 1.25 * lambda];
+  for (let dIdx = 0; dIdx < depths.length; dIdx++) {
+    for (let xIdx = 0; xIdx < xStarts.length; xIdx++) {
+      parcels.push({
+        x: xStarts[xIdx], z: depths[dIdx],
+        x0: xStarts[xIdx], z0: depths[dIdx],
+        depthRow: dIdx, trail: []
+      });
+    }
+  }
+  // Pre-advance 1.6 wave periods so unclosed drifting loops are immediately visible
+  const preSteps = 140;
+  const dt = (1.6 * p.T) / preSteps;
+  for (let s = 0; s < preSteps; s++) {
+    for (const pt of parcels) {
+      rk4Parcel(pt, dt, p);
+      pt.trail.push({ x: pt.x, z: pt.z });
+    }
+    simT += dt;
+  }
+  updateTelemetry();
+}
+
+function updateTelemetry() {
+  const p = waveParams();
+  document.getElementById('mC').textContent = `${p.c.toFixed(2)} m/s`;
+  document.getElementById('mCg').textContent = `${(0.5 * p.c).toFixed(2)} m/s`;
+  document.getElementById('mUs').textContent = `${p.uS0.toFixed(3)} m/s`;
+  document.getElementById('mT').textContent = `${p.T.toFixed(2)} s`;
+  document.getElementById('mDx').textContent = `${(p.uS0 * p.T).toFixed(2)} m`;
+  document.getElementById('mZ').textContent = `${(1 / (2 * p.k)).toFixed(2)} m`;
+}
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const r = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.floor(r.width * dpr));
+  canvas.height = Math.max(1, Math.floor(r.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function draw() {
+  const W = canvas.parentElement.clientWidth;
+  const H = canvas.parentElement.clientHeight;
+  ctx.fillStyle = '#06090e';
+  ctx.fillRect(0, 0, W, H);
+
+  const p = waveParams();
+  const pad = 16, topY = 52;
+  const splitX = Math.floor(W * 0.72);
+
+  // 1. Left Wave Flume
+  const fx = pad, fy = topY, fw = splitX - pad * 1.5, fh = H - topY - pad;
+  ctx.fillStyle = '#080d16';
+  ctx.fillRect(fx, fy, fw, fh);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(fx, fy, fw, fh);
+
+  const xSpan = 2.0 * lambda;
+  const zMin = -0.68 * lambda, zMax = 0.24 * lambda;
+  const xMap = x => fx + ((x % xSpan + xSpan) % xSpan) / xSpan * fw;
+  const xMapRaw = x => fx + (x / xSpan) * fw;
+  const zMap = z => fy + (1 - (z - zMin) / (zMax - zMin)) * fh;
+
+  // Water body fill under free surface
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(fx, fy, fw, fh);
+  ctx.clip();
+
+  const waterGrad = ctx.createLinearGradient(0, zMap(0), 0, fy + fh);
+  waterGrad.addColorStop(0, 'rgba(32, 92, 128, 0.42)');
+  waterGrad.addColorStop(1, 'rgba(8, 18, 32, 0.85)');
+  ctx.fillStyle = waterGrad;
+  ctx.beginPath();
+  ctx.moveTo(fx, fy + fh);
+  for (let i = 0; i <= 200; i++) {
+    const x = (i / 200) * xSpan;
+    const eta = p.a * Math.cos(p.k * x - p.omega * simT) + 0.5 * p.a * ak * Math.cos(2 * (p.k * x - p.omega * simT));
+    ctx.lineTo(fx + (i / 200) * fw, zMap(eta));
+  }
+  ctx.lineTo(fx + fw, fy + fh);
+  ctx.closePath();
+  ctx.fill();
+
+  // Mean sea level dashed
+  ctx.strokeStyle = 'rgba(236, 226, 208, 0.18)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(fx, zMap(0)); ctx.lineTo(fx + fw, zMap(0)); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Surface glow line
+  ctx.strokeStyle = '#58c4dc';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  for (let i = 0; i <= 200; i++) {
+    const x = (i / 200) * xSpan;
+    const eta = p.a * Math.cos(p.k * x - p.omega * simT) + 0.5 * p.a * ak * Math.cos(2 * (p.k * x - p.omega * simT));
+    const px = fx + (i / 200) * fw, py = zMap(eta);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Parcels & unclosed Stokes drift trails
+  for (const pt of parcels) {
+    if (pt.trail.length > 1) {
+      ctx.strokeStyle = pt.depthRow === 0 ? 'rgba(245, 195, 92, 0.92)' : 'rgba(212, 163, 89, 0.62)';
+      ctx.lineWidth = pt.depthRow === 0 ? 1.9 : 1.3;
+      ctx.beginPath();
+      for (let i = 0; i < pt.trail.length; i++) {
+        const tx = xMapRaw(pt.trail[i].x), ty = zMap(pt.trail[i].z);
+        if (i === 0) ctx.moveTo(tx, ty); else ctx.lineTo(tx, ty);
+      }
+      ctx.stroke();
+    }
+    // Initial anchor cross
+    ctx.fillStyle = 'rgba(154, 141, 125, 0.45)';
+    ctx.fillRect(xMapRaw(pt.x0) - 2, zMap(pt.z0) - 2, 4, 4);
+    // Active fluid parcel
+    ctx.fillStyle = pt.depthRow === 0 ? '#fff2d2' : '#d4a359';
+    ctx.beginPath();
+    ctx.arc(xMapRaw(pt.x), zMap(pt.z), pt.depthRow === 0 ? 4.8 : 3.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText(`DEEP-WATER FLUME · 2λ SPAN · UNCLOSED LAGRANGIAN ORBITS (a·k = ${ak.toFixed(2)})`, fx + 10, fy + 17);
+
+  // 2. Right Panel: Exponential Stokes Drift Depth Profile ū_S(z)
+  const rx = splitX + 4, rw = W - rx - pad;
+  ctx.fillStyle = '#0b0e15';
+  ctx.fillRect(rx, fy, rw, fh);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, fy, rw, fh);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('STOKES DRIFT ū_S(z)', rx + 10, fy + 17);
+
+  const px0 = rx + 26, pw = rw - 44;
+  const uMax = Math.max(0.05, p.uS0 * 1.15);
+  const uMap = u => px0 + (u / uMax) * pw;
+
+  // Vertical zero axis
+  ctx.strokeStyle = '#2b2824';
+  ctx.beginPath(); ctx.moveTo(px0, zMap(0)); ctx.lineTo(px0, fy + fh - 16); ctx.stroke();
+
+  // Horizontal drift arrows at sample depths
+  for (let d = 0; d <= 10; d++) {
+    const z = -(d / 10) * 0.62 * lambda;
+    const uS = p.uS0 * Math.exp(2 * p.k * z);
+    const yy = zMap(z);
+    ctx.strokeStyle = 'rgba(82, 196, 140, 0.55)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(px0, yy); ctx.lineTo(uMap(uS), yy); ctx.stroke();
+  }
+
+  // Smooth exponential profile curve
+  ctx.strokeStyle = '#52c48c';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  for (let i = 0; i <= 100; i++) {
+    const z = -(i / 100) * 0.64 * lambda;
+    const uS = p.uS0 * Math.exp(2 * p.k * z);
+    const sx = uMap(uS), sy = zMap(z);
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = '#8b7e70';
+  ctx.font = '10px Consolas, monospace';
+  ctx.fillText('z = 0', px0 + 4, zMap(0) - 6);
+  ctx.fillText(`ū_S(0) = ${p.uS0.toFixed(3)} m/s`, rx + 10, fy + fh - 12);
+}
+
+function tick(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
+  lastTime = now;
+  if (running) {
+    const p = waveParams();
+    const sub = 4;
+    const h = (dt * 0.95) / sub;
+    for (let s = 0; s < sub; s++) {
+      for (const pt of parcels) rk4Parcel(pt, h, p);
+      simT += h;
+    }
+    for (const pt of parcels) {
+      pt.trail.push({ x: pt.x, z: pt.z });
+      if (pt.trail.length > 260) pt.trail.shift();
+      if (pt.x > 1.92 * lambda) {
+        pt.x -= 1.65 * lambda;
+        pt.x0 = pt.x;
+        pt.trail = [{ x: pt.x, z: pt.z }];
+      }
+    }
+  }
+  draw();
+  requestAnimationFrame(tick);
+}
+
+const sAK = document.getElementById('sliderAK');
+const sLam = document.getElementById('sliderLam');
+sAK.addEventListener('input', () => {
+  ak = parseFloat(sAK.value);
+  document.getElementById('valAK').textContent = ak.toFixed(2);
+  resetParcels();
+});
+sLam.addEventListener('input', () => {
+  lambda = parseFloat(sLam.value);
+  document.getElementById('valLam').textContent = `${lambda.toFixed(1)} m`;
+  resetParcels();
+});
+document.getElementById('btnToggle').addEventListener('click', (e) => {
+  running = !running;
+  e.target.textContent = running ? 'Pause' : 'Resume';
+});
+document.getElementById('btnReset').addEventListener('click', resetParcels);
+document.getElementById('presets').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'BUTTON') return;
+  document.querySelectorAll('#presets button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  ak = parseFloat(e.target.dataset.ak);
+  lambda = parseFloat(e.target.dataset.lam);
+  sAK.value = ak.toFixed(2);
+  sLam.value = lambda.toFixed(1);
+  document.getElementById('valAK').textContent = ak.toFixed(2);
+  document.getElementById('valLam').textContent = `${lambda.toFixed(1)} m`;
+  resetParcels();
+});
+
+window.addEventListener('resize', resize);
+resize();
+resetParcels();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

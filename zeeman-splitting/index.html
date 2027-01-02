@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Normal &amp; Anomalous Zeeman Effect — Landé g_J Spectral Splitting Bench — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #08080a; --panel: #141210; --border: #2c241e;
+    --brass: #d4a359; --cream: #ece2d0; --muted: #9a8d7d;
+    --cyan: #58c4dc; --crimson: #e05a5a; --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%); border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #fff; background: linear-gradient(135deg, #c79344, #82581d);
+    border: 1px solid var(--brass); padding: 2px 9px; border-radius: 3px; font-weight: 700;
+  }
+  h1 { font-size: 16px; font-weight: 600; }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link { color: var(--brass); text-decoration: none; font-size: 12px; border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #06070a; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px; display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(14, 12, 10, 0.88); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  aside { background: var(--panel); border-left: 1px solid var(--border); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .section-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 6px; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { background: #1f1a17; color: var(--cream); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row button { flex: 1; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric { background: #110e0c; border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .formula-box { font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--muted); background: #100d0b; border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 165 · Milestone</span>
+      <h1>Normal &amp; Anomalous Zeeman Effect — Landé g_J Spectrograph</h1>
+      <span class="subtitle">Leiden 1896 · Pieter Zeeman &amp; Alfred Landé · Magnetic Sublevels, Selection Rules &amp; Sodium D1/D2 Multiplets</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#d4a359"></i>π-Line (Δm = 0, Linear ∥ B)</span>
+        <span><i class="dot" style="background:#58c4dc"></i>σ⁺-Line (Δm = +1, Circular)</span>
+        <span><i class="dot" style="background:#e05a5a"></i>σ⁻-Line (Δm = −1, Circular)</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Atomic Transition Presets</div>
+        <div class="presets" id="presets">
+          <button data-tr="normal">Normal ¹P₁→¹S₀ (3)</button>
+          <button data-tr="naD1">Sodium D₁ (4 lines)</button>
+          <button data-tr="naD2" class="active">Sodium D₂ (6 lines)</button>
+          <button data-tr="singletDP">Singlet ¹D₂→¹P₁ (3)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Electromagnet &amp; Viewing Angle</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Magnetic Field B</span>
+            <span class="ctrl-val" id="valB">1.50 T</span>
+          </div>
+          <input type="range" id="sliderB" min="0.00" max="3.00" step="0.05" value="1.50">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Linewidth Broadening</span>
+            <span class="ctrl-val" id="valW">0.12 μ_B B₀</span>
+          </div>
+          <input type="range" id="sliderW" min="0.04" max="0.30" step="0.01" value="0.12">
+        </div>
+        <div class="btn-row">
+          <button id="btnTrans" class="active">Transverse (⊥ B)</button>
+          <button id="btnLong">Longitudinal (∥ B)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Quantum Multiplet Telemetry</div>
+        <div class="telemetry">
+          <div class="metric"><div class="metric-label">Upper Landé g_u</div><div class="metric-val" id="mGu">1.3333</div></div>
+          <div class="metric"><div class="metric-label">Lower Landé g_l</div><div class="metric-val" id="mGl">2.0000</div></div>
+          <div class="metric"><div class="metric-label">Visible Lines</div><div class="metric-val" id="mLines">6</div></div>
+          <div class="metric"><div class="metric-label">Lorentz Unit μ_B B/h</div><div class="metric-val" id="mFreq">20.99 GHz</div></div>
+          <div class="metric"><div class="metric-label">Max Shift |Δν_max|</div><div class="metric-val" id="mMaxShift">34.99 GHz</div></div>
+          <div class="metric"><div class="metric-label">Base Wavelength λ₀</div><div class="metric-val" id="mLam0">589.0 nm</div></div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        g_J = 1 + [J(J+1) + S(S+1) − L(L+1)] / [2J(J+1)]<br>
+        ΔE = (g_u·m_u − g_l·m_l)·μ_B·B,  Δm ∈ {−1, 0, +1}<br>
+        μ_B / h = 13.996 GHz/T · π vanishes along ∥ B
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+const MU_B_GHZ_PER_T = 13.996245;
+
+function landeG(L, S, J) {
+  if (J === 0) return 0;
+  return 1 + (J * (J + 1) + S * (S + 1) - L * (L + 1)) / (2 * J * (J + 1));
+}
+
+const TRANSITIONS = {
+  normal: {
+    name: 'Normal Zeeman (¹P₁ → ¹S₀ · Cd 643.8 nm)',
+    lam0: '643.8 nm', color: '#e0625a',
+    upper: { label: '¹P₁', L: 1, S: 0, J: 1 },
+    lower: { label: '¹S₀', L: 0, S: 0, J: 0 }
+  },
+  naD1: {
+    name: 'Sodium D₁ Anomalous Quartet (²P₁/₂ → ²S₁/₂)',
+    lam0: '589.6 nm', color: '#f2b84b',
+    upper: { label: '²P₁/₂', L: 1, S: 0.5, J: 0.5 },
+    lower: { label: '²S₁/₂', L: 0, S: 0.5, J: 0.5 }
+  },
+  naD2: {
+    name: 'Sodium D₂ Anomalous Sextet (²P₃/₂ → ²S₁/₂)',
+    lam0: '589.0 nm', color: '#f5c35c',
+    upper: { label: '²P₃/₂', L: 1, S: 0.5, J: 1.5 },
+    lower: { label: '²S₁/₂', L: 0, S: 0.5, J: 0.5 }
+  },
+  singletDP: {
+    name: 'Singlet Normal Triplet (¹D₂ → ¹P₁ · 9 → 3 lines)',
+    lam0: '508.6 nm', color: '#52c48c',
+    upper: { label: '¹D₂', L: 2, S: 0, J: 2 },
+    lower: { label: '¹P₁', L: 1, S: 0, J: 1 }
+  }
+};
+
+let trKey = 'naD2';
+let B = 1.50;
+let lineW = 0.12;
+let viewMode = 'transverse'; // 'transverse' or 'longitudinal'
+
+function mValues(J) {
+  const arr = [];
+  for (let m = -J; m <= J + 1e-9; m += 1) arr.push(Math.round(m * 2) / 2);
+  return arr;
+}
+
+function computeLines() {
+  const tr = TRANSITIONS[trKey];
+  const gu = landeG(tr.upper.L, tr.upper.S, tr.upper.J);
+  const gl = landeG(tr.lower.L, tr.lower.S, tr.lower.J);
+  const uMs = mValues(tr.upper.J);
+  const lMs = mValues(tr.lower.J);
+  const lines = [];
+  for (const mu of uMs) {
+    for (const ml of lMs) {
+      const dm = Math.round(mu - ml);
+      if (Math.abs(dm) > 1) continue;
+      if (viewMode === 'longitudinal' && dm === 0) continue;
+      const shiftUnit = gu * mu - gl * ml; // in units of mu_B * B
+      lines.push({
+        mu, ml, dm,
+        pol: dm === 0 ? 'π' : (dm > 0 ? 'σ+' : 'σ-'),
+        shiftUnit,
+        shiftGHz: shiftUnit * B * MU_B_GHZ_PER_T
+      });
+    }
+  }
+  return { tr, gu, gl, uMs, lMs, lines };
+}
+
+function updateTelemetry() {
+  const { tr, gu, gl, lines } = computeLines();
+  const distinct = new Set(lines.map(l => l.shiftUnit.toFixed(4))).size;
+  let maxU = 0;
+  for (const l of lines) if (Math.abs(l.shiftUnit) > maxU) maxU = Math.abs(l.shiftUnit);
+  document.getElementById('mGu').textContent = gu.toFixed(4);
+  document.getElementById('mGl').textContent = gl.toFixed(4);
+  document.getElementById('mLines').textContent = String(distinct);
+  document.getElementById('mFreq').textContent = `${(B * MU_B_GHZ_PER_T).toFixed(2)} GHz`;
+  document.getElementById('mMaxShift').textContent = `${(maxU * B * MU_B_GHZ_PER_T).toFixed(2)} GHz`;
+  document.getElementById('mLam0').textContent = tr.lam0;
+}
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const r = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.floor(r.width * dpr));
+  canvas.height = Math.max(1, Math.floor(r.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function draw() {
+  const W = canvas.parentElement.clientWidth;
+  const H = canvas.parentElement.clientHeight;
+  ctx.fillStyle = '#06070a';
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = 16, topY = 52;
+  const { tr, gu, gl, uMs, lMs, lines } = computeLines();
+
+  // 1. Top Panel: Grotrian Energy-Level Splitting & Dipole Transitions
+  const topH = Math.floor((H - topY - pad * 2) * 0.57);
+  const mx = pad, mw = W - pad * 2;
+  ctx.fillStyle = '#0c0d12';
+  ctx.fillRect(mx, topY, mw, topH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(mx, topY, mw, topH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText(`MAGNETIC SUBLEVEL SPLITTING · ${tr.name} · B = ${B.toFixed(2)} T`, mx + 10, topY + 17);
+
+  const uBaseY = topY + topH * 0.30;
+  const lBaseY = topY + topH * 0.76;
+  const eScale = (topH * 0.048) * (B / 1.5);
+  const xZero = mx + 90;
+  const xFanStart = mx + 190;
+  const xFanEnd = mx + mw - 65;
+
+  // Unsplit zero-field stubs
+  ctx.strokeStyle = 'rgba(236, 226, 208, 0.55)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(xZero, uBaseY); ctx.lineTo(xFanStart, uBaseY);
+  ctx.moveTo(xZero, lBaseY); ctx.lineTo(xFanStart, lBaseY);
+  ctx.stroke();
+
+  ctx.fillStyle = '#ece2d0';
+  ctx.font = '12px Consolas, monospace';
+  ctx.fillText(tr.upper.label, mx + 22, uBaseY + 4);
+  ctx.fillText(tr.lower.label, mx + 22, lBaseY + 4);
+
+  const uY = {};
+  for (const m of uMs) {
+    const yy = uBaseY - gu * m * eScale;
+    uY[m] = yy;
+    ctx.strokeStyle = 'rgba(88, 196, 220, 0.45)';
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(xFanStart, uBaseY); ctx.lineTo(xFanStart + 55, yy); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = '#58c4dc';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(xFanStart + 55, yy); ctx.lineTo(xFanEnd, yy); ctx.stroke();
+    ctx.fillStyle = '#9a8d7d';
+    ctx.font = '10px Consolas, monospace';
+    ctx.fillText(`m=${m > 0 ? '+' : ''}${m}`, xFanEnd + 6, yy + 3);
+  }
+
+  const lY = {};
+  for (const m of lMs) {
+    const yy = lBaseY - gl * m * eScale;
+    lY[m] = yy;
+    ctx.strokeStyle = 'rgba(212, 163, 89, 0.45)';
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(xFanStart, lBaseY); ctx.lineTo(xFanStart + 55, yy); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = '#d4a359';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(xFanStart + 55, yy); ctx.lineTo(xFanEnd, yy); ctx.stroke();
+    ctx.fillStyle = '#9a8d7d';
+    ctx.font = '10px Consolas, monospace';
+    ctx.fillText(`m=${m > 0 ? '+' : ''}${m}`, xFanEnd + 6, yy + 3);
+  }
+
+  // Draw transition arrows spaced horizontally
+  const spanX = (xFanEnd - (xFanStart + 80));
+  lines.forEach((ln, idx) => {
+    const ax = xFanStart + 80 + ((idx + 0.5) / Math.max(1, lines.length)) * spanX;
+    const y1 = uY[ln.mu], y2 = lY[ln.ml];
+    const col = ln.dm === 0 ? '#d4a359' : (ln.dm > 0 ? '#58c4dc' : '#e05a5a');
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.9;
+    ctx.beginPath(); ctx.moveTo(ax, y1); ctx.lineTo(ax, y2); ctx.stroke();
+    // Arrowhead
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(ax, y2);
+    ctx.lineTo(ax - 4, y2 - 8);
+    ctx.lineTo(ax + 4, y2 - 8);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  // 2. Bottom Panel: Glowing Spectrograph Slit & Lorentzian Line Profile
+  const botY = topY + topH + pad, botH = H - botY - pad;
+  ctx.fillStyle = '#0c0d12';
+  ctx.fillRect(mx, botY, mw, botH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(mx, botY, mw, botH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText(`HIGH-RESOLUTION SPECTROGRAPH (${viewMode.toUpperCase()} VIEW) · Δν IN GHz`, mx + 10, botY + 17);
+
+  const sx = mx + 34, sy = botY + 28, sw = mw - 68, slitH = 52;
+  const maxGHz = 82;
+  const fMap = ghz => sx + ((ghz + maxGHz) / (2 * maxGHz)) * sw;
+
+  // Dark slit plate
+  ctx.fillStyle = '#050608';
+  ctx.fillRect(sx, sy, sw, slitH);
+  ctx.strokeStyle = '#2a241d';
+  ctx.strokeRect(sx, sy, sw, slitH);
+
+  // Zero-field reference tick
+  ctx.strokeStyle = 'rgba(236, 226, 208, 0.22)';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(fMap(0), sy); ctx.lineTo(fMap(0), botY + botH - 22); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Glowing spectral slit lines
+  for (const ln of lines) {
+    const lx = fMap(ln.shiftGHz);
+    const col = ln.dm === 0 ? '#f5c35c' : (ln.dm > 0 ? '#58c4dc' : '#e05a5a');
+    const grad = ctx.createLinearGradient(lx - 14, 0, lx + 14, 0);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(0.5, col);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.globalAlpha = 0.45;
+    ctx.fillRect(lx - 14, sy + 2, 28, slitH - 4);
+    ctx.globalAlpha = 1.0;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(lx, sy + 3); ctx.lineTo(lx, sy + slitH - 3); ctx.stroke();
+  }
+
+  // Lorentzian intensity spectrum plot underneath slit
+  const py0 = sy + slitH + 14, ph = botY + botH - py0 - 24;
+  const gammaGHz = Math.max(0.8, lineW * MU_B_GHZ_PER_T);
+  const specPts = [];
+  let maxSpec = 0.01;
+  for (let i = 0; i <= 260; i++) {
+    const f = -maxGHz + (i / 260) * (2 * maxGHz);
+    let val = 0;
+    for (const ln of lines) {
+      const df = f - ln.shiftGHz;
+      val += (gammaGHz * gammaGHz) / (df * df + gammaGHz * gammaGHz);
+    }
+    specPts.push({ f, val });
+    if (val > maxSpec) maxSpec = val;
+  }
+
+  ctx.strokeStyle = tr.color;
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  for (let i = 0; i < specPts.length; i++) {
+    const px = fMap(specPts[i].f);
+    const py = py0 + ph * (1 - specPts[i].val / (maxSpec * 1.08));
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Frequency axis labels
+  ctx.fillStyle = '#8b7e70';
+  ctx.font = '10px Consolas, monospace';
+  for (const g of [-60, -30, 0, 30, 60]) {
+    ctx.fillText(`${g > 0 ? '+' : ''}${g} GHz`, fMap(g) - 18, botY + botH - 7);
+  }
+}
+
+document.getElementById('sliderB').addEventListener('input', (e) => {
+  B = parseFloat(e.target.value);
+  document.getElementById('valB').textContent = `${B.toFixed(2)} T`;
+  updateTelemetry(); draw();
+});
+document.getElementById('sliderW').addEventListener('input', (e) => {
+  lineW = parseFloat(e.target.value);
+  document.getElementById('valW').textContent = `${lineW.toFixed(2)} μ_B B₀`;
+  draw();
+});
+document.getElementById('btnTrans').addEventListener('click', (e) => {
+  viewMode = 'transverse';
+  e.target.classList.add('active');
+  document.getElementById('btnLong').classList.remove('active');
+  updateTelemetry(); draw();
+});
+document.getElementById('btnLong').addEventListener('click', (e) => {
+  viewMode = 'longitudinal';
+  e.target.classList.add('active');
+  document.getElementById('btnTrans').classList.remove('active');
+  updateTelemetry(); draw();
+});
+document.getElementById('presets').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'BUTTON') return;
+  document.querySelectorAll('#presets button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  trKey = e.target.dataset.tr;
+  updateTelemetry(); draw();
+});
+
+window.addEventListener('resize', () => { resize(); draw(); });
+resize();
+updateTelemetry();
+draw();
+</script>
+</body>
+</html>

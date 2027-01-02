@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fresnel Zone Plate — Concentric Diffraction Focusing Bench — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #08080a; --panel: #141210; --border: #2c241e;
+    --brass: #d4a359; --cream: #ece2d0; --muted: #9a8d7d;
+    --cyan: #58c4dc; --crimson: #e05a5a; --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%); border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #fff; background: linear-gradient(135deg, #b5843b, #7d5822);
+    border: 1px solid var(--brass); padding: 2px 9px; border-radius: 3px; font-weight: 700;
+  }
+  h1 { font-size: 16px; font-weight: 600; }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link { color: var(--brass); text-decoration: none; font-size: 12px; border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #06070a; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px; display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(14, 12, 10, 0.88); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  aside { background: var(--panel); border-left: 1px solid var(--border); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .section-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 6px; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { background: #1f1a17; color: var(--cream); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric { background: #110e0c; border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .formula-box { font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--muted); background: #100d0b; border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 164</span>
+      <h1>Fresnel Zone Plate — Concentric Diffraction Focusing Bench</h1>
+      <span class="subtitle">Soret 1875 / Wood 1898 · Half-Period Annular Rings, Odd Higher Foci f/3, f/5 &amp; Phase Reversal</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#58c4dc"></i>On-Axis Intensity I(z)</span>
+        <span><i class="dot" style="background:#d4a359"></i>Primary Focus f &amp; Odd Foci f/3, f/5</span>
+        <span><i class="dot" style="background:#52c48c"></i>Zone Phasor Sum</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Zone Plate Mode Presets</div>
+        <div class="presets" id="presets">
+          <button data-mode="amp" data-n="16" class="active">Amplitude (N=16)</button>
+          <button data-mode="amp" data-n="32">High-Res (N=32)</button>
+          <button data-mode="phase" data-n="16">Phase-Reversal (4×)</button>
+          <button data-mode="open" data-n="16">Open Aperture</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Optical Bench Controls</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Number of Zones N</span>
+            <span class="ctrl-val" id="valN">16</span>
+          </div>
+          <input type="range" id="sliderN" min="4" max="36" step="2" value="16">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Detector Position z / f</span>
+            <span class="ctrl-val" id="valZ">1.00 f</span>
+          </div>
+          <input type="range" id="sliderZ" min="0.18" max="1.60" step="0.01" value="1.00">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Wavelength λ</span>
+            <span class="ctrl-val" id="valLam">532 nm</span>
+          </div>
+          <input type="range" id="sliderLam" min="400" max="680" step="4" value="532">
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Diffraction Focus Telemetry</div>
+        <div class="telemetry">
+          <div class="metric"><div class="metric-label">Intensity I(z) / I_0</div><div class="metric-val" id="mIz">64.0×</div></div>
+          <div class="metric"><div class="metric-label">Peak Gain I(f) / I_0</div><div class="metric-val" id="mIf">64.0×</div></div>
+          <div class="metric"><div class="metric-label">Outer Radius r_N</div><div class="metric-val" id="mRn">2.92 mm</div></div>
+          <div class="metric"><div class="metric-label">Outermost Ring Δr</div><div class="metric-val" id="mDr">92 μm</div></div>
+          <div class="metric"><div class="metric-label">Rayleigh Spot 1.22·Δr</div><div class="metric-val" id="mSpot">112 μm</div></div>
+          <div class="metric"><div class="metric-label">Plate Mode</div><div class="metric-val" id="mMode">Amplitude</div></div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        r_n = √(n·λ·f + ¼n²λ²) ≈ √(n·λ·f) (equal zone areas)<br>
+        Amplitude plate: I(f) = N²·I_0 / 4, foci at f, f/3, f/5…<br>
+        Phase-reversal (Wood): I(f) = N²·I_0 (4× brighter)
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let nZones = 16;
+let zOverF = 1.00;
+let lambdaNm = 532;
+let plateMode = 'amp'; // 'amp', 'phase', 'open'
+const fMm = 500; // 500 mm design focal length
+
+function wavelengthColor(nm) {
+  if (nm < 450) return '#6e8cff';
+  if (nm < 500) return '#4fd2e8';
+  if (nm < 565) return '#52c48c';
+  if (nm < 600) return '#e8c454';
+  return '#e05a5a';
+}
+
+function zoneRadiusMm(n, lamMm, f) {
+  return Math.sqrt(n * lamMm * f + 0.25 * n * n * lamMm * lamMm);
+}
+
+// Exact on-axis Fresnel-Kirchhoff normalized field E(z) / E_incident
+function evalField(zRatio) {
+  const lamMm = lambdaNm * 1e-6;
+  const k = (2 * Math.PI) / lamMm;
+  const z = zRatio * fMm;
+  let re = 0, im = 0;
+  const phasors = [{ re: 0, im: 0 }];
+  for (let n = 1; n <= nZones; n++) {
+    const rPrev = zoneRadiusMm(n - 1, lamMm, fMm);
+    const rCurr = zoneRadiusMm(n, lamMm, fMm);
+    const dPrev = Math.sqrt(z * z + rPrev * rPrev) - z;
+    const dCurr = Math.sqrt(z * z + rCurr * rCurr) - z;
+    // Integral of exp(i k d) over zone: (exp(i k dCurr) - exp(i k dPrev)) / (i)
+    // Multiply by -0.5 * i so single open zone at z=f has |E| = 1
+    const c1 = Math.cos(k * dCurr), s1 = Math.sin(k * dCurr);
+    const c0 = Math.cos(k * dPrev), s0 = Math.sin(k * dPrev);
+    // -i * ((c1-c0) + i(s1-s0)) = (s1-s0) - i(c1-c0) -> scale by 0.5
+    let zRe = 0.5 * (c0 - c1);
+    let zIm = 0.5 * (s0 - s1);
+    const isOdd = (n % 2 === 1);
+    if (plateMode === 'amp') {
+      if (!isOdd) { zRe = 0; zIm = 0; }
+    } else if (plateMode === 'phase') {
+      if (!isOdd) { zRe = -zRe; zIm = -zIm; }
+    }
+    re += zRe;
+    im += zIm;
+    phasors.push({ re, im, active: plateMode !== 'amp' || isOdd });
+  }
+  return { re, im, intensity: re * re + im * im, phasors };
+}
+
+function updateTelemetry() {
+  const lamMm = lambdaNm * 1e-6;
+  const cur = evalField(zOverF);
+  const peak = evalField(1.0);
+  const rN = zoneRadiusMm(nZones, lamMm, fMm);
+  const rPrev = zoneRadiusMm(nZones - 1, lamMm, fMm);
+  const drUm = (rN - rPrev) * 1000;
+  document.getElementById('mIz').textContent = `${cur.intensity.toFixed(1)}×`;
+  document.getElementById('mIf').textContent = `${peak.intensity.toFixed(1)}×`;
+  document.getElementById('mRn').textContent = `${rN.toFixed(2)} mm`;
+  document.getElementById('mDr').textContent = `${drUm.toFixed(0)} μm`;
+  document.getElementById('mSpot').textContent = `${(1.22 * drUm).toFixed(0)} μm`;
+  document.getElementById('mMode').textContent = plateMode === 'amp' ? 'Amplitude' : (plateMode === 'phase' ? 'Phase (4×)' : 'Open Disk');
+}
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const r = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.floor(r.width * dpr));
+  canvas.height = Math.max(1, Math.floor(r.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function draw() {
+  const W = canvas.parentElement.clientWidth;
+  const H = canvas.parentElement.clientHeight;
+  ctx.fillStyle = '#06070a';
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = 16, topY = 52;
+  const splitX = Math.floor(W * 0.45);
+  const beamCol = wavelengthColor(lambdaNm);
+
+  // 1. Left Panel: Concentric Fresnel Zone Plate Aperture
+  const px = pad, py = topY, pw = splitX - pad * 1.5, ph = H - topY - pad;
+  ctx.fillStyle = '#0c0d12';
+  ctx.fillRect(px, py, pw, ph);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(px, py, pw, ph);
+
+  const cx = px + pw * 0.5, cy = py + ph * 0.52;
+  const maxR = Math.min(pw, ph) * 0.41;
+
+  for (let n = nZones; n >= 1; n--) {
+    const rPx = maxR * Math.sqrt(n / nZones);
+    const isOdd = (n % 2 === 1);
+    ctx.beginPath();
+    ctx.arc(cx, cy, rPx, 0, Math.PI * 2);
+    if (plateMode === 'open') {
+      ctx.fillStyle = isOdd ? 'rgba(88, 196, 220, 0.24)' : 'rgba(88, 196, 220, 0.16)';
+    } else if (plateMode === 'amp') {
+      ctx.fillStyle = isOdd ? beamCol : '#131110';
+    } else {
+      ctx.fillStyle = isOdd ? beamCol : '#d4a359';
+    }
+    ctx.fill();
+  }
+  ctx.strokeStyle = '#d4a359';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(cx, cy, maxR + 2, 0, Math.PI * 2); ctx.stroke();
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText(`FRESNEL ZONE PLATE · N = ${nZones} ZONES · λ = ${lambdaNm} nm`, px + 10, py + 17);
+
+  // 2. Right Top Inset: Axial Intensity Profile I(z) vs z/f
+  const rx = splitX + 4, rw = W - rx - pad;
+  const rTopH = Math.floor((H - topY - pad * 2) * 0.56);
+  ctx.fillStyle = '#0c0d12';
+  ctx.fillRect(rx, topY, rw, rTopH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, topY, rw, rTopH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('ON-AXIS DIFFRACTION INTENSITY I(z) · FOCI AT f, f/3, f/5', rx + 10, topY + 17);
+
+  const gx = rx + 34, gy = topY + 30, gw = rw - 50, gh = rTopH - 52;
+  const zMin = 0.18, zMax = 1.60;
+  const zMap = z => gx + ((z - zMin) / (zMax - zMin)) * gw;
+
+  // Compute intensity curve
+  const samples = 240;
+  const pts = [];
+  let maxI = 4;
+  for (let i = 0; i <= samples; i++) {
+    const zr = zMin + (i / samples) * (zMax - zMin);
+    const val = evalField(zr).intensity;
+    pts.push({ zr, val });
+    if (val > maxI) maxI = val;
+  }
+
+  // Reference odd foci lines f, f/3, f/5
+  ctx.strokeStyle = 'rgba(212, 163, 89, 0.35)';
+  ctx.setLineDash([4, 4]);
+  for (const [zf, label] of [[1.0, 'f'], [1 / 3, 'f/3'], [1 / 5, 'f/5']]) {
+    const xx = zMap(zf);
+    ctx.beginPath(); ctx.moveTo(xx, gy); ctx.lineTo(xx, gy + gh); ctx.stroke();
+    ctx.fillStyle = '#d4a359';
+    ctx.font = '10px Consolas, monospace';
+    ctx.fillText(label, xx - 6, gy + gh + 13);
+  }
+  ctx.setLineDash([]);
+
+  // Intensity trace
+  ctx.strokeStyle = beamCol;
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  for (let i = 0; i < pts.length; i++) {
+    const sx = zMap(pts[i].zr);
+    const sy = gy + gh * (1 - pts[i].val / (maxI * 1.06));
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+
+  // Active detector z marker
+  const curField = evalField(zOverF);
+  const zx = zMap(zOverF);
+  const zy = gy + gh * (1 - curField.intensity / (maxI * 1.06));
+  ctx.strokeStyle = 'rgba(236, 226, 208, 0.45)';
+  ctx.beginPath(); ctx.moveTo(zx, gy); ctx.lineTo(zx, gy + gh); ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(zx, zy, 5, 0, Math.PI * 2); ctx.fill();
+
+  // 3. Right Bottom Inset: Complex Amplitude Phasor Sum at z
+  const rBotY = topY + rTopH + pad, rBotH = H - rBotY - pad;
+  ctx.fillStyle = '#0c0d12';
+  ctx.fillRect(rx, rBotY, rw, rBotH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, rBotY, rw, rBotH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText(`COMPLEX PHASOR SUM AT z = ${zOverF.toFixed(2)} f`, rx + 10, rBotY + 17);
+
+  const phCx = rx + rw * 0.5, phCy = rBotY + rBotH * 0.56;
+  let maxMag = 2;
+  for (const pt of curField.phasors) {
+    const m = Math.hypot(pt.re, pt.im);
+    if (m > maxMag) maxMag = m;
+  }
+  const phScale = (Math.min(rw, rBotH) * 0.36) / maxMag;
+
+  // Axes
+  ctx.strokeStyle = '#232028';
+  ctx.beginPath();
+  ctx.moveTo(rx + 20, phCy); ctx.lineTo(rx + rw - 20, phCy);
+  ctx.moveTo(phCx, rBotY + 26); ctx.lineTo(phCx, rBotY + rBotH - 14);
+  ctx.stroke();
+
+  // Phasor chain
+  ctx.strokeStyle = '#52c48c';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  for (let i = 0; i < curField.phasors.length; i++) {
+    const sx = phCx + curField.phasors[i].re * phScale;
+    const sy = phCy - curField.phasors[i].im * phScale;
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+
+  // Resultant vector
+  const endPt = curField.phasors[curField.phasors.length - 1];
+  ctx.strokeStyle = '#d4a359';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(phCx, phCy);
+  ctx.lineTo(phCx + endPt.re * phScale, phCy - endPt.im * phScale);
+  ctx.stroke();
+}
+
+const sN = document.getElementById('sliderN');
+const sZ = document.getElementById('sliderZ');
+const sLam = document.getElementById('sliderLam');
+
+sN.addEventListener('input', () => {
+  nZones = parseInt(sN.value, 10);
+  document.getElementById('valN').textContent = String(nZones);
+  updateTelemetry(); draw();
+});
+sZ.addEventListener('input', () => {
+  zOverF = parseFloat(sZ.value);
+  document.getElementById('valZ').textContent = `${zOverF.toFixed(2)} f`;
+  updateTelemetry(); draw();
+});
+sLam.addEventListener('input', () => {
+  lambdaNm = parseInt(sLam.value, 10);
+  document.getElementById('valLam').textContent = `${lambdaNm} nm`;
+  updateTelemetry(); draw();
+});
+document.getElementById('presets').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'BUTTON') return;
+  document.querySelectorAll('#presets button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  plateMode = e.target.dataset.mode;
+  nZones = parseInt(e.target.dataset.n, 10);
+  sN.value = String(nZones);
+  document.getElementById('valN').textContent = String(nZones);
+  updateTelemetry(); draw();
+});
+
+window.addEventListener('resize', () => { resize(); draw(); });
+resize();
+updateTelemetry();
+draw();
+</script>
+</body>
+</html>

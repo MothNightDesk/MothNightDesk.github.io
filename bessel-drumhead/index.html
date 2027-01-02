@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Circular Drumhead Eigenmodes — Bessel J_m Chladni Membrane — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #08080a; --panel: #141210; --border: #2c241e;
+    --brass: #d4a359; --cream: #ece2d0; --muted: #9a8d7d;
+    --cyan: #58c4dc; --crimson: #e05a5a; --emerald: #52c48c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--cream); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .shell { display: grid; grid-template-rows: 52px 1fr; height: 100vh; width: 100vw; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    background: linear-gradient(180deg, #1b1613 0%, #120f0d 100%); border-bottom: 1px solid var(--border);
+  }
+  .title-block { display: flex; align-items: baseline; gap: 12px; }
+  .badge {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #fff; background: linear-gradient(135deg, #b5843b, #7d5822);
+    border: 1px solid var(--brass); padding: 2px 9px; border-radius: 3px; font-weight: 700;
+  }
+  h1 { font-size: 16px; font-weight: 600; }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .nav-link { color: var(--brass); text-decoration: none; font-size: 12px; border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; }
+  .nav-link:hover { border-color: var(--brass); background: rgba(212,163,89,0.1); }
+  .workspace { display: grid; grid-template-columns: 1fr 315px; height: 100%; overflow: hidden; }
+  .stage { position: relative; background: #07070a; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .legend {
+    position: absolute; top: 12px; left: 14px; display: flex; gap: 14px; flex-wrap: wrap;
+    background: rgba(14, 12, 10, 0.88); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  aside { background: var(--panel); border-left: 1px solid var(--border); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .section-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 6px; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { background: #1f1a17; color: var(--cream); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--brass); background: #29221d; }
+  button.active { border-color: var(--brass); background: rgba(212,163,89,0.18); color: #fff; font-weight: 600; }
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 7px; }
+  .ctrl-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .ctrl-val { font-family: 'Consolas', monospace; color: var(--brass); }
+  input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row button { flex: 1; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric { background: #110e0c; border: 1px solid var(--border); border-radius: 5px; padding: 7px 9px; }
+  .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-val { font-family: 'Consolas', monospace; font-size: 12.5px; color: var(--cream); margin-top: 2px; }
+  .formula-box { font-family: 'Consolas', monospace; font-size: 10.5px; color: var(--muted); background: #100d0b; border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="title-block">
+      <span class="badge">Exhibit 161</span>
+      <h1>Circular Drumhead Eigenmodes — Bessel J_m Chladni Membrane</h1>
+      <span class="subtitle">Paris 1829 · Poisson–Bessel Standing Waves, Nodal Diameters &amp; Inharmonic Overtone Spectrum</span>
+    </div>
+    <a class="nav-link" href="../index.html">← Night Desk Gallery</a>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#58c4dc"></i>Upward Crest (+u)</span>
+        <span><i class="dot" style="background:#e05a5a"></i>Downward Trough (−u)</span>
+        <span><i class="dot" style="background:#f3d28b"></i>Nodal Chladni Sand (u = 0)</span>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <div class="section-title">Membrane Mode Presets (m, n)</div>
+        <div class="presets" id="presets">
+          <button data-m="0" data-n="1">Fundamental (0, 1)</button>
+          <button data-m="1" data-n="1">Dipole (1, 1)</button>
+          <button data-m="2" data-n="2" class="active">Quadrupole (2, 2)</button>
+          <button data-m="3" data-n="3">Hexa-Ring (3, 3)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Eigenmode Controls</div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Nodal Diameters m</span>
+            <span class="ctrl-val" id="valM">2</span>
+          </div>
+          <input type="range" id="sliderM" min="0" max="4" step="1" value="2">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Radial Rings n</span>
+            <span class="ctrl-val" id="valN">2</span>
+          </div>
+          <input type="range" id="sliderN" min="1" max="4" step="1" value="2">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head">
+            <span>Wave Speed</span>
+            <span class="ctrl-val" id="valSpeed">1.0×</span>
+          </div>
+          <input type="range" id="sliderSpeed" min="0.2" max="2.5" step="0.1" value="1.0">
+        </div>
+        <div class="btn-row">
+          <button id="btnToggle">Pause</button>
+          <button id="btnPhase">Freeze Peak</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Bessel Eigenvalue Telemetry</div>
+        <div class="telemetry">
+          <div class="metric"><div class="metric-label">Mode (m, n)</div><div class="metric-val" id="mMode">(2, 2)</div></div>
+          <div class="metric"><div class="metric-label">Bessel Zero j_{m,n}</div><div class="metric-val" id="mZero">8.4172</div></div>
+          <div class="metric"><div class="metric-label">Pitch Ratio f/f_01</div><div class="metric-val" id="mRatio">3.500×</div></div>
+          <div class="metric"><div class="metric-label">Nodal Diameters</div><div class="metric-val" id="mDiam">2</div></div>
+          <div class="metric"><div class="metric-label">Interior Nodal Circles</div><div class="metric-val" id="mCirc">1</div></div>
+          <div class="metric"><div class="metric-label">Phase cos(ωt)</div><div class="metric-val" id="mPhase">1.00</div></div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        u(r,θ,t) = J_m(j_{m,n}·r/R)·cos(mθ)·cos(ω_{m,n} t)<br>
+        f_{m,n} / f_{0,1} = j_{m,n} / 2.40483 (inharmonic)<br>
+        Fixed rim boundary: J_m(j_{m,n}) = 0 at r = R
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+// Exact zeros j_{m,n} of Bessel J_m(x) for m=0..4, n=1..4
+const BESSEL_ZEROS = {
+  0: [2.4048255577, 5.5200781103, 8.6537279129, 11.7915344390],
+  1: [3.8317059702, 7.0155866698, 10.1734681351, 13.3236919363],
+  2: [5.1356223018, 8.4172441404, 11.6198411721, 14.7959517824],
+  3: [6.3801618959, 9.7610231299, 13.0152007217, 16.2234661603],
+  4: [7.5883424345, 11.0647094885, 14.3725366716, 17.6159660498]
+};
+
+function besselJ(m, x) {
+  let sum = 0;
+  let factK = 1;
+  let factMK = 1;
+  for (let i = 1; i <= m; i++) factMK *= i;
+  const halfX = 0.5 * x;
+  let pow = Math.pow(halfX, m);
+  for (let k = 0; k < 28; k++) {
+    if (k > 0) {
+      factK *= k;
+      factMK *= (m + k);
+      pow *= -(halfX * halfX);
+    }
+    const term = pow / (factK * factMK);
+    sum += term;
+    if (Math.abs(term) < 1e-13 * (1 + Math.abs(sum))) break;
+  }
+  return sum;
+}
+
+let modeM = 2;
+let modeN = 2;
+let speed = 1.0;
+let running = true;
+let phase = 0.35;
+let lastTime = performance.now();
+
+// Precomputed offscreen membrane image for crisp high-FPS rendering
+const RES = 240;
+const offCanvas = document.createElement('canvas');
+offCanvas.width = RES;
+offCanvas.height = RES;
+const offCtx = offCanvas.getContext('2d');
+let modeField = new Float32Array(RES * RES);
+let modeMax = 1;
+
+function buildField() {
+  const jmn = BESSEL_ZEROS[modeM][modeN - 1];
+  modeMax = 0;
+  for (let py = 0; py < RES; py++) {
+    const y = (py / (RES - 1)) * 2 - 1;
+    for (let px = 0; px < RES; px++) {
+      const x = (px / (RES - 1)) * 2 - 1;
+      const r = Math.hypot(x, y);
+      const idx = py * RES + px;
+      if (r <= 1.0) {
+        const th = Math.atan2(y, x);
+        const val = besselJ(modeM, jmn * r) * Math.cos(modeM * th);
+        modeField[idx] = val;
+        if (Math.abs(val) > modeMax) modeMax = Math.abs(val);
+      } else {
+        modeField[idx] = NaN;
+      }
+    }
+  }
+  if (modeMax < 1e-6) modeMax = 1;
+  updateTelemetry();
+}
+
+function updateTelemetry() {
+  const jmn = BESSEL_ZEROS[modeM][modeN - 1];
+  const ratio = jmn / BESSEL_ZEROS[0][0];
+  document.getElementById('mMode').textContent = `(${modeM}, ${modeN})`;
+  document.getElementById('mZero').textContent = jmn.toFixed(4);
+  document.getElementById('mRatio').textContent = `${ratio.toFixed(3)}×`;
+  document.getElementById('mDiam').textContent = String(modeM);
+  document.getElementById('mCirc').textContent = String(modeN - 1);
+  document.getElementById('mPhase').textContent = Math.cos(phase).toFixed(2);
+}
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const r = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.floor(r.width * dpr));
+  canvas.height = Math.max(1, Math.floor(r.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function draw() {
+  const W = canvas.parentElement.clientWidth;
+  const H = canvas.parentElement.clientHeight;
+  ctx.fillStyle = '#07070a';
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = 16, topY = 52;
+  const splitX = Math.floor(W * 0.59);
+
+  // 1. Left Panel: Circular Drumhead Membrane
+  const dx = pad, dy = topY, dw = splitX - pad * 1.5, dh = H - topY - pad;
+  ctx.fillStyle = '#0d0d11';
+  ctx.fillRect(dx, dy, dw, dh);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(dx, dy, dw, dh);
+
+  const cx = dx + dw * 0.5, cy = dy + dh * 0.52;
+  const R = Math.min(dw, dh) * 0.41;
+
+  // Render field to offscreen ImageData
+  const img = offCtx.createImageData(RES, RES);
+  const data = img.data;
+  const osc = Math.cos(phase);
+  for (let i = 0; i < RES * RES; i++) {
+    const v = modeField[i];
+    const p = i * 4;
+    if (Number.isNaN(v)) {
+      data[p + 3] = 0;
+      continue;
+    }
+    const uNorm = v / modeMax;
+    const u = uNorm * osc;
+    const nodal = Math.abs(uNorm) < 0.045;
+    if (nodal) {
+      data[p] = 243; data[p + 1] = 210; data[p + 2] = 139; data[p + 3] = 245;
+    } else if (u >= 0) {
+      const a = Math.pow(Math.min(1, u), 0.72);
+      data[p] = Math.round(18 + 70 * a);
+      data[p + 1] = Math.round(24 + 178 * a);
+      data[p + 2] = Math.round(34 + 196 * a);
+      data[p + 3] = 255;
+    } else {
+      const a = Math.pow(Math.min(1, -u), 0.72);
+      data[p] = Math.round(28 + 204 * a);
+      data[p + 1] = Math.round(20 + 68 * a);
+      data[p + 2] = Math.round(24 + 68 * a);
+      data[p + 3] = 255;
+    }
+  }
+  offCtx.putImageData(img, 0, 0);
+  ctx.drawImage(offCanvas, cx - R, cy - R, R * 2, R * 2);
+
+  // Brass drum rim & tension lugs
+  ctx.strokeStyle = '#d4a359';
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(cx, cy, R + 2, 0, Math.PI * 2); ctx.stroke();
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2;
+    ctx.fillStyle = '#c49147';
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * (R + 10), cy + Math.sin(a) * (R + 10), 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText(`CIRCULAR MEMBRANE MODE (${modeM}, ${modeN}) · J_${modeM}(${BESSEL_ZEROS[modeM][modeN - 1].toFixed(3)}·r/R)`, dx + 10, dy + 17);
+
+  // 2. Right Top Inset: Radial Bessel Profile J_m(j_{m,n} r/R)
+  const rx = splitX + 4, rw = W - rx - pad;
+  const rTopH = Math.floor((H - topY - pad * 2) * 0.50);
+  ctx.fillStyle = '#0d0d11';
+  ctx.fillRect(rx, topY, rw, rTopH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, topY, rw, rTopH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText(`RADIAL PROFILE J_${modeM}(j_{${modeM},${modeN}}·r/R)·cos(ωt)`, rx + 10, topY + 17);
+
+  const px0 = rx + 26, py0 = topY + 28, pw = rw - 42, ph = rTopH - 46;
+  const yMid = py0 + ph * 0.5;
+  ctx.strokeStyle = '#242228';
+  ctx.beginPath(); ctx.moveTo(px0, yMid); ctx.lineTo(px0 + pw, yMid); ctx.stroke();
+
+  const jmn = BESSEL_ZEROS[modeM][modeN - 1];
+  // Static envelope dashed
+  ctx.strokeStyle = 'rgba(212, 163, 89, 0.35)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  for (let i = 0; i <= 140; i++) {
+    const rNorm = i / 140;
+    const val = besselJ(modeM, jmn * rNorm) / modeMax;
+    const sx = px0 + rNorm * pw, sy = yMid - val * (ph * 0.44);
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Live oscillating profile
+  ctx.strokeStyle = '#58c4dc';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (let i = 0; i <= 140; i++) {
+    const rNorm = i / 140;
+    const val = (besselJ(modeM, jmn * rNorm) / modeMax) * osc;
+    const sx = px0 + rNorm * pw, sy = yMid - val * (ph * 0.44);
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+
+  // Nodal zeros markers
+  ctx.fillStyle = '#f3d28b';
+  for (let k = 0; k < modeN; k++) {
+    const rZero = BESSEL_ZEROS[modeM][k] / jmn;
+    ctx.beginPath(); ctx.arc(px0 + rZero * pw, yMid, 4, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // 3. Right Bottom Inset: Inharmonic Overtone Spectrum f_{m,n} / f_{0,1}
+  const rBotY = topY + rTopH + pad;
+  const rBotH = H - rBotY - pad;
+  ctx.fillStyle = '#0d0d11';
+  ctx.fillRect(rx, rBotY, rw, rBotH);
+  ctx.strokeStyle = '#2c241e';
+  ctx.strokeRect(rx, rBotY, rw, rBotH);
+
+  ctx.fillStyle = '#d4a359';
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('INH无比HARMONIC OVERTONE SPECTRUM (vs INTEGER HARMONICS)'.replace('无比', ''), rx + 10, rBotY + 17);
+
+  const sx0 = rx + 24, sy0 = rBotY + 30, sw = rw - 40, sh = rBotH - 50;
+  const fMax = 5.5;
+  const fMap = f => sx0 + (Math.min(fMax, f) / fMax) * sw;
+
+  // Integer harmonic reference ticks (1, 2, 3, 4, 5)
+  ctx.strokeStyle = 'rgba(236, 226, 208, 0.22)';
+  ctx.setLineDash([3, 3]);
+  for (let h = 1; h <= 5; h++) {
+    const xx = fMap(h);
+    ctx.beginPath(); ctx.moveTo(xx, sy0); ctx.lineTo(xx, sy0 + sh); ctx.stroke();
+    ctx.fillStyle = '#8b7e70';
+    ctx.font = '10px Consolas, monospace';
+    ctx.fillText(`${h}×`, xx - 6, sy0 + sh + 13);
+  }
+  ctx.setLineDash([]);
+
+  // All Bessel modes up to fMax
+  for (let m = 0; m <= 4; m++) {
+    for (let n = 1; n <= 4; n++) {
+      const f = BESSEL_ZEROS[m][n - 1] / BESSEL_ZEROS[0][0];
+      if (f > fMax) continue;
+      const isActive = (m === modeM && n === modeN);
+      const xx = fMap(f);
+      ctx.strokeStyle = isActive ? '#f3d28b' : 'rgba(88, 196, 220, 0.55)';
+      ctx.lineWidth = isActive ? 3.2 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(xx, sy0 + sh);
+      ctx.lineTo(xx, sy0 + (isActive ? 6 : sh * 0.35));
+      ctx.stroke();
+    }
+  }
+}
+
+function tick(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
+  lastTime = now;
+  if (running) {
+    const freqRatio = BESSEL_ZEROS[modeM][modeN - 1] / BESSEL_ZEROS[0][0];
+    phase += dt * speed * (1.2 + 0.55 * freqRatio);
+    document.getElementById('mPhase').textContent = Math.cos(phase).toFixed(2);
+  }
+  draw();
+  requestAnimationFrame(tick);
+}
+
+const sM = document.getElementById('sliderM');
+const sN = document.getElementById('sliderN');
+const sSpeed = document.getElementById('sliderSpeed');
+sM.addEventListener('input', () => {
+  modeM = parseInt(sM.value, 10);
+  document.getElementById('valM').textContent = String(modeM);
+  buildField();
+});
+sN.addEventListener('input', () => {
+  modeN = parseInt(sN.value, 10);
+  document.getElementById('valN').textContent = String(modeN);
+  buildField();
+});
+sSpeed.addEventListener('input', () => {
+  speed = parseFloat(sSpeed.value);
+  document.getElementById('valSpeed').textContent = `${speed.toFixed(1)}×`;
+});
+document.getElementById('btnToggle').addEventListener('click', (e) => {
+  running = !running;
+  e.target.textContent = running ? 'Pause' : 'Resume';
+});
+document.getElementById('btnPhase').addEventListener('click', () => {
+  running = false;
+  phase = 0;
+  document.getElementById('btnToggle').textContent = 'Resume';
+  updateTelemetry();
+});
+document.getElementById('presets').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'BUTTON') return;
+  document.querySelectorAll('#presets button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  modeM = parseInt(e.target.dataset.m, 10);
+  modeN = parseInt(e.target.dataset.n, 10);
+  sM.value = String(modeM);
+  sN.value = String(modeN);
+  document.getElementById('valM').textContent = String(modeM);
+  document.getElementById('valN').textContent = String(modeN);
+  buildField();
+});
+
+window.addEventListener('resize', resize);
+resize();
+buildField();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
