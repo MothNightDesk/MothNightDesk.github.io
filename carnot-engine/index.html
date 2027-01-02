@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carnot Reversible Heat Engine &amp; P–V / T–S Indicator — Paris, 1824 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070c14'/%3E%3Cpath d='M7 9 Q15 11 23 15 L26 24 Q17 22 10 18 Z' fill='rgba(245,195,92,0.35)' stroke='%23f5c35c' stroke-width='2'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070c14;
+      --panel: #0f1724;
+      --border: #20344d;
+      --text: #edf4fa;
+      --muted: #8aa4be;
+      --accent: #f5c35c;
+      --cyan: #5ce1e6;
+      --mint: #4ef2a8;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #262636;
+      --accent: #f0b868; --cyan: #82d8e8;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #ffd479; --cyan: #8cf2ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(11, 18, 29, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 6px;
+      padding: 8px 10px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(7, 12, 20, 0.58); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 8px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 9.5px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 5px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 4px 6px; font-size: 10.5px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: rgba(245, 195, 92, 0.18);
+      border-color: var(--accent); color: #fff; font-weight: 600;
+    }
+    .slider-row { margin-bottom: 5px; }
+    .slider-row:last-child { margin-bottom: 0; }
+    .slider-label {
+      display: flex; justify-content: space-between; font-size: 10.5px;
+      color: var(--muted); margin-bottom: 2px;
+    }
+    .slider-label span:last-child { color: var(--text); font-family: monospace; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .metric {
+      background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 5px; padding: 4px 6px;
+    }
+    .metric .mlabel { font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .metric .mval { font-size: 12px; font-family: monospace; font-weight: 700; color: var(--cyan); margin-top: 1px; }
+    .metric .mval.gold { color: var(--accent); }
+    .metric .mval.mint { color: var(--mint); }
+    .btn-row { display: flex; gap: 4px; }
+    .btn-row button { flex: 1; }
+    .formula-box {
+      font-family: Georgia, serif; font-size: 10px; line-height: 1.38;
+      color: var(--muted);
+    }
+    .formula-box b { color: var(--text); }
+    .theme-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">Exhibit 123</span>
+          <h1>Carnot Reversible Heat Engine &amp; P&ndash;V / T&ndash;S Indicator</h1>
+          <span class="sub">Paris, 1824 &middot; Sadi Carnot &middot; Exact Isotherms, Adiabats &amp; Entropy Rectangle</span>
+        </div>
+        <a class="back-link" href="../index.html">&larr; Night Desk</a>
+      </header>
+      <div class="canvas-wrap">
+        <canvas id="stage"></canvas>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>Engine Presets</span><span id="gasTag">&gamma; = 5/3</span></div>
+        <div class="preset-grid" id="presetBtns">
+          <button data-preset="steam" class="active">Watt Steam (50%)</button>
+          <button data-preset="turbine">Turbine (73%)</button>
+          <button data-preset="cryo">Cryo Stirling</button>
+          <button data-preset="otec">Ocean Thermal</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Reservoirs &amp; Expansion</span></div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Hot Reservoir T<sub>H</sub></span><span id="valTH">600 K</span></div>
+          <input type="range" id="slTH" min="350" max="1200" step="10" value="600" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Cold Sink T<sub>C</sub></span><span id="valTC">300 K</span></div>
+          <input type="range" id="slTC" min="150" max="500" step="10" value="300" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Isothermal Ratio V<sub>2</sub>/V<sub>1</sub></span><span id="valR">2.50&times;</span></div>
+          <input type="range" id="slR" min="1.4" max="3.8" step="0.1" value="2.5" />
+        </div>
+        <div class="btn-row" style="margin-top:4px;">
+          <button id="btnPlay" class="active">Pause</button>
+          <button id="btnGamma">Gas: Monatomic</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Cycle Thermodynamics</span><span id="strokeTag">STROKE 1</span></div>
+        <div class="metrics-grid">
+          <div class="metric"><div class="mlabel">Carnot Eff. &eta;</div><div class="mval gold" id="mEta">—</div></div>
+          <div class="metric"><div class="mlabel">Net Work W</div><div class="mval mint" id="mW">—</div></div>
+          <div class="metric"><div class="mlabel">Heat In Q<sub>H</sub></div><div class="mval" id="mQH">—</div></div>
+          <div class="metric"><div class="mlabel">Heat Out Q<sub>C</sub></div><div class="mval" id="mQC">—</div></div>
+          <div class="metric"><div class="mlabel">Entropy &Delta;S</div><div class="mval" id="mDS">—</div></div>
+          <div class="metric"><div class="mlabel">&oint; &delta;Q / T</div><div class="mval mint" id="mClaus">0.000</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Carnot&rsquo;s Theorem</span></div>
+        <div class="formula-box">
+          <b>&eta;<sub>max</sub> = 1 &minus; T<sub>C</sub>/T<sub>H</sub></b> &middot;
+          <b>W = Q<sub>H</sub> &minus; Q<sub>C</sub> = &oint; P dV = &oint; T dS</b><br/>
+          No engine operating between two heat baths can exceed the reversible Carnot limit.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Desk Surface</span></div>
+        <div class="theme-row" id="themeBtns">
+          <button data-theme="default" class="active">Observatory</button>
+          <button data-theme="darkroom">Darkroom</button>
+          <button data-theme="blueprint">Blueprint</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      computeCarnotCycle, sampleStateAtPhase, sampleCycleCurves
+    } from './carnot_engine.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      TH: 600,
+      TC: 300,
+      rIso: 2.5,
+      gamma: 5 / 3,
+      playing: true,
+      phi: 0.14,
+      cycle: null,
+      curves: null,
+    };
+
+    // Decorative gas particles inside the cylinder
+    const particles = Array.from({ length: 42 }, (_, i) => ({
+      x: ((i * 37) % 100) / 100,
+      y: ((i * 53) % 100) / 100,
+      vx: (((i * 29) % 100) / 100 - 0.5) * 1.4,
+      vy: (((i * 71) % 100) / 100 - 0.5) * 1.4,
+    }));
+
+    const slTH = document.getElementById('slTH');
+    const slTC = document.getElementById('slTC');
+    const slR = document.getElementById('slR');
+
+    function recompute() {
+      if (state.TC >= state.TH - 20) state.TC = Math.max(150, state.TH - 20);
+      slTH.value = state.TH;
+      slTC.value = state.TC;
+      slR.value = state.rIso.toFixed(1);
+      document.getElementById('valTH').textContent = `${state.TH} K`;
+      document.getElementById('valTC').textContent = `${state.TC} K`;
+      document.getElementById('valR').textContent = `${state.rIso.toFixed(2)}×`;
+      document.getElementById('gasTag').textContent = state.gamma > 1.5 ? 'γ = 5/3' : 'γ = 7/5';
+
+      state.cycle = computeCarnotCycle({
+        TH: state.TH, TC: state.TC, rIso: state.rIso, gamma: state.gamma, V1: 1.0, n: 1.0
+      });
+      state.curves = sampleCycleCurves(state.cycle, 64);
+
+      const c = state.cycle;
+      document.getElementById('mEta').textContent = `${(c.eta * 100).toFixed(1)}%`;
+      document.getElementById('mW').textContent = `${(c.Wnet / 1000).toFixed(2)} kJ`;
+      document.getElementById('mQH').textContent = `${(c.QH / 1000).toFixed(2)} kJ`;
+      document.getElementById('mQC').textContent = `${(c.QC / 1000).toFixed(2)} kJ`;
+      document.getElementById('mDS').textContent = `${c.dS.toFixed(2)} J/K`;
+      document.getElementById('mClaus').textContent = `${Math.abs(c.clausius).toFixed(4)} J/K`;
+    }
+
+    let W = 900, H = 660;
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      W = rect.width;
+      H = rect.height;
+      canvas.width = Math.max(1, Math.floor(W * dpr));
+      canvas.height = Math.max(1, Math.floor(H * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function tempColor(T, TC, TH) {
+      const u = Math.max(0, Math.min(1, (T - TC) / Math.max(1, TH - TC)));
+      const r = Math.round(92 + u * (255 - 92));
+      const g = Math.round(225 + u * (115 - 225));
+      const b = Math.round(230 + u * (75 - 230));
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function drawPistonPanel(x0, y0, pw, ph, cur, dt) {
+      const c = state.cycle;
+      ctx.save();
+      ctx.fillStyle = 'rgba(10, 17, 28, 0.88)';
+      ctx.strokeStyle = 'rgba(32, 52, 77, 0.85)';
+      ctx.fillRect(x0, y0, pw, ph);
+      ctx.strokeRect(x0 + 0.5, y0 + 0.5, pw - 1, ph - 1);
+
+      ctx.fillStyle = '#8aa4be';
+      ctx.font = '600 10px monospace';
+      ctx.fillText('REVERSIBLE BRASS CYLINDER', x0 + 14, y0 + 18);
+
+      // Stroke badge
+      const strokeColors = ['#ff8c52', '#a78bfa', '#5ce1e6', '#8aa4be'];
+      ctx.fillStyle = strokeColors[cur.stroke];
+      ctx.font = '700 11px monospace';
+      ctx.fillText(cur.name, x0 + 14, y0 + 36);
+
+      // Cylinder geometry
+      const cylW = Math.min(pw * 0.56, 175);
+      const cylH = ph * 0.52;
+      const cylX = x0 + (pw - cylW) * 0.5;
+      const cylBot = y0 + ph - 98;
+      const cylTop = cylBot - cylH;
+
+      // Normalized volume fraction [0.22 .. 0.92]
+      const vNorm = (cur.V - c.V1) / Math.max(1e-6, c.V3 - c.V1);
+      const gasH = cylH * (0.24 + 0.68 * vNorm);
+      const pistonY = cylBot - gasH;
+
+      // Gas glow fill
+      const tCol = tempColor(cur.T, c.TC, c.TH);
+      const gGrad = ctx.createLinearGradient(cylX, pistonY, cylX, cylBot);
+      gGrad.addColorStop(0, tCol.replace('rgb', 'rgba').replace(')', ', 0.24)'));
+      gGrad.addColorStop(1, tCol.replace('rgb', 'rgba').replace(')', ', 0.48)'));
+      ctx.fillStyle = gGrad;
+      ctx.fillRect(cylX + 4, pistonY, cylW - 8, gasH);
+
+      // Update & draw gas particles
+      const speedScale = 0.45 + 0.95 * Math.sqrt(cur.T / c.TH);
+      ctx.fillStyle = tCol;
+      for (const p of particles) {
+        if (state.playing) {
+          p.x += p.vx * speedScale * dt;
+          p.y += p.vy * speedScale * dt;
+          if (p.x < 0.04) { p.x = 0.04; p.vx = Math.abs(p.vx); }
+          if (p.x > 0.96) { p.x = 0.96; p.vx = -Math.abs(p.vx); }
+          if (p.y < 0.04) { p.y = 0.04; p.vy = Math.abs(p.vy); }
+          if (p.y > 0.96) { p.y = 0.96; p.vy = -Math.abs(p.vy); }
+        }
+        const px = cylX + 6 + p.x * (cylW - 12);
+        const py = pistonY + 5 + p.y * (gasH - 10);
+        ctx.beginPath();
+        ctx.arc(px, py, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Cylinder walls (brass outer casing)
+      ctx.strokeStyle = '#d4a656';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cylX, cylTop);
+      ctx.lineTo(cylX, cylBot);
+      ctx.lineTo(cylX + cylW, cylBot);
+      ctx.lineTo(cylX + cylW, cylTop);
+      ctx.stroke();
+
+      // Piston head & connecting rod
+      const pGrad = ctx.createLinearGradient(cylX, pistonY - 14, cylX + cylW, pistonY);
+      pGrad.addColorStop(0, '#9a773c');
+      pGrad.addColorStop(0.5, '#f5c35c');
+      pGrad.addColorStop(1, '#7c5d2c');
+      ctx.fillStyle = pGrad;
+      ctx.fillRect(cylX + 3, pistonY - 14, cylW - 6, 14);
+      ctx.strokeStyle = '#fff3d1';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(cylX + 3, pistonY - 14, cylW - 6, 14);
+
+      // Rod up to crank flywheel
+      const crankX = cylX + cylW * 0.5;
+      const crankY = cylTop - 32;
+      ctx.strokeStyle = '#c8d6e5';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(crankX, pistonY - 14);
+      ctx.lineTo(crankX, crankY);
+      ctx.stroke();
+
+      // Flywheel
+      const wheelR = 22;
+      ctx.strokeStyle = '#f5c35c';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(crankX, crankY, wheelR, 0, Math.PI * 2); ctx.stroke();
+      const ang = state.phi * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(crankX, crankY);
+      ctx.lineTo(crankX + Math.cos(ang) * wheelR, crankY + Math.sin(ang) * wheelR);
+      ctx.stroke();
+
+      // Thermal reservoir baseplate underneath cylinder
+      const baseY = cylBot + 8;
+      const baseH = 38;
+      if (cur.reservoir === 'hot') {
+        const hGrad = ctx.createLinearGradient(cylX, baseY, cylX, baseY + baseH);
+        hGrad.addColorStop(0, '#ff6b4a');
+        hGrad.addColorStop(1, '#8c2318');
+        ctx.fillStyle = hGrad;
+        ctx.fillRect(cylX - 10, baseY, cylW + 20, baseH);
+        ctx.fillStyle = '#fff';
+        ctx.font = '700 10.5px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`HOT RESERVOIR  T_H = ${c.TH} K`, crankX, baseY + 23);
+        ctx.fillStyle = '#ff9642';
+        ctx.fillText('▲  Q_H HEAT IN  ▲', crankX, baseY + 55);
+      } else if (cur.reservoir === 'cold') {
+        const cGrad = ctx.createLinearGradient(cylX, baseY, cylX, baseY + baseH);
+        cGrad.addColorStop(0, '#5ce1e6');
+        cGrad.addColorStop(1, '#1a4a6e');
+        ctx.fillStyle = cGrad;
+        ctx.fillRect(cylX - 10, baseY, cylW + 20, baseH);
+        ctx.fillStyle = '#070c14';
+        ctx.font = '700 10.5px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`COLD SINK  T_C = ${c.TC} K`, crankX, baseY + 23);
+        ctx.fillStyle = '#5ce1e6';
+        ctx.fillText('▼  Q_C HEAT REJECTED  ▼', crankX, baseY + 55);
+      } else {
+        ctx.fillStyle = '#253145';
+        ctx.fillRect(cylX - 10, baseY, cylW + 20, baseH);
+        ctx.strokeStyle = '#8aa4be';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(cylX - 10, baseY, cylW + 20, baseH);
+        ctx.fillStyle = '#d4e2f0';
+        ctx.font = '700 10.5px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('ADIABATIC INSULATOR (Q = 0)', crankX, baseY + 23);
+        ctx.fillStyle = '#a78bfa';
+        ctx.fillText('NO HEAT EXCHANGE', crankX, baseY + 55);
+      }
+
+      // Live T, P, V footer
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#edf4fa';
+      ctx.font = '600 10.5px monospace';
+      ctx.fillText(`T = ${cur.T.toFixed(0)} K   V = ${cur.V.toFixed(2)}   P = ${(cur.P / 1000).toFixed(2)} kPa`, crankX, y0 + ph - 14);
+      ctx.restore();
+    }
+
+    function drawPVDiagram(x0, y0, gw, gh, cur) {
+      const c = state.cycle;
+      ctx.save();
+      ctx.fillStyle = 'rgba(10, 17, 28, 0.88)';
+      ctx.strokeStyle = 'rgba(32, 52, 77, 0.85)';
+      ctx.fillRect(x0, y0, gw, gh);
+      ctx.strokeRect(x0 + 0.5, y0 + 0.5, gw - 1, gh - 1);
+
+      const padL = 52, padR = 24, padT = 28, padB = 28;
+      const pw = gw - padL - padR;
+      const ph = gh - padT - padB;
+      const gx = x0 + padL;
+      const gy = y0 + padT;
+
+      const maxV = c.V3 * 1.12;
+      const maxP = c.P1 * 1.12;
+      const toX = (V) => gx + (V / maxV) * pw;
+      const toY = (P) => gy + ph * (1 - P / maxP);
+
+      // Grid
+      ctx.strokeStyle = 'rgba(138, 164, 190, 0.13)';
+      ctx.lineWidth = 0.8;
+      for (let i = 0; i <= 4; i++) {
+        const yy = gy + (i / 4) * ph;
+        ctx.beginPath(); ctx.moveTo(gx, yy); ctx.lineTo(gx + pw, yy); ctx.stroke();
+        const xx = gx + (i / 4) * pw;
+        ctx.beginPath(); ctx.moveTo(xx, gy); ctx.lineTo(xx, gy + ph); ctx.stroke();
+      }
+
+      // Shaded enclosed work area
+      ctx.beginPath();
+      let first = true;
+      for (const st of state.curves) {
+        for (const pt of st) {
+          const px = toX(pt.V), py = toY(pt.P);
+          if (first) { ctx.moveTo(px, py); first = false; } else ctx.lineTo(px, py);
+        }
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(245, 195, 92, 0.16)';
+      ctx.fill();
+
+      // Draw 4 strokes in distinct colors
+      const cols = ['#ff7b54', '#a78bfa', '#5ce1e6', '#94a3b8'];
+      state.curves.forEach((st, idx) => {
+        ctx.beginPath();
+        st.forEach((pt, i) => {
+          const px = toX(pt.V), py = toY(pt.P);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.strokeStyle = cols[idx];
+        ctx.lineWidth = cur.stroke === idx ? 3.2 : 2.0;
+        ctx.stroke();
+      });
+
+      // Vertices A, B, C, D
+      for (const k of ['A', 'B', 'C', 'D']) {
+        const st = c.states[k];
+        const px = toX(st.V), py = toY(st.P);
+        ctx.fillStyle = '#edf4fa';
+        ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '700 10.5px monospace';
+        ctx.fillStyle = '#f5c35c';
+        const dx = (k === 'A' || k === 'D') ? -14 : 7;
+        const dy = (k === 'A' || k === 'B') ? -7 : 13;
+        ctx.fillText(k, px + dx, py + dy);
+      }
+
+      // Label W_net inside loop
+      const midV = (c.V1 + c.V2 + c.V3 + c.V4) * 0.25;
+      const midP = (c.P1 + c.P2 + c.P3 + c.P4) * 0.25;
+      ctx.fillStyle = '#f5c35c';
+      ctx.font = '700 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`W = ∮ P dV = ${(c.Wnet / 1000).toFixed(2)} kJ`, toX(midV), toY(midP));
+
+      // Moving state dot
+      const cx = toX(cur.V), cy = toY(cur.P);
+      ctx.save();
+      ctx.shadowColor = '#fff';
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(cx, cy, 5.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Titles & axes
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#8aa4be';
+      ctx.font = '600 10px monospace';
+      ctx.fillText('P–V INDICATOR DIAGRAM  (Pressure vs Volume)', gx, y0 + 17);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#ff7b54'; ctx.fillText('— T_H', gx + pw - 140, y0 + 17);
+      ctx.fillStyle = '#5ce1e6'; ctx.fillText('— T_C', gx + pw - 85, y0 + 17);
+      ctx.fillStyle = '#a78bfa'; ctx.fillText('— Adiabat', gx + pw, y0 + 17);
+
+      ctx.fillStyle = '#8aa4be';
+      ctx.font = '9px monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${(maxP / 1000).toFixed(1)} kPa`, gx - 6, gy + 4);
+      ctx.fillText('0', gx - 6, gy + ph + 3);
+      ctx.textAlign = 'center';
+      ctx.fillText('Volume V', gx + pw * 0.5, gy + ph + 18);
+      ctx.restore();
+    }
+
+    function drawTSDiagram(x0, y0, gw, gh, cur) {
+      const c = state.cycle;
+      ctx.save();
+      ctx.fillStyle = 'rgba(10, 17, 28, 0.88)';
+      ctx.strokeStyle = 'rgba(32, 52, 77, 0.85)';
+      ctx.fillRect(x0, y0, gw, gh);
+      ctx.strokeRect(x0 + 0.5, y0 + 0.5, gw - 1, gh - 1);
+
+      const padL = 52, padR = 24, padT = 26, padB = 24;
+      const pw = gw - padL - padR;
+      const ph = gh - padT - padB;
+      const gx = x0 + padL;
+      const gy = y0 + padT;
+
+      const maxT = Math.max(1250, c.TH * 1.15);
+      const maxS = Math.max(12, c.dS * 1.35);
+      const sOff = maxS * 0.14;
+      const toX = (S) => gx + ((S + sOff) / maxS) * pw;
+      const toY = (T) => gy + ph * (1 - T / maxT);
+
+      // Grid
+      ctx.strokeStyle = 'rgba(138, 164, 190, 0.12)';
+      ctx.lineWidth = 0.8;
+      for (let i = 0; i <= 4; i++) {
+        const yy = gy + (i / 4) * ph;
+        ctx.beginPath(); ctx.moveTo(gx, yy); ctx.lineTo(gx + pw, yy); ctx.stroke();
+      }
+
+      const xL = toX(0), xR = toX(c.dS);
+      const yH = toY(c.TH), yC = toY(c.TC), y0Axis = toY(0);
+
+      // Rejected heat Q_C rectangle (below T_C)
+      ctx.fillStyle = 'rgba(92, 225, 230, 0.14)';
+      ctx.fillRect(xL, yC, xR - xL, y0Axis - yC);
+
+      // Useful work W_net Carnot rectangle (between T_C and T_H)
+      ctx.fillStyle = 'rgba(245, 195, 92, 0.24)';
+      ctx.fillRect(xL, yH, xR - xL, yC - yH);
+
+      // Borders of Carnot rectangle
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = '#ff7b54';
+      ctx.beginPath(); ctx.moveTo(xL, yH); ctx.lineTo(xR, yH); ctx.stroke();
+      ctx.strokeStyle = '#a78bfa';
+      ctx.beginPath(); ctx.moveTo(xR, yH); ctx.lineTo(xR, yC); ctx.stroke();
+      ctx.strokeStyle = '#5ce1e6';
+      ctx.beginPath(); ctx.moveTo(xR, yC); ctx.lineTo(xL, yC); ctx.stroke();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.beginPath(); ctx.moveTo(xL, yC); ctx.lineTo(xL, yH); ctx.stroke();
+
+      // Labels inside rectangles
+      ctx.textAlign = 'center';
+      ctx.font = '700 10.5px monospace';
+      ctx.fillStyle = '#f5c35c';
+      ctx.fillText(`W = (T_H - T_C)ΔS = ${(c.Wnet / 1000).toFixed(2)} kJ`, (xL + xR) * 0.5, (yH + yC) * 0.5 + 4);
+      ctx.fillStyle = '#5ce1e6';
+      ctx.fillText(`Q_C = T_C ΔS = ${(c.QC / 1000).toFixed(2)} kJ`, (xL + xR) * 0.5, (yC + y0Axis) * 0.5 + 4);
+
+      // Moving dot on T-S rectangle
+      const sx = toX(cur.S), sy = toY(cur.T);
+      ctx.save();
+      ctx.shadowColor = '#fff';
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(sx, sy, 5.0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Axis labels
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#8aa4be';
+      ctx.font = '600 10px monospace';
+      ctx.fillText('T–S ENTROPY DIAGRAM  (Carnot Rectangle)', gx, y0 + 16);
+      ctx.font = '9px monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${c.TH} K`, gx - 6, yH + 3);
+      ctx.fillText(`${c.TC} K`, gx - 6, yC + 3);
+      ctx.fillText('0 K', gx - 6, y0Axis + 3);
+      ctx.textAlign = 'center';
+      ctx.fillText(`ΔS = ${c.dS.toFixed(2)} J/K`, (xL + xR) * 0.5, gy + ph + 16);
+      ctx.restore();
+    }
+
+    let lastTime = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      if (state.playing) {
+        state.phi = (state.phi + dt * 0.14) % 1;
+      }
+      const cur = sampleStateAtPhase(state.cycle, state.phi);
+      document.getElementById('strokeTag').textContent = `STROKE ${cur.stroke + 1}`;
+
+      ctx.clearRect(0, 0, W, H);
+      const pad = 12;
+      const leftW = Math.floor((W - pad * 3) * 0.36);
+      const rightX = pad * 2 + leftW;
+      const rightW = W - rightX - pad;
+      const topH = Math.floor((H - pad * 3) * 0.56);
+      const botY = pad * 2 + topH;
+      const botH = H - botY - pad;
+
+      drawPistonPanel(pad, pad, leftW, H - pad * 2, cur, dt);
+      drawPVDiagram(rightX, pad, rightW, topH, cur);
+      drawTSDiagram(rightX, botY, rightW, botH, cur);
+
+      requestAnimationFrame(tick);
+    }
+
+    // Bind controls
+    document.querySelectorAll('#presetBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#presetBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const p = btn.dataset.preset;
+        if (p === 'steam') { state.TH = 600; state.TC = 300; state.rIso = 2.5; }
+        else if (p === 'turbine') { state.TH = 1100; state.TC = 300; state.rIso = 2.8; }
+        else if (p === 'cryo') { state.TH = 500; state.TC = 150; state.rIso = 2.2; }
+        else if (p === 'otec') { state.TH = 350; state.TC = 280; state.rIso = 3.0; }
+        recompute();
+      });
+    });
+
+    slTH.addEventListener('input', () => { state.TH = parseInt(slTH.value, 10); recompute(); });
+    slTC.addEventListener('input', () => { state.TC = parseInt(slTC.value, 10); recompute(); });
+    slR.addEventListener('input', () => { state.rIso = parseFloat(slR.value); recompute(); });
+
+    document.getElementById('btnPlay').addEventListener('click', (e) => {
+      state.playing = !state.playing;
+      e.currentTarget.textContent = state.playing ? 'Pause' : 'Play';
+      e.currentTarget.classList.toggle('active', state.playing);
+    });
+
+    document.getElementById('btnGamma').addEventListener('click', (e) => {
+      state.gamma = state.gamma > 1.5 ? 7 / 5 : 5 / 3;
+      e.currentTarget.textContent = state.gamma > 1.5 ? 'Gas: Monatomic' : 'Gas: Diatomic';
+      recompute();
+    });
+
+    document.querySelectorAll('#themeBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#themeBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.body.className = btn.dataset.theme === 'default' ? '' : `theme-${btn.dataset.theme}`;
+      });
+    });
+
+    window.addEventListener('resize', resize);
+    resize();
+    recompute();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
