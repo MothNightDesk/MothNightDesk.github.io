@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Korteweg–de Vries Two-Soliton Collision — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0a0f18;
+    --panel: #101724;
+    --border: #203048;
+    --text: #e7eff8;
+    --muted: #8ea1ba;
+    --accent: #4fd1c5;
+    --gold: #f6ad55;
+    --rose: #ff7b9c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 13px;
+  }
+  .app { display: grid; grid-template-rows: 46px 1fr; height: 100vh; width: 100vw; overflow: hidden; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; background: #0d1420; border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 12px; }
+  header h1 { font-size: 16px; font-weight: 600; color: #f6efe2; }
+  header .sub { font-size: 12px; color: var(--muted); }
+  .pill {
+    padding: 3px 9px; border-radius: 999px; font-size: 11px;
+    border: 1px solid var(--border); color: var(--muted); text-decoration: none;
+    background: #131d2d;
+  }
+  .pill:hover { border-color: var(--accent); color: var(--text); }
+  main { display: grid; grid-template-columns: 300px 1fr; height: 100%; overflow: hidden; }
+  aside {
+    background: var(--panel); border-right: 1px solid var(--border);
+    padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; overflow: hidden;
+  }
+  .section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--accent); border-bottom: 1px solid #1c2c42; padding-bottom: 4px;
+  }
+  .control { display: flex; flex-direction: column; gap: 3px; }
+  .control-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .control-head span:last-child { color: var(--accent); font-family: ui-monospace, monospace; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button {
+    background: #162235; color: var(--text); border: 1px solid var(--border);
+    padding: 5px 8px; border-radius: 5px; font-size: 11.5px; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.active { background: #133036; border-color: var(--accent); color: var(--accent); }
+  .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .card {
+    background: #0c131e; border: 1px solid #1c2b40; border-radius: 6px; padding: 6px 8px;
+  }
+  .card .k { font-size: 10.5px; color: var(--muted); }
+  .card .v { font-size: 12.5px; font-family: ui-monospace, monospace; color: #f6efe2; margin-top: 2px; }
+  .formula {
+    background: #0b111b; border: 1px solid #1c2b40; border-radius: 6px;
+    padding: 7px 9px; font-size: 11.5px; line-height: 1.42; color: #c7d5e8;
+  }
+  .formula code { color: var(--accent); font-family: ui-monospace, monospace; }
+  .stage {
+    display: grid; grid-template-columns: 1.15fr 0.85fr;
+    grid-template-rows: 1.12fr 0.88fr;
+    gap: 10px; padding: 10px; overflow: hidden; height: 100%;
+  }
+  .pane {
+    background: #0c121d; border: 1px solid var(--border); border-radius: 8px;
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .pane-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 10px; border-bottom: 1px solid #1b283c; background: #101724;
+    font-size: 11.5px; color: var(--muted);
+  }
+  .pane-head strong { color: #f6efe2; font-weight: 600; }
+  .pane canvas { width: 100%; height: 100%; display: block; flex: 1; }
+  .span-2 { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-group">
+      <h1>180 · Korteweg–de Vries Two-Soliton Collision</h1>
+      <span class="sub">Exact Hirota Bilinear Solution · Elastic Overtaking &amp; Logarithmic Phase Shift · Conserved Invariants</span>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <a class="pill" href="../index.html">← Studio Index</a>
+      <span class="pill">Exhibit 180 / 180</span>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <div class="section-title">Soliton Parameters</div>
+      <div class="control">
+        <div class="control-head"><span>Fast Soliton κ₁ (c₁ = 4κ₁²)</span><span id="val-k1">1.15</span></div>
+        <input id="sl-k1" type="range" min="0.80" max="1.60" step="0.05" value="1.15">
+      </div>
+      <div class="control">
+        <div class="control-head"><span>Slow Soliton κ₂ (c₂ = 4κ₂²)</span><span id="val-k2">0.65</span></div>
+        <input id="sl-k2" type="range" min="0.35" max="0.95" step="0.05" value="0.65">
+      </div>
+      <div class="control">
+        <div class="control-head"><span>Time t</span><span id="val-t">0.00</span></div>
+        <input id="sl-t" type="range" min="-2.60" max="2.60" step="0.02" value="0.00">
+      </div>
+      <div class="btn-row">
+        <button id="btn-play" class="active">Playing</button>
+        <button id="btn-hit">Jump to Collision</button>
+      </div>
+
+      <div class="section-title">Exact Integrable Readouts</div>
+      <div class="readout-grid">
+        <div class="card"><div class="k">Speeds c₁ / c₂</div><div class="v" id="ro-c">5.29 / 1.69</div></div>
+        <div class="card"><div class="k">Amplitudes 2κ²</div><div class="v" id="ro-amp">2.65 / 0.85</div></div>
+        <div class="card"><div class="k">Fast Shift Δx₁</div><div class="v" id="ro-dx1">+1.11</div></div>
+        <div class="card"><div class="k">Slow Shift Δx₂</div><div class="v" id="ro-dx2">−1.97</div></div>
+        <div class="card"><div class="k">Mass I₁ = ∫u dx</div><div class="v" id="ro-m">7.200</div></div>
+        <div class="card"><div class="k">Momentum I₂ = ∫u² dx</div><div class="v" id="ro-p">9.575</div></div>
+      </div>
+
+      <div class="formula">
+        <strong>KdV Equation (1895):</strong><br>
+        <code>u_t + 6 u u_x + u_xxx = 0</code><br>
+        <strong>Hirota 2-Soliton:</strong> <code>u = 2 ∂_xx ln F</code><br>
+        <code>F = 1 + e^θ₁ + e^θ₂ + A₁₂ e^(θ₁+θ₂)</code><br>
+        Fast soliton leaps forward by <code>+κ₁⁻¹ ln[(κ₁+κ₂)/(κ₁−κ₂)]</code>; slow soliton lags back!
+      </div>
+    </aside>
+
+    <section class="stage">
+      <div class="pane span-2">
+        <div class="pane-head">
+          <strong>Live Canal Wave Profile u(x, t) — Nonlinear Steepening Balanced by Dispersion</strong>
+          <span>Teal: Exact Hirota 2-Soliton u(x,t) · Dashed Gold/Rose: Free Uncollided Solitons</span>
+        </div>
+        <canvas id="cv-wave"></canvas>
+      </div>
+
+      <div class="pane">
+        <div class="pane-head">
+          <strong>Space–Time Worldline Map u(x, t) Showing Phase Shifts Δx₁, Δx₂</strong>
+          <span>Horizontal line = current time t</span>
+        </div>
+        <canvas id="cv-st"></canvas>
+      </div>
+
+      <div class="pane">
+        <div class="pane-head">
+          <strong>Conserved KdV Invariants (Mass I₁, Momentum I₂, Energy I₃)</strong>
+          <span>Strictly constant before, during &amp; after collision</span>
+        </div>
+        <canvas id="cv-inv"></canvas>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+// Exact Hirota two-soliton analytical evaluation using log-sum-exp stability
+function kdvTwoSoliton(x, t, k1, k2) {
+  const th1 = 2 * k1 * (x - 4 * k1 * k1 * t);
+  const th2 = 2 * k2 * (x - 4 * k2 * k2 * t);
+  const r = (k1 - k2) / (k1 + k2);
+  const A12 = r * r;
+  const lnA = Math.log(Math.max(1e-30, A12));
+
+  // Shift exponents by max exponent for overflow-free computation
+  const e0 = 0, e1 = th1, e2 = th2, e3 = th1 + th2 + lnA;
+  const m = Math.max(e0, e1, e2, e3);
+  const w0 = Math.exp(e0 - m);
+  const w1 = Math.exp(e1 - m);
+  const w2 = Math.exp(e2 - m);
+  const w3 = Math.exp(e3 - m);
+
+  const a1 = 2 * k1, a2 = 2 * k2, a3 = a1 + a2;
+  const F = w0 + w1 + w2 + w3;
+  const Fx = a1 * w1 + a2 * w2 + a3 * w3;
+  const Fxx = a1 * a1 * w1 + a2 * a2 * w2 + a3 * a3 * w3;
+  return 2 * (F * Fxx - Fx * Fx) / (F * F);
+}
+
+function singleSoliton(x, t, k) {
+  const arg = k * (x - 4 * k * k * t);
+  if (Math.abs(arg) > 30) return 0;
+  const ch = Math.cosh(arg);
+  return (2 * k * k) / (ch * ch);
+}
+
+const state = {
+  k1: 1.15,
+  k2: 0.65,
+  t: -1.6,
+  playing: true
+};
+
+const cvWave = document.getElementById('cv-wave');
+const cvSt = document.getElementById('cv-st');
+const cvInv = document.getElementById('cv-inv');
+
+function resizeCanvas(cv) {
+  const rect = cv.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(10, Math.floor(rect.width * dpr));
+  const h = Math.max(10, Math.floor(rect.height * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  return { w: rect.width, h: rect.height, dpr };
+}
+
+function updateUI() {
+  const k1 = Math.max(state.k1, state.k2 + 0.15);
+  const k2 = Math.min(state.k2, k1 - 0.15);
+  const c1 = 4 * k1 * k1, c2 = 4 * k2 * k2;
+  const logFac = Math.log((k1 + k2) / (k1 - k2));
+  const dx1 = logFac / k1;
+  const dx2 = -logFac / k2;
+  const I1 = 4 * (k1 + k2);
+  const I2 = (16 / 3) * (Math.pow(k1, 3) + Math.pow(k2, 3));
+
+  document.getElementById('val-k1').textContent = k1.toFixed(2);
+  document.getElementById('val-k2').textContent = k2.toFixed(2);
+  document.getElementById('val-t').textContent = state.t.toFixed(2);
+  document.getElementById('sl-t').value = state.t.toFixed(2);
+
+  document.getElementById('ro-c').textContent = `${c1.toFixed(2)} / ${c2.toFixed(2)}`;
+  document.getElementById('ro-amp').textContent = `${(2 * k1 * k1).toFixed(2)} / ${(2 * k2 * k2).toFixed(2)}`;
+  document.getElementById('ro-dx1').textContent = `+${dx1.toFixed(2)}`;
+  document.getElementById('ro-dx2').textContent = `${dx2.toFixed(2)}`;
+  document.getElementById('ro-m').textContent = I1.toFixed(3);
+  document.getElementById('ro-p').textContent = I2.toFixed(3);
+  return { k1, k2, dx1, dx2, I1, I2 };
+}
+
+function drawWave(m) {
+  const { w, h, dpr } = resizeCanvas(cvWave);
+  const ctx = cvWave.getContext('2d');
+  ctx.save(); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#080d16'; ctx.fillRect(0, 0, w, h);
+
+  const pad = { l: 42, r: 22, t: 18, b: 28 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const xSpan = 16.0;
+  const uMax = 2 * m.k1 * m.k1 * 1.18;
+  const toX = x => pad.l + ((x + xSpan) / (2 * xSpan)) * pw;
+  const toY = u => pad.t + ph - (u / uMax) * ph;
+
+  // Baseline & grid
+  ctx.strokeStyle = '#1b283c'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t + ph); ctx.lineTo(pad.l + pw, pad.t + ph); ctx.stroke();
+  for (let x = -15; x <= 15; x += 5) {
+    const px = toX(x);
+    ctx.beginPath(); ctx.moveTo(px, pad.t); ctx.lineTo(px, pad.t + ph); ctx.stroke();
+    ctx.fillStyle = '#7f93ad'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(`${x}`, px, pad.t + ph + 16);
+  }
+
+  // Uncollided reference solitons (dashed)
+  ctx.strokeStyle = 'rgba(246,173,85,0.42)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let i = 0; i <= 220; i++) {
+    const x = -xSpan + (2 * xSpan * i) / 220;
+    const u = singleSoliton(x, state.t, m.k1);
+    if (i === 0) ctx.moveTo(toX(x), toY(u)); else ctx.lineTo(toX(x), toY(u));
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255,123,156,0.42)';
+  ctx.beginPath();
+  for (let i = 0; i <= 220; i++) {
+    const x = -xSpan + (2 * xSpan * i) / 220;
+    const u = singleSoliton(x, state.t, m.k2);
+    if (i === 0) ctx.moveTo(toX(x), toY(u)); else ctx.lineTo(toX(x), toY(u));
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // Exact Hirota two-soliton filled wave
+  const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + ph);
+  grad.addColorStop(0, 'rgba(79,209,197,0.42)');
+  grad.addColorStop(1, 'rgba(79,209,197,0.03)');
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.moveTo(toX(-xSpan), pad.t + ph);
+  for (let i = 0; i <= 260; i++) {
+    const x = -xSpan + (2 * xSpan * i) / 260;
+    ctx.lineTo(toX(x), toY(kdvTwoSoliton(x, state.t, m.k1, m.k2)));
+  }
+  ctx.lineTo(toX(xSpan), pad.t + ph); ctx.closePath(); ctx.fill();
+
+  ctx.strokeStyle = '#4fd1c5'; ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  for (let i = 0; i <= 260; i++) {
+    const x = -xSpan + (2 * xSpan * i) / 260;
+    const y = toY(kdvTwoSoliton(x, state.t, m.k1, m.k2));
+    if (i === 0) ctx.moveTo(toX(x), y); else ctx.lineTo(toX(x), y);
+  }
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+let stCacheKey = '';
+let stOff = null;
+function drawSpaceTime(m) {
+  const { w, h, dpr } = resizeCanvas(cvSt);
+  const ctx = cvSt.getContext('2d');
+  ctx.save(); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#080c14'; ctx.fillRect(0, 0, w, h);
+
+  const key = `${m.k1.toFixed(2)}_${m.k2.toFixed(2)}`;
+  if (key !== stCacheKey || !stOff) {
+    stCacheKey = key;
+    const gw = 130, gh = 86;
+    stOff = document.createElement('canvas');
+    stOff.width = gw; stOff.height = gh;
+    const octx = stOff.getContext('2d');
+    const img = octx.createImageData(gw, gh);
+    const uMax = 2 * m.k1 * m.k1;
+    for (let iy = 0; iy < gh; iy++) {
+      const tVal = 2.6 - (5.2 * iy) / (gh - 1); // t increases upward
+      for (let ix = 0; ix < gw; ix++) {
+        const xVal = -16 + (32 * ix) / (gw - 1);
+        const u = Math.min(1, kdvTwoSoliton(xVal, tVal, m.k1, m.k2) / uMax);
+        const idx = (iy * gw + ix) * 4;
+        img.data[idx] = Math.floor(14 + 235 * Math.pow(u, 1.4));
+        img.data[idx + 1] = Math.floor(24 + 215 * Math.pow(u, 0.75));
+        img.data[idx + 2] = Math.floor(42 + 195 * Math.pow(u, 0.6));
+        img.data[idx + 3] = 255;
+      }
+    }
+    octx.putImageData(img, 0, 0);
+  }
+
+  const pad = { l: 16, r: 16, t: 10, b: 22 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(stOff, pad.l, pad.t, pw, ph);
+
+  // Current time cursor line
+  const yNow = pad.t + ((2.6 - state.t) / 5.2) * ph;
+  ctx.strokeStyle = '#f6ad55'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(pad.l, yNow); ctx.lineTo(pad.l + pw, yNow); ctx.stroke();
+
+  ctx.fillStyle = '#8ea1ba'; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'center';
+  ctx.fillText('Position x ∈ [−16, +16] · Vertical = Time t', pad.l + pw / 2, h - 5);
+  ctx.restore();
+}
+
+function drawInvariants(m) {
+  const { w, h, dpr } = resizeCanvas(cvInv);
+  const ctx = cvInv.getContext('2d');
+  ctx.save(); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#090e17'; ctx.fillRect(0, 0, w, h);
+
+  // Numerically integrate I1 = int u dx and I2 = int u^2 dx at current t
+  const N = 260, L = 24, dx = (2 * L) / N;
+  let numI1 = 0, numI2 = 0;
+  for (let i = 0; i < N; i++) {
+    const x = -L + (i + 0.5) * dx;
+    const u = kdvTwoSoliton(x, state.t, m.k1, m.k2);
+    numI1 += u * dx;
+    numI2 += u * u * dx;
+  }
+
+  const bars = [
+    { label: 'Mass I₁ = ∫u dx', val: numI1, exact: m.I1, max: 14, col: '#4fd1c5' },
+    { label: 'Momentum I₂ = ∫u² dx', val: numI2, exact: m.I2, max: 28, col: '#f6ad55' },
+    { label: 'Phase Shift |Δx₁| + |Δx₂|', val: Math.abs(m.dx1) + Math.abs(m.dx2), exact: Math.abs(m.dx1) + Math.abs(m.dx2), max: 10, col: '#ff7b9c' }
+  ];
+
+  const pad = 18;
+  bars.forEach((b, idx) => {
+    const y = 24 + idx * 48;
+    const frac = Math.min(1, b.val / b.max);
+    ctx.fillStyle = '#152033';
+    ctx.fillRect(pad, y + 14, w - 2 * pad, 22);
+    ctx.fillStyle = b.col;
+    ctx.fillRect(pad, y + 14, frac * (w - 2 * pad), 22);
+    ctx.fillStyle = '#e7eff8'; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'left';
+    ctx.fillText(b.label, pad, y + 10);
+    ctx.textAlign = 'right';
+    ctx.fillText(`${b.val.toFixed(3)} (exact ${b.exact.toFixed(3)})`, w - pad, y + 10);
+  });
+
+  ctx.restore();
+}
+
+let lastT = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  if (state.playing) {
+    state.t += dt * 0.72;
+    if (state.t > 2.6) state.t = -2.6;
+  }
+  const m = updateUI();
+  drawWave(m);
+  drawSpaceTime(m);
+  drawInvariants(m);
+  requestAnimationFrame(tick);
+}
+
+document.getElementById('sl-k1').addEventListener('input', e => { state.k1 = parseFloat(e.target.value); });
+document.getElementById('sl-k2').addEventListener('input', e => { state.k2 = parseFloat(e.target.value); });
+document.getElementById('sl-t').addEventListener('input', e => {
+  state.t = parseFloat(e.target.value);
+  state.playing = false;
+  document.getElementById('btn-play').textContent = 'Paused';
+  document.getElementById('btn-play').classList.remove('active');
+});
+document.getElementById('btn-play').addEventListener('click', e => {
+  state.playing = !state.playing;
+  e.target.textContent = state.playing ? 'Playing' : 'Paused';
+  e.target.classList.toggle('active', state.playing);
+});
+document.getElementById('btn-hit').addEventListener('click', () => { state.t = 0.0; });
+
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

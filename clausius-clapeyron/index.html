@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clausius–Clapeyron Phase Coexistence — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0b1017;
+    --panel: #111824;
+    --border: #223045;
+    --text: #e6eef7;
+    --muted: #8ea0b8;
+    --accent: #63b3ed;
+    --gold: #f6ad55;
+    --mint: #68d391;
+    --rose: #fc8181;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 13px;
+  }
+  .app { display: grid; grid-template-rows: 46px 1fr; height: 100vh; width: 100vw; overflow: hidden; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; background: #0e1420; border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 12px; }
+  header h1 { font-size: 16px; font-weight: 600; color: #f6efe2; }
+  header .sub { font-size: 12px; color: var(--muted); }
+  .pill {
+    padding: 3px 9px; border-radius: 999px; font-size: 11px;
+    border: 1px solid var(--border); color: var(--muted); text-decoration: none;
+    background: #141d2b;
+  }
+  .pill:hover { border-color: var(--accent); color: var(--text); }
+  main { display: grid; grid-template-columns: 300px 1fr; height: 100%; overflow: hidden; }
+  aside {
+    background: var(--panel); border-right: 1px solid var(--border);
+    padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; overflow: hidden;
+  }
+  .section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--accent); border-bottom: 1px solid #1d2b40; padding-bottom: 4px;
+  }
+  .control { display: flex; flex-direction: column; gap: 3px; }
+  .control-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .control-head span:last-child { color: var(--accent); font-family: ui-monospace, monospace; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button {
+    background: #172335; color: var(--text); border: 1px solid var(--border);
+    padding: 5px 8px; border-radius: 5px; font-size: 11.5px; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.active { background: #142c42; border-color: var(--accent); color: var(--accent); }
+  .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .card {
+    background: #0d131d; border: 1px solid #1c2a3e; border-radius: 6px; padding: 6px 8px;
+  }
+  .card .k { font-size: 10.5px; color: var(--muted); }
+  .card .v { font-size: 12.5px; font-family: ui-monospace, monospace; color: #f6efe2; margin-top: 2px; }
+  .formula {
+    background: #0c121b; border: 1px solid #1c2a3e; border-radius: 6px;
+    padding: 7px 9px; font-size: 11.5px; line-height: 1.42; color: #c7d5e8;
+  }
+  .formula code { color: var(--accent); font-family: ui-monospace, monospace; }
+  .stage {
+    display: grid; grid-template-columns: 1.12fr 0.88fr;
+    grid-template-rows: 1.08fr 0.92fr;
+    gap: 10px; padding: 10px; overflow: hidden; height: 100%;
+  }
+  .pane {
+    background: #0d131d; border: 1px solid var(--border); border-radius: 8px;
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .pane-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 10px; border-bottom: 1px solid #1b283b; background: #101723;
+    font-size: 11.5px; color: var(--muted);
+  }
+  .pane-head strong { color: #f6efe2; font-weight: 600; }
+  .pane canvas { width: 100%; height: 100%; display: block; flex: 1; }
+  .span-2 { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-group">
+      <h1>178 · Clausius–Clapeyron Phase Coexistence Bench</h1>
+      <span class="sub">Vapor-Pressure Exponential · Triple &amp; Critical Points · Anomalous Water vs Normal CO₂ Melting Slope</span>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <a class="pill" href="../index.html">← Studio Index</a>
+      <span class="pill">Exhibit 178 / 180</span>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <div class="section-title">Substance &amp; State Point</div>
+      <div class="btn-row">
+        <button id="btn-h2o" class="active">Water (H₂O · ΔV&lt;0)</button>
+        <button id="btn-co2">CO₂ (Normal · ΔV&gt;0)</button>
+      </div>
+      <div class="control">
+        <div class="control-head"><span>Temperature T (K)</span><span id="val-T">373.1</span></div>
+        <input id="sl-T" type="range" min="200" max="650" step="1" value="373">
+      </div>
+      <div class="control">
+        <div class="control-head"><span>Log Pressure log₁₀(P / bar)</span><span id="val-logP">0.00</span></div>
+        <input id="sl-logP" type="range" min="-3.0" max="2.6" step="0.02" value="0.00">
+      </div>
+      <div class="btn-row">
+        <button id="btn-triple">Jump to Triple Pt</button>
+        <button id="btn-boil">1 bar Equilibrium</button>
+      </div>
+
+      <div class="section-title">Clapeyron Readouts</div>
+      <div class="readout-grid">
+        <div class="card"><div class="k">Active Phase</div><div class="v" id="ro-phase">Liquid/Vapor</div></div>
+        <div class="card"><div class="k">Pressure P</div><div class="v" id="ro-P">1.00 bar</div></div>
+        <div class="card"><div class="k">Vapor P_sat(T)</div><div class="v" id="ro-Psat">1.01 bar</div></div>
+        <div class="card"><div class="k">dP/dT (Vapor)</div><div class="v" id="ro-dPdT">0.00 bar/K</div></div>
+        <div class="card"><div class="k">Melting Slope</div><div class="v" id="ro-melt">−134 bar/K</div></div>
+        <div class="card"><div class="k">ΔH_vap</div><div class="v" id="ro-dH">40.65 kJ/mol</div></div>
+      </div>
+
+      <div class="formula">
+        <strong>Clapeyron Equation (1834):</strong><br>
+        <code>dP / dT = ΔH / (T ΔV)</code><br>
+        <strong>Clausius–Clapeyron (Vapor):</strong><br>
+        <code>ln(P/P_t) = −(ΔH_vap/R)(1/T − 1/T_t)</code><br>
+        Water&rsquo;s ice is less dense than liquid (<code>ΔV &lt; 0</code>), giving a <strong>negative</strong> melting slope!
+      </div>
+    </aside>
+
+    <section class="stage">
+      <div class="pane span-2">
+        <div class="pane-head">
+          <strong>Thermodynamic Phase Diagram: log₁₀(P / bar) vs Temperature T (K)</strong>
+          <span>Cyan: Vaporization · Gold: Sublimation · Rose: Fusion (Melting Line)</span>
+        </div>
+        <canvas id="cv-phase"></canvas>
+      </div>
+
+      <div class="pane">
+        <div class="pane-head">
+          <strong>Linearized Clausius–Clapeyron Plot: ln(P) vs 1000/T</strong>
+          <span>Slope = −ΔH_vap / R</span>
+        </div>
+        <canvas id="cv-lin"></canvas>
+      </div>
+
+      <div class="pane">
+        <div class="pane-head">
+          <strong>Live Molecular Phase Cell (Solid / Liquid / Gas)</strong>
+          <span id="lbl-cell">Current State Visualization</span>
+        </div>
+        <canvas id="cv-cell"></canvas>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const R_KJ = 8.314462618e-3; // kJ/(mol*K)
+
+const SUBS = {
+  h2o: {
+    name: 'Water (H₂O)',
+    Tt: 273.16, Pt: 0.00611657, // bar
+    Tc: 647.1, Pc: 220.64,
+    dHvap: 40.65, dHsub: 51.06,
+    meltSlope: -134.0, // bar/K (anomalous negative slope!)
+    Tmin: 200, Tmax: 660, Tboil: 373.15
+  },
+  co2: {
+    name: 'Carbon Dioxide (CO₂)',
+    Tt: 216.55, Pt: 5.18,
+    Tc: 304.13, Pc: 73.77,
+    dHvap: 16.7, dHsub: 25.2,
+    meltSlope: +48.0, // bar/K (normal positive slope)
+    Tmin: 160, Tmax: 340, Tboil: 194.65
+  }
+};
+
+function pVapor(T, sub) {
+  return sub.Pt * Math.exp(-(sub.dHvap / R_KJ) * (1 / T - 1 / sub.Tt));
+}
+function pSublim(T, sub) {
+  return sub.Pt * Math.exp(-(sub.dHsub / R_KJ) * (1 / T - 1 / sub.Tt));
+}
+function tMelt(P, sub) {
+  return sub.Tt + (P - sub.Pt) / sub.meltSlope;
+}
+
+function classifyPhase(T, P, sub) {
+  if (T >= sub.Tc && P >= sub.Pc) return 'Supercritical';
+  if (T < sub.Tt) {
+    const ps = pSublim(T, sub);
+    if (P < ps) return 'Gas (Vapor)';
+    return 'Solid';
+  }
+  const pv = pVapor(T, sub);
+  if (T <= sub.Tc && P < pv) return 'Gas (Vapor)';
+  const tm = tMelt(P, sub);
+  if (T < tm) return 'Solid';
+  return 'Liquid';
+}
+
+const state = {
+  subKey: 'h2o',
+  T: 373,
+  logP: 0.0,
+  t: 0
+};
+
+const parts = Array.from({ length: 48 }, (_, i) => ({
+  x: ((i % 8) + 0.5) / 8,
+  y: (Math.floor(i / 8) + 0.5) / 6,
+  vx: (Math.random() - 0.5) * 0.6,
+  vy: (Math.random() - 0.5) * 0.6,
+  hx: ((i % 8) + 0.5) / 8,
+  hy: (Math.floor(i / 8) + 0.5) / 6
+}));
+
+const cvPhase = document.getElementById('cv-phase');
+const cvLin = document.getElementById('cv-lin');
+const cvCell = document.getElementById('cv-cell');
+
+function resizeCanvas(cv) {
+  const rect = cv.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(10, Math.floor(rect.width * dpr));
+  const h = Math.max(10, Math.floor(rect.height * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  return { w: rect.width, h: rect.height, dpr };
+}
+
+function updateUI() {
+  const sub = SUBS[state.subKey];
+  const P = Math.pow(10, state.logP);
+  const phase = classifyPhase(state.T, P, sub);
+  const psat = state.T >= sub.Tt ? pVapor(state.T, sub) : pSublim(state.T, sub);
+  const dPdT = psat * (sub.dHvap / (R_KJ * state.T * state.T));
+
+  document.getElementById('val-T').textContent = state.T.toFixed(1);
+  document.getElementById('val-logP').textContent = state.logP.toFixed(2);
+  document.getElementById('ro-phase').textContent = phase;
+  document.getElementById('ro-P').textContent = P < 0.1 ? `${P.toExponential(2)} bar` : `${P.toFixed(2)} bar`;
+  document.getElementById('ro-Psat').textContent = psat < 0.1 ? `${psat.toExponential(2)} bar` : `${psat.toFixed(2)} bar`;
+  document.getElementById('ro-dPdT').textContent = `${dPdT.toFixed(3)} bar/K`;
+  document.getElementById('ro-melt').textContent = `${sub.meltSlope > 0 ? '+' : ''}${sub.meltSlope} bar/K`;
+  document.getElementById('ro-dH').textContent = `${sub.dHvap.toFixed(2)} kJ/mol`;
+  document.getElementById('lbl-cell').textContent = `${sub.name} · ${phase}`;
+  return { sub, P, phase };
+}
+
+function drawPhase(sub, P) {
+  const { w, h, dpr } = resizeCanvas(cvPhase);
+  const ctx = cvPhase.getContext('2d');
+  ctx.save(); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#090e16'; ctx.fillRect(0, 0, w, h);
+
+  const pad = { l: 52, r: 24, t: 18, b: 30 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const lpMin = -3.2, lpMax = 2.8;
+  const toX = t => pad.l + ((t - sub.Tmin) / (sub.Tmax - sub.Tmin)) * pw;
+  const toY = lp => pad.t + ph - ((lp - lpMin) / (lpMax - lpMin)) * ph;
+
+  // Grid
+  ctx.strokeStyle = '#1b283c'; ctx.lineWidth = 1;
+  for (let lp = -3; lp <= 2.5; lp += 1) {
+    const y = toY(lp);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+    ctx.fillStyle = '#7f93ad'; ctx.font = '10.5px ui-monospace, monospace'; ctx.textAlign = 'right';
+    ctx.fillText(`10^${lp}`, pad.l - 6, y + 4);
+  }
+  const tStep = state.subKey === 'h2o' ? 100 : 40;
+  for (let t = Math.ceil(sub.Tmin / tStep) * tStep; t <= sub.Tmax; t += tStep) {
+    const x = toX(t);
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+    ctx.fillStyle = '#7f93ad'; ctx.textAlign = 'center';
+    ctx.fillText(`${t}K`, x, pad.t + ph + 16);
+  }
+
+  // Sublimation curve (gold)
+  ctx.strokeStyle = '#f6ad55'; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  for (let i = 0; i <= 60; i++) {
+    const t = sub.Tmin + ((sub.Tt - sub.Tmin) * i) / 60;
+    const lp = Math.log10(pSublim(t, sub));
+    if (lp < lpMin) continue;
+    const x = toX(t), y = toY(lp);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Vaporization curve (cyan)
+  ctx.strokeStyle = '#63b3ed'; ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const t = sub.Tt + ((sub.Tc - sub.Tt) * i) / 80;
+    const lp = Math.log10(pVapor(t, sub));
+    const x = toX(t), y = toY(Math.min(lpMax, lp));
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Melting curve (rose)
+  ctx.strokeStyle = '#fc8181'; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  const lpT = Math.log10(sub.Pt);
+  for (let i = 0; i <= 50; i++) {
+    const lp = lpT + ((lpMax - lpT) * i) / 50;
+    const pVal = Math.pow(10, lp);
+    const tm = tMelt(pVal, sub);
+    const x = toX(tm), y = toY(lp);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Triple & Critical markers
+  ctx.fillStyle = '#f6ad55';
+  ctx.beginPath(); ctx.arc(toX(sub.Tt), toY(Math.log10(sub.Pt)), 5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#68d391';
+  ctx.beginPath(); ctx.arc(toX(sub.Tc), toY(Math.log10(sub.Pc)), 5, 0, Math.PI * 2); ctx.fill();
+
+  // Region labels
+  ctx.fillStyle = 'rgba(230,238,247,0.45)'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('SOLID', toX(sub.Tmin + (sub.Tt - sub.Tmin) * 0.45), toY(1.2));
+  ctx.fillText('LIQUID', toX((sub.Tt + sub.Tc) * 0.48), toY(1.6));
+  ctx.fillText('VAPOR / GAS', toX((sub.Tt + sub.Tc) * 0.68), toY(-1.8));
+
+  // Current state crosshair
+  const sx = toX(state.T), sy = toY(state.logP);
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(sx, pad.t); ctx.lineTo(sx, pad.t + ph); ctx.moveTo(pad.l, sy); ctx.lineTo(pad.l + pw, sy); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(sx, sy, 5.5, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#63b3ed'; ctx.lineWidth = 2; ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawLinearized(sub) {
+  const { w, h, dpr } = resizeCanvas(cvLin);
+  const ctx = cvLin.getContext('2d');
+  ctx.save(); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#090e16'; ctx.fillRect(0, 0, w, h);
+
+  const pad = { l: 44, r: 16, t: 16, b: 28 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const invMin = 1000 / sub.Tc, invMax = 1000 / sub.Tt;
+  const lnMin = Math.log(sub.Pt), lnMax = Math.log(sub.Pc);
+
+  const toX = invT => pad.l + ((invT - invMin) / (invMax - invMin)) * pw;
+  const toY = lnP => pad.t + ph - ((lnP - lnMin) / (lnMax - lnMin)) * ph;
+
+  ctx.strokeStyle = '#1f2e44'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t + ph); ctx.lineTo(pad.l + pw, pad.t + ph); ctx.stroke();
+
+  // Exact straight Clausius-Clapeyron line
+  ctx.strokeStyle = '#63b3ed'; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(toX(invMax), toY(lnMin));
+  ctx.lineTo(toX(invMin), toY(Math.log(pVapor(sub.Tc, sub))));
+  ctx.stroke();
+
+  if (state.T >= sub.Tt && state.T <= sub.Tc) {
+    const cx = toX(1000 / state.T), cy = toY(Math.log(pVapor(state.T, sub)));
+    ctx.fillStyle = '#f6ad55'; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = '#8ea0b8'; ctx.font = '10.5px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('1000 / T (K⁻¹) · Exact Straight Line', pad.l + pw / 2, h - 6);
+  ctx.restore();
+}
+
+function drawCell(phase) {
+  const { w, h, dpr } = resizeCanvas(cvCell);
+  const ctx = cvCell.getContext('2d');
+  ctx.save(); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#080c14'; ctx.fillRect(0, 0, w, h);
+
+  const pad = 16;
+  const cw = w - 2 * pad, ch = h - 2 * pad;
+  ctx.strokeStyle = '#24354d'; ctx.strokeRect(pad, pad, cw, ch);
+
+  const color = phase === 'Solid' ? '#90cdf4' : phase === 'Liquid' ? '#63b3ed' : phase === 'Supercritical' ? '#b794f4' : '#f6ad55';
+  for (const p of parts) {
+    if (phase === 'Solid') {
+      const jx = Math.sin(state.t * 14 + p.hx * 31) * 0.008;
+      const jy = Math.cos(state.t * 13 + p.hy * 27) * 0.008;
+      p.x = p.hx * 0.72 + 0.14 + jx;
+      p.y = p.hy * 0.62 + 0.34 + jy;
+    } else if (phase === 'Liquid') {
+      p.x = (p.x + p.vx * 0.007 + 1) % 1;
+      p.y = Math.min(0.95, Math.max(0.42, p.y + p.vy * 0.007));
+      if (p.y <= 0.43 || p.y >= 0.94) p.vy = -p.vy;
+    } else {
+      p.x += p.vx * 0.022; p.y += p.vy * 0.022;
+      if (p.x < 0.03 || p.x > 0.97) p.vx = -p.vx;
+      if (p.y < 0.04 || p.y > 0.96) p.vy = -p.vy;
+      p.x = Math.max(0.03, Math.min(0.97, p.x));
+      p.y = Math.max(0.04, Math.min(0.96, p.y));
+    }
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(pad + p.x * cw, pad + p.y * ch, 4.0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+let lastT = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  state.t += dt;
+  const { sub, P, phase } = updateUI();
+  drawPhase(sub, P);
+  drawLinearized(sub);
+  drawCell(phase);
+  requestAnimationFrame(tick);
+}
+
+function setSub(key) {
+  state.subKey = key;
+  const sub = SUBS[key];
+  const slT = document.getElementById('sl-T');
+  slT.min = String(sub.Tmin); slT.max = String(sub.Tmax);
+  state.T = Math.round((sub.Tt + sub.Tc) * 0.45);
+  state.logP = key === 'h2o' ? 0.0 : 1.0;
+  slT.value = String(state.T);
+  document.getElementById('sl-logP').value = String(state.logP);
+  document.getElementById('btn-h2o').classList.toggle('active', key === 'h2o');
+  document.getElementById('btn-co2').classList.toggle('active', key === 'co2');
+}
+document.getElementById('btn-h2o').addEventListener('click', () => setSub('h2o'));
+document.getElementById('btn-co2').addEventListener('click', () => setSub('co2'));
+document.getElementById('sl-T').addEventListener('input', e => { state.T = parseFloat(e.target.value); });
+document.getElementById('sl-logP').addEventListener('input', e => { state.logP = parseFloat(e.target.value); });
+document.getElementById('btn-triple').addEventListener('click', () => {
+  const sub = SUBS[state.subKey];
+  state.T = sub.Tt; state.logP = Math.log10(sub.Pt);
+  document.getElementById('sl-T').value = String(state.T);
+  document.getElementById('sl-logP').value = state.logP.toFixed(2);
+});
+document.getElementById('btn-boil').addEventListener('click', () => {
+  const sub = SUBS[state.subKey];
+  state.T = sub.Tboil; state.logP = 0.0;
+  document.getElementById('sl-T').value = String(state.T);
+  document.getElementById('sl-logP').value = '0.00';
+});
+
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

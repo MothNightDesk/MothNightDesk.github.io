@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Faraday Magneto-Optical Rotation — Moth Night Desk</title>
+<style>
+  :root {
+    --bg: #0b1018;
+    --panel: #111824;
+    --border: #223046;
+    --text: #e6eef7;
+    --muted: #8ea1b8;
+    --accent: #f0b35a;
+    --cyan: #5ec4ff;
+    --violet: #b794f4;
+    --rose: #ff7b9c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 13px;
+  }
+  .app { display: grid; grid-template-rows: 46px 1fr; height: 100vh; width: 100vw; overflow: hidden; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; background: #0e1420; border-bottom: 1px solid var(--border);
+  }
+  .title-group { display: flex; align-items: baseline; gap: 12px; }
+  header h1 { font-size: 16px; font-weight: 600; color: #f6efe2; }
+  header .sub { font-size: 12px; color: var(--muted); }
+  .pill {
+    padding: 3px 9px; border-radius: 999px; font-size: 11px;
+    border: 1px solid var(--border); color: var(--muted); text-decoration: none;
+    background: #141d2b;
+  }
+  .pill:hover { border-color: var(--accent); color: var(--text); }
+  main { display: grid; grid-template-columns: 300px 1fr; height: 100%; overflow: hidden; }
+  aside {
+    background: var(--panel); border-right: 1px solid var(--border);
+    padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; overflow: hidden;
+  }
+  .section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--accent); border-bottom: 1px solid #1d2b40; padding-bottom: 4px;
+  }
+  .control { display: flex; flex-direction: column; gap: 3px; }
+  .control-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .control-head span:last-child { color: var(--accent); font-family: ui-monospace, monospace; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+  .btn-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button {
+    background: #172335; color: var(--text); border: 1px solid var(--border);
+    padding: 5px 7px; border-radius: 5px; font-size: 11.5px; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.active { background: #2c2315; border-color: var(--accent); color: var(--accent); }
+  .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .card {
+    background: #0d131d; border: 1px solid #1c2a3e; border-radius: 6px; padding: 6px 8px;
+  }
+  .card .k { font-size: 10.5px; color: var(--muted); }
+  .card .v { font-size: 12.5px; font-family: ui-monospace, monospace; color: #f6efe2; margin-top: 2px; }
+  .formula {
+    background: #0c121b; border: 1px solid #1c2a3e; border-radius: 6px;
+    padding: 7px 9px; font-size: 11.5px; line-height: 1.42; color: #c7d5e8;
+  }
+  .formula code { color: var(--accent); font-family: ui-monospace, monospace; }
+  .stage {
+    display: grid; grid-template-columns: 1.12fr 0.88fr;
+    grid-template-rows: 1.12fr 0.88fr;
+    gap: 10px; padding: 10px; overflow: hidden; height: 100%;
+  }
+  .pane {
+    background: #0d131d; border: 1px solid var(--border); border-radius: 8px;
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .pane-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 10px; border-bottom: 1px solid #1b283b; background: #101723;
+    font-size: 11.5px; color: var(--muted);
+  }
+  .pane-head strong { color: #f6efe2; font-weight: 600; }
+  .pane canvas { width: 100%; height: 100%; display: block; flex: 1; }
+  .span-2 { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-group">
+      <h1>177 · Faraday Magneto-Optical Rotation &amp; Isolator</h1>
+      <span class="sub">Verdet Law β = V B d · Circular Birefringence (n_L − n_R) · Non-Reciprocal 45° Optical Diode</span>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <a class="pill" href="../index.html">← Studio Index</a>
+      <span class="pill">Exhibit 177 / 180</span>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <div class="section-title">Magneto-Optical Bench</div>
+      <div class="btn-row">
+        <button id="btn-tgg" class="active">TGG Crystal</button>
+        <button id="btn-sf57">SF57 Glass</button>
+        <button id="btn-h2o">Heavy Flint</button>
+      </div>
+      <div class="control">
+        <div class="control-head"><span>Magnetic Field B (T)</span><span id="val-B">1.20</span></div>
+        <input id="sl-B" type="range" min="-2.5" max="2.5" step="0.05" value="1.20">
+      </div>
+      <div class="control">
+        <div class="control-head"><span>Rod Length d (cm)</span><span id="val-d">2.00</span></div>
+        <input id="sl-d" type="range" min="0.5" max="5.0" step="0.1" value="2.00">
+      </div>
+      <div class="btn-row-2">
+        <button id="btn-iso">Tune 45° Isolator</button>
+        <button id="btn-rev" class="active">Show Back-Reflection</button>
+      </div>
+
+      <div class="section-title">Exact Optical Readouts</div>
+      <div class="readout-grid">
+        <div class="card"><div class="k">Verdet Constant V</div><div class="v" id="ro-V">134 rad/T·m</div></div>
+        <div class="card"><div class="k">Forward Twist β</div><div class="v" id="ro-beta">0.0°</div></div>
+        <div class="card"><div class="k">Round-Trip 2β</div><div class="v" id="ro-rt">0.0°</div></div>
+        <div class="card"><div class="k">Back-Trans cos²(2β)</div><div class="v" id="ro-trans">0.0%</div></div>
+        <div class="card"><div class="k">Δn = n_L − n_R</div><div class="v" id="ro-dn">0.0e-5</div></div>
+        <div class="card"><div class="k">Isolation Ratio</div><div class="v" id="ro-db">0.0 dB</div></div>
+      </div>
+
+      <div class="formula">
+        <strong>Faraday Law (1845):</strong><br>
+        <code>β = V · B · d = (π d / λ)(n_L − n_R)</code><br>
+        Unlike chiral sugar, Faraday rotation is <strong>non-reciprocal</strong>: reflecting back through the same <code>B</code> adds another <code>+β</code> → <code>2β = 90°</code>, blocking return light!
+      </div>
+    </aside>
+
+    <section class="stage">
+      <div class="pane span-2">
+        <div class="pane-head">
+          <strong>3D Magnetized Solenoid Rod — Forward Wave (Gold) &amp; Non-Reciprocal Reflected Wave (Rose)</strong>
+          <span id="lbl-iso">Forward: 0° → β · Reflected: β → 2β (Blocked at 90°!)</span>
+        </div>
+        <canvas id="cv-rod"></canvas>
+      </div>
+
+      <div class="pane">
+        <div class="pane-head">
+          <strong>RCP / LCP Circular Eigenmode Decomposition</strong>
+          <span>Cyan: RCP (n_R) · Violet: LCP (n_L) · Gold: Sum E</span>
+        </div>
+        <canvas id="cv-circ"></canvas>
+      </div>
+
+      <div class="pane">
+        <div class="pane-head">
+          <strong>Malus Return Transmission T = cos²(2β) vs Field B</strong>
+          <span>Zero transmission = Perfect Optical Isolator</span>
+        </div>
+        <canvas id="cv-malus"></canvas>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const LAMBDA = 632.8e-9; // He-Ne 632.8 nm
+const MEDIA = {
+  tgg:  { name: 'TGG (Terbium Gallium Garnet)', V: 134.0 }, // rad/(T*m) at 632.8 nm
+  sf57: { name: 'SF57 Lead Flint Glass',        V: 21.8  },
+  h2o:  { name: 'Dense Flint (SF6)',            V: 42.0  }
+};
+
+const state = {
+  med: 'tgg',
+  B: 1.20,
+  d_cm: 2.0,
+  showRev: true,
+  t: 0
+};
+
+function computeFaraday(V, B, d_m) {
+  const betaRad = V * B * d_m;
+  const betaDeg = betaRad * 180 / Math.PI;
+  const dn = (betaRad * LAMBDA) / (Math.PI * d_m);
+  const backTrans = Math.pow(Math.cos(2 * betaRad), 2);
+  const isoDb = backTrans > 1e-9 ? -10 * Math.log10(backTrans) : 90.0;
+  return { betaRad, betaDeg, roundTripDeg: 2 * betaDeg, dn, backTrans, isoDb };
+}
+
+const cvRod = document.getElementById('cv-rod');
+const cvCirc = document.getElementById('cv-circ');
+const cvMalus = document.getElementById('cv-malus');
+
+function resizeCanvas(cv) {
+  const rect = cv.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(10, Math.floor(rect.width * dpr));
+  const h = Math.max(10, Math.floor(rect.height * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  return { w: rect.width, h: rect.height, dpr };
+}
+
+function updateUI() {
+  const V = MEDIA[state.med].V;
+  const m = computeFaraday(V, state.B, state.d_cm * 0.01);
+  document.getElementById('val-B').textContent = state.B.toFixed(2);
+  document.getElementById('val-d').textContent = state.d_cm.toFixed(2);
+  document.getElementById('ro-V').textContent = `${V.toFixed(1)} rad/T·m`;
+  document.getElementById('ro-beta').textContent = `${m.betaDeg.toFixed(1)}°`;
+  document.getElementById('ro-rt').textContent = `${m.roundTripDeg.toFixed(1)}°`;
+  document.getElementById('ro-trans').textContent = `${(m.backTrans * 100).toFixed(2)}%`;
+  document.getElementById('ro-dn').textContent = `${(m.dn * 1e5).toFixed(2)}e-5`;
+  document.getElementById('ro-db').textContent = `${Math.min(60, m.isoDb).toFixed(1)} dB`;
+  document.getElementById('lbl-iso').textContent =
+    `Forward: 0° → ${m.betaDeg.toFixed(1)}° · Return: ${m.betaDeg.toFixed(1)}° → ${m.roundTripDeg.toFixed(1)}° (${(m.backTrans * 100).toFixed(1)}% leaks)`;
+  return m;
+}
+
+function drawRod(m) {
+  const { w, h, dpr } = resizeCanvas(cvRod);
+  const ctx = cvRod.getContext('2d');
+  ctx.save(); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#090e16'; ctx.fillRect(0, 0, w, h);
+
+  const cy = h * 0.52;
+  const xL = 70, xR = w - 70;
+  const rodL = xL + (xR - xL) * 0.22;
+  const rodR = xL + (xR - xL) * 0.78;
+  const rodH = Math.min(130, h * 0.48);
+
+  // Solenoid glass crystal rod
+  const rg = ctx.createLinearGradient(0, cy - rodH / 2, 0, cy + rodH / 2);
+  rg.addColorStop(0, 'rgba(94,196,255,0.22)');
+  rg.addColorStop(0.5, 'rgba(38,76,120,0.32)');
+  rg.addColorStop(1, 'rgba(94,196,255,0.22)');
+  ctx.fillStyle = rg;
+  ctx.fillRect(rodL, cy - rodH / 2, rodR - rodL, rodH);
+  ctx.strokeStyle = '#5ec4ff'; ctx.lineWidth = 1.6;
+  ctx.strokeRect(rodL, cy - rodH / 2, rodR - rodL, rodH);
+
+  // Solenoid copper windings
+  ctx.strokeStyle = 'rgba(240,179,90,0.45)'; ctx.lineWidth = 2;
+  for (let i = 0; i < 12; i++) {
+    const wx = rodL + ((rodR - rodL) * (i + 0.5)) / 12;
+    ctx.beginPath(); ctx.moveTo(wx, cy - rodH / 2 - 12); ctx.lineTo(wx, cy - rodH / 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(wx, cy + rodH / 2); ctx.lineTo(wx, cy + rodH / 2 + 12); ctx.stroke();
+  }
+
+  // Input vertical polarizer & output mirror
+  ctx.strokeStyle = '#f0b35a'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(xL, cy - 55); ctx.lineTo(xL, cy + 55); ctx.stroke();
+  ctx.strokeStyle = '#9dd6ff'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(xR, cy - 55); ctx.lineTo(xR, cy + 55); ctx.stroke();
+
+  // Optical axis
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(xL, cy); ctx.lineTo(xR, cy); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Project 3D (x, Ey, Ez) -> 2D (px, py)
+  const amp = rodH * 0.38;
+  const drawWave = (isReturn, color) => {
+    ctx.strokeStyle = color; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    const steps = 160;
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const px = xL + u * (xR - xL);
+      const fracRod = Math.max(0, Math.min(1, (px - rodL) / (rodR - rodL)));
+      const angle = isReturn ? m.betaRad + (1 - fracRod) * m.betaRad : fracRod * m.betaRad;
+      const kPhase = isReturn ? (-u * 26 - state.t * 4.5) : (u * 26 - state.t * 4.5);
+      const E = Math.sin(kPhase) * amp;
+      const ey = E * Math.cos(angle);
+      const ez = E * Math.sin(angle);
+      const sx = px + ez * 0.32;
+      const sy = cy - ey + ez * 0.24;
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+  };
+
+  drawWave(false, '#f0b35a');
+  if (state.showRev) drawWave(true, 'rgba(255,123,156,0.78)');
+
+  // Labels
+  ctx.fillStyle = '#c8d7eb'; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'center';
+  ctx.fillText('Polarizer (0°)', xL, cy + 72);
+  ctx.fillText('Mirror', xR, cy + 72);
+  ctx.fillStyle = '#5ec4ff';
+  ctx.fillText(`B = ${state.B >= 0 ? '+' : ''}${state.B.toFixed(2)} T  (${state.B >= 0 ? '→' : '←'})`, (rodL + rodR) / 2, cy - rodH / 2 - 18);
+  ctx.restore();
+}
+
+function drawCircular(m) {
+  const { w, h, dpr } = resizeCanvas(cvCirc);
+  const ctx = cvCirc.getContext('2d');
+  ctx.save(); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#090e16'; ctx.fillRect(0, 0, w, h);
+
+  const cx = w / 2, cy = h / 2;
+  const R = Math.min(w, h) * 0.35;
+
+  // Reference circle & axes
+  ctx.strokeStyle = '#1f2e44'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - R - 12, cy); ctx.lineTo(cx + R + 12, cy);
+  ctx.moveTo(cx, cy - R - 12); ctx.lineTo(cx, cy + R + 12); ctx.stroke();
+
+  const wT = state.t * 2.2;
+  const angR = wT + m.betaRad;
+  const angL = -wT + m.betaRad;
+  const rHalf = R * 0.52;
+  const rx = rHalf * Math.sin(angR), ry = -rHalf * Math.cos(angR);
+  const lx = rHalf * Math.sin(angL), ly = -rHalf * Math.cos(angL);
+  const sx = rx + lx, sy = ry + ly;
+
+  // Polarization plane line (rotated by beta)
+  ctx.strokeStyle = 'rgba(240,179,90,0.45)'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(cx - R * Math.sin(m.betaRad), cy + R * Math.cos(m.betaRad));
+  ctx.lineTo(cx + R * Math.sin(m.betaRad), cy - R * Math.cos(m.betaRad));
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // RCP vector (cyan)
+  ctx.strokeStyle = '#5ec4ff'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + rx, cy + ry); ctx.stroke();
+  // LCP vector (violet)
+  ctx.strokeStyle = '#b794f4'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + lx, cy + ly); ctx.stroke();
+  // Resultant linear E vector (gold)
+  ctx.strokeStyle = '#f0b35a'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + sx, cy + sy); ctx.stroke();
+  ctx.fillStyle = '#f0b35a'; ctx.beginPath(); ctx.arc(cx + sx, cy + sy, 4.5, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#f0b35a'; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'left';
+  ctx.fillText(`β = ${m.betaDeg.toFixed(1)}°`, 12, 20);
+  ctx.restore();
+}
+
+function drawMalus(m) {
+  const { w, h, dpr } = resizeCanvas(cvMalus);
+  const ctx = cvMalus.getContext('2d');
+  ctx.save(); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#090e16'; ctx.fillRect(0, 0, w, h);
+
+  const pad = { l: 42, r: 16, t: 16, b: 28 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const Bmax = 2.5;
+  const toX = b => pad.l + ((b + Bmax) / (2 * Bmax)) * pw;
+  const toY = t => pad.t + ph - t * ph;
+
+  ctx.strokeStyle = '#1f2e44'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t + ph); ctx.lineTo(pad.l + pw, pad.t + ph);
+  ctx.stroke();
+
+  const V = MEDIA[state.med].V;
+  const d_m = state.d_cm * 0.01;
+  ctx.strokeStyle = '#ff7b9c'; ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (let i = 0; i <= 160; i++) {
+    const b = -Bmax + (2 * Bmax * i) / 160;
+    const t = Math.pow(Math.cos(2 * V * b * d_m), 2);
+    const x = toX(b), y = toY(t);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Operating point
+  ctx.fillStyle = '#f0b35a';
+  ctx.beginPath(); ctx.arc(toX(state.B), toY(m.backTrans), 5, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#8ea1b8'; ctx.font = '10.5px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Magnetic Field B (Tesla) · Nulls = Optical Isolator', pad.l + pw / 2, h - 6);
+  ctx.restore();
+}
+
+let lastT = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  state.t += dt;
+  const m = updateUI();
+  drawRod(m);
+  drawCircular(m);
+  drawMalus(m);
+  requestAnimationFrame(tick);
+}
+
+function setMed(k) {
+  state.med = k;
+  ['tgg', 'sf57', 'h2o'].forEach(id => document.getElementById(`btn-${id}`).classList.toggle('active', id === k));
+}
+document.getElementById('btn-tgg').addEventListener('click', () => setMed('tgg'));
+document.getElementById('btn-sf57').addEventListener('click', () => setMed('sf57'));
+document.getElementById('btn-h2o').addEventListener('click', () => setMed('h2o'));
+document.getElementById('sl-B').addEventListener('input', e => { state.B = parseFloat(e.target.value); });
+document.getElementById('sl-d').addEventListener('input', e => { state.d_cm = parseFloat(e.target.value); });
+document.getElementById('btn-iso').addEventListener('click', () => {
+  // Set B so V * B * d = pi/4 (45 deg)
+  const V = MEDIA[state.med].V;
+  const B45 = Math.min(2.5, (Math.PI / 4) / (V * state.d_cm * 0.01));
+  state.B = Math.round(B45 * 100) / 100;
+  document.getElementById('sl-B').value = String(state.B);
+});
+document.getElementById('btn-rev').addEventListener('click', e => {
+  state.showRev = !state.showRev;
+  e.target.classList.toggle('active', state.showRev);
+});
+
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
