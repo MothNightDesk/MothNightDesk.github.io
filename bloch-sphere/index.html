@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feynman–Bloch Single-Qubit Quantum Sphere &amp; Rabi Oscillations — 1946 / 1981 | Moth Night Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23070c14'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%235ce1e6' stroke-width='1.5'/%3E%3Cellipse cx='16' cy='16' rx='10' ry='3.5' fill='none' stroke='%238aa4be' stroke-width='1'/%3E%3Cline x1='16' y1='16' x2='22' y2='9' stroke='%234ef2a8' stroke-width='2.2'/%3E%3Ccircle cx='22' cy='9' r='2.2' fill='%23f5c35c'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #070c14;
+      --panel: #0f1724;
+      --border: #20344d;
+      --text: #edf4fa;
+      --muted: #8aa4be;
+      --accent: #5ce1e6;
+      --gold: #f5c35c;
+      --mint: #4ef2a8;
+    }
+    body.theme-darkroom {
+      --bg: #060609; --panel: #101016; --border: #262636;
+      --accent: #82d8e8; --gold: #f0b868;
+    }
+    body.theme-blueprint {
+      --bg: #081529; --panel: #0e203c; --border: #234778;
+      --accent: #8cf2ff; --gold: #ffd479;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      height: 100vh; width: 100vw; overflow: hidden;
+    }
+    .stage-col {
+      display: flex; flex-direction: column;
+      min-width: 0; min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(11, 18, 29, 0.94); flex-shrink: 0;
+    }
+    .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .kicker { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+    h1 { font-size: 15px; font-weight: 600; font-family: Georgia, serif; white-space: nowrap; }
+    .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .back-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 9px; border-radius: 5px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .back-link:hover { color: var(--text); border-color: var(--accent); }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+    canvas { display: block; width: 100%; height: 100%; }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 10px 12px; background: var(--panel);
+      overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: rgba(7, 12, 20, 0.58); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 6px;
+    }
+    .gate-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    button {
+      background: rgba(255, 255, 255, 0.04); color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 5px 7px; font-size: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: rgba(92, 225, 230, 0.18);
+      border-color: var(--accent); color: #fff; font-weight: 600;
+    }
+    .slider-row { margin-bottom: 6px; }
+    .slider-row:last-child { margin-bottom: 0; }
+    .slider-label {
+      display: flex; justify-content: space-between; font-size: 11px;
+      color: var(--muted); margin-bottom: 2px;
+    }
+    .slider-label span:last-child { color: var(--text); font-family: monospace; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .metric {
+      background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 6px; padding: 5px 7px;
+    }
+    .metric .mlabel { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .metric .mval { font-size: 12.5px; font-family: monospace; font-weight: 700; color: var(--accent); margin-top: 2px; }
+    .metric .mval.gold { color: var(--gold); }
+    .metric .mval.mint { color: var(--mint); }
+    .btn-row { display: flex; gap: 5px; }
+    .btn-row button { flex: 1; }
+    .formula-box {
+      font-family: Georgia, serif; font-size: 11px; line-height: 1.4;
+      color: var(--muted);
+    }
+    .formula-box b { color: var(--text); }
+    .theme-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-col">
+      <header>
+        <div class="title-wrap">
+          <span class="kicker">Exhibit 118</span>
+          <h1>Feynman–Bloch Qubit Sphere &amp; Rabi Oscillations</h1>
+          <span class="sub">1946 / 1981 · SU(2) Quantum Gates (X, Y, Z, H, S, T) &amp; Driven Rabi Precession</span>
+        </div>
+        <a class="back-link" href="../index.html">← Night Desk</a>
+      </header>
+      <div class="canvas-wrap">
+        <canvas id="stage"></canvas>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head"><span>Unitary Quantum Gates</span><span id="lastGate">RABI DRIVE</span></div>
+        <div class="gate-grid" id="gateGrid">
+          <button data-gate="H">H (Hadamard)</button>
+          <button data-gate="X">X (Pauli-X)</button>
+          <button data-gate="Y">Y (Pauli-Y)</button>
+          <button data-gate="Z">Z (Pauli-Z)</button>
+          <button data-gate="S">S (π/2 Phase)</button>
+          <button data-gate="T">T (π/4 Phase)</button>
+        </div>
+        <div class="btn-row" style="margin-top:6px;">
+          <button id="ket0Btn">Reset |0⟩</button>
+          <button id="ketPlusBtn">Set |+⟩</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Microwave Rabi Drive</span><span id="rabiBadge">ON</span></div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Rabi Freq Ω</span><span id="omVal">2.00 rad/s</span></div>
+          <input id="omSlider" type="range" min="0.5" max="4.0" step="0.1" value="2.0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Detuning Δ</span><span id="deVal">0.60 rad/s</span></div>
+          <input id="deSlider" type="range" min="-3.0" max="3.0" step="0.1" value="0.6" />
+        </div>
+        <div class="btn-row" style="margin-top:6px;">
+          <button id="rabiBtn" class="active">Rabi Drive: On</button>
+          <button id="clearTrailBtn">Clear Trail</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Born Rule &amp; Bloch Vector</span></div>
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="mlabel">P(|0⟩) = |α|²</div>
+            <div class="mval mint" id="mP0">50.0%</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">P(|1⟩) = |β|²</div>
+            <div class="mval gold" id="mP1">50.0%</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">Polar θ / Azim φ</div>
+            <div class="mval" id="mAngles">90° / 0°</div>
+          </div>
+          <div class="metric">
+            <div class="mlabel">Bloch (x, y, z)</div>
+            <div class="mval" id="mXYZ">0.0, 0.0, 1.0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Qubit Superposition</span></div>
+        <div class="formula-box">
+          <b>|ψ⟩ = cos(θ/2)|0⟩ + e<sup>iφ</sup>sin(θ/2)|1⟩</b>. On resonance (<b>Δ = 0</b>), a microwave pulse drives full Rabi flops <b>|0⟩ ↔ |1⟩</b>; detuning <b>Δ ≠ 0</b> tilts the precession torque and caps <b>P(|1⟩)</b>.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>Studio Finish &amp; Plate</span></div>
+        <div class="theme-row" style="margin-bottom:6px;">
+          <button data-theme="" class="active">Night Desk</button>
+          <button data-theme="theme-darkroom">Darkroom</button>
+          <button data-theme="theme-blueprint">Blueprint</button>
+        </div>
+        <div class="btn-row">
+          <button id="exportBtn">Export 1600×1000 PNG</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import {
+      stateFromAngles,
+      blochVector,
+      applyGate,
+      evolveRabi,
+      analyticRabiP1,
+    } from './bloch_engine.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    let state = stateFromAngles(0, 0);
+    let omega = 2.0, delta = 0.6;
+    let rabiOn = true;
+    let rabiTime = 0;
+    let trail = [];
+
+    // Pre-populate a clean partial Rabi arc on initial load so the Bloch trajectory is instantly visible
+    function seedInitialRabi() {
+      state = stateFromAngles(0, 0);
+      trail = [];
+      rabiTime = 0;
+      for (let i = 0; i < 65; i++) {
+        rabiTime += 0.032;
+        state = evolveRabi(state, omega, delta, 0.032);
+        const bv = blochVector(state);
+        trail.push({ x: bv.x, y: bv.y, z: bv.z });
+      }
+    }
+
+    // Orthographic tilted 3D projection: Bloch (x, y, z) -> screen (sx, sy)
+    function project3D(x, y, z, cx, cy, R) {
+      // Camera azimuth = 32 deg, elevation = 22 deg
+      const az = 0.56, el = 0.36;
+      const sx = -x * Math.sin(az) + y * Math.cos(az);
+      const sy = -(x * Math.cos(az) * Math.sin(el) + y * Math.sin(az) * Math.sin(el)) + z * Math.cos(el);
+      return { x: cx + sx * R, y: cy - sy * R };
+    }
+
+    function drawGreatCircle(targetCtx, cx, cy, R, fn, strokeStyle, dash = []) {
+      targetCtx.strokeStyle = strokeStyle;
+      targetCtx.setLineDash(dash);
+      targetCtx.lineWidth = 1.2;
+      targetCtx.beginPath();
+      for (let i = 0; i <= 96; i++) {
+        const t = (i / 96) * 2 * Math.PI;
+        const [x, y, z] = fn(t);
+        const p = project3D(x, y, z, cx, cy, R);
+        if (i === 0) targetCtx.moveTo(p.x, p.y);
+        else targetCtx.lineTo(p.x, p.y);
+      }
+      targetCtx.stroke();
+      targetCtx.setLineDash([]);
+    }
+
+    function drawStage(targetCtx, W, H) {
+      const style = getComputedStyle(document.body);
+      const bg = style.getPropertyValue('--bg').trim() || '#070c14';
+      const cyan = style.getPropertyValue('--accent').trim() || '#5ce1e6';
+      const gold = style.getPropertyValue('--gold').trim() || '#f5c35c';
+      const mint = style.getPropertyValue('--mint').trim() || '#4ef2a8';
+
+      targetCtx.fillStyle = bg;
+      targetCtx.fillRect(0, 0, W, H);
+
+      const stripH = Math.max(106, Math.round(H * 0.20));
+      const mainH = H - stripH - 12;
+
+      const cx = W * 0.5;
+      const cy = mainH * 0.53;
+      const R = Math.min(W * 0.28, mainH * 0.40);
+
+      // Subtle sphere atmosphere
+      const sGrad = targetCtx.createRadialGradient(cx - R * 0.25, cy - R * 0.25, R * 0.1, cx, cy, R * 1.05);
+      sGrad.addColorStop(0, 'rgba(92, 225, 230, 0.11)');
+      sGrad.addColorStop(0.7, 'rgba(18, 34, 58, 0.16)');
+      sGrad.addColorStop(1, 'rgba(7, 12, 20, 0)');
+      targetCtx.fillStyle = sGrad;
+      targetCtx.beginPath();
+      targetCtx.arc(cx, cy, R, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      // Outer silhouette circle
+      targetCtx.strokeStyle = 'rgba(92, 225, 230, 0.45)';
+      targetCtx.lineWidth = 1.6;
+      targetCtx.beginPath();
+      targetCtx.arc(cx, cy, R, 0, Math.PI * 2);
+      targetCtx.stroke();
+
+      // Equator & meridians
+      drawGreatCircle(targetCtx, cx, cy, R, (t) => [Math.cos(t), Math.sin(t), 0], 'rgba(138, 164, 190, 0.34)');
+      drawGreatCircle(targetCtx, cx, cy, R, (t) => [Math.cos(t), 0, Math.sin(t)], 'rgba(138, 164, 190, 0.20)', [4, 4]);
+      drawGreatCircle(targetCtx, cx, cy, R, (t) => [0, Math.cos(t), Math.sin(t)], 'rgba(138, 164, 190, 0.20)', [4, 4]);
+
+      // Coordinate axes
+      const axes = [
+        { p: [1.18, 0, 0], n: [-1.1, 0, 0], lbl: '|+⟩ (X)' },
+        { p: [0, 1.18, 0], n: [0, -1.1, 0], lbl: '|+i⟩ (Y)' },
+        { p: [0, 0, 1.18], n: [0, 0, -1.18], lbl: '|0⟩ (Z)' },
+      ];
+      for (const ax of axes) {
+        const a = project3D(...ax.n, cx, cy, R);
+        const b = project3D(...ax.p, cx, cy, R);
+        targetCtx.strokeStyle = 'rgba(170, 200, 230, 0.32)';
+        targetCtx.lineWidth = 1.2;
+        targetCtx.beginPath();
+        targetCtx.moveTo(a.x, a.y); targetCtx.lineTo(b.x, b.y);
+        targetCtx.stroke();
+        targetCtx.fillStyle = 'rgba(215, 232, 248, 0.85)';
+        targetCtx.font = '11px monospace';
+        targetCtx.fillText(ax.lbl, b.x + 5, b.y + 4);
+      }
+      const south = project3D(0, 0, -1.24, cx, cy, R);
+      targetCtx.fillStyle = 'rgba(215, 232, 248, 0.85)';
+      targetCtx.font = '11px monospace';
+      targetCtx.fillText('|1⟩ (−Z)', south.x + 6, south.y + 4);
+
+      // Rabi torque vector (Omega, 0, Delta)
+      const omR = Math.hypot(omega, delta) || 1;
+      const torqEnd = project3D((omega / omR) * 0.95, 0, (delta / omR) * 0.95, cx, cy, R);
+      targetCtx.strokeStyle = 'rgba(245, 195, 92, 0.65)';
+      targetCtx.setLineDash([5, 4]);
+      targetCtx.lineWidth = 1.6;
+      targetCtx.beginPath();
+      targetCtx.moveTo(cx, cy); targetCtx.lineTo(torqEnd.x, torqEnd.y);
+      targetCtx.stroke();
+      targetCtx.setLineDash([]);
+      targetCtx.fillStyle = gold;
+      targetCtx.font = '10px monospace';
+      targetCtx.fillText('Ω_eff', torqEnd.x + 5, torqEnd.y - 3);
+
+      // Geodesic trail on Bloch surface
+      if (trail.length > 1) {
+        targetCtx.strokeStyle = 'rgba(78, 242, 168, 0.72)';
+        targetCtx.lineWidth = 2.0;
+        targetCtx.beginPath();
+        for (let i = 0; i < trail.length; i++) {
+          const p = project3D(trail[i].x, trail[i].y, trail[i].z, cx, cy, R);
+          if (i === 0) targetCtx.moveTo(p.x, p.y);
+          else targetCtx.lineTo(p.x, p.y);
+        }
+        targetCtx.stroke();
+      }
+
+      // Current Bloch state vector arrow
+      const bv = blochVector(state);
+      const tip = project3D(bv.x, bv.y, bv.z, cx, cy, R);
+      targetCtx.strokeStyle = cyan;
+      targetCtx.lineWidth = 3.0;
+      targetCtx.beginPath();
+      targetCtx.moveTo(cx, cy); targetCtx.lineTo(tip.x, tip.y);
+      targetCtx.stroke();
+
+      targetCtx.fillStyle = gold;
+      targetCtx.beginPath();
+      targetCtx.arc(tip.x, tip.y, 6.2, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.strokeStyle = '#fff';
+      targetCtx.lineWidth = 1.5;
+      targetCtx.stroke();
+
+      targetCtx.fillStyle = 'rgba(215, 232, 248, 0.85)';
+      targetCtx.font = '11px Inter, sans-serif';
+      targetCtx.fillText(`BLOCH SPHERE · Ω = ${omega.toFixed(1)}, Δ = ${delta.toFixed(1)}, Ω_R = ${Math.hypot(omega, delta).toFixed(2)} rad/s`, 18, 22);
+
+      // === BOTTOM RABI OSCILLATION PROBABILITY PLOT P(|1>, t) ===
+      const sy0 = mainH + 6;
+      targetCtx.fillStyle = 'rgba(11, 18, 29, 0.88)';
+      targetCtx.fillRect(16, sy0, W - 32, stripH - 6);
+      targetCtx.strokeStyle = 'rgba(92, 225, 230, 0.22)';
+      targetCtx.strokeRect(16, sy0, W - 32, stripH - 6);
+
+      const maxInv = (omega * omega) / (omega * omega + delta * delta);
+      targetCtx.fillStyle = gold;
+      targetCtx.font = '10px Inter, sans-serif';
+      targetCtx.fillText(`RABI EXCITATION P(|1⟩, t) = [Ω²/(Ω²+Δ²)] sin²(Ω_R t/2) · MAX INVERSION = ${(maxInv * 100).toFixed(1)}%`, 28, sy0 + 16);
+
+      const gx0 = 32, gw = W - 64, gy0 = sy0 + 26, gh = stripH - 42;
+      const tSpan = 8.0;
+      targetCtx.strokeStyle = mint;
+      targetCtx.lineWidth = 2.0;
+      targetCtx.beginPath();
+      for (let i = 0; i <= 160; i++) {
+        const t = (i / 160) * tSpan;
+        const p1 = analyticRabiP1(omega, delta, t);
+        const px = gx0 + (i / 160) * gw;
+        const py = gy0 + gh - p1 * gh;
+        if (i === 0) targetCtx.moveTo(px, py);
+        else targetCtx.lineTo(px, py);
+      }
+      targetCtx.stroke();
+
+      // Current time marker on Rabi curve
+      const tMod = rabiTime % tSpan;
+      const curX = gx0 + (tMod / tSpan) * gw;
+      const curY = gy0 + gh - bv.p1 * gh;
+      targetCtx.fillStyle = gold;
+      targetCtx.beginPath();
+      targetCtx.arc(curX, curY, 4.5, 0, Math.PI * 2);
+      targetCtx.fill();
+    }
+
+    function updateTelemetry() {
+      const bv = blochVector(state);
+      document.getElementById('mP0').textContent = `${(bv.p0 * 100).toFixed(1)}%`;
+      document.getElementById('mP1').textContent = `${(bv.p1 * 100).toFixed(1)}%`;
+      document.getElementById('mAngles').textContent = `${Math.round((bv.theta * 180) / Math.PI)}° / ${Math.round((bv.phi * 180) / Math.PI)}°`;
+      document.getElementById('mXYZ').textContent = `${bv.x.toFixed(2)}, ${bv.y.toFixed(2)}, ${bv.z.toFixed(2)}`;
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      if (rabiOn) {
+        rabiTime += dt;
+        state = evolveRabi(state, omega, delta, dt);
+        const bv = blochVector(state);
+        trail.push({ x: bv.x, y: bv.y, z: bv.z });
+        if (trail.length > 260) trail.shift();
+      }
+      updateTelemetry();
+      const rect = canvas.parentElement.getBoundingClientRect();
+      drawStage(ctx, rect.width, rect.height);
+      requestAnimationFrame(tick);
+    }
+
+    // Wire UI
+    document.querySelectorAll('#gateGrid button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const g = btn.dataset.gate;
+        state = applyGate(state, g);
+        const bv = blochVector(state);
+        trail.push({ x: bv.x, y: bv.y, z: bv.z });
+        document.getElementById('lastGate').textContent = `APPLIED ${g}`;
+      });
+    });
+
+    document.getElementById('ket0Btn').addEventListener('click', () => {
+      state = stateFromAngles(0, 0);
+      rabiTime = 0;
+      trail = [{ x: 0, y: 0, z: 1 }];
+      document.getElementById('lastGate').textContent = 'RESET |0⟩';
+    });
+    document.getElementById('ketPlusBtn').addEventListener('click', () => {
+      state = stateFromAngles(Math.PI / 2, 0);
+      rabiTime = 0;
+      trail = [{ x: 1, y: 0, z: 0 }];
+      document.getElementById('lastGate').textContent = 'SET |+⟩';
+    });
+
+    document.getElementById('omSlider').addEventListener('input', (e) => {
+      omega = Number(e.target.value);
+      document.getElementById('omVal').textContent = `${omega.toFixed(2)} rad/s`;
+    });
+    document.getElementById('deSlider').addEventListener('input', (e) => {
+      delta = Number(e.target.value);
+      document.getElementById('deVal').textContent = `${delta.toFixed(2)} rad/s`;
+    });
+
+    document.getElementById('rabiBtn').addEventListener('click', (e) => {
+      rabiOn = !rabiOn;
+      e.target.textContent = rabiOn ? 'Rabi Drive: On' : 'Rabi Drive: Off';
+      e.target.classList.toggle('active', rabiOn);
+      document.getElementById('rabiBadge').textContent = rabiOn ? 'ON' : 'PAUSED';
+    });
+    document.getElementById('clearTrailBtn').addEventListener('click', () => { trail = []; });
+
+    document.querySelectorAll('.theme-row button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.theme-row button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.body.className = btn.dataset.theme || '';
+      });
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = 1600; off.height = 1000;
+      const octx = off.getContext('2d');
+      drawStage(octx, 1600, 1000);
+      const a = document.createElement('a');
+      a.download = `bloch-sphere-rabi.png`;
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    window.addEventListener('resize', resize);
+    resize();
+    seedInitialRabi();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
